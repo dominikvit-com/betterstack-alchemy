@@ -26,7 +26,7 @@ runs every freshness check and the build (see "Docs" in `../AGENTS.md`).
 
 ## Deploy to Vercel (owner only)
 
-Live at <https://betterstack-alchemy.vercel.app>.
+Live at <https://betterstack-alchemy.dominikvit.dev>.
 
 The site is a static Astro build, deployed by Vercel's Git integration: no secrets in this
 repository and no deploy workflow. `vercel.json` holds the build settings.
@@ -39,7 +39,8 @@ repository and no deploy workflow. `vercel.json` holds the build settings.
 3. Deploy. From then on every push to `main` deploys production and every pull request gets a
    preview URL.
 
-Canonical links and the sitemap use the project's production domain
-(`VERCEL_PROJECT_PRODUCTION_URL`, which Vercel sets at build time). Add a custom domain in the
-project's **Domains** settings; to force a different canonical origin, set the `SITE_URL`
-environment variable on the project (`https://docs.example.com`).
+The custom domain is set in the project's **Domains** settings and is a `CNAME` to Vercel in the
+domain's DNS (DNS only, not proxied). Canonical links and the sitemap use the project's
+production domain (`VERCEL_PROJECT_PRODUCTION_URL`, which Vercel sets at build time: the custom
+domain when there is one). To force a different canonical origin, set the `SITE_URL` environment
+variable on the project.
