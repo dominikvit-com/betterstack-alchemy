@@ -33,13 +33,26 @@ and the deploy waits until the cluster is `running` on it.
 ranges allowed to reach the Kubernetes API; the API never returns this
 prop, so it is compared with what was last deployed, and the ranges in
 force show under `apiEndpoint.apiAllowedCidrs`) update in place;
-`version` upgrades; `networkIds` and `firewallIds` (at most one firewall,
-applied to the workers) attach and detach one at a time — both read back
-empty while the cluster has no workers. `podCidr`, `serviceCidr` (default
+`version` upgrades; `networkIds` and `firewallIds` (at most one firewall)
+attach and detach one at a time, and the deploy waits until the API shows
+them. `podCidr`, `serviceCidr` (default
 `10.42.0.0/16` and `10.43.0.0/16`), `teamId` and `availabilityZone`
 replace the cluster, which removes its control plane, workers, snapshots
 and the load balancers its Services created: a replace that keeps an
 explicit `name` deletes the old cluster first.
+
+**Networks and firewalls need a worker.** The API attaches a private
+network or a firewall to the cluster's workers: while the cluster has no
+ready worker it answers the attach `202` and drops it, and a create drops
+`networkIds`/`firewallIds` (observed live, 2026-12-01). So a deploy that
+asks for a network or firewall the cluster doesn't have while it has no
+ready worker fails with the typed `KubernetesClusterHasNoWorkers`
+(a create with either list fails before anything is created). Deploy the
+cluster with a `KubernetesNodePool` first, then add `networkIds` /
+`firewallIds`; once applied, they reach workers added later. With
+workers, the deploy waits (up to 10 minutes) until `networkIds` /
+`firewallIds` show the change. With no workers, the lists read back empty
+and the previous config stands for what is attached.
 
 **Connecting.** `endpoint` is the API server URL; `kubeconfig`
 (`Redacted`, admin access), `certificateAuthorityData` and `connection`
@@ -69,19 +82,31 @@ yield* BetterStack.Cloud.KubernetesNodePool("workers", {
 });
 ```
 
-**Pinned version, custom ranges, on a private network**
+**Pinned version and custom ranges**
+
+```typescript
+yield* BetterStack.Cloud.KubernetesCluster("platform", {
+  name: "platform",
+  version: "1.36",
+  podCidr: "10.100.0.0/16",
+  serviceCidr: "10.101.0.0/16",
+});
+```
+
+**On a private network, once the cluster has a worker (a later deploy)**
 
 ```typescript
 const network = yield* BetterStack.Cloud.Network("private", {
   ipPrefix: "10.0.0.0",
   ipPrefixLength: 24,
 });
-yield* BetterStack.Cloud.KubernetesCluster("platform", {
-  name: "platform",
-  version: "1.36",
-  podCidr: "10.100.0.0/16",
-  serviceCidr: "10.101.0.0/16",
+const cluster = yield* BetterStack.Cloud.KubernetesCluster("k8s", {
   networkIds: [network.id],
+});
+yield* BetterStack.Cloud.KubernetesNodePool("workers", {
+  kubernetesClusterId: cluster.id,
+  serverType: "AM1",
+  nodeCount: 1,
 });
 ```
 

@@ -216,6 +216,20 @@ const retriable = (cause: unknown): boolean => {
   return code === "ENOTFOUND" || code === "EAI_AGAIN" || code === "ECONNREFUSED";
 };
 
+/**
+ * A connect that timed out (`ETIMEDOUT`): packets dropped. Right after an
+ * instance reports `running` its public endpoint can drop them for a while
+ * (observed live on a new `MY1`, 2026-12-01: `connect ETIMEDOUT` about 10 s
+ * after `running`, the port open 40 s later). A firewall that doesn't admit
+ * this machine drops them too, and for good, so this is retried only for
+ * {@link TIMEOUT_RETRY_MS} after the first connect, not the full budget.
+ */
+const timedOut = (cause: unknown): boolean =>
+  (cause as { code?: unknown } | undefined)?.code === "ETIMEDOUT";
+
+/** How long after the first connect a timed-out connect is still retried. */
+const TIMEOUT_RETRY_MS = 120_000;
+
 /** Resolves a hostname on the deploying machine (rejects with the resolver's `code`). */
 export type LookupHost = (hostname: string) => Promise<unknown>;
 
@@ -315,9 +329,11 @@ export const publicEndpointTransport = (
           ? undefined
           : yield* Effect.promise(() => import("node:net"));
       let connectFailed = false;
+      const firstConnect = Date.now();
       const connect = {
         retryConnect: {
-          while: retriable,
+          while: (cause: unknown) =>
+            retriable(cause) || (timedOut(cause) && Date.now() - firstConnect < TIMEOUT_RETRY_MS),
           times: options.retries ?? 36,
           interval: options.interval ?? "5 seconds",
         },

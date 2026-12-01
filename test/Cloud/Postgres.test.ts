@@ -104,6 +104,15 @@ run(
       const live = yield* getPostgres(created.id);
       expect(live?.statementTimeout).toEqual(60_000);
       expect(live?.replicaCount).toEqual(1);
+      // The deploy waited until the replica runs (live, it appears minutes after the change).
+      expect(
+        (updated.members ?? []).filter((m) => m.role === "replica" && m.status === "running"),
+      ).toHaveLength(1);
+      if (mode === "offline") {
+        expect(mock.requests({ operationId: "update_postgres" }).map((r) => r.body)).toContainEqual(
+          { replica_count: 1 },
+        );
+      }
 
       // Rescale and upgrade in place, each waited on until running with the new value
       const rescaled = yield* stack.deploy(

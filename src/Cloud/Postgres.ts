@@ -173,14 +173,24 @@ export type Postgres = Resource<
  * `listFlatPostgresSnapshot` / `deleteFlatPostgresSnapshot`. A {@link PostgresSnapshot}
  * of this stack is deleted with the stack.
  *
- * What changes in place: `name`, `term`, `metadata`, `publicAccess`,
- * `replicaCount` and the PostgreSQL settings (`statementTimeout`,
+ * What changes in place: `name`, `term`, `metadata`, `publicAccess` and
+ * the PostgreSQL settings (`statementTimeout`,
  * `idleInTransactionSessionTimeout`, `logMinDurationStatement`,
- * `workMemMb`); `type` (a rescale) and `engineVersion` (a major upgrade,
+ * `workMemMb`); `replicaCount`, waited on until exactly that many replicas
+ * run; `type` (a rescale) and `engineVersion` (a major upgrade,
  * one way), each waited on until `running` again; `networkIds` and
  * `firewallIds` (attach/detach). What replaces it: `database`, `teamId`,
  * `availabilityZone`. A replacement that keeps an explicit `name` deletes the
  * old instance first (names are unique among live instances).
+ *
+ * Replicas: the instance stays `running` while a replica is added, and the
+ * replica shows up in `members` (`role: "replica"`) minutes later, going
+ * `provisioning`, `syncing`, `running` (about five minutes for a `PG1`,
+ * observed live); a create or a `replicaCount` change waits for that, a
+ * removal until the member is gone. Replicas have no endpoint of their own:
+ * `host` and `publicHost` always reach the primary, and a replica is
+ * reached on its member's `privateIps` from a {@link Network} in
+ * `networkIds` (replication is asynchronous).
  *
  * Networking: the instance is reachable on `host` from the {@link Network}s
  * in `networkIds`; with `publicAccess: true` also on `publicHost` over TLS. A
@@ -376,6 +386,7 @@ export const PostgresProvider = () =>
     },
     lookup: { match: (lookup, instance) => "name" in lookup && instance.name === lookup.name },
     migrations: { dialect: "postgres" },
+    replicas: true,
     credentials: {
       fetch: ({ id, availabilityZone }) => Cloud.credentialsPostgres({ id, availabilityZone }),
       rotate: ({ id, availabilityZone }) =>

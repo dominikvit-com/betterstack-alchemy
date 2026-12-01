@@ -79,6 +79,8 @@ const NAME = name("kafka");
 const RENAMED = name("kafka-renamed");
 const TOPIC = name("kafka-topic");
 const USER = name("kafka-user");
+/** A topic outside the user's privileges: producing to it as the user must be refused. */
+const DENIED = name("kafka-denied");
 const DAY = 24 * 60 * 60 * 1000;
 
 /** The stack: `base`/`noop` deploy the first configuration, later phases the updated one. */
@@ -100,6 +102,11 @@ const stack = (updated: boolean, rotateCredentials?: string) =>
       partitions: updated ? 2 : 1,
       retentionMs: updated ? 2 * DAY : DAY,
     });
+    const denied = yield* BetterStack.Cloud.KafkaTopic("Denied", {
+      kafkaId: kafka.id,
+      name: DENIED,
+      partitions: 1,
+    });
     const user = yield* BetterStack.Cloud.KafkaUser("User", {
       ...rotate,
       kafkaId: kafka.id,
@@ -111,7 +118,7 @@ const stack = (updated: boolean, rotateCredentials?: string) =>
           ]
         : [{ topicPattern: TOPIC, permission: "produce_consume" }],
     });
-    return { kafka, topic, user };
+    return { kafka, topic, denied, user };
   });
 
 const getKafka = (id: string) =>
@@ -168,24 +175,46 @@ const talk = (
           KAFKA_CA: user.caCertificate ?? kafka.caCertificate,
           KAFKA_TOPIC: topic,
           KAFKA_GROUP: `${USER}-group`,
+          KAFKA_DENIED_TOPIC: DENIED,
+          ...(kafka.username === undefined || kafka.password === undefined
+            ? {}
+            : {
+                KAFKA_ADMIN_USER: kafka.username,
+                KAFKA_ADMIN_PASSWORD: Redacted.value(kafka.password),
+              }),
         },
       }),
     );
-    // A new user's password reaches the brokers a few seconds after the create
-    // answers (observed live: SCRAM authentication failed right after it): retry.
+    // A new user, its ACLs and a new topic reach the brokers some time after the API
+    // answered (observed live 2026-12-01: SCRAM authentication refused for ~1 min, then
+    // TOPIC_AUTHORIZATION_FAILED on its own topic, then success ~1.5 min after the create).
+    const started = Date.now();
     const attempt = Effect.flatMap(run, (outcome) => {
       const line = (outcome.stdout ?? "").trim().split("\n").pop() ?? "";
       return Effect.flatMap(Effect.logInfo(`[kafka] client: exit ${outcome.status} ${line}`), () =>
         outcome.status === 0
-          ? Effect.succeed(JSON.parse(line) as { consumed: boolean })
+          ? Effect.succeed(
+              JSON.parse(line) as {
+                consumed: boolean;
+                denied?: { refused: boolean; type?: string };
+                control?: { produced?: number; failed?: boolean; type?: string };
+              },
+            )
           : Effect.fail(new Error(`kafka client failed: ${line}`)),
       );
     });
     const result = yield* Effect.retry(attempt, {
       schedule: Schedule.spaced("10 seconds"),
-      times: 6,
+      times: 18,
     });
+    yield* Effect.logInfo(
+      `[kafka] client succeeded ${Math.round((Date.now() - started) / 1000)} s after the first try`,
+    );
     expect(result.consumed).toBe(true);
+    // The user's privileges cover only its own topic: a produce to another topic is refused
+    // by the brokers' ACLs, while the cluster's default user can write to that topic.
+    expect(result.denied).toMatchObject({ refused: true, type: "TOPIC_AUTHORIZATION_FAILED" });
+    if (kafka.username !== undefined) expect(result.control).toEqual({ produced: 1 });
   });
 
 const checkCluster = (kafka: BetterStack.Cloud.KafkaAttributes, updated: boolean) =>
@@ -268,6 +297,7 @@ const program = (phase: DataPhase) =>
         expect(yield* planActions(ctx, stack(false))).toEqual({
           Kafka: "noop",
           Topic: "noop",
+          Denied: "noop",
           User: "noop",
         });
         const { deployed } = yield* guardedDeploy(ctx, phase, stack(false));
@@ -276,7 +306,12 @@ const program = (phase: DataPhase) =>
       }
       case "update": {
         const { deployed, actions } = yield* guardedDeploy(ctx, phase, stack(true));
-        expect(actions).toEqual({ Kafka: "update", Topic: "update", User: "update" });
+        expect(actions).toEqual({
+          Kafka: "update",
+          Topic: "update",
+          Denied: "noop",
+          User: "update",
+        });
         yield* checkCluster(deployed.kafka, true);
         yield* checkChildren(deployed, true);
         yield* talk(deployed.kafka, deployed.user, TOPIC);
@@ -325,6 +360,7 @@ const program = (phase: DataPhase) =>
         expect(yield* planActions(ctx, stack(true))).toEqual({
           Kafka: "noop",
           Topic: "noop",
+          Denied: "noop",
           User: "noop",
         });
         const meta = { name: scratch.name, stage: scratch.stage };
@@ -381,6 +417,7 @@ const program = (phase: DataPhase) =>
         expect(yield* planActions(ctx, stack(true, "r1"))).toEqual({
           Kafka: "noop",
           Topic: "noop",
+          Denied: "noop",
           User: "noop",
         });
         return;

@@ -1,4 +1,5 @@
 import { Resource } from "alchemy/Resource";
+import * as Data from "effect/Data";
 import * as Redacted from "effect/Redacted";
 import { redacted, type RotateCredentialsProp } from "../internal/connection.ts";
 import { budget, engineProvider, httpsUrl } from "../internal/managedService.ts";
@@ -115,6 +116,27 @@ export const connectionOfKubeconfig = (
   };
 };
 
+/**
+ * `networkIds` or `firewallIds` asked of a {@link KubernetesCluster} that has
+ * no ready worker. The API applies a network or firewall to the cluster's
+ * workers: while it has none, it answers the attach `202` and drops it, and a
+ * create drops `network_ids` and `firewall_ids` (observed live, 2026-12-01).
+ * The deploy refuses instead of reporting an attachment that isn't there.
+ * Deploy the cluster and a `KubernetesNodePool` first, then add the
+ * networks and firewall in a later deploy.
+ */
+export class KubernetesClusterHasNoWorkers extends Data.TaggedError(
+  "KubernetesClusterHasNoWorkers",
+)<{
+  readonly message: string;
+  /** The cluster's ID; `undefined` when the create was refused (nothing was created). */
+  readonly clusterId: string | undefined;
+  /** `networkIds` or `firewallIds`. */
+  readonly field: string;
+  /** The networks or firewalls that would have been dropped. */
+  readonly ids: ReadonlyArray<string>;
+}> {}
+
 /** Props for {@link KubernetesCluster.lookup}: find a cluster this stack doesn't manage. */
 export type KubernetesClusterLookup =
   | {
@@ -165,13 +187,26 @@ export type KubernetesCluster = Resource<
  * ranges allowed to reach the Kubernetes API; the API never returns this
  * prop, so it is compared with what was last deployed, and the ranges in
  * force show under `apiEndpoint.apiAllowedCidrs`) update in place;
- * `version` upgrades; `networkIds` and `firewallIds` (at most one firewall,
- * applied to the workers) attach and detach one at a time — both read back
- * empty while the cluster has no workers. `podCidr`, `serviceCidr` (default
+ * `version` upgrades; `networkIds` and `firewallIds` (at most one firewall)
+ * attach and detach one at a time, and the deploy waits until the API shows
+ * them. `podCidr`, `serviceCidr` (default
  * `10.42.0.0/16` and `10.43.0.0/16`), `teamId` and `availabilityZone`
  * replace the cluster, which removes its control plane, workers, snapshots
  * and the load balancers its Services created: a replace that keeps an
  * explicit `name` deletes the old cluster first.
+ *
+ * **Networks and firewalls need a worker.** The API attaches a private
+ * network or a firewall to the cluster's workers: while the cluster has no
+ * ready worker it answers the attach `202` and drops it, and a create drops
+ * `networkIds`/`firewallIds` (observed live, 2026-12-01). So a deploy that
+ * asks for a network or firewall the cluster doesn't have while it has no
+ * ready worker fails with the typed {@link KubernetesClusterHasNoWorkers}
+ * (a create with either list fails before anything is created). Deploy the
+ * cluster with a `KubernetesNodePool` first, then add `networkIds` /
+ * `firewallIds`; once applied, they reach workers added later. With
+ * workers, the deploy waits (up to 10 minutes) until `networkIds` /
+ * `firewallIds` show the change. With no workers, the lists read back empty
+ * and the previous config stands for what is attached.
  *
  * **Connecting.** `endpoint` is the API server URL; `kubeconfig`
  * (`Redacted`, admin access), `certificateAuthorityData` and `connection`
@@ -211,18 +246,29 @@ export type KubernetesCluster = Resource<
  * });
  * ```
  *
- * **Example:** Pinned version, custom ranges, on a private network
+ * **Example:** Pinned version and custom ranges
  * ```typescript
- * const network = yield* BetterStack.Cloud.Network("private", {
- *   ipPrefix: "10.0.0.0",
- *   ipPrefixLength: 24,
- * });
  * yield* BetterStack.Cloud.KubernetesCluster("platform", {
  *   name: "platform",
  *   version: "1.36",
  *   podCidr: "10.100.0.0/16",
  *   serviceCidr: "10.101.0.0/16",
+ * });
+ * ```
+ *
+ * **Example:** On a private network, once the cluster has a worker (a later deploy)
+ * ```typescript
+ * const network = yield* BetterStack.Cloud.Network("private", {
+ *   ipPrefix: "10.0.0.0",
+ *   ipPrefixLength: 24,
+ * });
+ * const cluster = yield* BetterStack.Cloud.KubernetesCluster("k8s", {
  *   networkIds: [network.id],
+ * });
+ * yield* BetterStack.Cloud.KubernetesNodePool("workers", {
+ *   kubernetesClusterId: cluster.id,
+ *   serverType: "AM1",
+ *   nodeCount: 1,
  * });
  * ```
  *
@@ -279,8 +325,20 @@ export const KubernetesClusterProvider = () =>
       remove: ({ id, availabilityZone }, firewallId) =>
         Cloud.removeKubernetesClusterFirewall({ id, availabilityZone, firewallId }),
     },
-    // Both lists read back empty while the cluster has no workers.
-    attachmentsReadBackEmpty: true,
+    // The API applies networks and firewalls only to a cluster with workers (else `202`, dropped).
+    attachmentsNeedWorkers: {
+      ready: (cluster) => (cluster.nodesReady ?? 0) > 0,
+      refuse: (cluster, field, ids) =>
+        new KubernetesClusterHasNoWorkers({
+          message:
+            cluster === undefined
+              ? `A new Kubernetes cluster has no workers, and the API drops ${field} given to it: create the cluster and a node pool first, then add ${field} (${ids.join(", ")}) in a later deploy.`
+              : `Kubernetes cluster ${cluster.id} has no ready worker, and the API drops a network or firewall attached to it then: deploy a node pool first, then add ${field} (${ids.join(", ")}).`,
+          clusterId: cluster?.id,
+          field,
+          ids,
+        }),
+    },
     limits: {
       create: budget("45 minutes", "15 seconds"),
       // The control plane upgrades, then the workers one at a time.

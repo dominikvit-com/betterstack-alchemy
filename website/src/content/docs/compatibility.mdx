@@ -96,12 +96,38 @@ What the run showed that the descriptions didn't:
 
 **Billing.** Better Stack bills Cloud resources per started hour up to a monthly cap. While a monthly-term resource is running, its line on the billing page shows the full month; after it is deleted the line settles to the hours used. In this run a MySQL and a ClickHouse instance that existed for 13 minutes showed a month each while they ran, and one hour each some minutes after they were deleted. Don't read a running resource's line as the charge. The pricing page shows annual-term prices by default; monthly-term prices are 20% higher.
 
+### 2026-12-01: restores, replicas, more frameworks
+
+A third run the same day, again with every resource deleted within half an hour:
+
+- `Cloud.Postgres`: a snapshot restored into a new instance (the SDK operation `restorePostgresSnapshot`; the resource has no prop for it) with the pre-snapshot rows read back over a real connection; a rollback in place; a replica added and removed in place (the primary reported it `streaming`). The API gives a replica no public address of its own, so nothing read from it.
+- `Cloud.MySQL`: a rescale `MY1` to `MY2` in place (about 40 seconds), and a snapshot restored into a new instance (the instance came up; its data was not read back).
+- `Cloud.Valkey`: a snapshot restored into a new instance with the key read back, and a rescale `VK1` to `VK2` in place with the data intact.
+- `Cloud.Kafka`: one message produced and consumed as a `Cloud.KafkaUser` over SASL/SCRAM and TLS; a topic outside the user's pattern was refused.
+- `Cloud.KubernetesCluster`: a network attached while the cluster has a worker (the worker got an address on it), and the whole stack destroyed through the suite.
+- `Cloud.Website`: `Nextjs`, `Nuxt`, `ReactRouter` and `TanStackStart`, each a starter app with a server-rendered route, an API route and static assets, and `Astro` again. Two sites on one port: the second deploy now fails, naming the process that holds the port, and leaves no unit behind.
+
+What this run showed:
+
+- A cluster's networks and firewalls are applied to its workers only: with no worker the API answers `202` and changes nothing, and it does not apply them later. Fixed: `Cloud.KubernetesCluster` fails with the typed `KubernetesClusterHasNoWorkers` instead of dropping them, and waits for the attachment when a worker exists.
+- Adding a database replica returned before the replica existed. Fixed: the deploy waits for it. The wait was confirmed live for removal only.
+- A new MySQL instance's port opens about 40 seconds after the instance reports `running`. Fixed: migrations retry a connection timeout for two minutes.
+- The first credential rotation of a MySQL instance returns a password the server refuses after a few seconds (3 times out of 3); every later rotation worked (6 out of 6). Not ours to fix: rotate once more.
+- Kafka applies a new user, its privileges and a new topic up to 1.5 minutes after the API answers.
+- A restored instance comes up with public access off and without the stack's ownership marker.
+- `Cloud.Website.SvelteKit` fails during the local build under Bun: Alchemy's `@alchemy.run/frontend-frameworks@2.0.0-beta.87` runs the SvelteKit build with the deploying runtime, and under Bun it writes no output. Run the deploy with Node until that is fixed upstream.
+- `Cloud.Website.SolidStart`: the current starter's own Nitro plugin overwrites the build output and the unit crash-loops; remove it from `vite.config.ts` (see the resource's page). Not confirmed live.
+
+### Known issue: children replaced after a failed parent update
+
+When an update of a parent resource fails and the next deploy has the parent's configuration back at its previous values, Alchemy's planner (as of `2.0.0-beta.87`) finishes the parent's update but exposes none of its attributes at plan time, and this package then plans a **replacement** of every child that references the parent's id (a cluster's node pools and snapshot schedule, a database's users). It was seen live on a snapshot schedule. Until this is fixed, read the plan after a failed update before applying it, and prefer fixing the parent's configuration forward over reverting it.
+
 ### Not verified live
 
 - Paying through the `PaymentRequired` link and the next deploy picking up the server that payment created.
 - `Cloud.ObjectCache` and `Cloud.ObjectCacheBucket`: a create needs a real origin bucket (the API refuses a made-up one with `OriginCheckFailed`), which the test account doesn't have.
-- Restoring any snapshot into a new instance; database replicas; a second Kafka broker; rescaling MySQL, Valkey, ClickHouse, Kafka or a load balancer; reserved IPv4 addresses; a Kubernetes version upgrade.
-- The container form of `Cloud.Service`, and website frameworks other than `StaticSite`, `Astro` and `Vite`: the other 11 are checked for their wiring only.
+- Reading from a database replica; adding a replica with the new wait; ClickHouse restores; rescaling ClickHouse, Kafka or a load balancer; a second Kafka broker; reserved IPv4 addresses; a Kubernetes version upgrade.
+- The container form of `Cloud.Service`, and the website frameworks `SvelteKit`, `SolidStart`, `Vocs`, `Waku`, `Vinext`, `Octane` and `Foldkit`: checked for their wiring only.
 - Incidents, Telemetry and Errors cases gated behind a paid plan (escalation policies, extra on-call schedules, the catalog, paid integrations), and anything that would notify a person. Account resources are offline only.
 
 ## Status per namespace

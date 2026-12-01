@@ -48,6 +48,7 @@ import {
   isAuthFailure,
   migrationsDirFor,
   readJson,
+  dialAddress,
   removeFile,
   statusTimeline,
   tombstoneFor,
@@ -62,6 +63,11 @@ const PHASES = [
   "drift",
   "snapshot",
   "rescale",
+  "replica",
+  "replica-check",
+  "replica-remove",
+  "restore",
+  "rollback",
   "destroy",
   "status",
 ];
@@ -96,6 +102,10 @@ interface Facts {
   createSeconds?: number;
   createTimeline?: unknown;
   rotation?: string;
+  /** The instance `restore` created from the snapshot (deleted by `restore`, else by `destroy`). */
+  restoredId?: string;
+  /** The snapshot `restore` took (kept for `rollback`). */
+  snapshotId?: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -117,6 +127,10 @@ interface Config {
   readonly version: "v1" | "v2";
   readonly type?: "PG1" | "PG2";
   readonly snapshot?: boolean;
+  /** `replicaCount` (0 unless a replica phase asks for one). */
+  readonly replicas?: number;
+  /** A private network: attached (`true`), declared but detached (`false`), absent (`undefined`). */
+  readonly network?: boolean;
 }
 
 const settings = {
@@ -149,6 +163,14 @@ const pgStack = (config: Config) =>
       portTo: 6432,
       ipAddresses: deployerCidrs(),
     });
+    const net =
+      config.network === undefined
+        ? undefined
+        : yield* BetterStack.Cloud.Network("Net", {
+            name: name("pg-net"),
+            ipPrefix: "10.77.0.0",
+            ipPrefixLength: 24,
+          });
     const db = yield* BetterStack.Cloud.Postgres("Pg", {
       name: name("pg"),
       type: config.type ?? "PG1",
@@ -157,6 +179,8 @@ const pgStack = (config: Config) =>
       firewallIds: [firewall.id],
       migrations: dir,
       ...settings[config.version],
+      replicaCount: config.replicas ?? 0,
+      ...(net === undefined ? {} : { networkIds: config.network ? [net.id] : [] }),
       ...(v2 ? { rotateCredentials: rotation() } : {}),
     });
     const extra = yield* BetterStack.Cloud.PostgresDatabase("Extra", {
@@ -182,12 +206,19 @@ const pgStack = (config: Config) =>
           metadata: { suite: "l2sql" },
         })
       : undefined;
-    return { firewall, rule, db, extra, reader, schedule, snapshot, dir };
+    return { firewall, rule, net, db, extra, reader, schedule, snapshot, dir };
   });
 
 // ---------------------------------------------------------------------------
 // Real connections
 // ---------------------------------------------------------------------------
+
+/** Public hostname -> an IPv4 of it (from the API), dialed while the name doesn't resolve here. */
+const ipHints = new Map<string, string>();
+const hintIps = (p: Cloud.Postgres | undefined) => {
+  const ip = (p?.endpoint?.publicIps ?? []).find((a) => a.ip && !a.ip.includes(":"))?.ip;
+  if (p?.endpoint?.publicHostname && ip) ipHints.set(p.endpoint.publicHostname, ip);
+};
 
 /** Connect with `pg` over TLS verified against `ca`, run `use`, always close. */
 const withPg = <A>(
@@ -195,6 +226,8 @@ const withPg = <A>(
   ca: string | undefined,
   use: (client: pg.Client) => Promise<A>,
   database?: string,
+  /** Dial this IP instead of the URI's host (TLS still verified against the host's name). */
+  dial?: string,
 ) =>
   Effect.tryPromise({
     try: async () => {
@@ -202,9 +235,14 @@ const withPg = <A>(
       const url = new URL(Redacted.value(uri));
       url.searchParams.delete("sslmode");
       if (database !== undefined) url.pathname = `/${database}`;
+      const servername = url.hostname;
+      dial ??= ipHints.has(servername)
+        ? await dialAddress(servername, { publicIps: [{ ip: ipHints.get(servername) }] })
+        : undefined;
+      if (dial !== undefined) url.hostname = dial.includes(":") ? `[${dial}]` : dial;
       const client = new pg.Client({
         connectionString: url.toString(),
-        ssl: { ca, rejectUnauthorized: true },
+        ssl: { ca, rejectUnauthorized: true, servername },
         connectionTimeoutMillis: 15_000,
       });
       await client.connect();
@@ -241,6 +279,80 @@ const log = (label: string, value: unknown) =>
       `[${new Date().toISOString()}] ${label}: ${JSON.stringify(value, null, 2)}`,
     ),
   );
+
+/** `status|role:status,…` of an instance: what the replica phases watch. */
+const shape = (p: Cloud.Postgres | undefined) =>
+  p === undefined
+    ? "absent"
+    : `${p.status}|${(p.members ?? []).map((m) => `${m.role}:${m.status}`).join(",")}`;
+
+/**
+ * Poll `read` every 10 s until `done` (bounded by `minutes`), recording each
+ * change of `label(value)` with the seconds since start.
+ */
+const pollUntil = <A>(
+  read: Effect.Effect<A, unknown>,
+  done: (a: A) => boolean,
+  label: (a: A) => string,
+  minutes: number,
+) =>
+  Effect.gen(function* () {
+    const started = Date.now();
+    const timeline: Array<string> = [];
+    let last: A | undefined;
+    while (Date.now() - started < minutes * 60_000) {
+      const value = yield* read;
+      last = value;
+      const l = label(value);
+      if (timeline.at(-1)?.endsWith(` ${l}`) !== true) {
+        timeline.push(`+${Math.round((Date.now() - started) / 1000)}s ${l}`);
+      }
+      if (done(value)) return { ok: true, value, timeline };
+      yield* Effect.sleep("10 seconds");
+    }
+    return { ok: false, value: last, timeline };
+  });
+
+/** The attributes without their secrets, for the findings log. */
+const withoutSecrets = (db: Partial<BetterStack.Cloud.PostgresAttributes>) => ({
+  ...db,
+  password: db.password ? "<redacted>" : undefined,
+  connectionUri: db.connectionUri ? "<redacted>" : undefined,
+  pooledConnectionUri: db.pooledConnectionUri ? "<redacted>" : undefined,
+  publicConnectionUri: db.publicConnectionUri ? "<redacted>" : undefined,
+  publicPooledConnectionUri: db.publicPooledConnectionUri ? "<redacted>" : undefined,
+  caCertificate: db.caCertificate ? "<pem>" : undefined,
+});
+
+/** The IP to dial for an instance whose public name may not resolve here yet. */
+const dialFor = (db: Partial<BetterStack.Cloud.PostgresAttributes>) =>
+  Effect.promise(() =>
+    db.publicHost === undefined
+      ? Promise.resolve(undefined)
+      : dialAddress(db.publicHost, db.endpoint),
+  );
+
+/** Delete an instance out of band and wait (bounded) until it reads as gone. */
+const deleteInstance = (id: string) =>
+  Effect.gen(function* () {
+    yield* sdk(Cloud.deletePostgres({ id })).pipe(Effect.catchTag("NotFound", () => Effect.void));
+    const gone = yield* pollUntil(
+      getPostgres(id),
+      (p) => p === undefined || p.status === "destroyed",
+      (p) => p?.status ?? "absent",
+      15,
+    );
+    // Snapshots outlive it: delete the ones it has (a restore copies no schedule, but check).
+    const snaps = [
+      ...(yield* sdk(Stream.runCollect(Cloud.listFlatPostgresSnapshot.items({ postgresId: id })))),
+    ].filter((s) => s.status !== "deleting");
+    for (const snap of snaps) {
+      yield* sdk(Cloud.deleteFlatPostgresSnapshot({ id: String(snap.id) })).pipe(
+        Effect.catchTag("NotFound", () => Effect.void),
+      );
+    }
+    return { gone: gone.ok, timeline: gone.timeline, snapshotsDeleted: snaps.map((s) => s.id) };
+  });
 
 // ---------------------------------------------------------------------------
 // Phases
@@ -312,6 +424,8 @@ const inspectReader = (
 
 const runPhase = (current: Phase) =>
   Effect.gen(function* () {
+    const known = readJson<Facts>(factsFile);
+    if (known !== undefined) hintIps(yield* getPostgres(known.postgresId));
     switch (current) {
       case "base": {
         const tombstone = tombstoneFor(factsFile);
@@ -572,6 +686,282 @@ const runPhase = (current: Phase) =>
         expect((yield* getPostgres(facts.postgresId))?.status ?? "gone").not.toEqual("running");
         return;
       }
+      case "replica": {
+        // One read replica, added in place (`replicaCount` 0 -> 1).
+        const facts = requireFacts();
+        const started = Date.now();
+        const { result, timeline } = yield* statusTimeline(
+          Effect.map(getPostgres(facts.postgresId), shape),
+          deploy("replica", { version: "v1", replicas: 1 }, false),
+        );
+        const { db } = result;
+        yield* log("replica: deploy returned", {
+          seconds: Math.round((Date.now() - started) / 1000),
+          timeline,
+          replicaCount: db.replicaCount,
+          status: db.status,
+          members: db.members,
+          endpoint: db.endpoint,
+        });
+        expect(db.id).toEqual(facts.postgresId);
+        expect(db.replicaCount).toEqual(1);
+        // Until the replica runs (the deploy may return before it does).
+        const settled = yield* pollUntil(
+          getPostgres(facts.postgresId),
+          (p) =>
+            p?.status === "running" &&
+            (p.members ?? []).length === 2 &&
+            (p.members ?? []).every((m) => m.status === "running"),
+          shape,
+          20,
+        );
+        yield* log("replica: until running", {
+          afterDeploySeconds: Math.round((Date.now() - started) / 1000),
+          ok: settled.ok,
+          timeline: settled.timeline,
+          instance: settled.value,
+        });
+        expect(settled.ok).toEqual(true);
+        return;
+      }
+      case "replica-check": {
+        // The replica as the API reports it, with a private network attached (free) so the
+        // members get private addresses; the primary's view of replication over a real
+        // connection; and every public address asked whether it is in recovery.
+        const facts = requireFacts();
+        const { db, net } = yield* deploy(
+          "replica-check",
+          { version: "v1", replicas: 1, network: true },
+          false,
+        );
+        const live = yield* pollUntil(
+          getPostgres(facts.postgresId),
+          (p) => (p?.members ?? []).every((m) => (m.privateIps ?? []).length > 0),
+          (p) => JSON.stringify((p?.members ?? []).map((m) => [m.role, m.status, m.privateIps])),
+          5,
+        );
+        yield* log("replica-check: instance with the network (SDK)", {
+          networkId: net?.id,
+          attrsNetworkIds: db.networkIds,
+          timeline: live.timeline,
+          endpoint: live.value?.endpoint,
+          members: live.value?.members,
+        });
+        const replication = yield* withPg(db.publicConnectionUri, db.caCertificate, (c) =>
+          rows(
+            c,
+            "SELECT application_name, client_addr::text AS addr, state, sync_state, replay_lag::text AS lag FROM pg_stat_replication",
+          ),
+        );
+        yield* log("replica-check: pg_stat_replication on the primary", replication);
+        const answers: Array<unknown> = [];
+        for (const target of (live.value?.endpoint?.publicIps ?? []).flatMap((p) =>
+          p.ip ? [p.ip] : [],
+        )) {
+          const answer = yield* Effect.result(
+            withPg(
+              db.publicConnectionUri,
+              db.caCertificate,
+              async (c) => (await rows(c, "SELECT pg_is_in_recovery() AS r"))[0].r as boolean,
+              undefined,
+              target,
+            ),
+          );
+          answers.push({
+            target,
+            ...(answer._tag === "Success"
+              ? { inRecovery: answer.success }
+              : { error: String((answer.failure as { code?: string }).code ?? answer.failure) }),
+          });
+        }
+        yield* log("replica-check: public addresses (in recovery = a replica)", answers);
+        expect(net?.id).toEqual(expect.any(String));
+        expect(db.networkIds).toEqual([net!.id]);
+        expect(replication.length).toEqual(1);
+        expect(replication[0].state).toEqual("streaming");
+        const replica = (live.value?.members ?? []).find((m) => m.role === "replica");
+        expect(replica?.status).toEqual("running");
+        expect((replica?.privateIps ?? []).length).toBeGreaterThan(0);
+        return;
+      }
+      case "replica-remove": {
+        const facts = requireFacts();
+        const started = Date.now();
+        const { db } = yield* deploy(
+          "replica-remove",
+          { version: "v1", replicas: 0, network: false },
+          false,
+        );
+        expect(db.replicaCount).toEqual(0);
+        expect(db.networkIds).toEqual([]);
+        const settled = yield* pollUntil(
+          getPostgres(facts.postgresId),
+          (p) => p?.status === "running" && (p.members ?? []).length === 1,
+          shape,
+          15,
+        );
+        yield* log("replica-remove", {
+          seconds: Math.round((Date.now() - started) / 1000),
+          ok: settled.ok,
+          timeline: settled.timeline,
+          members: settled.value?.members,
+        });
+        expect(settled.ok).toEqual(true);
+        return;
+      }
+      case "restore": {
+        // Snapshot known data, restore it into a NEW instance, read it back there.
+        // Resumable: a restored instance already in the facts is read, never restored again.
+        const facts = requireFacts();
+        const started = Date.now();
+        let restoredId = facts.restoredId;
+        if (restoredId === undefined) {
+          const admin = (yield* stateAttrs("Pg")) as BetterStack.Cloud.PostgresAttributes;
+          yield* withPg(admin.publicConnectionUri, admin.caCertificate, (c) =>
+            c.query("INSERT INTO notes (body) VALUES ('before-snapshot')"),
+          );
+          const { snapshot } = yield* deploy(
+            "restore-snapshot",
+            { version: "v1", snapshot: true },
+            false,
+          );
+          expect(snapshot?.status).toEqual("available");
+          writeJson(factsFile, { ...requireFacts(), snapshotId: snapshot!.id });
+          yield* withPg(admin.publicConnectionUri, admin.caCertificate, (c) =>
+            c.query("INSERT INTO notes (body) VALUES ('after-snapshot')"),
+          );
+          const restored = yield* sdk(
+            Cloud.restorePostgresSnapshot({
+              postgresId: facts.postgresId,
+              id: snapshot!.id,
+              name: name("pg-restored"),
+              replicaCount: 0,
+            }),
+          );
+          restoredId = String(restored.id);
+          writeJson(factsFile, { ...requireFacts(), restoredId });
+          yield* log("restore: response", restored);
+        }
+        const ready = yield* pollUntil(
+          getPostgres(restoredId),
+          (p) => p?.status === "running" || ["failed", "destroyed"].includes(p?.status ?? ""),
+          shape,
+          30,
+        );
+        yield* log("restore: until running", {
+          seconds: Math.round((Date.now() - started) / 1000),
+          timeline: ready.timeline,
+          instance: ready.value,
+        });
+        expect(ready.value?.status).toEqual("running");
+        // What carried over: access, firewall, metadata (marker), databases, users.
+        let live = ready.value!;
+        if (live.publicAccess !== true) {
+          yield* sdk(Cloud.updatePostgres({ id: restoredId, publicAccess: true }));
+        }
+        if (!(live.firewallIds ?? []).includes(facts.firewallId)) {
+          for (const fw of live.firewallIds ?? []) {
+            yield* sdk(Cloud.removePostgresFirewall({ id: restoredId, firewallId: fw }));
+          }
+          yield* sdk(Cloud.addPostgresFirewall({ id: restoredId, firewallId: facts.firewallId }));
+        }
+        const reachable = yield* pollUntil(
+          getPostgres(restoredId),
+          (p) =>
+            p?.status === "running" &&
+            p.publicAccess === true &&
+            (p.endpoint?.publicIps ?? []).length > 0 &&
+            (p.firewallIds ?? []).includes(facts.firewallId),
+          (p) =>
+            `${p?.status}|public=${p?.publicAccess}|${p?.endpoint?.publicHostname ?? "-"}|${(p?.endpoint?.publicIps ?? []).length} ips|fw=${(p?.firewallIds ?? []).length}`,
+          10,
+        );
+        yield* log("restore: public access on the restored instance", reachable.timeline);
+        live = reachable.value!;
+        // The resource's lookup reads it with its credentials (the way a user would take it on).
+        const provider = yield* Provider.findProvider(BetterStack.Cloud.Postgres);
+        const found = (yield* provider.lookup!({
+          id: restoredId,
+        })) as BetterStack.Cloud.PostgresAttributes;
+        yield* log("restore: lookup attributes (no secrets)", withoutSecrets(found));
+        const dial = yield* dialFor(found);
+        const read = yield* withPg(
+          found.publicConnectionUri,
+          found.caCertificate,
+          async (c) => ({
+            notes: await rows(c, "SELECT body FROM notes ORDER BY id"),
+            migrations: await rows(c, "SELECT name FROM __alchemy_migrations ORDER BY name"),
+            databases: (
+              await rows(c, "SELECT datname FROM pg_database WHERE NOT datistemplate ORDER BY 1")
+            ).map((r) => r.datname),
+            roles: (
+              await rows(
+                c,
+                "SELECT rolname FROM pg_roles WHERE rolname NOT LIKE 'pg\\_%' ORDER BY 1",
+              )
+            ).map((r) => r.rolname),
+          }),
+          "app",
+          dial,
+        );
+        yield* log("restore: read back on the restored instance", { dial, ...read });
+        const reader = yield* sdk(Cloud.listPostgresUser({ postgresId: restoredId }));
+        yield* log("restore: users (SDK)", reader);
+        // Delete the restored instance now (it bills from creation).
+        const deleted = yield* deleteInstance(restoredId);
+        yield* log("restore: restored instance deleted", deleted);
+        writeJson(factsFile, { ...requireFacts(), restoredId: undefined });
+        expect(read.notes).toEqual([{ body: "v1" }, { body: "before-snapshot" }]);
+        expect(read.migrations).toEqual([{ name: "0001_notes.sql" }]);
+        expect(read.databases).toContain("extra_db");
+        expect(deleted.gone).toEqual(true);
+        expect(live.status).toEqual("running");
+        return;
+      }
+      case "rollback": {
+        // `restore_postgres`: roll the ORIGIN instance back to the snapshot, in place.
+        const facts = requireFacts();
+        if (facts.snapshotId === undefined) {
+          return yield* Effect.fail(new GuardRefused("rollback needs the snapshot restore took"));
+        }
+        const admin = (yield* stateAttrs("Pg")) as BetterStack.Cloud.PostgresAttributes;
+        const started = Date.now();
+        const answer = yield* sdk(
+          Cloud.restorePostgres({ id: facts.postgresId, snapshotId: facts.snapshotId }),
+        );
+        yield* log("rollback: response", answer);
+        // It may answer `running` before it starts: wait to leave it, then to come back.
+        const left = yield* pollUntil(
+          getPostgres(facts.postgresId),
+          (p) => p?.status !== "running",
+          shape,
+          2,
+        );
+        const back = yield* pollUntil(
+          getPostgres(facts.postgresId),
+          (p) => p?.status === "running" || ["failed", "destroyed"].includes(p?.status ?? ""),
+          shape,
+          30,
+        );
+        yield* log("rollback: timeline", {
+          seconds: Math.round((Date.now() - started) / 1000),
+          left: left.timeline,
+          back: back.timeline,
+          instance: back.value,
+        });
+        expect(back.value?.status).toEqual("running");
+        const dial = yield* dialFor(admin);
+        const notes = yield* withPg(
+          admin.publicConnectionUri,
+          admin.caCertificate,
+          (c) => rows(c, "SELECT body FROM notes ORDER BY id"),
+          undefined,
+          dial,
+        );
+        yield* log("rollback: notes after", notes);
+        expect(notes).toEqual([{ body: "v1" }, { body: "before-snapshot" }]);
+        return;
+      }
       case "destroy": {
         yield* destroyAll(readJson<Facts>(factsFile));
         return;
@@ -616,6 +1006,9 @@ const census = () =>
 /** Destroy the stack, delete snapshots a schedule took, verify nothing is left. */
 const destroyAll = (facts: Facts | undefined) =>
   Effect.gen(function* () {
+    if (facts?.restoredId !== undefined) {
+      yield* log("restored instance left by restore", yield* deleteInstance(facts.restoredId));
+    }
     yield* scratch.destroy();
     if (facts !== undefined) {
       // Snapshots outlive their instance (scheduled ones carry no marker): ours by instance id.
@@ -649,6 +1042,11 @@ const TIMEOUT: Record<Phase, number> = {
   drift: 15 * 60_000,
   snapshot: 40 * 60_000,
   rescale: 30 * 60_000,
+  replica: 30 * 60_000,
+  "replica-check": 10 * 60_000,
+  "replica-remove": 20 * 60_000,
+  restore: 60 * 60_000,
+  rollback: 40 * 60_000,
   destroy: 20 * 60_000,
   status: 5 * 60_000,
 };

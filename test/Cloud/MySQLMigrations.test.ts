@@ -268,6 +268,53 @@ it.live(
   { tags: ["unit", "provider:betterstack:cloud"], timeout: 30_000 },
 );
 
+it.live(
+  "the public-endpoint transport retries a timed-out connect (for a while), never a refused login",
+  () =>
+    Effect.gen(function* () {
+      // A driver stub that reports what the transport would retry.
+      let retried: Record<string, boolean> = {};
+      const importModule = (specifier: string) =>
+        Promise.resolve(
+          specifier === "@alchemy.run/sql/Migrations"
+            ? {
+                withMySqlExecutor: (
+                  _config: unknown,
+                  _apply: unknown,
+                  connect: { retryConnect: { while: (cause: unknown) => boolean } },
+                ) =>
+                  Effect.sync(() => {
+                    const retries = (code: string) => connect.retryConnect.while({ code });
+                    retried = {
+                      // Live: a new instance's endpoint dropped packets after `running`.
+                      ETIMEDOUT: retries("ETIMEDOUT"),
+                      ECONNREFUSED: retries("ECONNREFUSED"),
+                      ENOTFOUND: retries("ENOTFOUND"),
+                      ER_ACCESS_DENIED_ERROR: retries("ER_ACCESS_DENIED_ERROR"),
+                    };
+                  }),
+              }
+            : {},
+        );
+      yield* publicEndpointTransport({ importModule }).withExecutor(
+        {
+          dialect: "mysql",
+          resourceType: "BetterStack.Cloud.MySQL",
+          publicConnectionUri: Redacted.make("mysql://admin:pw@127.0.0.1:3306/defaultdb"),
+          caCertificate: undefined,
+        },
+        () => Effect.void,
+      );
+      expect(retried).toEqual({
+        ETIMEDOUT: true,
+        ECONNREFUSED: true,
+        ENOTFOUND: true,
+        ER_ACCESS_DENIED_ERROR: false,
+      });
+    }),
+  { tags: ["unit", "provider:betterstack:cloud"], timeout: 30_000 },
+);
+
 // No in-process MySQL engine exists: MySQL is covered by the recording fake only.
 
 // The JSDoc "Migrations" example, deployed against the fake transport.

@@ -12,8 +12,18 @@
  * done
  * ```
  *
+ * Two more phases, each run once and only within the owner's cap:
+ *
+ * - `restore`: writes a known key, takes a snapshot out of band, restores it
+ *   into a NEW instance (`restore_valkey_snapshot`, counted in the create
+ *   ledger), turns that instance's public access on (a restore starts with it
+ *   off), reads the key back over TLS with the new instance's own token, then
+ *   deletes the restored instance and the snapshot (also when a check fails).
+ * - `rescale`: `VK1` → `VK2` in place; the key written before is still there.
+ *   Run `destroy` right after: the bigger plan bills double.
+ *
  * Skipped unless live, `BETTERSTACK_TEST_CLOUD_BILLABLE=1` and a phase is set.
- * Never a rescale, never a replica, never `annual`.
+ * Never a replica, never `annual`.
  */
 import { currentFile, expect } from "@alchemy.run/test";
 import * as Test from "@alchemy.run/test/Alchemy";
@@ -33,10 +43,13 @@ import {
   eventually,
   guardedDeploy,
   instanceInState,
+  GuardRefused,
   ledgerFileFor,
+  MAX_CREATES,
   PHASE_TIMEOUT,
   planActions,
   readLedger,
+  recordCreate,
   requestedPhase,
   valkeyOverTls,
   watching,
@@ -73,12 +86,12 @@ const RENAMED = name("valkey-renamed");
 const SNAPSHOT = name("valkey-snap");
 
 /** The stack: `base`/`noop` deploy the first configuration, later phases the updated one. */
-const stack = (updated: boolean, rotateCredentials?: string) =>
+const stack = (updated: boolean, rotateCredentials?: string, type = "VK1") =>
   Effect.gen(function* () {
     const valkey = yield* BetterStack.Cloud.Valkey("Valkey", {
       ...(rotateCredentials === undefined ? {} : { rotateCredentials }),
       name: updated ? RENAMED : NAME,
-      type: "VK1",
+      type,
       replicaCount: 0,
       persistence: "rdb",
       evictionPolicy: updated ? "allkeys-lru" : "noeviction",
@@ -175,6 +188,64 @@ const checkInstance = (valkey: BetterStack.Cloud.ValkeyAttributes, updated: bool
     expect(valkey.publicHost).toEqual(live.endpoint?.publicHostname ?? undefined);
     expect(valkey.tlsPort).toEqual(live.endpoint?.tlsPort ?? undefined);
     return live;
+  });
+
+/** The key `restore` writes before its snapshot (and `rescale` reads after the rescale). */
+const RESTORE_KEY = "l3data:restore";
+const RESTORED = name("valkey-restored");
+const RESTORE_SNAPSHOT = name("valkey-restore-src");
+const reveal = (v: unknown): string => String(Redacted.isRedacted(v) ? Redacted.value(v) : v);
+
+/** Poll `read` every 10 s until `done` (bounded), logging each status change. */
+const until = <A extends { status?: string | undefined }>(
+  label: string,
+  read: Effect.Effect<A | undefined, unknown, any>,
+  done: (a: A) => boolean,
+  minutes: number,
+) =>
+  Effect.gen(function* () {
+    const started = Date.now();
+    let last: string | undefined = "(none)";
+    while (Date.now() - started < minutes * 60_000) {
+      const now = yield* read;
+      if (now?.status !== last) {
+        last = now?.status;
+        yield* Effect.logInfo(
+          `[valkey] ${label}: ${Math.round((Date.now() - started) / 1000)}s ${last ?? "(absent)"}`,
+        );
+      }
+      if (now !== undefined && done(now)) {
+        return { value: now, seconds: Math.round((Date.now() - started) / 1000) };
+      }
+      yield* Effect.sleep("10 seconds");
+    }
+    return yield* Effect.fail(new Error(`[valkey] ${label}: not done within ${minutes} min`));
+  });
+
+/** Delete the restored instance (until `destroyed`) and the restore's snapshot: always runs. */
+const cleanupRestore = (restoredId: string | undefined, snapshotId: string | undefined) =>
+  Effect.gen(function* () {
+    if (restoredId !== undefined) {
+      const deleted = yield* Effect.result(sdk(Cloud.deleteValkey({ id: restoredId })));
+      yield* Effect.logInfo(`[valkey] delete restored ${restoredId}: ${deleted._tag}`);
+      yield* until(
+        "restored delete",
+        getValkey(restoredId),
+        (v) => v.status === "destroyed",
+        15,
+      ).pipe(Effect.ignore);
+    }
+    if (snapshotId !== undefined) {
+      for (let i = 0; i < 30; i++) {
+        const outcome = yield* Effect.result(
+          sdk(Cloud.deleteFlatValkeySnapshot({ id: snapshotId })),
+        );
+        yield* Effect.logInfo(`[valkey] delete snapshot ${snapshotId}: ${outcome._tag}`);
+        if (outcome._tag === "Success") break;
+        if ((outcome.failure as { _tag?: string })._tag === "NotFound") break;
+        yield* Effect.sleep("10 seconds");
+      }
+    }
   });
 
 const program = (phase: DataPhase) =>
@@ -328,6 +399,151 @@ const program = (phase: DataPhase) =>
           Snapshot: "noop",
           Schedule: "noop",
         });
+        return;
+      }
+      case "restore": {
+        const { deployed } = yield* guardedDeploy(ctx, phase, stack(false));
+        const source = deployed.valkey;
+        const value = `restore-${Date.now()}`;
+        const conn = {
+          host: source.publicHost!,
+          port: source.tlsPort!,
+          ca: source.caCertificate,
+        };
+        const auth = ["AUTH", source.user ?? "default", reveal(source.authToken)];
+        expect(
+          yield* valkeyOverTls({
+            ...conn,
+            commands: [auth, ["SET", RESTORE_KEY, value], ["GET", RESTORE_KEY]],
+          }),
+        ).toEqual(["+OK", "+OK", value]);
+        // The restored instance is a create: counted against the cap before it is made.
+        const ledgerFile = ledgerFileFor(ctx.engine, scratch.stage);
+        if (readLedger(ledgerFile).creates.length >= MAX_CREATES) {
+          return yield* Effect.fail(
+            new GuardRefused(`[valkey:restore] refused: ${ledgerFile} is at the cap`),
+          );
+        }
+        let snapshotId: string | undefined;
+        let restoredId: string | undefined;
+        yield* Effect.gen(function* () {
+          const snap = yield* sdk(
+            Cloud.createValkeySnapshot({ valkeyId: source.id, name: RESTORE_SNAPSHOT }),
+          );
+          snapshotId = String(snap.id);
+          const available = yield* until(
+            "snapshot",
+            sdk(Cloud.getFlatValkeySnapshot({ id: snapshotId })),
+            (s) => s.status === "available",
+            15,
+          );
+          yield* Effect.logInfo(
+            `[valkey] snapshot available after ${available.seconds} s: ${JSON.stringify(available.value)}`,
+          );
+          recordCreate(ledgerFile, "restore");
+          const restoredAt = Date.now();
+          const restored = yield* sdk(
+            Cloud.restoreValkeySnapshot({
+              valkeyId: source.id,
+              id: snapshotId,
+              name: RESTORED,
+              replicaCount: 0,
+            }),
+          );
+          restoredId = String(restored.id);
+          yield* Effect.logInfo(`[valkey] restore answered: ${JSON.stringify(restored)}`);
+          const running = yield* until(
+            "restored",
+            getValkey(restoredId),
+            (v) => v.status === "running",
+            30,
+          );
+          yield* Effect.logInfo(
+            `[valkey] restored running after ${Math.round((Date.now() - restoredAt) / 1000)} s: ${JSON.stringify(running.value)}`,
+          );
+          expect(running.value.name).toEqual(RESTORED);
+          expect(running.value.type).toEqual("VK1");
+          expect(running.value.publicAccess).toEqual(false);
+          // A restore starts private: turn public access on to read it from here.
+          yield* sdk(Cloud.updateValkey({ id: restoredId, publicAccess: true }));
+          const open = yield* until(
+            "restored public",
+            getValkey(restoredId),
+            (v) =>
+              v.status === "running" &&
+              v.publicAccess === true &&
+              (v.endpoint?.publicHostname ?? "") !== "" &&
+              (v.endpoint?.publicIps ?? []).length > 0,
+            15,
+          );
+          yield* Effect.logInfo(
+            `[valkey] restored public endpoint: ${JSON.stringify(open.value.endpoint)}`,
+          );
+          const creds = yield* sdk(Cloud.credentialsValkey({ id: restoredId }));
+          expect(reveal(creds.authToken)).not.toEqual(reveal(source.authToken));
+          // The new public hostname can take minutes to resolve (observed: ENOTFOUND for 3
+          // minutes): connect to its public address, verifying the certificate as the hostname.
+          const address = open.value.endpoint!.publicIps![0]!.ip;
+          const replies = yield* eventually(
+            valkeyOverTls({
+              host: open.value.endpoint!.publicHostname!,
+              address,
+              port: open.value.endpoint!.tlsPort!,
+              ca: creds.caCertificate ?? source.caCertificate,
+              commands: [
+                ["AUTH", creds.user ?? "default", reveal(creds.authToken)],
+                ["GET", RESTORE_KEY],
+                ["GET", "l2data"],
+              ],
+            }).pipe(
+              Effect.tap((got) =>
+                Effect.logInfo(`[valkey] restored replies: ${JSON.stringify(got)}`),
+              ),
+              Effect.filterOrFail(
+                (got) => got[0] === "+OK",
+                (got) => new Error(`AUTH: ${got[0]}`),
+              ),
+            ),
+          );
+          expect(replies).toEqual(["+OK", value, "base"]);
+        }).pipe(Effect.ensuring(Effect.suspend(() => cleanupRestore(restoredId, snapshotId))));
+        return;
+      }
+      case "rescale": {
+        const row = yield* instanceInState(ctx);
+        const id = String(row!.id);
+        const before = yield* sdk(Cloud.credentialsValkey({ id }));
+        const started = Date.now();
+        const { result } = yield* watching(
+          "valkey",
+          getValkey(id).pipe(Effect.map((v) => `${v?.status} ${v?.type}`)),
+          guardedDeploy(ctx, phase, stack(false, undefined, "VK2")),
+        );
+        yield* Effect.logInfo(
+          `[valkey] rescaled in ${Math.round((Date.now() - started) / 1000)} s; actions ${JSON.stringify(result.actions)}`,
+        );
+        const live = (yield* getValkey(id))!;
+        yield* Effect.logInfo(`[valkey] after rescale: ${JSON.stringify(live)}`);
+        expect(result.actions.Valkey).toEqual("update");
+        expect(live.status).toEqual("running");
+        expect(live.type).toEqual("VK2");
+        expect(result.deployed.valkey.type).toEqual("VK2");
+        expect(result.deployed.valkey.id).toEqual(id);
+        // The data survived the rescale; the token didn't change.
+        const replies = yield* eventually(
+          valkeyOverTls({
+            host: result.deployed.valkey.publicHost!,
+            port: result.deployed.valkey.tlsPort!,
+            ca: result.deployed.valkey.caCertificate,
+            commands: [
+              ["AUTH", result.deployed.valkey.user ?? "default", reveal(before.authToken)],
+              ["GET", RESTORE_KEY],
+            ],
+          }),
+        );
+        yield* Effect.logInfo(`[valkey] after rescale replies: ${JSON.stringify(replies)}`);
+        expect(replies[0]).toEqual("+OK");
+        expect(replies[1]).toMatch(/^restore-/);
         return;
       }
       case "destroy": {

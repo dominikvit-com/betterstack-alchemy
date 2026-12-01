@@ -177,3 +177,19 @@ export const FREE_PLAN_REFUSALS: Record<string, string> = {
 /** The free plan allows one on-call schedule per team. */
 export const SECOND_SCHEDULE_REFUSAL =
   "Your plan includes one on-call schedule per team. Upgrade your plan to add more.";
+
+/**
+ * A Kubernetes cluster applies networks and firewalls to its workers only
+ * (observed live, 2026-12-01): while it has no ready worker,
+ * `add_`/`remove_kubernetes_cluster_network` and `_firewall` answer `202` and
+ * change nothing, and a create drops `network_ids` / `firewall_ids`; with a
+ * worker the change shows on the next read. The mock has no workers of its
+ * own: a test gives a cluster some by setting its `nodes_ready`.
+ */
+export const APPLIED_TO_WORKERS: Record<string, readonly string[]> = {
+  kubernetes_cluster: ["network_ids", "firewall_ids"],
+};
+
+/** Whether a record has a ready worker (see {@link APPLIED_TO_WORKERS}). */
+export const hasReadyWorker = (attrs: Record<string, unknown>): boolean =>
+  Number(attrs.nodes_ready ?? 0) > 0;

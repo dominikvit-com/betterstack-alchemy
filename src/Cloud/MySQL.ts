@@ -159,9 +159,10 @@ export type MySQL = Resource<
  * `listFlatMysqlSnapshot` / `deleteFlatMysqlSnapshot`. A {@link MySQLSnapshot}
  * of this stack is deleted with the stack.
  *
- * What changes in place: `name`, `term`, `metadata`, `publicAccess`,
- * `replicaCount` and the MySQL settings (`defaultTimeZone`,
- * `maxAllowedPacket`, `sqlMode`, `sqlRequirePrimaryKey`); `type` (a rescale)
+ * What changes in place: `name`, `term`, `metadata`, `publicAccess` and
+ * the MySQL settings (`defaultTimeZone`,
+ * `maxAllowedPacket`, `sqlMode`, `sqlRequirePrimaryKey`); `replicaCount`,
+ * waited on until exactly that many replicas run (`members`); `type` (a rescale)
  * and `engineVersion` (an upgrade, one way), each waited on until `running`
  * again; `networkIds` and `firewallIds` (attach/detach). What replaces it:
  * `teamId` and `availabilityZone`. A replacement that keeps an explicit
@@ -180,7 +181,14 @@ export type MySQL = Resource<
  * Credentials: the deploy never rotates them on its own. Set
  * `rotateCredentials` to a new value to rotate the admin password once (the
  * previous one keeps working for 24 hours, `rotatingUntil`); a rotation done
- * in the console or CLI is read on the next deploy, without a replace.
+ * in the console or CLI is read on the next deploy, without a replace. A
+ * new password is accepted about ten seconds after the rotation. Known API
+ * fault (observed live, 2026-12-01, three of three instances): an
+ * instance's FIRST rotation hands out a password that works for a few
+ * seconds and then never again, while the credentials endpoint keeps
+ * serving it and the previous password keeps working; every later rotation
+ * (six of six) worked. If a first rotation leaves you locked out, rotate
+ * once more (a new `rotateCredentials` value).
  *
  * After delete the API keeps answering the instance with `status:
  * "destroyed"` for a while; that reads as gone. Its snapshot schedules go
@@ -338,6 +346,7 @@ export const MySQLProvider = () =>
     nullOnRemove: ["sqlMode"],
     lookup: { match: (lookup, instance) => "name" in lookup && instance.name === lookup.name },
     migrations: { dialect: "mysql" },
+    replicas: true,
     credentials: {
       fetch: ({ id, availabilityZone }) => Cloud.credentialsMysql({ id, availabilityZone }),
       rotate: ({ id, availabilityZone }) => Cloud.rotateCredentialsMysql({ id, availabilityZone }),

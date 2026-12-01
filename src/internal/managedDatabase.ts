@@ -57,6 +57,25 @@ export interface ManagedInstance {
   readonly firewallIds?: ReadonlyArray<string> | undefined;
 }
 
+/** An instance that runs read replicas (`replicaCount`, one `members` entry per node). */
+interface ReplicatedInstance extends ManagedInstance {
+  readonly replicaCount?: number | undefined;
+  readonly members?:
+    | ReadonlyArray<{ readonly role?: string | undefined; readonly status?: string | undefined }>
+    | undefined;
+}
+
+/**
+ * `true` once the instance runs exactly `count` replicas and every member is
+ * `running`. Observed live (Postgres, 2026-12-01): after `replicaCount` 0 -> 1
+ * the instance stays `running` and answers `replica_count: 1` at once, the
+ * replica member appears about two minutes later as `provisioning`.
+ */
+export const replicasSettled = (state: ReplicatedInstance | undefined, count: number): boolean =>
+  state?.status === "running" &&
+  (state.members ?? []).filter((member) => member.role === "replica").length === count &&
+  (state.members ?? []).every((member) => member.status === "running");
+
 /** The attributes the helper relies on: the stringified id and the zone. */
 interface InstanceAttrs {
   readonly id: string;
@@ -113,6 +132,12 @@ export interface ManagedDatabaseSpec<Res extends ManagedInstance, _E extends Tag
   readonly credentials: CredentialsSpec<InstanceAttrs, any>;
   /** SQL engines: the `migrations` prop, applied after the credentials are read (`./migrations.ts`). */
   readonly migrations?: MigrationsSpec;
+  /**
+   * The engine reports its replicas in `members`: a create and a
+   * `replicaCount` change wait until the replicas run (see {@link replicasSettled});
+   * a change is sent on its own by the update operation.
+   */
+  readonly replicas?: boolean;
 }
 
 /** The wait after a rescale or upgrade: `running` again with the requested value. */
@@ -205,6 +230,26 @@ const managedInstance = <R extends ResourceLike, Res extends ManagedInstance, E 
             detach: (id) => detach(attrs, id),
           });
 
+      /** `replicaCount` changed: send it, wait until the replicas run (bounded). */
+      const replicaCount = (attrs: InstanceAttrs, value: unknown) =>
+        Effect.andThen(
+          ops.update({
+            id: attrs.id,
+            availabilityZone: attrs.availabilityZone,
+            replicaCount: Number(value),
+          } as never) as Effect.Effect<unknown, E, BetterStackOpContext>,
+          waitFor(
+            poll(attrs),
+            {
+              until: (state) => replicasSettled(state as ReplicatedInstance, Number(value)),
+              // Not `degraded`: a member being added or removed may report it on the way.
+              failWhen: (state) => ["failed", "destroyed"].includes(state.status ?? ""),
+              ...budgetOf("replicaCount", DATABASE_WAITS.change),
+            } as WaitPolicy<Res>,
+            { resourceType: type, phase: "replicaCount" },
+          ),
+        );
+
       return crud(resource, {
         ops: {
           create: ops.create,
@@ -260,6 +305,7 @@ const managedInstance = <R extends ResourceLike, Res extends ManagedInstance, E 
                 }),
             ),
           },
+          ...(spec.replicas ? { replicaCount: { onCreate: true, set: replicaCount } } : {}),
           firewallIds: {
             onCreate: true,
             set: attachments(
@@ -284,7 +330,13 @@ const managedInstance = <R extends ResourceLike, Res extends ManagedInstance, E 
         owner: { metadata: "metadata" as never },
         wait: {
           create: {
-            until: (state) => state?.status === "running",
+            until: (state) =>
+              state?.status === "running" &&
+              (!spec.replicas ||
+                replicasSettled(
+                  state as ReplicatedInstance,
+                  (state as ReplicatedInstance).replicaCount ?? 0,
+                )),
             failWhen: (state) => FAILED_STATUSES.includes(state.status ?? ""),
             timeout: createBudget.timeout as Duration.Input,
             interval: createBudget.interval as Duration.Input,

@@ -38,6 +38,15 @@ export interface SolidStartProps extends FrameworkSiteProps {
  * project's own `vite build` and appends its own nitro plugin instance
  * carrying nitro's `node` preset.
  *
+ * Remove the Nitro 3 `nitro()` plugin (`nitro/vite`) that the current
+ * `create-solid --v2` starter puts in `vite.config.ts`: it is not rejected,
+ * it runs after the integration's plugin and rewrites `.output` with its own
+ * preset, and the unit then crash-loops on
+ * `'./index.mjs' does not provide an export named 'handler'` (seen live on
+ * 2026-12-01 with `@solidjs/start` 2 and vite 8). That starter also ships
+ * without `@solidjs/vite-plugin-nitro-2`, whose 0.1.0 declares a peer of
+ * `vite@^7`.
+ *
  *
  * ### Creating SolidStart Sites
  * **Example:** Basic SolidStart App

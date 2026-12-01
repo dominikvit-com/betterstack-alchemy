@@ -25,9 +25,11 @@ import {
   type OtlpProtobufRecord,
 } from "./dataplane.ts";
 import {
+  APPLIED_TO_WORKERS,
   BLANK_NAME_REFUSED,
   coerce,
   FREE_PLAN_REFUSALS,
+  hasReadyWorker,
   IGNORED_NULLS,
   preCoercionIssues,
   SECOND_SCHEDULE_REFUSAL,
@@ -1231,6 +1233,13 @@ export class Tenant {
     }
     const now = this.now();
     const rec = this.newRecord(model, id, attrs, scope, zone, teamId);
+    // A new cluster has no workers (live: `nodes_total: 0`), so the lists it would apply to
+    // them are dropped.
+    if (APPLIED_TO_WORKERS[model.name] !== undefined) {
+      rec.attrs.nodes_ready = 0;
+      rec.attrs.nodes_total = 0;
+      for (const field of APPLIED_TO_WORKERS[model.name]!) rec.attrs[field] = [];
+    }
     rec.attrs.created_at ??= now;
     rec.attrs.updated_at ??= now;
     store.set(id, rec);
@@ -1786,6 +1795,7 @@ export class Tenant {
   }
 
   private observe(model: ResourceModel, rec: Rec): void {
+    this.syncMembers(model, rec);
     if (rec.pending === undefined) return;
     if (rec.pending.remaining > 0) {
       rec.pending.remaining -= 1;
@@ -1794,6 +1804,43 @@ export class Tenant {
     Object.assign(rec.attrs, rec.pending.final);
     rec.pending = undefined;
     this.settled(this.server.api(model.api), model, rec);
+    this.syncMembers(model, rec);
+  }
+
+  /** Records whose replica members lag one read behind `replica_count`. */
+  private readonly membersLag = new WeakSet<Rec>();
+
+  /**
+   * A running managed Postgres/MySQL instance's `members`: the primary and
+   * `replica_count` replicas, all `running`. Live, a `replica_count` change is
+   * answered at once while the members follow minutes later (a new replica
+   * appears `provisioning`, then `syncing`, then `running`); here they follow
+   * one read later.
+   */
+  private syncMembers(model: ResourceModel, rec: Rec): void {
+    if ((model.name !== "postgres" && model.name !== "mysql") || rec.attrs.status !== "running") {
+      return;
+    }
+    const want = Number(rec.attrs.replica_count ?? 0);
+    const members = Array.isArray(rec.attrs.members)
+      ? (rec.attrs.members as Array<Record<string, unknown>>)
+      : [];
+    if (members.length === want + 1) return;
+    if (members.length > 0 && !this.membersLag.has(rec)) {
+      this.membersLag.add(rec);
+      return;
+    }
+    this.membersLag.delete(rec);
+    const createdAt = new Date().toISOString();
+    rec.attrs.members = Array.from({ length: want + 1 }, (_, i) => ({
+      id: `${rec.id}-member-${i}`,
+      role: i === 0 ? "primary" : "replica",
+      status: "running",
+      replication_lag_seconds: i === 0 ? null : 0,
+      disk_used_bytes: 0,
+      private_ips: [],
+      created_at: createdAt,
+    }));
   }
 
   /**
@@ -2824,7 +2871,12 @@ export class Tenant {
           code: "ip_is_primary",
         });
       }
-      if (change.Items) {
+      // Without a ready worker the API accepts the change (`202`) and drops it.
+      const dropped =
+        (APPLIED_TO_WORKERS[model.name] ?? []).includes(change.Field) && !hasReadyWorker(rec.attrs);
+      if (dropped) {
+        // Nothing changes.
+      } else if (change.Items) {
         const current = Array.isArray(rec.attrs[change.Field])
           ? (rec.attrs[change.Field] as unknown[]).map(String)
           : [];

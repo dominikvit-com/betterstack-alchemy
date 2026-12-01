@@ -633,7 +633,9 @@ const runPhase = (current: Phase) =>
         const server = (
           row.resources.Server as { state?: { attr?: BetterStack.Cloud.SshServerLike } }
         ).state?.attr;
-        console.log(yield* ssh(server!, process.env.BETTERSTACK_TEST_WEBSITE_SSH ?? "true"));
+        yield* Effect.logInfo(
+          `[ssh]\n${yield* ssh(server!, process.env.BETTERSTACK_TEST_WEBSITE_SSH ?? "true")}`,
+        );
         return;
       }
       case "status": {

@@ -24,6 +24,23 @@ Compatibility page):
   process that holds it, instead of reporting success because the other unit answered
   `/health`. A first deploy that fails after its unit was installed removes the unit again.
 
+- `Cloud.KubernetesCluster`: networks and firewalls are applied by the API to a cluster's
+  workers only, and it silently ignores them while there are none. A create or update that asks
+  for one without a ready worker now fails with the typed `KubernetesClusterHasNoWorkers`; with
+  a worker the deploy waits until the API lists the attachment.
+- `Cloud.Postgres` and `Cloud.MySQL`: a deploy that changes `replicaCount` waits until the
+  replicas run (or are gone) instead of returning at once.
+- `migrations`: a connection timeout on a new instance is retried for two minutes (a new
+  MySQL instance's port opens some time after it reports `running`).
+
+### Known issues
+
+- After a failed update of a parent resource, a deploy that has the parent's configuration back
+  at its previous values plans a replacement of the parent's children (see "Known issue" on the
+  Compatibility page). Read the plan before applying it.
+- `Cloud.Website.SvelteKit` does not build when the deploy runs under Bun (a fault in
+  `@alchemy.run/frontend-frameworks@2.0.0-beta.87`); run the deploy with Node.
+
 ### Changed
 
 - The docs site has a social preview image for every page, and the project has a logo.

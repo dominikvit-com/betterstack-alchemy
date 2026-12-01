@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import * as net from "node:net";
 /**
  * ONE live `Cloud.MySQL` (`MY1`), one phase per invocation, resumable: the
@@ -28,10 +29,13 @@ import * as Provider from "alchemy/Provider";
 import * as State from "alchemy/State";
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
 import * as Stream from "effect/Stream";
 import mysql from "mysql2/promise";
 import * as BetterStack from "../../../src/index.ts";
+import { WaitBudgets } from "../../../src/internal/budget.ts";
+import { redacted } from "../../../src/internal/connection.ts";
 import * as Cloud from "../../../src/sdk/services/cloud.ts";
 import { enabled, mode, name, providers, sdk } from "../../support/index.ts";
 import {
@@ -51,7 +55,20 @@ import {
   writeJson,
 } from "./sql.ts";
 
-const PHASES = ["base", "noop", "update", "drift", "snapshot", "destroy", "status"];
+const PHASES = [
+  "base",
+  "noop",
+  "update",
+  "drift",
+  "snapshot",
+  "rotate",
+  "rotate-settings",
+  "update-then-rotate",
+  "restore",
+  "rescale",
+  "destroy",
+  "status",
+];
 type Phase = (typeof PHASES)[number];
 const requested = process.env.BETTERSTACK_TEST_MYSQL_PHASE;
 const phase = PHASES.find((p) => p === requested) as Phase | undefined;
@@ -61,7 +78,16 @@ if (requested !== undefined && requested !== "" && phase === undefined) {
 const active = mode === "live" && enabled.cloudBillable && phase !== undefined;
 
 const TYPE = "BetterStack.Cloud.MySQL";
-const options: Core.MakeOptions = { providers: providers() };
+const options: Core.MakeOptions = {
+  providers: providers().pipe(
+    Layer.provide(
+      Layer.succeed(WaitBudgets, {
+        // The one allowed MY2 lives at most 10 minutes, its rescale included.
+        [`${TYPE}:type`]: { timeout: "8 minutes", interval: "10 seconds" },
+      }),
+    ),
+  ),
+};
 const scratch = Core.scratchStack(options, "mysql", currentFile());
 const { test } = Test.make({ ...options, state: scratch.state });
 const factsFile = factsFileFor("mysql", scratch.stage);
@@ -73,6 +99,12 @@ interface Facts {
   createdAt: string;
   createSeconds?: number;
   createTimeline?: unknown;
+  /** The `rotateCredentials` value (`rotate` bumps it; v2 defaults to `r1`). */
+  rotation?: string;
+  /** The instance `restore` created (deleted by `restore`, else by `destroy`). */
+  restoredId?: string;
+  /** The snapshot `restore` took. */
+  snapshotId?: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -93,6 +125,9 @@ const MIGRATIONS = {
 interface Config {
   readonly version: "v1" | "v2";
   readonly snapshot?: boolean;
+  readonly type?: "MY1" | "MY2";
+  /** Settings changed on top of v2 (with a rotation: the case the server undid). */
+  readonly tweak?: boolean;
 }
 
 const settings = {
@@ -103,7 +138,6 @@ const settings = {
     sqlMode: "STRICT_TRANS_TABLES,NO_ZERO_DATE",
     sqlRequirePrimaryKey: true,
     metadata: { suite: "l2sql", step: "v2" },
-    rotateCredentials: "r1",
   },
 } as const;
 
@@ -124,11 +158,19 @@ const mysqlStack = (config: Config) =>
     });
     const db = yield* BetterStack.Cloud.MySQL("My", {
       name: name("my"),
-      type: "MY1",
+      type: config.type ?? "MY1",
       publicAccess: true,
       firewallIds: [firewall.id],
       migrations: dir,
       ...settings[config.version],
+      ...(v2 ? { rotateCredentials: readJson<Facts>(factsFile)?.rotation ?? "r1" } : {}),
+      ...(config.tweak
+        ? {
+            maxAllowedPacket: 67_108_864,
+            sqlMode: "STRICT_TRANS_TABLES",
+            metadata: { suite: "l2sql", step: "v3" },
+          }
+        : {}),
     });
     const schedule = yield* BetterStack.Cloud.MySQLScheduledSnapshot("Schedule", {
       mysqlId: db.id,
@@ -242,6 +284,153 @@ const inspectAdmin = (db: BetterStack.Cloud.MySQLAttributes) =>
     }),
     db.endpoint,
   );
+
+/** A short fingerprint of a secret, for the findings log (never the secret). */
+const fingerprint = (secret: Redacted.Redacted<string> | string | undefined | null) =>
+  secret === undefined || secret === null
+    ? null
+    : createHash("sha256")
+        .update(Redacted.isRedacted(secret) ? Redacted.value(secret) : secret)
+        .digest("hex")
+        .slice(0, 10);
+
+const errorCodeOf = (error: unknown) => {
+  const e = error as { code?: unknown; errno?: unknown; message?: unknown };
+  return String(e?.code ?? e?.errno ?? e?.message ?? error);
+};
+
+/** Poll `read` every 10 s until `done` (bounded), recording each change of `label`. */
+const pollUntil = <A>(
+  read: Effect.Effect<A, unknown>,
+  done: (a: A) => boolean,
+  label: (a: A) => string,
+  minutes: number,
+) =>
+  Effect.gen(function* () {
+    const started = Date.now();
+    const timeline: Array<string> = [];
+    let last: A | undefined;
+    while (Date.now() - started < minutes * 60_000) {
+      const value = yield* read;
+      last = value;
+      const l = label(value);
+      if (timeline.at(-1)?.endsWith(` ${l}`) !== true) {
+        timeline.push(`+${Math.round((Date.now() - started) / 1000)}s ${l}`);
+      }
+      if (done(value)) return { ok: true, value, timeline };
+      yield* Effect.sleep("10 seconds");
+    }
+    return { ok: false, value: last, timeline };
+  });
+
+/**
+ * One credentials rotation, measured: the deploy (its exit and the status
+ * timeline), what the credentials endpoint answers right after (fingerprints
+ * only), then a real connection with that password every 3 s (bounded) until
+ * the server accepts it, and one with the password from before.
+ */
+const measureRotation = (label: string, config: Config) =>
+  Effect.gen(function* () {
+    const facts = requireFacts();
+    const before = (yield* stateAttrs("My")) as BetterStack.Cloud.MySQLAttributes;
+    const started = Date.now();
+    const since = () => Math.round((Date.now() - started) / 100) / 10;
+    const exit = yield* Effect.exit(
+      statusTimeline(
+        Effect.map(getMysql(facts.mysqlId), (m) => m?.status),
+        deploy(label, config, false),
+      ),
+    );
+    const deployedAt = since();
+    const stateDb =
+      exit._tag === "Success"
+        ? exit.value.result.db
+        : (undefined as BetterStack.Cloud.MySQLAttributes | undefined);
+    const series: Array<unknown> = [];
+    let creds: Cloud.CredentialsMysqlResponse | undefined;
+    for (let i = 0; i < 4; i++) {
+      creds = yield* sdk(Cloud.credentialsMysql({ id: facts.mysqlId }));
+      series.push({
+        t: since(),
+        password: fingerprint(creds.password),
+        rotatingUntil: creds.rotatingUntil,
+      });
+      if (i < 3) yield* Effect.sleep("2 seconds");
+    }
+    const live = yield* getMysql(facts.mysqlId);
+    const attempts: Array<{ t: number; ok: boolean; code?: string; status?: string }> = [];
+    let accepted = false;
+    while (!accepted && since() < deployedAt + 240) {
+      const attempt = yield* Effect.result(
+        withMy(
+          redacted(creds!.publicUri),
+          creds!.caCertificate,
+          (c) => rows(c, "SELECT CURRENT_USER() AS u"),
+          live?.endpoint,
+        ),
+      );
+      accepted = attempt._tag === "Success";
+      const status = (yield* getMysql(facts.mysqlId))?.status;
+      attempts.push(
+        attempt._tag === "Success"
+          ? { t: since(), ok: true, status }
+          : { t: since(), ok: false, code: errorCodeOf(attempt.failure), status },
+      );
+      if (!accepted) yield* Effect.sleep("3 seconds");
+    }
+    const old = yield* Effect.result(
+      withMy(
+        before.publicConnectionUri,
+        before.caCertificate,
+        (c) => rows(c, "SELECT 1 AS one"),
+        live?.endpoint,
+      ),
+    );
+    const record = {
+      label,
+      rotation: readJson<Facts>(factsFile)?.rotation,
+      deploy:
+        exit._tag === "Success"
+          ? { exit: "Success", seconds: deployedAt, timeline: exit.value.timeline }
+          : { exit: "Failure", seconds: deployedAt, cause: String(Cause.squash(exit.cause)) },
+      passwords: {
+        before: fingerprint(before.password),
+        state: fingerprint(stateDb?.password),
+        endpointSeries: series,
+      },
+      newPassword: {
+        accepted,
+        firstAcceptedAt: attempts.find((a) => a.ok)?.t,
+        attempts: attempts.length,
+        firstFailures: attempts.filter((a) => !a.ok).slice(0, 5),
+        lastFailure: attempts.filter((a) => !a.ok).at(-1),
+      },
+      oldPassword: old._tag === "Success" ? "accepted" : errorCodeOf(old.failure),
+    };
+    yield* log(`rotate: ${label}`, record);
+    return record;
+  });
+
+/** Delete an instance out of band and wait (bounded) until it reads as gone, with its snapshots. */
+const deleteInstance = (id: string) =>
+  Effect.gen(function* () {
+    yield* sdk(Cloud.deleteMysql({ id })).pipe(Effect.catchTag("NotFound", () => Effect.void));
+    const gone = yield* pollUntil(
+      getMysql(id),
+      (m) => m === undefined || m.status === "destroyed",
+      (m) => m?.status ?? "absent",
+      15,
+    );
+    const snaps = [
+      ...(yield* sdk(Stream.runCollect(Cloud.listFlatMysqlSnapshot.items({ mysqlId: id })))),
+    ].filter((s) => s.status !== "deleting");
+    for (const snap of snaps) {
+      yield* sdk(Cloud.deleteFlatMysqlSnapshot({ id: String(snap.id) })).pipe(
+        Effect.catchTag("NotFound", () => Effect.void),
+      );
+    }
+    return { gone: gone.ok, timeline: gone.timeline, snapshotsDeleted: snaps.map((s) => s.id) };
+  });
 
 const runPhase = (current: Phase) =>
   Effect.gen(function* () {
@@ -409,6 +598,340 @@ const runPhase = (current: Phase) =>
         expect(["not-found", "deleting"]).toContain(after);
         return;
       }
+      case "rotate": {
+        // 1: the first round's failing step again (settings + migration + first rotation in
+        // one deploy); 2-4: three plain rotations in a row. A real connection after each.
+        const records: Array<{ newPassword: { accepted: boolean } }> = [];
+        for (const round of [1, 2, 3, 4]) {
+          const facts = requireFacts();
+          const rotation = round === 1 ? "r1" : `r${Number((facts.rotation ?? "r1").slice(1)) + 1}`;
+          writeJson(factsFile, { ...facts, rotation });
+          records.push(yield* measureRotation(`round ${round} (${rotation})`, { version: "v2" }));
+        }
+        // Round 1 is the instance's first rotation: live (2026-12-01) its password worked for
+        // seconds and then never (an API fault, also seen on a restored instance); recorded, not
+        // asserted. The plain rotations after it must all work.
+        expect(records.slice(1).map((r) => r.newPassword.accepted)).toEqual([true, true, true]);
+        return;
+      }
+      case "rotate-settings": {
+        // A (non-first) rotation and a settings change in one deploy.
+        const facts = requireFacts();
+        const rotation = `r${Number((facts.rotation ?? "r1").slice(1)) + 1}`;
+        writeJson(factsFile, { ...facts, rotation });
+        const record = yield* measureRotation(`settings + rotation (${rotation})`, {
+          version: "v2",
+          tweak: true,
+        });
+        const live = yield* getMysql(facts.mysqlId);
+        expect(live?.maxAllowedPacket).toEqual(67_108_864);
+        expect(record.newPassword.accepted).toEqual(true);
+        return;
+      }
+      case "update-then-rotate": {
+        // The old order, out of band, on an instance that has rotated before: a settings
+        // update, then at once a rotation. Tells "a rotation right after an update is undone"
+        // apart from "an instance's first rotation is undone".
+        const facts = requireFacts();
+        const live = yield* getMysql(facts.mysqlId);
+        const started = Date.now();
+        const since = () => Math.round((Date.now() - started) / 100) / 10;
+        const prior = yield* sdk(Cloud.credentialsMysql({ id: facts.mysqlId }));
+        yield* sdk(Cloud.updateMysql({ id: facts.mysqlId, maxAllowedPacket: 50_331_648 }));
+        const updatedAt = since();
+        const response = yield* sdk(Cloud.rotateCredentialsMysql({ id: facts.mysqlId }));
+        const rotatedAt = since();
+        const attempts: Array<unknown> = [];
+        let accepted = false;
+        while (since() < 200) {
+          const a = yield* Effect.result(
+            withMy(
+              redacted(response.publicUri),
+              response.caCertificate,
+              (c) => rows(c, "SELECT 1 AS one"),
+              live?.endpoint,
+            ),
+          );
+          const entry =
+            a._tag === "Success"
+              ? { t: since(), ok: true }
+              : { t: since(), code: errorCodeOf(a.failure) };
+          attempts.push(entry);
+          // Keep watching for a while after the first success: the undo came seconds later.
+          if (a._tag === "Success") accepted = true;
+          if (accepted && since() > rotatedAt + 90) break;
+          yield* Effect.sleep("4 seconds");
+        }
+        const endpointNow = yield* sdk(Cloud.credentialsMysql({ id: facts.mysqlId }));
+        const old = yield* Effect.result(
+          withMy(
+            redacted(prior.publicUri),
+            prior.caCertificate,
+            (c) => rows(c, "SELECT 1 AS one"),
+            live?.endpoint,
+          ),
+        );
+        const record = {
+          updatedAt,
+          rotatedAt,
+          prior: fingerprint(prior.password),
+          response: fingerprint(response.password),
+          endpointNow: fingerprint(endpointNow.password),
+          attempts,
+          oldPassword: old._tag === "Success" ? "accepted" : errorCodeOf(old.failure),
+        };
+        yield* log("update-then-rotate", record);
+        expect(attempts.at(-1)).toEqual(expect.objectContaining({ ok: true }));
+        return;
+      }
+      case "restore": {
+        // Snapshot known data, restore it into a NEW instance, read it back there.
+        // Resumable: a restored instance already in the facts is read, never restored again.
+        const facts = requireFacts();
+        const admin = (yield* stateAttrs("My")) as BetterStack.Cloud.MySQLAttributes;
+        const started = Date.now();
+        let restoredId = facts.restoredId;
+        let snapshotId = facts.snapshotId;
+        if (restoredId === undefined) {
+          yield* withMy(
+            admin.publicConnectionUri,
+            admin.caCertificate,
+            (c) => c.query("INSERT INTO notes (body) VALUES ('before-snapshot')"),
+            admin.endpoint,
+          );
+          const { snapshot } = yield* deploy(
+            "restore-snapshot",
+            { version: "v2", snapshot: true },
+            false,
+          );
+          expect(snapshot?.status).toEqual("available");
+          snapshotId = snapshot!.id;
+          writeJson(factsFile, { ...requireFacts(), snapshotId });
+          yield* withMy(
+            admin.publicConnectionUri,
+            admin.caCertificate,
+            (c) => c.query("INSERT INTO notes (body) VALUES ('after-snapshot')"),
+            admin.endpoint,
+          );
+          const restored = yield* sdk(
+            Cloud.restoreMysqlSnapshot({
+              mysqlId: facts.mysqlId,
+              id: snapshotId,
+              name: name("my-restored"),
+              replicaCount: 0,
+            }),
+          );
+          restoredId = String(restored.id);
+          writeJson(factsFile, { ...requireFacts(), restoredId });
+          yield* log("restore: response", restored);
+        }
+        const ready = yield* pollUntil(
+          getMysql(restoredId),
+          (m) => m?.status === "running" || ["failed", "destroyed"].includes(m?.status ?? ""),
+          (m) => m?.status ?? "absent",
+          30,
+        );
+        yield* log("restore: until running", {
+          seconds: Math.round((Date.now() - started) / 1000),
+          timeline: ready.timeline,
+          instance: ready.value,
+        });
+        expect(ready.value?.status).toEqual("running");
+        const restoredLive = ready.value!;
+        if (restoredLive.publicAccess !== true) {
+          yield* sdk(Cloud.updateMysql({ id: restoredId, publicAccess: true }));
+        }
+        if (!(restoredLive.firewallIds ?? []).includes(facts.firewallId)) {
+          for (const fw of restoredLive.firewallIds ?? []) {
+            yield* sdk(Cloud.removeMysqlFirewall({ id: restoredId, firewallId: fw }));
+          }
+          yield* sdk(Cloud.addMysqlFirewall({ id: restoredId, firewallId: facts.firewallId }));
+        }
+        const reachable = yield* pollUntil(
+          getMysql(restoredId),
+          (m) =>
+            m?.status === "running" &&
+            m.publicAccess === true &&
+            (m.endpoint?.publicIps ?? []).length > 0 &&
+            (m.firewallIds ?? []).includes(facts.firewallId),
+          (m) =>
+            `${m?.status}|public=${m?.publicAccess}|${m?.endpoint?.publicHostname ?? "-"}|${(m?.endpoint?.publicIps ?? []).length} ips|fw=${(m?.firewallIds ?? []).length}`,
+          10,
+        );
+        yield* log("restore: public access on the restored instance", reachable.timeline);
+        const provider = yield* Provider.findProvider(BetterStack.Cloud.MySQL);
+        const found = (yield* provider.lookup!({
+          id: restoredId,
+        })) as BetterStack.Cloud.MySQLAttributes;
+        yield* log("restore: lookup attributes (no secrets)", {
+          ...found,
+          password: found.password ? "<redacted>" : undefined,
+          connectionUri: found.connectionUri ? "<redacted>" : undefined,
+          publicConnectionUri: found.publicConnectionUri ? "<redacted>" : undefined,
+          caCertificate: found.caCertificate ? "<pem>" : undefined,
+          adminPasswordSameAsSource:
+            Redacted.value(found.password!) === Redacted.value(admin.password!),
+        });
+        // Public access was just turned on: the port may refuse for a while (bounded retry).
+        const readAttempts: Array<string> = [];
+        const readNotes = Effect.result(
+          withMy(
+            found.publicConnectionUri,
+            found.caCertificate,
+            async (c) => ({
+              notes: await rows(c, "SELECT body FROM notes ORDER BY id"),
+              migrations: await rows(c, "SELECT name FROM __alchemy_migrations ORDER BY name"),
+            }),
+            found.endpoint,
+          ),
+        );
+        let read = yield* readNotes;
+        for (let i = 0; i < 40 && read._tag === "Failure"; i++) {
+          readAttempts.push(
+            `+${Math.round((Date.now() - started) / 1000)}s ${errorCodeOf(read.failure)}`,
+          );
+          yield* Effect.sleep("5 seconds");
+          read = yield* readNotes;
+        }
+        yield* log("restore: read attempts before success", readAttempts);
+        yield* log(
+          "restore: read back on the restored instance",
+          read._tag === "Success" ? read.success : { error: errorCodeOf(read.failure) },
+        );
+        // The restored instance has never rotated: its FIRST rotation, plain (no settings
+        // change), through the SDK, so the rotate response itself is recorded.
+        const firstRotation = yield* Effect.gen(function* () {
+          const started = Date.now();
+          const since = () => Math.round((Date.now() - started) / 100) / 10;
+          const prior = yield* sdk(Cloud.credentialsMysql({ id: restoredId }));
+          const response = yield* sdk(Cloud.rotateCredentialsMysql({ id: restoredId }));
+          const after: Array<unknown> = [];
+          for (let i = 0; i < 3; i++) {
+            const c = yield* sdk(Cloud.credentialsMysql({ id: restoredId }));
+            after.push({
+              t: since(),
+              password: fingerprint(c.password),
+              rotatingUntil: c.rotatingUntil,
+            });
+            yield* Effect.sleep("2 seconds");
+          }
+          const attempts: Array<unknown> = [];
+          let ok = false;
+          while (!ok && since() < 150) {
+            const a = yield* Effect.result(
+              withMy(
+                redacted(response.publicUri),
+                response.caCertificate,
+                (c) => rows(c, "SELECT 1 AS one"),
+                found.endpoint,
+              ),
+            );
+            ok = a._tag === "Success";
+            attempts.push(
+              ok
+                ? { t: since(), ok }
+                : { t: since(), code: errorCodeOf((a as { failure: unknown }).failure) },
+            );
+            if (!ok) yield* Effect.sleep("3 seconds");
+          }
+          const old = yield* Effect.result(
+            withMy(
+              redacted(prior.publicUri),
+              prior.caCertificate,
+              (c) => rows(c, "SELECT 1 AS one"),
+              found.endpoint,
+            ),
+          );
+          return {
+            prior: fingerprint(prior.password),
+            response: {
+              password: fingerprint(response.password),
+              rotatingUntil: response.rotatingUntil,
+              user: response.user,
+            },
+            endpointAfter: after,
+            accepted: ok,
+            attempts: attempts.length,
+            firstAttempts: attempts.slice(0, 3),
+            lastAttempt: attempts.at(-1),
+            oldPassword: old._tag === "Success" ? "accepted" : errorCodeOf(old.failure),
+          };
+        });
+        yield* log("restore: first rotation of the restored instance (SDK)", firstRotation);
+        // Delete the restored instance and the snapshot now (both bill).
+        const deleted = yield* deleteInstance(restoredId);
+        yield* log("restore: restored instance deleted", deleted);
+        writeJson(factsFile, { ...requireFacts(), restoredId: undefined });
+        yield* deploy("restore-snapshot-removed", { version: "v2" }, false);
+        const snapAfter = yield* sdk(Cloud.getFlatMysqlSnapshot({ id: snapshotId! })).pipe(
+          Effect.map((s) => s.status),
+          Effect.catchTag("NotFound", () => Effect.succeed("not-found")),
+        );
+        yield* log("restore: snapshot after removal", snapAfter);
+        expect(read._tag).toEqual("Success");
+        if (read._tag === "Success") {
+          expect(read.success.notes).toEqual([
+            { body: "v1" },
+            { body: "v2" },
+            { body: "before-snapshot" },
+          ]);
+        }
+        expect(deleted.gone).toEqual(true);
+        return;
+      }
+      case "rescale": {
+        const facts = requireFacts();
+        const started = Date.now();
+        const rescaled = yield* Effect.exit(
+          statusTimeline(
+            Effect.map(getMysql(facts.mysqlId), (m) => `${m?.status}|${m?.type}`),
+            deploy("rescale", { version: "v2", type: "MY2" }, false),
+          ),
+        );
+        let check: unknown;
+        if (rescaled._tag === "Success") {
+          const db = rescaled.value.result.db;
+          check = yield* Effect.result(
+            withMy(
+              db.publicConnectionUri,
+              db.caCertificate,
+              async (c) => ({
+                notes: (await rows(c, "SELECT count(*) AS n FROM notes"))[0],
+                maxConnections: (await rows(c, "SELECT @@max_connections AS m"))[0],
+              }),
+              db.endpoint,
+            ),
+          ).pipe(
+            Effect.map((r) =>
+              r._tag === "Success" ? r.success : { error: errorCodeOf(r.failure) },
+            ),
+          );
+        }
+        const live = yield* getMysql(facts.mysqlId);
+        yield* log("rescale", {
+          seconds: Math.round((Date.now() - started) / 1000),
+          exit: rescaled._tag,
+          ...(rescaled._tag === "Success"
+            ? {
+                timeline: rescaled.value.timeline,
+                type: rescaled.value.result.db.type,
+                status: rescaled.value.result.db.status,
+              }
+            : { cause: String(rescaled.cause) }),
+          live: {
+            type: live?.type,
+            status: live?.status,
+            maxConnections: live?.maxConnections,
+            usableDiskGb: live?.usableDiskGb,
+          },
+          connection: check,
+        });
+        // Whatever happened: the MY2 is destroyed now (budget: at most 10 minutes).
+        yield* destroyAll(facts);
+        if (rescaled._tag === "Failure") return yield* rescaled;
+        expect(rescaled.value.result.db.type).toEqual("MY2");
+        return;
+      }
       case "destroy": {
         yield* destroyAll(readJson<Facts>(factsFile));
         return;
@@ -451,6 +974,9 @@ const census = () =>
 
 const destroyAll = (facts: Facts | undefined) =>
   Effect.gen(function* () {
+    if (facts?.restoredId !== undefined) {
+      yield* log("restored instance left by restore", yield* deleteInstance(facts.restoredId));
+    }
     yield* scratch.destroy();
     if (facts !== undefined) {
       const leftovers = [
@@ -481,6 +1007,11 @@ const TIMEOUT: Record<Phase, number> = {
   update: 30 * 60_000,
   drift: 15 * 60_000,
   snapshot: 40 * 60_000,
+  rotate: 40 * 60_000,
+  "rotate-settings": 15 * 60_000,
+  "update-then-rotate": 15 * 60_000,
+  restore: 60 * 60_000,
+  rescale: 30 * 60_000,
   destroy: 20 * 60_000,
   status: 5 * 60_000,
 };

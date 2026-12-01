@@ -41,6 +41,8 @@ export const DATA_PHASES = [
   "lookup",
   "drift",
   "rotate",
+  "restore",
+  "rescale",
   "destroy",
   "status",
 ] as const;
@@ -67,12 +69,17 @@ export const PHASE_TIMEOUT: Record<DataPhase, number> = {
   lookup: 5 * 60_000,
   drift: 20 * 60_000,
   rotate: 10 * 60_000,
+  restore: 50 * 60_000,
+  rescale: 30 * 60_000,
   destroy: 30 * 60_000,
   status: 5 * 60_000,
 };
 
-/** At most this many instance creates per engine and stage (the owner's cap for the round). */
-export const MAX_CREATES = 2;
+/**
+ * At most this many instance creates per engine and stage (the owner's cap for the round);
+ * `BETTERSTACK_TEST_DATA_MAX_CREATES` raises it only when a brief allows more.
+ */
+export const MAX_CREATES = Number(process.env.BETTERSTACK_TEST_DATA_MAX_CREATES || 2);
 
 export class GuardRefused extends Error {}
 
@@ -100,7 +107,7 @@ export const ledgerFileFor = (engine: string, stage: string) =>
 export const readLedger = (file: string): Ledger =>
   existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as Ledger) : { creates: [] };
 
-const recordCreate = (file: string, phase: string) => {
+export const recordCreate = (file: string, phase: string) => {
   const ledger = readLedger(file);
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(
@@ -293,6 +300,8 @@ const parseReply = (buffer: string): { value: string; rest: string } | undefined
  */
 export const valkeyOverTls = (options: {
   readonly host: string;
+  /** Connect to this address instead of resolving `host` (still verified as `host`). */
+  readonly address?: string | undefined;
   readonly port: number;
   readonly ca: string | undefined;
   readonly commands: ReadonlyArray<ReadonlyArray<string>>;
@@ -303,7 +312,7 @@ export const valkeyOverTls = (options: {
         const replies: Array<string> = [];
         let buffer = "";
         const socket = tls.connect({
-          host: options.host,
+          host: options.address ?? options.host,
           port: options.port,
           servername: options.host,
           ...(options.ca === undefined ? {} : { ca: options.ca }),

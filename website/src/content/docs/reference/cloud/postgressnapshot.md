@@ -34,7 +34,11 @@ is read and deleted by its own id.
 instance back. Neither fits a prop, and [`Postgres`](/reference/cloud/postgres/)'s create takes no
 snapshot id to pair with, so nothing here restores; call
 `Cloud.restorePostgresSnapshot` from `betterstack-alchemy/sdk/services`
-when you need one.
+when you need one. Observed live (a `PG1`, 2026-12-01): the new instance
+answers `restoring` and is `running` about three minutes later with the
+snapshot's data, databases, users and settings, the source's firewall,
+but `publicAccess` off and empty `metadata` (so no stack owns it); read
+its credentials with `Postgres.lookup({ id })`, and delete it yourself.
 
 **Ownership.** The `alchemy` marker in `metadata` identifies the snapshots
 this stack created: an interrupted create is found again by the next
