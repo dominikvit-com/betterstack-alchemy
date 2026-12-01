@@ -21,6 +21,12 @@ export default defineConfig({
       description:
         "Unofficial, community-maintained Alchemy provider for Better Stack: monitoring, on-call, telemetry, error tracking and Better Stack Cloud as TypeScript.",
       favicon: "/favicon.svg",
+      head: [
+        {
+          tag: "link",
+          attrs: { rel: "apple-touch-icon", sizes: "180x180", href: "/apple-touch-icon.png" },
+        },
+      ],
       customCss: [
         "@fontsource-variable/inter",
         "@fontsource-variable/geist",

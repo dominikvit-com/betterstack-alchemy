@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/logo-dark.svg">
+    <img alt="" src=".github/assets/logo-light.svg" width="88" height="88">
+  </picture>
+</p>
+
 <h1 align="center">betterstack-alchemy</h1>
 
 <p align="center">

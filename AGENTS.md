@@ -672,8 +672,13 @@ from JSDoc and types by `scripts/docs/` — never edit it by hand.
   `website/.screenshots/reference/`, ours and side-by-side comparisons in `website/.screenshots/`
   and `website/.screenshots/compare/`. Brand limits: no Better Stack (or Alchemy) logo,
   wordmark, illustrations, brand-mark icons, product screenshots, copied CSS/JS, hotlinked assets
-  or fonts (all fonts self-hosted via @fontsource, OFL); the site keeps its own neutral mark and
-  "Unofficial" tag, and the landing page and every footer say plainly that it is an unofficial,
+  or fonts (all fonts self-hosted via @fontsource, OFL); the site has its own mark, the
+  "seal" (a ring, a down-pointing triangle and three rising strokes, one colour; the owner's
+  choice, 2026-12-01: own artwork that nods to both projects and copies neither's logo), in two
+  cuts: the small cut for 16-48px (`website/public/favicon.svg`, `SiteTitle.astro`, the social cards'
+  `website/src/og/mark.ts`) and the display cut for larger sizes
+  (`.github/assets/logo-{light,dark}.svg`, `website/public/apple-touch-icon.png`). Keep the cuts in step when one changes. It always
+  appears with the "Unofficial" tag, and the landing page and every footer say plainly that it is an unofficial,
   community-maintained adapter not affiliated with or endorsed by Better Stack or Alchemy. AA
   contrast in both themes, keyboard navigation, no horizontal scroll at 390px. Change the look by
   rendering and looking (both themes, 1440 and 390), not by editing CSS blind.
@@ -700,6 +705,12 @@ from JSDoc and types by `scripts/docs/` — never edit it by hand.
   stays minimal: no spans, metrics or export layer as background noise. The plain-HTTP bindings
   (`IngestLogs`, `IngestMetrics`, `ShipLogs`) keep one "when you are not using OpenTelemetry"
   section in Sources & ingest.
+- **Social cards.** Each page's Open Graph/X image (`/og/<slug>.png`, 1200×630) is drawn at build
+  time by `website/src/pages/og/[...slug].png.ts` (satori + sharp, static @fontsource WOFF fonts,
+  no network); `routeData.ts` adds the `og:image`/`twitter:image` tags, only when `site` is set
+  (a local build has the images, not the tags). The card is `website/src/og/card.ts`, the logo on
+  it `website/src/og/mark.ts` (swap the logo there, one file). Change the card by opening the
+  built PNGs, as for the pages. See `website/README.md`.
 - **Diagrams** are `<Tree>` (`website/src/components/diagrams/`): containment is a border, a link
   an arrow. Arrows are routed after layout; when one would cross an unrelated box or a
   container's heading (most phone layouts), the figure lists its relations as text instead.
