@@ -18,6 +18,8 @@ interface Row {
   testFile: string | null;
   /** `spec/catalog.json`'s status when it disagrees with `live`. */
   catalog?: string | null;
+  /** ISO date of the last run against the real API that passed (`spec/live-runs.json`). */
+  ranLive?: string | null;
 }
 
 interface Props {
@@ -39,7 +41,7 @@ const count = (live: Row["live"]) => rows.filter((r) => r.live === live).length;
 ---
 
 <p>
-  {`${rows.length} resources: ${count("live")} with a live lifecycle test available, ${count("gated")} with a gated live test, ${count("offline-only")} offline only, ${count("untested")} without a test file.`}
+  {`${rows.length} resources: ${count("live")} with a live lifecycle test available, ${count("gated")} with a gated live test, ${count("offline-only")} offline only, ${count("untested")} without a test file. ${rows.filter((r) => r.ranLive).length} have been run against the real API.`}
 </p>
 
 {
@@ -52,6 +54,7 @@ const count = (live: Row["live"]) => rows.filter((r) => r.live === live).length;
           <th>Live test available</th>
           <th>Live test gated</th>
           <th>Offline only</th>
+          <th>Run on the real API</th>
         </tr>
       </thead>
       <tbody>
@@ -67,6 +70,7 @@ const count = (live: Row["live"]) => rows.filter((r) => r.live === live).length;
               <td>{n("live")}</td>
               <td>{n("gated")}</td>
               <td>{n("offline-only") + n("untested")}</td>
+              <td>{inNs.filter((r) => r.ranLive).length}</td>
             </tr>
           );
         })}
@@ -77,8 +81,8 @@ const count = (live: Row["live"]) => rows.filter((r) => r.live === live).length;
       <thead>
         <tr>
           <th>Resource</th>
-          <th>Tested</th>
-          <th>Why not live</th>
+          <th>Run on the real API</th>
+          <th>Live test</th>
         </tr>
       </thead>
       <tbody>
@@ -90,23 +94,31 @@ const count = (live: Row["live"]) => rows.filter((r) => r.live === live).length;
               </a>
             </td>
             <td>
-              <span class={`bs-chip bs-chip--${TONE[r.live]}`}>{LABEL[r.live]}</span>
+              {r.ranLive ? (
+                <span class="bs-chip bs-chip--up">{r.ranLive}</span>
+              ) : (
+                <span class="bs-chip bs-chip--neutral">not yet</span>
+              )}
             </td>
             <td>
-              {r.reason ?? "—"}
-              {r.flag && (
-                <>
-                  {" "}
-                  (<code>{r.flag}=1</code>)
-                </>
+              <span class={`bs-chip bs-chip--${TONE[r.live]}`}>{LABEL[r.live]}</span>
+              {r.reason && (
+                <span class="bs-status__why">
+                  {r.reason}
+                  {r.flag && (
+                    <>
+                      {" "}
+                      (<code>{r.flag}=1</code>)
+                    </>
+                  )}
+                </span>
               )}
               {r.catalog && (
-                <>
-                  {" "}
+                <span class="bs-status__why">
                   <em>
                     <code>spec/CATALOG.md</code> says “{r.catalog}”: its generator reads the test file differently (see the overview).
                   </em>
-                </>
+                </span>
               )}
             </td>
           </tr>
@@ -120,11 +132,18 @@ const count = (live: Row["live"]) => rows.filter((r) => r.live === live).length;
   .bs-status td:first-child a {
     text-decoration: none;
   }
-  .bs-status td:nth-child(2) {
+  .bs-status td:nth-child(2),
+  .bs-status th:nth-child(2) {
     white-space: nowrap;
   }
+  .bs-status__why {
+    display: block;
+    margin-top: 0.375rem;
+    font-size: 0.8125rem;
+    color: var(--bs-secondary);
+  }
   /* Long gate flags (BETTERSTACK_TEST_CLOUD_BILLABLE=1) wrap instead of running past the column. */
-  .bs-status td:nth-child(3) code {
+  .bs-status__why code {
     white-space: normal;
     overflow-wrap: anywhere;
   }

@@ -98,6 +98,8 @@ export interface Page {
   lookupProps?: Member[];
   lookups?: LookupFn[];
   status?: Status;
+  /** ISO date of the last run of this symbol against the real API that passed (`spec/live-runs.json`). */
+  ranLive?: string;
 }
 
 export interface Status {
@@ -368,11 +370,34 @@ const firstSignatureLine = (node: TS.Node, source: TS.SourceFile): string => {
 
 const LOOKUP_FILES = new Set(["Reference.ts", "Catalog.ts"]);
 
+/**
+ * The last dated live run per symbol, from the hand-maintained `spec/live-runs.json`: its
+ * `symbols`, plus every resource of the `liveRowsOf` namespaces whose status is `live`.
+ */
+const readLiveRuns = (): ((symbol: string, status: Status | undefined) => string | undefined) => {
+  const file = path.join(ROOT, "spec/live-runs.json");
+  if (!existsSync(file)) return () => undefined;
+  const { runs } = JSON.parse(readFileSync(file, "utf8")) as {
+    runs: { date: string; symbols?: string[]; liveRowsOf?: string[] }[];
+  };
+  return (symbol, status) =>
+    runs
+      .filter(
+        (run) =>
+          (run.symbols ?? []).includes(symbol) ||
+          (status?.live === "live" && (run.liveRowsOf ?? []).includes(symbol.split(".")[0]!)),
+      )
+      .map((run) => run.date)
+      .sort()
+      .at(-1);
+};
+
 /** Collect every documented page from the program. */
 export const collectPages = (program: TS.Program): Page[] => {
   const checker = program.getTypeChecker();
   const pages: Page[] = [];
   const statuses = readStatuses();
+  const ranLive = readLiveRuns();
 
   for (const source of program.getSourceFiles()) {
     const ns = namespaceOf(source.fileName);
@@ -467,6 +492,7 @@ export const collectPages = (program: TS.Program): Page[] => {
         attributes: attrs ? membersOf(checker, attrs) : undefined,
         lookupProps: lookup ? membersOf(checker, lookup) : undefined,
         status: statuses.get(`${[ns, ...sub].join("/")}/${name}`),
+        ranLive: ranLive(symbol, statuses.get(`${[ns, ...sub].join("/")}/${name}`)),
       });
     });
   }

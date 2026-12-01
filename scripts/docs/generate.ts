@@ -213,6 +213,15 @@ const renderPage = (page: Page, resolve: Resolve): string => {
       `<span class="ref-meta__status"><span class="bs-chip bs-chip--${chip[0]}">${chip[1]}</span> ${inlineHtml(status.replace("**Test status:** ", ""))}</span>`,
     );
   }
+  if (page.ranLive) {
+    meta.push(
+      `<span><strong>Last run against the real API</strong> ${page.ranLive} (<a href="/compatibility/#live-verification">what it covered</a>)</span>`,
+    );
+  } else if (page.kind === "resource" || page.kind === "composite") {
+    meta.push(
+      `<span><strong>Last run against the real API</strong> not yet (<a href="/compatibility/#live-verification">what has been</a>)</span>`,
+    );
+  }
   out.push(`<div class="ref-meta not-content">${meta.join("")}</div>`, "");
 
   if (page.kind === "lookups") {
@@ -376,6 +385,7 @@ export const generate = (): Map<string, string> => {
       flag: p.status?.flag ?? null,
       testFile: p.status?.testFile ?? null,
       catalog: p.status?.catalog ?? null,
+      ranLive: p.ranLive ?? null,
     }));
   files.set(path.join(GENERATED_DIR, "status.json"), `${JSON.stringify(status, null, 2)}\n`);
   const manifest = pages.map((p) => ({

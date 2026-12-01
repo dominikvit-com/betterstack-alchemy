@@ -665,7 +665,10 @@ from JSDoc and types by `scripts/docs/` — never edit it by hand.
   wins and `docs:gen` prints the disagreement: fix `scripts/spec/lib.ts` `deriveStatus`. A live
   test existing is not a live run: dated live runs are recorded by hand in the "Live
   verification" section of `website/src/content/docs/compatibility.mdx` (what was proven and
-  what was not); add a dated entry when you run one, and never imply more than it proved.
+  what was not); add a dated entry when you run one, and never imply more than it proved. The per-resource
+  date shown in the status tables and on each reference page ("Last run against the real API")
+  comes from `spec/live-runs.json`: add a symbol to a dated run there only after its live
+  lifecycle passed, then `bun run docs:gen`.
 - **Deploy**: Vercel's Git integration, project root `website/`, settings in
   `website/vercel.json` (see `website/README.md`): a push to `main` deploys production, a pull
   request gets a preview. No deploy workflow and no deploy secrets in this repository. Agents

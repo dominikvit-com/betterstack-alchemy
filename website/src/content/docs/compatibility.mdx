@@ -33,15 +33,17 @@ A resource's tests live in `test/<Namespace>/<Resource>.test.ts`. The same lifec
 - **Offline**, always: against an in-process mock of the Better Stack APIs built from the descriptions above. `bun run test` never reaches the real API.
 - **Live**, on request: `bun run test:live` runs the same lifecycle against the real API. Incidents, Telemetry and Errors tests run in a separate team kept for testing; Cloud tests run with a Cloud-scoped team token, and only the free Cloud resources run without a further flag.
 
-The status columns below start from each resource's status in `spec/CATALOG.md` and take the reason from its test file, so they change when the tests do. The two are checked against each other, so a row can't say one thing here and another in the catalog. Where a resource's main lifecycle runs live and only some cases need a paid plan, the row says so. `Cloud.Volume` and `Cloud.ServerPrivateIp` have no live test of their own: they are deployed by the shared server suite, which bills, so they show as gated by cost. The columns say what kind of test **exists**:
+The status columns below start from each resource's status in `spec/CATALOG.md` and take the reason from its test file, so they change when the tests do. The two are checked against each other, so a row can't say one thing here and another in the catalog. Where a resource's main lifecycle runs live and only some cases need a paid plan, the row says so. `Cloud.Volume` and `Cloud.ServerPrivateIp` have no live test of their own: they are deployed by the shared server suite, which bills, so they show as gated by cost. The **Live test** column says what kind of test **exists**:
 
 - **Live test available**: the lifecycle can run against the real API with no extra flag. It is not a record that it ran, or that it passed on your plan.
 - **Live test gated**: the live run needs a flag, because the test team's plan refuses the feature, or because the resource bills. Without the flag only the offline test runs.
 - **Offline only**: there is no live run of this lifecycle.
 
+The **Run on the real API** column says when the resource's lifecycle was last actually run live and passed (the date is also on each resource's reference page). It is recorded by hand in `spec/live-runs.json` after a run; the sections below say what each run covered. "Not yet" means the resource has only ever met the offline mock.
+
 ## Live verification
 
-What has actually been run against the real Better Stack API, and when. Anything not listed here is verified offline only, whatever its status column says.
+What has actually been run against the real Better Stack API, and when. Anything not listed here is verified offline only, whatever its "Tested" column says.
 
 ### 2026-12-01: one Cloud server, end to end
 

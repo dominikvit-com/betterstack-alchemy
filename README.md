@@ -173,18 +173,9 @@ With `CI=true`, Alchemy reads the environment instead of a profile:
 
 ## Status
 
-This is a pre-release on top of a beta: Alchemy v2 is itself in beta and its APIs can change between betas, which is why the peer dependency is pinned to one exact version. See [CHANGELOG.md](CHANGELOG.md).
+A pre-release, built on Alchemy v2, which is itself in beta: its APIs can change between betas, so the peer dependency is pinned to one exact version. See [CHANGELOG.md](CHANGELOG.md).
 
-| Verification | Scope |
-| --- | --- |
-| **Tested offline** | All 102 resources. Each has its own test file that deploys, updates and destroys it, and where the resource allows also replaces, adopts and repairs drift, against an in-process mock of the Better Stack APIs. |
-| **Tested live** | 33 resources have a live lifecycle test against the real API. The rest are gated because they need a paid plan, cost money, or would notify people. |
-| **Run live on 2026-12-01** | One `AM1` server end to end (volume, private IP, network and firewall changes, two `Cloud.Service`s), the free Cloud resources, and the Incidents, Telemetry and Errors tests that notify nobody. Postgres, MySQL, Valkey, ClickHouse and Kafka with their snapshots, users and migrations, including restores, a Postgres replica and rescales. A load balancer, a reserved IPv6, a server pool, server rescale and replacement, moving a volume, server and volume snapshots. A Kubernetes cluster with a node pool. Websites: `StaticSite`, Astro, Vite, Next.js, Nuxt, React Router and TanStack Start. |
-| **Not yet run live** | The object cache, reading from a replica, ClickHouse restores, reserved IPv4 addresses, a Kubernetes upgrade, the container form of `Cloud.Service`, seven website frameworks (SvelteKit, SolidStart, Vocs, Waku, Vinext, Octane, Foldkit), and plan-gated Incidents features. |
-
-A live test being available is not a record that it passed on a given date or on your plan. The dated record of what was run, and the status of every resource, is on the [Compatibility page](https://betterstack-alchemy.dominikvit.dev/compatibility/#live-verification).
-
-Cloud and Account have no public OpenAPI document. Their API descriptions were written from Better Stack's Terraform provider and API reference pages, so an offline pass for them means the code agrees with that reading of the API.
+All 102 resources have their own lifecycle tests, and most have also been run against the real Better Stack API. The [Compatibility page](https://betterstack-alchemy.dominikvit.dev/compatibility/) has the status of every resource.
 
 ## Before you deploy
 

@@ -6,7 +6,8 @@
     "reason": "creating teams and inviting people is not reversible from a test",
     "flag": null,
     "testFile": "test/Account/Team.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": null
   },
   {
     "symbol": "Account.TeamMember",
@@ -15,7 +16,8 @@
     "reason": "creating teams and inviting people is not reversible from a test",
     "flag": null,
     "testFile": "test/Account/TeamMember.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": null
   },
   {
     "symbol": "Cloud.Certificate",
@@ -24,7 +26,8 @@
     "reason": null,
     "flag": null,
     "testFile": "test/Cloud/Certificate.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Cloud.ClickHouse",
@@ -33,7 +36,8 @@
     "reason": "it bills; live runs need the owner's go-ahead",
     "flag": "BETTERSTACK_TEST_CLOUD_BILLABLE",
     "testFile": "test/Cloud/ClickHouse.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Cloud.ClickHouseScheduledSnapshot",
@@ -42,7 +46,8 @@
     "reason": "it bills; live runs need the owner's go-ahead",
     "flag": "BETTERSTACK_TEST_CLOUD_BILLABLE",
     "testFile": "test/Cloud/ClickHouseScheduledSnapshot.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Cloud.ClickHouseSnapshot",
@@ -51,7 +56,8 @@
     "reason": "it bills; live runs need the owner's go-ahead",
     "flag": "BETTERSTACK_TEST_CLOUD_BILLABLE",
     "testFile": "test/Cloud/ClickHouseSnapshot.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Cloud.Firewall",
@@ -60,7 +66,8 @@
     "reason": null,
     "flag": null,
     "testFile": "test/Cloud/Firewall.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Cloud.FirewallRule",
@@ -69,7 +76,8 @@
     "reason": null,
     "flag": null,
     "testFile": "test/Cloud/FirewallRule.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Cloud.Kafka",
@@ -78,7 +86,8 @@
     "reason": "it bills; live runs need the owner's go-ahead",
     "flag": "BETTERSTACK_TEST_CLOUD_BILLABLE",
     "testFile": "test/Cloud/Kafka.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Cloud.KafkaTopic",
@@ -87,7 +96,8 @@
     "reason": "it bills; live runs need the owner's go-ahead",
     "flag": "BETTERSTACK_TEST_CLOUD_BILLABLE",
     "testFile": "test/Cloud/KafkaTopic.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Cloud.KafkaUser",
@@ -96,7 +106,8 @@
     "reason": "it bills; live runs need the owner's go-ahead",
     "flag": "BETTERSTACK_TEST_CLOUD_BILLABLE",
     "testFile": "test/Cloud/KafkaUser.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Cloud.KubernetesCluster",
@@ -105,7 +116,8 @@
     "reason": "it bills; live runs need the owner's go-ahead",
     "flag": "BETTERSTACK_TEST_CLOUD_BILLABLE",
     "testFile": "test/Cloud/KubernetesCluster.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Cloud.KubernetesNodePool",
@@ -114,7 +126,8 @@
     "reason": "it bills; live runs need the owner's go-ahead",
     "flag": "BETTERSTACK_TEST_CLOUD_BILLABLE",
     "testFile": "test/Cloud/KubernetesNodePool.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Cloud.KubernetesScheduledSnapshot",
@@ -123,7 +136,8 @@
     "reason": "it bills; live runs need the owner's go-ahead",
     "flag": "BETTERSTACK_TEST_CLOUD_BILLABLE",
     "testFile": "test/Cloud/KubernetesScheduledSnapshot.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Cloud.LoadBalancer",
@@ -132,7 +146,8 @@
     "reason": "it bills; live runs need the owner's go-ahead",
     "flag": "BETTERSTACK_TEST_CLOUD_BILLABLE",
     "testFile": "test/Cloud/LoadBalancer.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Cloud.LoadBalancerService",
@@ -141,7 +156,8 @@
     "reason": "it bills; live runs need the owner's go-ahead",
     "flag": "BETTERSTACK_TEST_CLOUD_BILLABLE",
     "testFile": "test/Cloud/LoadBalancerService.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Cloud.LoadBalancerTarget",
@@ -150,7 +166,8 @@
     "reason": "it bills; live runs need the owner's go-ahead",
     "flag": "BETTERSTACK_TEST_CLOUD_BILLABLE",
     "testFile": "test/Cloud/LoadBalancerTarget.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Cloud.MySQL",
@@ -159,7 +176,8 @@
     "reason": "it bills; live runs need the owner's go-ahead",
     "flag": "BETTERSTACK_TEST_CLOUD_BILLABLE",
     "testFile": "test/Cloud/MySQL.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Cloud.MySQLScheduledSnapshot",
@@ -168,7 +186,8 @@
     "reason": "it bills; live runs need the owner's go-ahead",
     "flag": "BETTERSTACK_TEST_CLOUD_BILLABLE",
     "testFile": "test/Cloud/MySQLScheduledSnapshot.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Cloud.MySQLSnapshot",
@@ -177,7 +196,8 @@
     "reason": "it bills; live runs need the owner's go-ahead",
     "flag": "BETTERSTACK_TEST_CLOUD_BILLABLE",
     "testFile": "test/Cloud/MySQLSnapshot.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Cloud.Network",
@@ -186,7 +206,8 @@
     "reason": null,
     "flag": null,
     "testFile": "test/Cloud/Network.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Cloud.ObjectCache",
@@ -195,7 +216,8 @@
     "reason": "it bills; live runs need the owner's go-ahead",
     "flag": "BETTERSTACK_TEST_CLOUD_BILLABLE",
     "testFile": "test/Cloud/ObjectCache.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": null
   },
   {
     "symbol": "Cloud.ObjectCacheBucket",
@@ -204,7 +226,8 @@
     "reason": "it bills; live runs need the owner's go-ahead",
     "flag": "BETTERSTACK_TEST_CLOUD_BILLABLE",
     "testFile": "test/Cloud/ObjectCacheBucket.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": null
   },
   {
     "symbol": "Cloud.Otlp",
@@ -213,7 +236,8 @@
     "reason": "it bills; live runs need the owner's go-ahead",
     "flag": "BETTERSTACK_TEST_CLOUD_BILLABLE",
     "testFile": "test/Cloud/Otlp.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Cloud.PlacementGroup",
@@ -222,7 +246,8 @@
     "reason": null,
     "flag": null,
     "testFile": "test/Cloud/PlacementGroup.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Cloud.Postgres",
@@ -231,7 +256,8 @@
     "reason": "it bills; live runs need the owner's go-ahead",
     "flag": "BETTERSTACK_TEST_CLOUD_BILLABLE",
     "testFile": "test/Cloud/Postgres.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Cloud.PostgresDatabase",
@@ -240,7 +266,8 @@
     "reason": "it bills; live runs need the owner's go-ahead",
     "flag": "BETTERSTACK_TEST_CLOUD_BILLABLE",
     "testFile": "test/Cloud/PostgresDatabase.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Cloud.PostgresScheduledSnapshot",
@@ -249,7 +276,8 @@
     "reason": "it bills; live runs need the owner's go-ahead",
     "flag": "BETTERSTACK_TEST_CLOUD_BILLABLE",
     "testFile": "test/Cloud/PostgresScheduledSnapshot.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Cloud.PostgresSnapshot",
@@ -258,7 +286,8 @@
     "reason": "it bills; live runs need the owner's go-ahead",
     "flag": "BETTERSTACK_TEST_CLOUD_BILLABLE",
     "testFile": "test/Cloud/PostgresSnapshot.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Cloud.PostgresUser",
@@ -267,7 +296,8 @@
     "reason": "it bills; live runs need the owner's go-ahead",
     "flag": "BETTERSTACK_TEST_CLOUD_BILLABLE",
     "testFile": "test/Cloud/PostgresUser.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Cloud.ReservedIp",
@@ -276,7 +306,8 @@
     "reason": "it bills; live runs need the owner's go-ahead",
     "flag": "BETTERSTACK_TEST_CLOUD_BILLABLE",
     "testFile": "test/Cloud/ReservedIp.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Cloud.ScheduledSnapshot",
@@ -285,7 +316,8 @@
     "reason": "it runs live only in the shared server suite (test/Cloud/live), one billed server per run",
     "flag": "BETTERSTACK_TEST_CLOUD_SERVER",
     "testFile": "test/Cloud/ScheduledSnapshot.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Cloud.ScheduledVolumeSnapshot",
@@ -294,7 +326,8 @@
     "reason": "it runs live only in the shared server suite (test/Cloud/live), one billed server per run",
     "flag": "BETTERSTACK_TEST_CLOUD_SERVER",
     "testFile": "test/Cloud/ScheduledVolumeSnapshot.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Cloud.Server",
@@ -303,7 +336,8 @@
     "reason": "it runs live only in the shared server suite (test/Cloud/live), one billed server per run",
     "flag": "BETTERSTACK_TEST_CLOUD_SERVER",
     "testFile": "test/Cloud/Server.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Cloud.ServerPool",
@@ -312,7 +346,8 @@
     "reason": "it bills; live runs need the owner's go-ahead",
     "flag": "BETTERSTACK_TEST_CLOUD_BILLABLE",
     "testFile": "test/Cloud/ServerPool.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Cloud.ServerPrivateIp",
@@ -321,7 +356,8 @@
     "reason": "it runs live only in the shared server suite (test/Cloud/live), one billed server per run",
     "flag": "BETTERSTACK_TEST_CLOUD_SERVER",
     "testFile": "test/Cloud/ServerPrivateIp.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Cloud.Service",
@@ -330,7 +366,8 @@
     "reason": "it runs live only in the shared server suite (test/Cloud/live), one billed server per run",
     "flag": "BETTERSTACK_TEST_CLOUD_SERVER",
     "testFile": "test/Cloud/Service.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Cloud.Snapshot",
@@ -339,7 +376,8 @@
     "reason": "it runs live only in the shared server suite (test/Cloud/live), one billed server per run",
     "flag": "BETTERSTACK_TEST_CLOUD_SERVER",
     "testFile": "test/Cloud/Snapshot.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Cloud.SshKey",
@@ -348,7 +386,8 @@
     "reason": null,
     "flag": null,
     "testFile": "test/Cloud/SshKey.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Cloud.Valkey",
@@ -357,7 +396,8 @@
     "reason": "it bills; live runs need the owner's go-ahead",
     "flag": "BETTERSTACK_TEST_CLOUD_BILLABLE",
     "testFile": "test/Cloud/Valkey.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Cloud.ValkeyScheduledSnapshot",
@@ -366,7 +406,8 @@
     "reason": "it bills; live runs need the owner's go-ahead",
     "flag": "BETTERSTACK_TEST_CLOUD_BILLABLE",
     "testFile": "test/Cloud/ValkeyScheduledSnapshot.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Cloud.ValkeySnapshot",
@@ -375,7 +416,8 @@
     "reason": "it bills; live runs need the owner's go-ahead",
     "flag": "BETTERSTACK_TEST_CLOUD_BILLABLE",
     "testFile": "test/Cloud/ValkeySnapshot.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Cloud.Volume",
@@ -384,7 +426,8 @@
     "reason": "it runs live only in the shared server suite (test/Cloud/live), one billed server per run",
     "flag": "BETTERSTACK_TEST_CLOUD_SERVER",
     "testFile": "test/Cloud/Volume.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Cloud.VolumeSnapshot",
@@ -393,7 +436,8 @@
     "reason": "it runs live only in the shared server suite (test/Cloud/live), one billed server per run",
     "flag": "BETTERSTACK_TEST_CLOUD_SERVER",
     "testFile": "test/Cloud/VolumeSnapshot.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Cloud.Webhook",
@@ -402,7 +446,8 @@
     "reason": null,
     "flag": null,
     "testFile": "test/Cloud/Webhook.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Cloud.Website.StaticSite",
@@ -411,7 +456,8 @@
     "reason": "it runs live only in the shared server suite (test/Cloud/live), one billed server per run",
     "flag": "BETTERSTACK_TEST_CLOUD_SERVER",
     "testFile": "test/Cloud/live/SharedServer.live.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Errors.Application",
@@ -420,7 +466,8 @@
     "reason": null,
     "flag": null,
     "testFile": "test/Errors/Application.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Errors.ApplicationGroup",
@@ -429,7 +476,8 @@
     "reason": null,
     "flag": null,
     "testFile": "test/Errors/ApplicationGroup.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Errors.JiraIntegration",
@@ -438,7 +486,8 @@
     "reason": "the lifecycle runs against the offline mock only",
     "flag": null,
     "testFile": "test/Errors/JiraIntegration.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": null
   },
   {
     "symbol": "Errors.LinearIntegration",
@@ -447,7 +496,8 @@
     "reason": "the lifecycle runs against the offline mock only",
     "flag": null,
     "testFile": "test/Errors/LinearIntegration.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": null
   },
   {
     "symbol": "Errors.MicrosoftTeamsIntegration",
@@ -456,7 +506,8 @@
     "reason": "the lifecycle runs against the offline mock only",
     "flag": null,
     "testFile": "test/Errors/MicrosoftTeamsIntegration.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": null
   },
   {
     "symbol": "Errors.Release",
@@ -465,7 +516,8 @@
     "reason": null,
     "flag": null,
     "testFile": "test/Errors/Release.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Errors.SlackIntegration",
@@ -474,7 +526,8 @@
     "reason": "the lifecycle runs against the offline mock only",
     "flag": null,
     "testFile": "test/Errors/SlackIntegration.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": null
   },
   {
     "symbol": "Incidents.AmazonSnsIntegration",
@@ -483,7 +536,8 @@
     "reason": "the test account's plan refuses this integration",
     "flag": "BETTERSTACK_TEST_PAID_INTEGRATIONS",
     "testFile": "test/Incidents/AmazonSnsIntegration.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": null
   },
   {
     "symbol": "Incidents.AwsCloudWatchIntegration",
@@ -492,7 +546,8 @@
     "reason": "the test account's plan refuses this integration",
     "flag": "BETTERSTACK_TEST_PAID_INTEGRATIONS",
     "testFile": "test/Incidents/AwsCloudWatchIntegration.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": null
   },
   {
     "symbol": "Incidents.AzureIntegration",
@@ -501,7 +556,8 @@
     "reason": "the test account's plan refuses this integration",
     "flag": "BETTERSTACK_TEST_PAID_INTEGRATIONS",
     "testFile": "test/Incidents/AzureIntegration.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": null
   },
   {
     "symbol": "Incidents.CatalogRecord",
@@ -510,7 +566,8 @@
     "reason": "the catalog needs a paid plan",
     "flag": "BETTERSTACK_TEST_CATALOG",
     "testFile": "test/Incidents/CatalogRecord.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": null
   },
   {
     "symbol": "Incidents.CatalogRelation",
@@ -519,7 +576,8 @@
     "reason": "the catalog needs a paid plan",
     "flag": "BETTERSTACK_TEST_CATALOG",
     "testFile": "test/Incidents/CatalogRelation.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": null
   },
   {
     "symbol": "Incidents.DatadogIntegration",
@@ -528,7 +586,8 @@
     "reason": "the test account's plan refuses this integration",
     "flag": "BETTERSTACK_TEST_PAID_INTEGRATIONS",
     "testFile": "test/Incidents/DatadogIntegration.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": null
   },
   {
     "symbol": "Incidents.ElasticIntegration",
@@ -537,7 +596,8 @@
     "reason": "the test account's plan refuses this integration",
     "flag": "BETTERSTACK_TEST_PAID_INTEGRATIONS",
     "testFile": "test/Incidents/ElasticIntegration.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": null
   },
   {
     "symbol": "Incidents.EscalationPolicy",
@@ -546,7 +606,8 @@
     "reason": "escalation policies need a paid plan",
     "flag": "BETTERSTACK_TEST_ESCALATION_POLICIES",
     "testFile": "test/Incidents/EscalationPolicy.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": null
   },
   {
     "symbol": "Incidents.EscalationPolicyGroup",
@@ -555,7 +616,8 @@
     "reason": "the main lifecycle runs live, but the cases that need it are gated: escalation policies need a paid plan",
     "flag": "BETTERSTACK_TEST_ESCALATION_POLICIES",
     "testFile": "test/Incidents/EscalationPolicyGroup.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": null
   },
   {
     "symbol": "Incidents.GoogleMonitoringIntegration",
@@ -564,7 +626,8 @@
     "reason": "the test account's plan refuses this integration",
     "flag": "BETTERSTACK_TEST_PAID_INTEGRATIONS",
     "testFile": "test/Incidents/GoogleMonitoringIntegration.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": null
   },
   {
     "symbol": "Incidents.GrafanaIntegration",
@@ -573,7 +636,8 @@
     "reason": "the test account's plan refuses this integration",
     "flag": "BETTERSTACK_TEST_PAID_INTEGRATIONS",
     "testFile": "test/Incidents/GrafanaIntegration.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": null
   },
   {
     "symbol": "Incidents.Heartbeat",
@@ -582,7 +646,8 @@
     "reason": "the main lifecycle runs live, but the cases that need it are gated: escalation policies need a paid plan",
     "flag": "BETTERSTACK_TEST_ESCALATION_POLICIES",
     "testFile": "test/Incidents/Heartbeat.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": null
   },
   {
     "symbol": "Incidents.HeartbeatGroup",
@@ -591,7 +656,8 @@
     "reason": null,
     "flag": null,
     "testFile": "test/Incidents/HeartbeatGroup.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Incidents.IncomingEmailIntegration",
@@ -600,7 +666,8 @@
     "reason": "the test account's plan refuses this integration",
     "flag": "BETTERSTACK_TEST_PAID_INTEGRATIONS",
     "testFile": "test/Incidents/IncomingEmailIntegration.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": null
   },
   {
     "symbol": "Incidents.IncomingWebhookIntegration",
@@ -609,7 +676,8 @@
     "reason": "the test account's plan refuses this integration",
     "flag": "BETTERSTACK_TEST_PAID_INTEGRATIONS",
     "testFile": "test/Incidents/IncomingWebhookIntegration.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": null
   },
   {
     "symbol": "Incidents.JiraIntegration",
@@ -618,7 +686,8 @@
     "reason": "the lifecycle runs against the offline mock only",
     "flag": null,
     "testFile": "test/Incidents/JiraIntegration.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": null
   },
   {
     "symbol": "Incidents.LinearIntegration",
@@ -627,7 +696,8 @@
     "reason": "the lifecycle runs against the offline mock only",
     "flag": null,
     "testFile": "test/Incidents/LinearIntegration.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": null
   },
   {
     "symbol": "Incidents.Metadata",
@@ -636,7 +706,8 @@
     "reason": null,
     "flag": null,
     "testFile": "test/Incidents/Metadata.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Incidents.Monitor",
@@ -645,7 +716,8 @@
     "reason": null,
     "flag": null,
     "testFile": "test/Incidents/Monitor.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Incidents.MonitorGroup",
@@ -654,7 +726,8 @@
     "reason": null,
     "flag": null,
     "testFile": "test/Incidents/MonitorGroup.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Incidents.NewRelicIntegration",
@@ -663,7 +736,8 @@
     "reason": "the test account's plan refuses this integration",
     "flag": "BETTERSTACK_TEST_PAID_INTEGRATIONS",
     "testFile": "test/Incidents/NewRelicIntegration.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": null
   },
   {
     "symbol": "Incidents.OnCallRotation",
@@ -672,7 +746,8 @@
     "reason": "the lifecycle runs against the offline mock only",
     "flag": null,
     "testFile": "test/Incidents/OnCallRotation.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": null
   },
   {
     "symbol": "Incidents.OnCallSchedule",
@@ -681,7 +756,8 @@
     "reason": "on-call schedules need a paid plan",
     "flag": "BETTERSTACK_TEST_ON_CALL_SCHEDULES",
     "testFile": "test/Incidents/OnCallSchedule.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": null
   },
   {
     "symbol": "Incidents.OutgoingEmailIntegration",
@@ -690,7 +766,8 @@
     "reason": "the lifecycle runs against the offline mock only",
     "flag": null,
     "testFile": "test/Incidents/OutgoingEmailIntegration.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": null
   },
   {
     "symbol": "Incidents.OutgoingPagerDutyIntegration",
@@ -699,7 +776,8 @@
     "reason": "the test account's plan refuses this integration",
     "flag": "BETTERSTACK_TEST_PAID_INTEGRATIONS",
     "testFile": "test/Incidents/OutgoingPagerDutyIntegration.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": null
   },
   {
     "symbol": "Incidents.OutgoingWebhookIntegration",
@@ -708,7 +786,8 @@
     "reason": "the test account's plan refuses this integration",
     "flag": "BETTERSTACK_TEST_PAID_INTEGRATIONS",
     "testFile": "test/Incidents/OutgoingWebhookIntegration.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": null
   },
   {
     "symbol": "Incidents.PrometheusIntegration",
@@ -717,7 +796,8 @@
     "reason": "the test account's plan refuses this integration",
     "flag": "BETTERSTACK_TEST_PAID_INTEGRATIONS",
     "testFile": "test/Incidents/PrometheusIntegration.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": null
   },
   {
     "symbol": "Incidents.Severity",
@@ -726,7 +806,8 @@
     "reason": "the main lifecycle runs live, but the cases that need it are gated: escalation policies need a paid plan",
     "flag": "BETTERSTACK_TEST_ESCALATION_POLICIES",
     "testFile": "test/Incidents/Severity.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": null
   },
   {
     "symbol": "Incidents.SeverityGroup",
@@ -735,7 +816,8 @@
     "reason": null,
     "flag": null,
     "testFile": "test/Incidents/SeverityGroup.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Incidents.SplunkOnCallIntegration",
@@ -744,7 +826,8 @@
     "reason": "the test account's plan refuses this integration",
     "flag": "BETTERSTACK_TEST_PAID_INTEGRATIONS",
     "testFile": "test/Incidents/SplunkOnCallIntegration.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": null
   },
   {
     "symbol": "Incidents.StatusPage",
@@ -753,7 +836,8 @@
     "reason": null,
     "flag": null,
     "testFile": "test/Incidents/StatusPage.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Incidents.StatusPageGroup",
@@ -762,7 +846,8 @@
     "reason": null,
     "flag": null,
     "testFile": "test/Incidents/StatusPageGroup.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Incidents.StatusPageResource",
@@ -771,7 +856,8 @@
     "reason": null,
     "flag": null,
     "testFile": "test/Incidents/StatusPageResource.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Incidents.StatusPageSection",
@@ -780,7 +866,8 @@
     "reason": null,
     "flag": null,
     "testFile": "test/Incidents/StatusPageSection.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Incidents.StatusPageSubscriber",
@@ -789,7 +876,8 @@
     "reason": "the lifecycle runs against the offline mock only",
     "flag": null,
     "testFile": "test/Incidents/StatusPageSubscriber.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": null
   },
   {
     "symbol": "Telemetry.Alert",
@@ -798,7 +886,8 @@
     "reason": null,
     "flag": null,
     "testFile": "test/Telemetry/Alert.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Telemetry.AwsLogGroupSubscription",
@@ -807,7 +896,8 @@
     "reason": null,
     "flag": null,
     "testFile": "test/Telemetry/AwsLogGroupSubscription.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Telemetry.Collector",
@@ -816,7 +906,8 @@
     "reason": null,
     "flag": null,
     "testFile": "test/Telemetry/Collector.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Telemetry.CollectorTarget",
@@ -825,7 +916,8 @@
     "reason": null,
     "flag": null,
     "testFile": "test/Telemetry/CollectorTarget.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Telemetry.Connection",
@@ -834,7 +926,8 @@
     "reason": null,
     "flag": null,
     "testFile": "test/Telemetry/Connection.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Telemetry.Dashboard",
@@ -843,7 +936,8 @@
     "reason": null,
     "flag": null,
     "testFile": "test/Telemetry/Dashboard.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Telemetry.DashboardChart",
@@ -852,7 +946,8 @@
     "reason": null,
     "flag": null,
     "testFile": "test/Telemetry/DashboardChart.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Telemetry.DashboardGroup",
@@ -861,7 +956,8 @@
     "reason": null,
     "flag": null,
     "testFile": "test/Telemetry/DashboardGroup.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Telemetry.DashboardSection",
@@ -870,7 +966,8 @@
     "reason": null,
     "flag": null,
     "testFile": "test/Telemetry/DashboardSection.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Telemetry.Exploration",
@@ -879,7 +976,8 @@
     "reason": null,
     "flag": null,
     "testFile": "test/Telemetry/Exploration.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Telemetry.ExplorationGroup",
@@ -888,7 +986,8 @@
     "reason": null,
     "flag": null,
     "testFile": "test/Telemetry/ExplorationGroup.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Telemetry.ExtractedMetric",
@@ -897,7 +996,8 @@
     "reason": null,
     "flag": null,
     "testFile": "test/Telemetry/ExtractedMetric.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Telemetry.Source",
@@ -906,7 +1006,8 @@
     "reason": null,
     "flag": null,
     "testFile": "test/Telemetry/Source.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   },
   {
     "symbol": "Telemetry.SourceAwsAccount",
@@ -915,7 +1016,8 @@
     "reason": "the lifecycle runs against the offline mock only",
     "flag": null,
     "testFile": "test/Telemetry/SourceAwsAccount.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": null
   },
   {
     "symbol": "Telemetry.SourceGcpProject",
@@ -924,7 +1026,8 @@
     "reason": "the lifecycle runs against the offline mock only",
     "flag": null,
     "testFile": "test/Telemetry/SourceGcpProject.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": null
   },
   {
     "symbol": "Telemetry.SourceGroup",
@@ -933,6 +1036,7 @@
     "reason": null,
     "flag": null,
     "testFile": "test/Telemetry/SourceGroup.test.ts",
-    "catalog": null
+    "catalog": null,
+    "ranLive": "2026-12-01"
   }
 ]
