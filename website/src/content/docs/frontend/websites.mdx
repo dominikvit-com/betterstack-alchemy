@@ -115,12 +115,19 @@ See [DNS](/networking/dns/).
 There is no CDN: the [object cache](/data/object-cache/) fronts buckets
 for S3 clients, not websites, so the unit serves its own assets.
 
-## Test status
+## Framework notes
 
-`StaticSite` was verified live once, on 2026-12-01, served from a shared
-server; the other framework composites are tested against the offline mock
-only (Astro's SSR build was also built and run locally). See [Live
-verification](/compatibility/#live-verification).
+`StaticSite`, `Astro`, `Vite`, `Nextjs`, `Nuxt`, `ReactRouter` and
+`TanStackStart` have each been deployed to a real server and checked over
+HTTP. Two frameworks need care today:
+
+- **SvelteKit**: run the deploy with Node, not Bun. Under Bun, Alchemy's
+  SvelteKit build step writes no output and the deploy stops before it
+  reaches the server.
+- **SolidStart**: remove the starter's own `nitro()` plugin from
+  `vite.config.ts`; it overwrites the build the composite produces.
+
+[Compatibility](/compatibility/) lists the rest.
 
 ## Where next
 

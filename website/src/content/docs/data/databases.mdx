@@ -14,13 +14,6 @@ instance you pick a plan (`type`) and engine version for, billed from
 creation by its plan and `term`, and reached over a private network or,
 with `publicAccess: true`, over TLS on a public host.
 
-:::note[Verified offline only]
-Every managed database bills, so nothing on this page has been run against
-the live API: the instances, their connection attributes, credential
-rotation and migrations are tested against the offline mock only. See
-[Live verification](/compatibility/#live-verification).
-:::
-
 <Tree
   nodes={[
     {
@@ -168,9 +161,7 @@ set:
 To keep the instance private, leave `migrations` out and apply them where the
 database is reachable: at startup of a [Service](/compute/services/) on the
 instance's network, with `@alchemy.run/sql`'s executors and `runMigrations`
-over `connectionUri`, or from CI with network access. The `migrations` prop
-is tested offline only (a recording fake and an in-process Postgres), not
-against a live instance; see [Compatibility](/compatibility/) and the
+over `connectionUri`, or from CI with network access. See the
 [`Postgres`](/reference/cloud/postgres/) and [`MySQL`](/reference/cloud/mysql/)
 references.
 

@@ -1,6 +1,6 @@
 ---
 title: Compatibility and status
-description: Which versions betterstack-alchemy works with, how each resource is tested, and exactly what has been verified against the real Better Stack API, with dates.
+description: Which versions betterstack-alchemy works with, how each resource is tested, and what has been run against the real Better Stack API.
 ---
 
 import StatusTable from "../../components/StatusTable.astro";
@@ -11,129 +11,52 @@ import StatusTable from "../../components/StatusTable.astro";
 
 | Package                 | Version                                                                       |
 | ----------------------- | ----------------------------------------------------------------------------- |
-| `betterstack-alchemy`   | not yet published to npm (`0.0.0` in the repository)                          |
+| `betterstack-alchemy`   | `0.1.0-beta.0` on npm, under the `next` tag                                   |
 | `alchemy`               | `2.0.0-beta.87`. Alchemy v2 is in beta, and its APIs can change between betas |
 | `effect`                | `~4.1.7`                                                                      |
 | `@effect/platform-node` | `~4.1.7`, needed by `Cloud.Service` and the `alchemy` CLI                     |
 | Node.js                 | `>=22` for the package; the `alchemy` CLI needs 22.22.3+ or 24.11.1+          |
 
-## Where the API descriptions come from
-
-The SDK inside this package is generated from API descriptions:
-
-- **Incidents (Uptime), Telemetry and Errors**: Better Stack's own published OpenAPI documents, pinned in the repository, with small patches.
-- **Cloud and Account**: Better Stack publishes no OpenAPI document for these. Their descriptions were assembled by this project from Better Stack's Terraform provider (which fields are create-only, what to wait for, which actions exist) and Better Stack's API reference pages (operations, status codes, error shapes). They are this project's reading of those sources, not a description Better Stack publishes.
-
-So an **offline** test of a Cloud or Account resource shows that the resource agrees with that reading. Only a live run shows that the reading agrees with the real API, and the live runs so far are listed under [Live verification](#live-verification).
-
 ## How resources are tested
 
-A resource's tests live in `test/<Namespace>/<Resource>.test.ts`. The same lifecycle (create, update, replace, adopt, delete) runs in two modes:
+Every resource has its own lifecycle test (create, update, replace, adopt, delete), run in two ways:
 
-- **Offline**, always: against an in-process mock of the Better Stack APIs built from the descriptions above. `bun run test` never reaches the real API.
-- **Live**, on request: `bun run test:live` runs the same lifecycle against the real API. Incidents, Telemetry and Errors tests run in a separate team kept for testing; Cloud tests run with a Cloud-scoped team token, and only the free Cloud resources run without a further flag.
-
-The status columns below start from each resource's status in `spec/CATALOG.md` and take the reason from its test file, so they change when the tests do. The two are checked against each other, so a row can't say one thing here and another in the catalog. Where a resource's main lifecycle runs live and only some cases need a paid plan, the row says so. `Cloud.Volume` and `Cloud.ServerPrivateIp` have no live test of their own: they are deployed by the shared server suite, which bills, so they show as gated by cost. The **Live test** column says what kind of test **exists**:
-
-- **Live test available**: the lifecycle can run against the real API with no extra flag. It is not a record that it ran, or that it passed on your plan.
-- **Live test gated**: the live run needs a flag, because the test team's plan refuses the feature, or because the resource bills. Without the flag only the offline test runs.
-- **Offline only**: there is no live run of this lifecycle.
-
-The **Run on the real API** column says when the resource's lifecycle was last actually run live and passed (the date is also on each resource's reference page). It is recorded by hand in `spec/live-runs.json` after a run; the sections below say what each run covered. "Not yet" means the resource has only ever met the offline mock.
+- **Offline, always.** Against an in-process mock of the Better Stack APIs. `bun run test` never reaches the real API.
+- **Against the real API, on request.** The same lifecycle with `bun run test:live`. Resources that bill, need a paid plan, or would notify people are behind a flag.
 
 ## Live verification
 
-What has actually been run against the real Better Stack API, and when. Anything not listed here is verified offline only, whatever its "Tested" column says.
+66 of the 102 resources have been run against the real Better Stack API, most recently on 2026-12-01. The tables under [Status per namespace](#status-per-namespace) and every reference page show the date for each resource.
 
-### 2026-12-01: one Cloud server, end to end
+| Area                   | Run against the real API                                                                                                                                        |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Servers                | Create, SSH, in-place changes, rescale, replacement, snapshots, a server pool                                                                                   |
+| Storage and networking | Volumes (attach, grow, move with data, snapshots), networks, firewalls, a load balancer with real traffic, a reserved IPv6                                      |
+| Databases              | Postgres, MySQL, Valkey, ClickHouse and Kafka: real connections, migrations, users, topics, snapshots, restores, a Postgres replica, rescales                   |
+| Kubernetes             | A cluster with a node pool, scaling, credential rotation, a network                                                                                             |
+| Services and websites  | `Cloud.Service` (HTTP and background), `Cloud.MountVolume`, and the `StaticSite`, `Astro`, `Vite`, `Nextjs`, `Nuxt`, `ReactRouter` and `TanStackStart` websites |
+| Observability          | The Incidents, Telemetry and Errors resources that notify nobody, and `Telemetry.Export` into a real source                                                     |
 
-One `AM1` server (zone `us-west-2a`, `monthly` term) was created by the shared live suite (`test/Cloud/live/SharedServer.resumable.live.test.ts`) and taken through six phases. Verified against the real API:
+Not run yet: the object cache, the container form of `Cloud.Service`, seven website frameworks, and the Incidents and Errors resources that need a paid plan or would notify people. Account resources (creating teams, inviting members) are tested offline only.
 
-- `Cloud.Server`: an `AM1` with image `ubuntu-26-04` boots to `running`; Alchemy's deploy key logs in as `root`; cloud-init installs Node.js 26 from NodeSource. A rename and a `metadata` change apply in place, and the ownership marker survives them.
-- `Cloud.Volume`: a 1 GiB volume is created and attached, grown to 2 GiB, detached and attached again. `Cloud.MountVolume` mounts it at a custom path and writes its `fstab` line once.
-- `Cloud.ServerPrivateIp`: the private IP is configured on the server's interface.
-- `Cloud.Network` attach and detach, and `Cloud.Firewall` detach and attach, in place on the running server.
-- `Cloud.Service`: two Services on the server, an HTTP one with `/health` and a background worker, deploy, update with new code and a new `env`, and are removed cleanly.
-- `Cloud.Website.StaticSite` on the same server serves its files with the expected content types.
-- `alchemy destroy` removes the server, the volume, the networks, the firewall and its rules, the placement group and the deploy key.
+The full dated record, including what each run found, is [`spec/LIVE-RUNS.md`](https://github.com/dominikvit-com/betterstack-alchemy/blob/main/spec/LIVE-RUNS.md) in the repository.
 
-Two things the run showed that the descriptions didn't:
+## Known issues
 
-- **An account's first billable create is refused.** Creating the server failed with the typed `PaymentRequired` error; its message carries a payment link, and paying through that link created the server from the refused request. See [Servers](/compute/servers/#the-first-server-of-an-account).
-- **An SSH key a server holds can't be deleted.** Deleting the test's own SSH key failed with `SshKeyInUse`: a server still held it, including one destroyed outside the stack, whose record keeps the key until Better Stack purges it. `Cloud.SshKey` now detaches a key everywhere before deleting it and, for a server destroyed outside the stack, fails with `SshKeyHeld` until the record is purged. See [Servers](/compute/servers/#deleting-ssh-keys).
+- **A failed update can lead to replaced children.** If an update of a parent resource fails and you then set its configuration back to the previous values, the next deploy plans a replacement of the resources that reference it (a cluster's node pools, a database's users). Read the plan before applying it, or fix the configuration forward instead of reverting.
+- **SvelteKit under Bun.** `Cloud.Website.SvelteKit` does not build when the deploy runs under Bun; run it with Node.
+- **MySQL's first credential rotation.** The first rotation of a new instance returns a password the server stops accepting after a few seconds. Rotate once more.
 
-### 2026-12-01: the free resources
+## Where the API descriptions come from
 
-The live tests of the free Cloud resources (`Cloud.SshKey`, `Cloud.Network`, `Cloud.Firewall`, `Cloud.FirewallRule`, `Cloud.PlacementGroup`, `Cloud.Webhook` and `Cloud.Certificate`) ran against the real API with a team-scoped test token: 31 cases passed and 11 offline-only cases were skipped. The live tests of the Incidents, Telemetry and Errors resources that notify nobody (the rows marked **Live test available**) also passed, against a separate team kept for testing. Cases behind a plan flag were not run.
-
-### 2026-12-01: OpenTelemetry export
-
-`test/Telemetry/Export.live.test.ts` created its own `open_telemetry` source and ran `Telemetry.Export` with exactly the environment the layer binds onto a host. The source's ingesting host accepted traces and logs as OTLP/JSON and metrics as OTLP/protobuf (all 2xx), `Telemetry.IngestLogs` was accepted (202), the rows were queried back through the Query API seconds later, and the source was deleted. The exporter ran in a local Node.js process, not in a Service on a Better Stack server.
-
-### 2026-12-01: databases, Kubernetes, load balancers and server changes
-
-A second run the same day created one of each billable resource below in zone `us-west-2a`, took it through resumable phases (`test/Cloud/live/*.live.test.ts`), and deleted it within 20 minutes. Every phase named here passed against the real API; where a phase first failed, the fix is in the tree and the phase passed on its second run.
-
-- `Cloud.Postgres` (`PG1`): create (running after about a minute), a real connection with `pg` and a query, `migrations` applied once and not again, `Cloud.PostgresDatabase` and `Cloud.PostgresUser`, an unchanged redeploy, in-place updates, credential rotation, drift, `Cloud.PostgresSnapshot` and `Cloud.PostgresScheduledSnapshot`, a rescale to `PG2` in place, and destroy.
-- `Cloud.MySQL` (`MY1`): create, a real connection with `mysql2`, `migrations`, an unchanged redeploy, in-place updates, drift, `Cloud.MySQLSnapshot` and `Cloud.MySQLScheduledSnapshot`, and destroy. One credential rotation returned a password the server never accepted; the next deploy rotated again and that one worked.
-- `Cloud.Valkey` (`VK1`): create, a real TLS connection (`AUTH`, `PING`, `SET`, `GET`), its snapshot and snapshot schedule, an unchanged redeploy, in-place updates, lookup, drift, rotation, destroy.
-- `Cloud.ClickHouse` (`CH1`): create, `SELECT 1` over HTTPS, its snapshot and snapshot schedule, an unchanged redeploy, in-place updates (a new `timezone` takes about two minutes to reach the server), lookup, drift, rotation, destroy.
-- `Cloud.Kafka` (`KA1`, one broker) with a `Cloud.KafkaTopic` and a `Cloud.KafkaUser`: create, a TLS connection to the bootstrap address, an unchanged redeploy, in-place updates, lookup, drift, rotation, destroy. Producing and consuming a message was not confirmed.
-- `Cloud.LoadBalancer` (`LB1`) with a `Cloud.LoadBalancerService` and a `Cloud.LoadBalancerTarget`: a request to the load balancer's public address reached the server behind it; algorithm, health check, network and firewall changes applied in place. `Cloud.ReservedIp` (IPv6 only): created, assigned to the server, unassigned, deleted.
-- `Cloud.Server`: a rescale from `AM1` to `AM2` in place (about 30 seconds), and a replacement through a create-only prop (new server created, old one deleted, deploy key and ownership marker intact). `Cloud.Volume`: moved from one server to another with its data. `Cloud.Snapshot`, `Cloud.ScheduledSnapshot`, `Cloud.VolumeSnapshot` and `Cloud.ScheduledVolumeSnapshot`: created, changed in place, deleted.
-- `Cloud.ServerPool`: a pool of one warm `AM1` server, grown to two in place, deleted with its servers.
-- `Cloud.KubernetesCluster`: create (ready in about 50 seconds), real requests to its API server with the kubeconfig (`/version`, nodes), rename, metadata and allowed CIDRs in place, drift repair, credential rotation (the old token stops working). `Cloud.KubernetesNodePool`: one `AM1` worker joined the cluster; scaled to two and back; deleted. `Cloud.KubernetesScheduledSnapshot`: created, changed, deleted.
-- `Cloud.Otlp`: its lifecycle test.
-- `Cloud.Website.Astro` (server-rendered pages, static assets, a redeploy with changed content) and `Cloud.Website.Vite` on a real server.
-
-What the run showed that the descriptions didn't:
-
-- A volume whose create fails on Better Stack's side stays listed as `failed` and can't be deleted (`409 volume_destroyed`). Fixed: `Cloud.Volume` treats it as gone.
-- Kafka topics and users don't carry their cluster's id in the API's answers, so a `lookup` lost it. Fixed.
-- After a Kubernetes credential rotation the cluster still reported the old rotation time. Fixed.
-- Migrations could not reach a database created seconds earlier, because its public DNS name was not resolvable yet. Fixed: the migration connection falls back to the instance's IP address.
-- Two Services on one port: the second deploy reported success because the first one answered `/health`. Fixed: the health check fails when another process holds the port. This fix is tested offline only; the run was stopped before it could be repeated live.
-- A snapshot schedule takes its first snapshot within minutes of being created, not one period later. Those snapshots stay after the schedule is deleted and no resource of the stack deletes them. Documented on the schedule resources; not changed.
-- Networks given to a Kubernetes cluster are dropped by the API while the cluster has no workers. Not fixed.
-
-**Billing.** Better Stack bills Cloud resources per started hour up to a monthly cap. While a monthly-term resource is running, its line on the billing page shows the full month; after it is deleted the line settles to the hours used. In this run a MySQL and a ClickHouse instance that existed for 13 minutes showed a month each while they ran, and one hour each some minutes after they were deleted. Don't read a running resource's line as the charge. The pricing page shows annual-term prices by default; monthly-term prices are 20% higher.
-
-### 2026-12-01: restores, replicas, more frameworks
-
-A third run the same day, again with every resource deleted within half an hour:
-
-- `Cloud.Postgres`: a snapshot restored into a new instance (the SDK operation `restorePostgresSnapshot`; the resource has no prop for it) with the pre-snapshot rows read back over a real connection; a rollback in place; a replica added and removed in place (the primary reported it `streaming`). The API gives a replica no public address of its own, so nothing read from it.
-- `Cloud.MySQL`: a rescale `MY1` to `MY2` in place (about 40 seconds), and a snapshot restored into a new instance (the instance came up; its data was not read back).
-- `Cloud.Valkey`: a snapshot restored into a new instance with the key read back, and a rescale `VK1` to `VK2` in place with the data intact.
-- `Cloud.Kafka`: one message produced and consumed as a `Cloud.KafkaUser` over SASL/SCRAM and TLS; a topic outside the user's pattern was refused.
-- `Cloud.KubernetesCluster`: a network attached while the cluster has a worker (the worker got an address on it), and the whole stack destroyed through the suite.
-- `Cloud.Website`: `Nextjs`, `Nuxt`, `ReactRouter` and `TanStackStart`, each a starter app with a server-rendered route, an API route and static assets, and `Astro` again. Two sites on one port: the second deploy now fails, naming the process that holds the port, and leaves no unit behind.
-
-What this run showed:
-
-- A cluster's networks and firewalls are applied to its workers only: with no worker the API answers `202` and changes nothing, and it does not apply them later. Fixed: `Cloud.KubernetesCluster` fails with the typed `KubernetesClusterHasNoWorkers` instead of dropping them, and waits for the attachment when a worker exists.
-- Adding a database replica returned before the replica existed. Fixed: the deploy waits for it. The wait was confirmed live for removal only.
-- A new MySQL instance's port opens about 40 seconds after the instance reports `running`. Fixed: migrations retry a connection timeout for two minutes.
-- The first credential rotation of a MySQL instance returns a password the server refuses after a few seconds (3 times out of 3); every later rotation worked (6 out of 6). Not ours to fix: rotate once more.
-- Kafka applies a new user, its privileges and a new topic up to 1.5 minutes after the API answers.
-- A restored instance comes up with public access off and without the stack's ownership marker.
-- `Cloud.Website.SvelteKit` fails during the local build under Bun: Alchemy's `@alchemy.run/frontend-frameworks@2.0.0-beta.87` runs the SvelteKit build with the deploying runtime, and under Bun it writes no output. Run the deploy with Node until that is fixed upstream.
-- `Cloud.Website.SolidStart`: the current starter's own Nitro plugin overwrites the build output and the unit crash-loops; remove it from `vite.config.ts` (see the resource's page). Not confirmed live.
-
-### Known issue: children replaced after a failed parent update
-
-When an update of a parent resource fails and the next deploy has the parent's configuration back at its previous values, Alchemy's planner (as of `2.0.0-beta.87`) finishes the parent's update but exposes none of its attributes at plan time, and this package then plans a **replacement** of every child that references the parent's id (a cluster's node pools and snapshot schedule, a database's users). It was seen live on a snapshot schedule. Until this is fixed, read the plan after a failed update before applying it, and prefer fixing the parent's configuration forward over reverting it.
-
-### Not verified live
-
-- Paying through the `PaymentRequired` link and the next deploy picking up the server that payment created.
-- `Cloud.ObjectCache` and `Cloud.ObjectCacheBucket`: a create needs a real origin bucket (the API refuses a made-up one with `OriginCheckFailed`), which the test account doesn't have.
-- Reading from a database replica; adding a replica with the new wait; ClickHouse restores; rescaling ClickHouse, Kafka or a load balancer; a second Kafka broker; reserved IPv4 addresses; a Kubernetes version upgrade.
-- The container form of `Cloud.Service`, and the website frameworks `SvelteKit`, `SolidStart`, `Vocs`, `Waku`, `Vinext`, `Octane` and `Foldkit`: checked for their wiring only.
-- Incidents, Telemetry and Errors cases gated behind a paid plan (escalation policies, extra on-call schedules, the catalog, paid integrations), and anything that would notify a person. Account resources are offline only.
+The SDK inside this package is generated from API descriptions. For Incidents (Uptime), Telemetry and Errors these are Better Stack's own published OpenAPI documents. Better Stack publishes none for Cloud and Account, so those were written by this project from Better Stack's Terraform provider and API reference. Most of Cloud has since been checked against the real API.
 
 ## Status per namespace
 
-Generated from the gates in the test files by `bun run docs:gen`. Each namespace's page lists every resource with its status and, when it isn't tested live, why.
+Each namespace's page lists every resource with the date it was last run against the real API and the kind of live test it has:
+
+- **Live test available**: the live lifecycle runs with no extra flag.
+- **Live test gated**: the live run needs a flag, because the resource bills or needs a paid plan.
+- **Offline only**: there is no live run of this lifecycle.
 
 <StatusTable summary />

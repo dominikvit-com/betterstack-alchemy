@@ -8,8 +8,7 @@ All notable changes to `betterstack-alchemy` are recorded here. The format follo
 
 ### Fixed
 
-Found by running against the real Cloud API on 2026-12-01 (see "Live verification" on the
-Compatibility page):
+Found by running against the real Cloud API on 2026-12-01 (the record is `spec/LIVE-RUNS.md`):
 
 - `Cloud.Volume`: a volume whose create failed on Better Stack's side (status `failed`) is
   treated as gone. The API keeps listing it and refuses to delete it (`409 volume_destroyed`),
@@ -36,7 +35,7 @@ Compatibility page):
 ### Known issues
 
 - After a failed update of a parent resource, a deploy that has the parent's configuration back
-  at its previous values plans a replacement of the parent's children (see "Known issue" on the
+  at its previous values plans a replacement of the parent's children (see "Known issues" on the
   Compatibility page). Read the plan before applying it.
 - `Cloud.Website.SvelteKit` does not build when the deploy runs under Bun (a fault in
   `@alchemy.run/frontend-frameworks@2.0.0-beta.87`); run the deploy with Node.

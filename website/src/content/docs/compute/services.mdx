@@ -38,10 +38,6 @@ and the server.
   caption="Several Services share one server, each its own systemd unit that restarts when it exits. A Service with a port must answer /health before the deploy succeeds."
 />
 
-:::note[What was verified live]
-An HTTP Service with `/health` and a background worker were deployed, updated and removed on a real server once; the container form was not run live. See [Live verification](/compatibility/#live-verification) for exactly what the first live run (2026-12-01) covered and what is offline only.
-:::
-
 ## Declare a Service
 
 A Service is a class with its infrastructure props and its program. The

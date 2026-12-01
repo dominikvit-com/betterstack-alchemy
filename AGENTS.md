@@ -663,9 +663,10 @@ from JSDoc and types by `scripts/docs/` — never edit it by hand.
   the tree proves the catalog wrong (a `run` helper with a `mode !== "offline"` disjunct never
   runs live; a resource the shared server suite `test/Cloud/live/` deploys does), the test file
   wins and `docs:gen` prints the disagreement: fix `scripts/spec/lib.ts` `deriveStatus`. A live
-  test existing is not a live run: dated live runs are recorded by hand in the "Live
-  verification" section of `website/src/content/docs/compatibility.mdx` (what was proven and
-  what was not); add a dated entry when you run one, and never imply more than it proved. The per-resource
+  test existing is not a live run: dated live runs are recorded by hand in `spec/LIVE-RUNS.md` (what was proven,
+  what it showed and what was not run); the Compatibility page carries only a short summary of
+  it, by the owner's decision (2026-12-01: keep the site and README brief and confident, the
+  full record in the repository); add a dated entry when you run one, and never imply more than it proved. The per-resource
   date shown in the status tables and on each reference page ("Last run against the real API")
   comes from `spec/live-runs.json`: add a symbol to a dated run there only after its live
   lifecycle passed, then `bun run docs:gen`.

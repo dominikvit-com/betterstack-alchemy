@@ -21,10 +21,6 @@ Over four parts you build one small app on Better Stack: a server, an HTTP Servi
 A server bills from the moment it is created, hourly up to a monthly cap ([Better Stack Cloud pricing](https://betterstack.com/docs/cloud/pricing/)). This tutorial uses `AM1`, the smallest type available in `us-west-2a` when checked on 2026-12-01, on the default `monthly` term. Volumes bill per allocated GiB. Run `alchemy destroy` at the end of [Part 4](/tutorial/part-4/) to stop the billing.
 :::
 
-:::note[What was verified live]
-What Parts 1–3 build (a server, a firewall, Services, a volume) was exercised once against the real Better Stack Cloud by the live test suite, not by running these exact steps; rescaling, replacing a server and moving a volume between servers were not. See [Live verification](/compatibility/#live-verification) for exactly what the first live run (2026-12-01) covered and what is offline only.
-:::
-
 ## Create a project
 
 Start with an empty directory and a `package.json`:

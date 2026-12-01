@@ -47,10 +47,6 @@ onto.
   caption="A server lives in one availability zone. Its type and image are properties of the box; a firewall and private networks are separate objects attached to it."
 />
 
-:::note[What was verified live]
-Launching, SSH, cloud-init, networks and firewalls in place, rename and metadata ran live once; rescale, replacement, snapshots and server pools did not. See [Live verification](/compatibility/#live-verification) for exactly what the first live run (2026-12-01) covered and what is offline only.
-:::
-
 ## Launch a server
 
 The smallest server is a type and an image:
@@ -228,8 +224,7 @@ stack's state: the deploy that was refused recorded no server.
 Whether the next deploy then finds that server by its ownership marker (see
 below) and takes it over, rather than buying a second one, is **not verified
 yet**. After paying, check the account's server list before you deploy
-again, and delete any extra server by hand. See
-[Live verification](/compatibility/#live-verification).
+again, and delete any extra server by hand.
 
 ## Ownership
 
