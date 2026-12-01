@@ -1,6 +1,6 @@
 {
   "name": "betterstack-alchemy",
-  "version": "0.1.0-beta.0",
+  "version": "0.1.0-beta.1",
   "description": "Unofficial, community-maintained Alchemy provider for Better Stack: uptime monitoring, on-call, status pages, telemetry, error tracking and Better Stack Cloud as Effect-native infrastructure.",
   "keywords": [
     "alchemy",

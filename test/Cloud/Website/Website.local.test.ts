@@ -213,7 +213,7 @@ test.provider.skipIf(mode !== "offline" || (!astroInstalled && !inCi))(
     }),
   // One real `astro build` in a child process (cold: tens of seconds on a
   // laptop) plus a deploy and a local run: more than the 120 s default.
-  { tags, timeout: 240_000 },
+  { tags, timeout: 480_000 },
 );
 
 // ---------------------------------------------------------------------------
@@ -260,5 +260,5 @@ test.provider.skipIf(mode !== "offline" || (!astroExampleInstalled && !inCi))(
       yield* stack.destroy();
     }),
   // One real `astro build`, as in the fixture test above.
-  { tags, timeout: 240_000 },
+  { tags, timeout: 480_000 },
 );

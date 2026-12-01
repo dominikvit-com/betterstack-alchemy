@@ -6,6 +6,8 @@ All notable changes to `betterstack-alchemy` are recorded here. The format follo
 
 ## Unreleased
 
+## 0.1.0-beta.1 — 2026-12-01
+
 ### Fixed
 
 Found by running against the real Cloud API on 2026-12-01 (the record is `spec/LIVE-RUNS.md`):
