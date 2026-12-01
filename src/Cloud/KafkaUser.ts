@@ -3,6 +3,7 @@ import type * as Redacted from "effect/Redacted";
 import { type RotateCredentialsProp, withCredentials } from "../internal/connection.ts";
 import { crud } from "../internal/crud.ts";
 import { filtered, parentsOf } from "../internal/managedService.ts";
+import { listWithParent, withParent } from "../internal/ops.ts";
 import type { ZoneAttribute, ZoneProp } from "../internal/scope.ts";
 import type { Providers } from "../Providers.ts";
 import * as Cloud from "../sdk/services/cloud.ts";
@@ -36,7 +37,11 @@ export interface KafkaUserAttributes
   kafkaId: string;
   /** The name clients sign in with (`sasl.username`). */
   username: string;
-  /** The user's SCRAM password (credentials `password`). */
+  /**
+   * The user's SCRAM password (credentials `password`). A new or reset
+   * password reaches the brokers a few seconds after the deploy: retry a
+   * client's first authentication.
+   */
   password: Redacted.Redacted<string> | undefined;
   /** The cluster's private bootstrap address, `host:port`. */
   bootstrapServers: string | undefined;
@@ -152,21 +157,26 @@ const kafkaUserProvider = () =>
   crud(KafkaUser, {
     ops: {
       create: Cloud.createKafkaUser,
-      read: Cloud.getKafkaUser,
+      // The API's users don't carry the cluster id (observed live 2026-12-01): stamp it from
+      // the request, so a lookup (which has no props) keeps it.
+      read: withParent(Cloud.getKafkaUser, ["kafkaId"]),
       update: Cloud.updateKafkaUser,
       delete: Cloud.deleteKafkaUser,
       // The `default` user can't be deleted: never list it (nuke would try).
-      list: filtered(Cloud.listKafkaUser, (user) => user.defaultUser !== true),
+      list: filtered(
+        listWithParent(Cloud.listKafkaUser, ["kafkaId"]),
+        (user) => user.defaultUser !== true,
+      ),
     },
     key: (user) => ({ kafkaId: user.kafkaId, id: user.id }),
     // Ownership: no `metadata`; the generated name identifies it (see the Ownership note in the JSDoc).
     owner: "name",
-    // The spec leaves the wire type of `id` open (`unknown`); the parent comes from the
-    // props when the response leaves it out.
+    // The spec leaves the wire type of `id` open (`unknown`); the API never returns the
+    // parent: it comes from the request (reads and lists) or the props (create, update).
     toAttributes: (user, props) => ({
       ...user,
       id: String(user.id),
-      kafkaId: user.kafkaId ?? props?.kafkaId,
+      kafkaId: ("kafkaId" in user ? String(user.kafkaId) : undefined) ?? props?.kafkaId,
     }),
     physicalName: { prop: "username", lowercase: true },
     list: { parents: parentsOf(Cloud.listKafka, "kafkaId") },

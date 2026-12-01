@@ -143,7 +143,9 @@ export const UNIQUE: readonly UniqueRule[] = [
     resource: "volume",
     field: "name",
     scope: "organization",
-    except: ["destroyed"],
+    // Observed live 2026-12-01: a volume whose create `failed` (and whose delete answers
+    // `volume_destroyed`) doesn't hold its name; a new volume was created with it.
+    except: ["destroyed", "failed"],
     source:
       "The volume's name. Must be unique among the organization's volumes. A deleted volume's name can be used again.",
   },

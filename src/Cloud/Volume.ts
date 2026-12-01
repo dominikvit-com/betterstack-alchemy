@@ -161,6 +161,14 @@ export class VolumeServerRequired extends Data.TaggedError("VolumeServerRequired
 }> {}
 
 const GONE = new Set(["destroyed"]);
+/**
+ * Never coming back: `destroyed`, and `failed` (a create the platform couldn't provision).
+ * The API refuses to delete a `failed` volume with `409 volume_destroyed` ("Volume has been
+ * destroyed.", observed live 2026-12-01), and it keeps listing it: it is not re-found by its
+ * marker, listed, looked up or adopted.
+ */
+const DEAD = new Set(["destroyed", "failed"]);
+const isDead = (v: Cloud.Volume) => v.status !== undefined && DEAD.has(v.status);
 /** Checked after success (catalog waits): a settled volume that is not in the requested state failed. */
 const SETTLE_FAILED = new Set(["attached", "available", "failed", "deleting", "destroyed"]);
 const BROKEN = new Set(["failed", "deleting", "destroyed"]);
@@ -198,7 +206,7 @@ export const VolumeProvider = () =>
       ) =>
         Cloud.listVolume.items({ availabilityZone: scope.availabilityZone }).pipe(
           Stream.filter((v) => {
-            if (v.status !== undefined && GONE.has(v.status)) return false;
+            if (isDead(v)) return false;
             if (previous !== undefined && String(v.id) === previous.id) return false;
             const found = markerOf(v.metadata);
             return exact ? found === marker : belongsTo(found, marker);
@@ -277,13 +285,14 @@ export const VolumeProvider = () =>
       /** Detach (when attached), delete, and wait until the volume is gone. */
       const discard = Effect.fn(function* (id: string, scope: Scope) {
         const live = yield* observe(id, scope);
-        if (live === undefined) return;
+        // A `failed` volume is already destroyed for the API (it refuses the delete).
+        if (live === undefined || isDead(live)) return;
         // The API refuses to delete an attached volume.
         if ((live.serverId ?? null) !== null) {
           yield* detach(id, scope).pipe(Effect.catchTag("WaitFailed", () => Effect.void));
         }
         yield* Cloud.deleteVolume({ id, availabilityZone: scope.availabilityZone }).pipe(
-          Effect.catchTag("NotFound", () => Effect.void),
+          Effect.catchTag(["NotFound", "VolumeDestroyed"], () => Effect.void),
         );
         const window = budget("delete", DEFAULTS.delete);
         yield* waitFor(
@@ -346,9 +355,7 @@ export const VolumeProvider = () =>
           const found = yield* Cloud.listVolume
             .items({ availabilityZone: scope.availabilityZone })
             .pipe(
-              Stream.filter(
-                (v) => v.name === props.name && !(v.status !== undefined && GONE.has(v.status)),
-              ),
+              Stream.filter((v) => v.name === props.name && !isDead(v)),
               Stream.runHead,
             );
           if (found._tag === "None") return undefined;
@@ -482,7 +489,7 @@ export const VolumeProvider = () =>
             );
             return (
               Array.from(volumes)
-                .filter((v) => !(v.status !== undefined && GONE.has(v.status)))
+                .filter((v) => !isDead(v))
                 // Only volumes some Alchemy stack created (this backs nuke).
                 .filter((v) => isAlchemyOwned(v.metadata))
                 .map((v) => toAttrs(v, scope))
@@ -500,9 +507,7 @@ export const VolumeProvider = () =>
             yield* Cloud.listVolume
               .items({ availabilityZone: scope.availabilityZone, name: lookup.name })
               .pipe(
-                Stream.filter(
-                  (v) => !(v.status !== undefined && GONE.has(v.status)) && v.name === lookup.name,
-                ),
+                Stream.filter((v) => !isDead(v) && v.name === lookup.name),
                 Stream.take(2),
                 Stream.runCollect,
               ),

@@ -281,18 +281,18 @@
   {
     "symbol": "Cloud.ScheduledSnapshot",
     "link": "/reference/cloud/scheduledsnapshot/",
-    "live": "offline-only",
-    "reason": "the lifecycle runs against the offline mock only",
-    "flag": null,
+    "live": "gated",
+    "reason": "it runs live only in the shared server suite (test/Cloud/live), one billed server per run",
+    "flag": "BETTERSTACK_TEST_CLOUD_SERVER",
     "testFile": "test/Cloud/ScheduledSnapshot.test.ts",
     "catalog": null
   },
   {
     "symbol": "Cloud.ScheduledVolumeSnapshot",
     "link": "/reference/cloud/scheduledvolumesnapshot/",
-    "live": "offline-only",
-    "reason": "the lifecycle runs against the offline mock only",
-    "flag": null,
+    "live": "gated",
+    "reason": "it runs live only in the shared server suite (test/Cloud/live), one billed server per run",
+    "flag": "BETTERSTACK_TEST_CLOUD_SERVER",
     "testFile": "test/Cloud/ScheduledVolumeSnapshot.test.ts",
     "catalog": null
   },
@@ -335,9 +335,9 @@
   {
     "symbol": "Cloud.Snapshot",
     "link": "/reference/cloud/snapshot/",
-    "live": "offline-only",
-    "reason": "the lifecycle runs against the offline mock only",
-    "flag": null,
+    "live": "gated",
+    "reason": "it runs live only in the shared server suite (test/Cloud/live), one billed server per run",
+    "flag": "BETTERSTACK_TEST_CLOUD_SERVER",
     "testFile": "test/Cloud/Snapshot.test.ts",
     "catalog": null
   },
@@ -389,9 +389,9 @@
   {
     "symbol": "Cloud.VolumeSnapshot",
     "link": "/reference/cloud/volumesnapshot/",
-    "live": "offline-only",
-    "reason": "the lifecycle runs against the offline mock only",
-    "flag": null,
+    "live": "gated",
+    "reason": "it runs live only in the shared server suite (test/Cloud/live), one billed server per run",
+    "flag": "BETTERSTACK_TEST_CLOUD_SERVER",
     "testFile": "test/Cloud/VolumeSnapshot.test.ts",
     "catalog": null
   },

@@ -295,7 +295,7 @@ export const KubernetesClusterProvider = () =>
         Cloud.kubeconfigKubernetesCluster({ id, availabilityZone }),
       rotate: ({ id, availabilityZone }) =>
         Cloud.rotateKubeconfigKubernetesCluster({ id, availabilityZone }),
-      keys: ["kubeconfig", "certificateAuthorityData", "connection"],
+      keys: ["kubeconfig", "certificateAuthorityData", "connection", "kubeconfigRotatedAt"],
       toAttributes: (response: Cloud.KubeconfigKubernetesClusterResponse, attrs) => {
         const kubeconfig = redacted(response.kubeconfig);
         const connection =
@@ -306,6 +306,9 @@ export const KubernetesClusterProvider = () =>
           kubeconfig,
           certificateAuthorityData: connection?.certificateAuthorityData,
           connection,
+          // The cluster was read before a rotation: its `kubeconfig_rotated_at` is the old
+          // one (observed live, 2026-12-01). The kubeconfig answers the current time.
+          kubeconfigRotatedAt: response.rotatedAt ?? attrs.kubeconfigRotatedAt,
         };
       },
     },

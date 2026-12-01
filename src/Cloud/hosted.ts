@@ -709,9 +709,29 @@ export const startImageScript = (unitName: string) => {
 };
 
 /**
- * Wait until the unit is active and, with a `port`, `GET /health` answers
- * 2xx — `attempts` tries `intervalSeconds` apart. Otherwise print the unit's
- * status and journal and exit {@link EXIT.unhealthy}.
+ * How many consecutive health attempts may find the port held by a process
+ * outside the unit before the deploy fails (instead of waiting out the whole
+ * health budget for a port that will not come free).
+ */
+export const FOREIGN_PORT_ATTEMPTS = 5;
+
+/**
+ * Wait until the unit is active and, with a `port`, the unit's OWN process
+ * listens on it and `GET /health` answers 2xx — `attempts` tries
+ * `intervalSeconds` apart. Otherwise print the unit's status and journal and
+ * exit {@link EXIT.unhealthy}.
+ *
+ * "Its own process": every listener on the port (`ss -ltnp`) runs in the
+ * unit's cgroup (`/proc/<pid>/cgroup` names `/<unit>.service`). Without
+ * that, another unit already on the port (a second Service or website on the
+ * same port, or the site a renamed one replaces, which the engine deletes
+ * only after creating the new one) answers `/health` while the new unit
+ * crash-loops on `EADDRINUSE`, and the deploy reports success (seen live on
+ * 2026-12-01). A port held by another process for
+ * {@link FOREIGN_PORT_ATTEMPTS} attempts in a row fails the deploy with the
+ * holder's pid, command line and cgroup. Servers without `ss` (iproute2)
+ * skip the ownership check, and so does an attempt where `ss` names no
+ * holder of the port: only a named foreign holder makes the unit unhealthy. `ALCHEMY_PROC` overrides `/proc` (tests only).
  */
 export const healthScript = (input: {
   unitName: string;
@@ -719,20 +739,51 @@ export const healthScript = (input: {
   attempts: number;
   intervalSeconds: number;
 }) => {
-  const health =
-    input.port !== undefined
-      ? `curl -sf -o /dev/null --max-time 5 http://127.0.0.1:${input.port}/health`
-      : "true";
+  const unit = `${input.unitName}.service`;
+  const report = [
+    `systemctl status ${unit} --no-pager >&2 || true`,
+    `journalctl -u ${unit} -n 80 --no-pager >&2 || true`,
+    `exit ${EXIT.unhealthy}`,
+  ];
+  if (input.port === undefined) {
+    return [
+      `set -uo pipefail`,
+      `for attempt in $(seq 1 ${input.attempts}); do`,
+      `  if systemctl is-active --quiet ${unit} && true; then exit 0; fi`,
+      `  sleep ${input.intervalSeconds}`,
+      `done`,
+      `echo "unit ${input.unitName} not ready" >&2`,
+      ...report,
+    ].join("\n");
+  }
+  const port = String(input.port);
   return [
     `set -uo pipefail`,
+    `PROC="\${ALCHEMY_PROC:-/proc}"`,
+    `foreign=0`,
     `for attempt in $(seq 1 ${input.attempts}); do`,
-    `  if systemctl is-active --quiet ${input.unitName}.service && ${health}; then exit 0; fi`,
+    `  ours=""; holders=""`,
+    `  if command -v ss >/dev/null 2>&1; then`,
+    `    for pid in $(ss -Hltnp "sport = :${port}" 2>/dev/null | grep -o 'pid=[0-9]*' | cut -d= -f2 | sort -u); do`,
+    `      if grep -qF "/${unit}" "$PROC/$pid/cgroup" 2>/dev/null; then ours=1; else holders="$holders $pid"; fi`,
+    `    done`,
+    `  else`,
+    `    ours=1`,
+    `  fi`,
+    `  if [ -n "$holders" ] && [ -z "$ours" ]; then foreign=$((foreign + 1)); else foreign=0; fi`,
+    `  if [ "$foreign" -ge ${FOREIGN_PORT_ATTEMPTS} ]; then`,
+    `    echo "unit ${input.unitName} not ready: port ${port} is held by another process, not by this unit:" >&2`,
+    `    for pid in $holders; do echo "  pid $pid: $(tr '\\0' ' ' < "$PROC/$pid/cmdline" 2>/dev/null) [$(cat "$PROC/$pid/cgroup" 2>/dev/null)]" >&2; done`,
+    `    echo "Two Services cannot listen on one port on a server: remove the other one first (a deploy without it), or give this one another port." >&2`,
+    ...report.map((line) => `    ${line}`),
+    `  fi`,
+    // Unhealthy only on evidence: another process holds the port and the unit does not. When
+    // `ss` names no holder at all, the answer on /health decides, as it did before this check.
+    `  if systemctl is-active --quiet ${unit} && { [ -z "$holders" ] || [ -n "$ours" ]; } && curl -sf -o /dev/null --max-time 5 http://127.0.0.1:${port}/health; then exit 0; fi`,
     `  sleep ${input.intervalSeconds}`,
     `done`,
     `echo "unit ${input.unitName} not ready" >&2`,
-    `systemctl status ${input.unitName}.service --no-pager >&2 || true`,
-    `journalctl -u ${input.unitName}.service -n 80 --no-pager >&2 || true`,
-    `exit ${EXIT.unhealthy}`,
+    ...report,
   ].join("\n");
 };
 

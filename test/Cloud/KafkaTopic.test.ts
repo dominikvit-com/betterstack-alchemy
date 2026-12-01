@@ -99,7 +99,10 @@ run(
 
       // list and lookup
       const provider = yield* Provider.findProvider(BetterStack.Cloud.KafkaTopic);
-      expect((yield* provider.list()).map((t) => t.id)).toContain(topic.id);
+      const listedTopics = yield* provider.list();
+      expect(listedTopics.map((t) => t.id)).toContain(topic.id);
+      // The API's topics don't carry the cluster id: it comes from the request.
+      expect(listedTopics.find((t) => t.id === topic.id)?.kafkaId).toEqual(kafka.id);
       const found = yield* provider.lookup!({ kafkaId: kafka.id, id: topic.id });
       expect(found?.name).toEqual(topicName);
       expect(found?.kafkaId).toEqual(kafka.id);

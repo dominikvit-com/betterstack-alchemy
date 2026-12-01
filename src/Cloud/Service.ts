@@ -1040,19 +1040,44 @@ export const ServiceProvider = () =>
                 new TextEncoder().encode(unit),
                 `/etc/systemd/system/${unitName}.service`,
               );
-              yield* run(
-                "start",
-                image !== undefined ? startImageScript(unitName) : startScript(unitName),
-              );
-              yield* run(
-                "health",
-                healthScript({
-                  unitName,
-                  // A container's health is only "active" (as on Hetzner).
-                  port: image === undefined ? props.port : undefined,
-                  attempts,
-                  intervalSeconds,
-                }),
+              yield* Effect.gen(function* () {
+                yield* run(
+                  "start",
+                  image !== undefined ? startImageScript(unitName) : startScript(unitName),
+                );
+                yield* run(
+                  "health",
+                  healthScript({
+                    unitName,
+                    // A container's health is only "active" (as on Hetzner).
+                    port: image === undefined ? props.port : undefined,
+                    attempts,
+                    intervalSeconds,
+                  }),
+                );
+              }).pipe(
+                // A FIRST deploy that fails once the unit is installed (not healthy, a step
+                // timeout) takes the unit off the server again: the engine keeps no attributes
+                // for a failed create, so a later removal could not find it, and it would
+                // crash-loop under `Restart=always` for good (seen live on 2026-12-01). The
+                // error already carries the journal. A failed UPDATE keeps the unit: state
+                // still has it, and the next deploy or removal handles it.
+                Effect.tapError(() =>
+                  output !== undefined
+                    ? Effect.void
+                    : Effect.gen(function* () {
+                        yield* ssh.exec(removeScript(unitName));
+                        for (const volume of volumes) {
+                          yield* ssh.exec(unmountScript({ unitName, path: volume.path }));
+                        }
+                      }).pipe(
+                        Effect.catch((cleanup) =>
+                          Effect.logWarning(
+                            `${TYPE} '${id}': removing unit ${unitName} after its failed first deploy failed too: ${String(cleanup)}`,
+                          ),
+                        ),
+                      ),
+                ),
               );
             }),
           );

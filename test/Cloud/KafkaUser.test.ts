@@ -127,8 +127,13 @@ run(
       const listed = yield* provider.list();
       expect(listed.map((u) => u.id)).toContain(user.id);
       expect(listed.filter((u) => u.defaultUser === true)).toEqual([]);
+      // The API's users don't carry the cluster id: it comes from the request.
+      expect(listed.find((u) => u.id === user.id)?.kafkaId).toEqual(kafka.id);
       const found = yield* provider.lookup!({ kafkaId: kafka.id, id: user.id });
       expect(found?.username).toEqual(username);
+      // A lookup has no props: the credentials are addressed by the stamped cluster id.
+      expect(found?.kafkaId).toEqual(kafka.id);
+      expect(found?.password).toBeDefined();
 
       // Replace via the username (create-only): new id, the old user is gone
       const replaced = yield* stack.deploy(

@@ -25,7 +25,8 @@ commits you to a year of the plan (the API: "Paid for a year"). A
 change of term applies at once and starts a new term.
 
 **What changes in place.** `name`, `metadata`, `publicAccess`, `term` and
-`timezone` update in place; `type` rescales (the node stops and resizes)
+`timezone` update in place (the API answers a new `timezone` at once; the
+server takes it up to a couple of minutes later); `type` rescales (the node stops and resizes)
 and `engineVersion` upgrades, each through its own action, and the deploy
 waits until the instance is `running` on the new value; `networkIds` and
 `firewallIds` (at most one firewall: a swap detaches the old one first)
@@ -185,7 +186,7 @@ const byName = BetterStack.Cloud.ClickHouse.lookup({ name: "analytics" });
 </div>
 <div class="ref-param" id="attr-database">
 <p class="ref-param__head"><code class="ref-param__name">database</code> <code class="ref-param__type">string</code> <span class="ref-param__flag">always set</span></p>
-<p class="ref-param__desc">The default database, <code>defaultdb</code> (credentials <code>database</code>).</p>
+<p class="ref-param__desc">The default database, <code>defaultdb</code> (credentials <code>database</code>). The HTTP interface answers in ClickHouse's own <code>default</code> database unless a request names one (<code>?database=defaultdb</code>).</p>
 </div>
 <div class="ref-param" id="attr-host">
 <p class="ref-param__head"><code class="ref-param__name">host</code> <code class="ref-param__type">string</code> <span class="ref-param__flag">always set</span></p>

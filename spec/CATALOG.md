@@ -11,9 +11,9 @@ Resources: 102 (Incidents 35, Telemetry 16, Errors 7, Cloud 42, Account 2). Data
 | Incidents | 0 | 0 | 5 | 9 | 21 | 0 | 0 | 35 |
 | Telemetry | 0 | 0 | 2 | 14 | 0 | 0 | 0 | 16 |
 | Errors | 0 | 0 | 4 | 3 | 0 | 0 | 0 | 7 |
-| Cloud | 0 | 0 | 4 | 7 | 0 | 0 | 31 | 42 |
+| Cloud | 0 | 0 | 0 | 7 | 0 | 0 | 35 | 42 |
 | Account | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 2 |
-| All | 0 | 0 | 15 | 33 | 21 | 2 | 31 | 102 |
+| All | 0 | 0 | 11 | 33 | 21 | 2 | 35 | 102 |
 
 ## Incidents
 
@@ -121,18 +121,18 @@ Resources: 102 (Incidents 35, Telemetry 16, Errors 7, Cloud 42, Account 2). Data
 | (no Terraform resource; docs) | `BetterStack.Cloud.PostgresSnapshot` | blocked: cost | cloud | CR-DL | noUpdate, parent(postgres_id), extra(create_flat_postgres_snapshot,delete_flat_postgres_snapshot,get_flat_postgres_snapshot,list_flat_postgres_snapshot,restore_flat_postgres_snapshot,restore_postgres_snapshot) |
 | `betterstack_postgres_user` | `BetterStack.Cloud.PostgresUser` | blocked: cost | cloud (manual) | C-UDL | readViaList, goneWithParent, parent(postgres_id), extra(credentials_postgres_user,reset_password_postgres_user) |
 | `betterstack_reserved_ip` | `BetterStack.Cloud.ReservedIp` | blocked: cost | cloud (manual) | CRUDL | deleteRetryCodes, costly, extra(promote_reserved_ip) |
-| `betterstack_scheduled_snapshot` | `BetterStack.Cloud.ScheduledSnapshot` | tested-offline | cloud (manual) | CRUDL |  |
-| `betterstack_scheduled_volume_snapshot` | `BetterStack.Cloud.ScheduledVolumeSnapshot` | tested-offline | cloud (manual) | CRUDL |  |
+| `betterstack_scheduled_snapshot` | `BetterStack.Cloud.ScheduledSnapshot` | blocked: cost | cloud (manual) | CRUDL |  |
+| `betterstack_scheduled_volume_snapshot` | `BetterStack.Cloud.ScheduledVolumeSnapshot` | blocked: cost | cloud (manual) | CRUDL |  |
 | `betterstack_server` | `BetterStack.Cloud.Server` | blocked: cost | cloud (manual) | CRUDL | waits(create), in-place(server_type,network_ids,firewall_ids,ssh_keys,reserved_ip_ids), goneWhen, reservedAfterDelete, releaseBeforeDelete, deletion_protection, write-only(public_ipv4,reserved_ip_ids,user_data), costly, extra(enter_rescue_server,exit_rescue_server,metrics_server,restart_server,restore_server,security_scan_server,start_server,stop_server) |
 | `betterstack_server_pool` | `BetterStack.Cloud.ServerPool` | blocked: cost | cloud (manual) | CRUDL | costly, extra(claim_server_pool) |
 | `betterstack_server_private_ip` | `BetterStack.Cloud.ServerPrivateIp` | blocked: cost | cloud (manual) | C--DL | readViaList, noUpdate, goneWithParent, parent(server_id) |
-| (no Terraform resource; docs) | `BetterStack.Cloud.Snapshot` | tested-offline | cloud | CRUDL | extra(restore_snapshot) |
+| (no Terraform resource; docs) | `BetterStack.Cloud.Snapshot` | blocked: cost | cloud | CRUDL | extra(restore_snapshot) |
 | `betterstack_ssh_key` | `BetterStack.Cloud.SshKey` | tested-live | cloud (manual) | CRUDL | in-place(server_ids), reservedAfterDelete, write-only(server_ids) |
 | `betterstack_valkey` | `BetterStack.Cloud.Valkey` | blocked: cost | cloud (manual) | CRUDL | waits(create), in-place(type,engine_version,network_ids,firewall_ids), goneWhen, deletion_protection, costly, extra(credentials_valkey,failover_valkey,metrics_valkey,restore_valkey,rotate_credentials_valkey) |
 | `betterstack_valkey_scheduled_snapshot` | `BetterStack.Cloud.ValkeyScheduledSnapshot` | blocked: cost | cloud (manual) | CRUDL | goneWithParent, parent(valkey_id) |
 | (no Terraform resource; docs) | `BetterStack.Cloud.ValkeySnapshot` | blocked: cost | cloud | CR-DL | noUpdate, parent(valkey_id), extra(create_flat_valkey_snapshot,delete_flat_valkey_snapshot,get_flat_valkey_snapshot,list_flat_valkey_snapshot,restore_flat_valkey_snapshot,restore_valkey_snapshot) |
 | `betterstack_volume` | `BetterStack.Cloud.Volume` | blocked: cost | cloud (manual) | CRUDL | waits(create,delete), in-place(size_gb,server_id), goneWhen, releaseBeforeDelete, deletion_protection, costly |
-| (no Terraform resource; docs) | `BetterStack.Cloud.VolumeSnapshot` | tested-offline | cloud | CRUDL | extra(restore_volume_snapshot) |
+| (no Terraform resource; docs) | `BetterStack.Cloud.VolumeSnapshot` | blocked: cost | cloud | CRUDL | extra(restore_volume_snapshot) |
 | `betterstack_webhook` | `BetterStack.Cloud.Webhook` | tested-live | cloud (manual) | CRUDL | extra(test_webhook) |
 
 ## Account

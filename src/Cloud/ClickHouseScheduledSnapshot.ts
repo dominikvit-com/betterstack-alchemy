@@ -52,6 +52,10 @@ export type ClickHouseScheduledSnapshot = Resource<
  * create interrupted before its state was saved is not recognised by the next deploy
  * (which creates it again, or gets the API's conflict when its identity is unique).
  *
+ * **When it runs.** The first snapshot comes a few minutes after the
+ * schedule is created, not one `frequency` later; later ones follow
+ * `frequency`.
+ *
  * **What it leaves behind.** The snapshots it takes are not resources of
  * this stack: deleting the schedule (or the instance) keeps them, and they
  * stay billed ("Snapshots outlive their database"). Remove them in

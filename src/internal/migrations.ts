@@ -171,6 +171,12 @@ export interface MigrationTarget {
   readonly publicConnectionUri: Redacted.Redacted<string> | undefined;
   /** The CA (PEM) that signs the server certificate (`caCertificate`). */
   readonly caCertificate: string | undefined;
+  /**
+   * The instance's public IP addresses (`endpoint.publicIps`), dialled while
+   * the public hostname doesn't resolve on the deploying machine (TLS is
+   * still verified against the hostname).
+   */
+  readonly publicIps?: ReadonlyArray<string> | undefined;
 }
 
 /**
@@ -210,17 +216,55 @@ const retriable = (cause: unknown): boolean => {
   return code === "ENOTFOUND" || code === "EAI_AGAIN" || code === "ECONNREFUSED";
 };
 
+/** Resolves a hostname on the deploying machine (rejects with the resolver's `code`). */
+export type LookupHost = (hostname: string) => Promise<unknown>;
+
+const lookupHost: LookupHost = (hostname) =>
+  import("node:dns").then((dns) => dns.promises.lookup(hostname));
+
+/**
+ * The IP to dial instead of `hostname`, or `undefined` to dial the hostname:
+ * one of `publicIps` (IPv4 first) while the hostname doesn't resolve here.
+ */
+const fallbackAddress = (
+  hostname: string,
+  publicIps: ReadonlyArray<string> | undefined,
+  lookup: LookupHost,
+): Effect.Effect<string | undefined> =>
+  publicIps === undefined || publicIps.length === 0
+    ? Effect.succeed(undefined)
+    : Effect.promise(() =>
+        lookup(hostname).then(
+          () => undefined,
+          (error: { code?: unknown } | undefined) =>
+            error?.code === "ENOTFOUND" || error?.code === "EAI_AGAIN"
+              ? (publicIps.find((ip) => !ip.includes(":")) ?? publicIps[0])
+              : undefined,
+        ),
+      );
+
 /**
  * The default transport: a `pg` / `mysql2` connection from the deploying
  * machine to the instance's public URI, TLS verified against its
- * `caCertificate` (`rejectUnauthorized`). A connect is retried a few times on
- * a hostname or port that isn't up yet (`publicAccess` just turned on).
+ * `caCertificate` (`rejectUnauthorized`). A connect is retried for up to
+ * three minutes (36 × 5 s) on a hostname or port that isn't up yet: the
+ * public hostname of a just-created instance can still be unresolvable
+ * (`ENOTFOUND`) more than 30 s after the API reports it `running` (observed
+ * live on a new `MY1`, 2026-12-01), and so can one whose `publicAccess` was
+ * just turned on. A resolver that saw the name before it existed keeps the
+ * negative answer for the zone's negative TTL (30 minutes for
+ * `betterstackdb.com`), so retrying alone doesn't help there: while the
+ * hostname doesn't resolve, the connection dials one of the instance's
+ * `publicIps` instead, with TLS still verified against the hostname (SNI
+ * and certificate identity).
  */
 export const publicEndpointTransport = (
   options: {
     readonly retries?: number;
     readonly interval?: Duration.Input;
     readonly importModule?: ImportModule;
+    /** How the public hostname is resolved before connecting (tests swap it). */
+    readonly lookup?: LookupHost;
   } = {},
 ): MigrationsTransportShape => ({
   withExecutor: (target, apply) =>
@@ -260,11 +304,21 @@ export const publicEndpointTransport = (
         target.dialect === "postgres" ? "pg" : "mysql2",
         target.resourceType,
       );
+      // The hostname may not resolve here yet: dial a public IP, verify TLS against the name.
+      const address = yield* fallbackAddress(
+        url.hostname,
+        target.publicIps,
+        options.lookup ?? lookupHost,
+      );
+      const net =
+        address === undefined || target.dialect !== "mysql"
+          ? undefined
+          : yield* Effect.promise(() => import("node:net"));
       let connectFailed = false;
       const connect = {
         retryConnect: {
           while: retriable,
-          times: options.retries ?? 6,
+          times: options.retries ?? 36,
           interval: options.interval ?? "5 seconds",
         },
         onConnectFailure: (error: any) => {
@@ -281,10 +335,15 @@ export const publicEndpointTransport = (
                 "@alchemy.run/sql",
                 target.resourceType,
               );
+              const dial = new URL(stripSslQueryParams(raw));
+              if (address !== undefined) {
+                dial.hostname = address.includes(":") ? `[${address}]` : address;
+              }
               return yield* sql.withPgExecutor(
                 {
-                  connectionString: stripSslQueryParams(raw),
-                  ssl,
+                  connectionString: dial.toString(),
+                  // `pg` sends no SNI for an IP and checks the identity against `servername`.
+                  ssl: address === undefined ? ssl : { ...ssl, servername: url.hostname },
                   connectionTimeoutMillis: 15_000,
                 },
                 (executor) => apply(executor as MigrationExecutor),
@@ -300,6 +359,14 @@ export const publicEndpointTransport = (
                 database: decodeURIComponent(url.pathname.replace(/^\//, "")) || undefined,
                 ssl,
                 connectTimeout: 15_000,
+                // A flat `.sql` file is one statement list (only `--> statement-breakpoint`
+                // splits it); `mysql2` refuses several statements in one query without this
+                // (observed live, 2026-12-01: ER_PARSE_ERROR at the second statement).
+                multipleStatements: true,
+                // `host` stays the name (SNI and identity check); the socket dials the IP.
+                ...(address === undefined || net === undefined
+                  ? {}
+                  : { stream: () => net.connect(Number(url.port || port), address) }),
               },
               (executor) => apply(executor as MigrationExecutor),
               connect,
@@ -361,6 +428,16 @@ const carried = (
   migrationsTable: previous?.migrationsTable,
   migrationsHashes: previous?.migrationsHashes ?? {},
 });
+
+/** The instance's public IPs from its `endpoint` (Postgres and MySQL answer `publicIps`). */
+const publicIpsOf = (attrs: {
+  readonly endpoint?: { readonly publicIps?: ReadonlyArray<{ readonly ip?: string }> };
+}): ReadonlyArray<string> | undefined => {
+  const ips = (attrs.endpoint?.publicIps ?? []).flatMap((entry) =>
+    typeof entry.ip === "string" ? [entry.ip] : [],
+  );
+  return ips.length === 0 ? undefined : ips;
+};
 
 export interface MigrationsSpec {
   readonly dialect: "postgres" | "mysql";
@@ -450,6 +527,7 @@ export const withMigrations = <R extends ResourceLike>(
                       resourceType: resource.Type,
                       publicConnectionUri: attrs.publicConnectionUri,
                       caCertificate: attrs.caCertificate,
+                      publicIps: publicIpsOf(attrs),
                     },
                     apply,
                   ),

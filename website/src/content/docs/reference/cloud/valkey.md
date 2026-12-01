@@ -49,7 +49,9 @@ is `running`. Secrets are `Redacted`.
 Credentials: the deploy never rotates them on its own. Set
 `rotateCredentials` to a new value to rotate the AUTH token once; a
 rotation done in the console or CLI is read on the next deploy, without a
-replace.
+replace. The new token is accepted a short time after the deploy (the
+instance refused it for a few seconds after a rotation); `rotatingUntil`
+says until when the previous one still works.
 
 After delete the API keeps answering the instance with `status:
 "destroyed"` for a while; that reads as gone. Its snapshot schedules go

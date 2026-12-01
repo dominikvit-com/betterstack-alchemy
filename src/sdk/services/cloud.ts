@@ -1497,7 +1497,7 @@ export class VolumeBusy
   declare readonly body?: CloudError | string;
 }
 
-/** `volume_destroyed`: The volume is deleted, with the error code `volume_destroyed`. */
+/** `volume_destroyed`: The volume is deleted, with the error code `volume_destroyed`. Observed live (2026-12-01): `delete_volume` of a volume whose create `failed` answers 409 `volume_destroyed` ("Volume has been destroyed."). */
 export class VolumeDestroyed
   extends /*@__PURE__*/ T.applyErrorMatchers(
     /*@__PURE__*/ S.TaggedError<VolumeDestroyed>()("VolumeDestroyed", {
@@ -3413,8 +3413,6 @@ export interface KafkaTopic {
   createdAt?: string | null | undefined;
   /** The kafka_topic's ID. The sources don't say whether the wire value is a string or a number (Terraform stringifies it). */
   id?: string | undefined;
-  /** The ID of the parent this kafka belongs to. */
-  kafkaId?: string | undefined;
   /** The largest message the topic accepts, in bytes, from 1024 to 8388608. */
   maxMessageBytes?: number | undefined;
   /** The topic's name, unique in the cluster, 1-249 letters, digits, dots, hyphens and underscores. Can't be `.` or `..` or start with `__`. Can't be changed after the topic is created. */
@@ -3470,15 +3468,13 @@ export interface KafkaUser {
   defaultUser?: boolean | undefined;
   /** The kafka_user's ID. The sources don't say whether the wire value is a string or a number (Terraform stringifies it). */
   id?: string | undefined;
-  /** The ID of the parent this kafka belongs to. */
-  kafkaId?: string | undefined;
   /** The topics the user can use and what it can do on them, up to 25 entries. A user with no privileges has an empty list. */
   privileges?: KafkaUserPrivilegesList | undefined;
   /** When the user was last updated. */
   updatedAt?: string | null | undefined;
   /** The name clients sign in with, unique in the cluster, up to 64 lowercase letters, digits, hyphens and underscores, starting with a letter or digit. Can't start with `betterstack`. */
   username?: string | undefined;
-  /** The generated password. Get it again later via `betterstack kafka-user credentials`. */
+  /** The generated password, in the create response only: a get or list of the user leaves it out (observed live 2026-12-01). Get it again later via `betterstack kafka-user credentials`. */
   password?: string | Redacted.Redacted<string> | undefined;
 }
 /** The IP ranges allowed to reach the cluster's Kubernetes API, as 1 to 50 IPv4 or IPv6 CIDRs. Responses show the current ranges under `endpoint`. */
@@ -17220,6 +17216,7 @@ export type DeleteVolumeError =
   | ReadOnlyToken
   | Unauthorized
   | VolumeAttached
+  | VolumeDestroyed
   | Forbidden
   | Conflict
   | BetterStackOpError;
@@ -17246,6 +17243,7 @@ export const deleteVolume: API.OperationMethod<
     ReadOnlyToken,
     Unauthorized,
     VolumeAttached,
+    VolumeDestroyed,
     Forbidden,
     Conflict,
   ],
@@ -30519,7 +30517,6 @@ function __c46(j: number): any {
           cleanupPolicy: S.optional(S.String.pipe(T.Body("cleanup_policy"))),
           createdAt: S.optional(S.NullOr(S.String).pipe(T.Body("created_at"))),
           id: S.optional(S.String),
-          kafkaId: S.optional(S.String.pipe(T.Body("kafka_id"))),
           maxMessageBytes: S.optional(S.Number.pipe(T.Body("max_message_bytes"))),
           name: S.optional(S.String),
           partitions: S.optional(S.Number),
@@ -30561,7 +30558,6 @@ function __c48(j: number): any {
           createdAt: S.optional(S.NullOr(S.String).pipe(T.Body("created_at"))),
           defaultUser: S.optional(S.Boolean.pipe(T.Body("default_user"))),
           id: S.optional(S.String),
-          kafkaId: S.optional(S.String.pipe(T.Body("kafka_id"))),
           privileges: S.optional(__S(769, __c48, 1)),
           updatedAt: S.optional(S.NullOr(S.String).pipe(T.Body("updated_at"))),
           username: S.optional(S.String),

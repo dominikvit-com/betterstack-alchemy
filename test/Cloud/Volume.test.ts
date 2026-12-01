@@ -317,6 +317,63 @@ run(
 );
 
 run(
+  "a volume whose create ends `failed` is dead: not deleted (the API refuses with volume_destroyed), not re-found by the next deploy",
+  (stack) =>
+    Effect.gen(function* () {
+      yield* stack.destroy();
+      const server = seedServer("volume-dead-host");
+      // Observed live 2026-12-01: the create answers, the volume turns `failed` within
+      // seconds ("Volume provisioning failed. Please try again in a few moments."), and a
+      // delete of it answers 409 `volume_destroyed`. It keeps being listed as `failed`.
+      const reason = "Volume provisioning failed. Please try again in a few moments.";
+      mock.failNext(
+        { operationId: "get_volume" },
+        {
+          status: 200,
+          body: { status: "failed", server_id: null, failure_reason: reason },
+          times: 3,
+        },
+      );
+      mock.failNext(
+        { operationId: "delete_volume" },
+        {
+          status: 409,
+          body: { error: { code: "volume_destroyed", message: "Volume has been destroyed." } },
+        },
+      );
+      const error = yield* Effect.flip(
+        stack.deploy(
+          BetterStack.Cloud.Volume("dead", {
+            name: name("volume-dead"),
+            serverId: server,
+            sizeGb: 1,
+          }),
+        ),
+      );
+      expect(error._tag).toEqual("WaitFailed");
+      expect((error as { message: string }).message).toContain(reason);
+      const dead = mock
+        .all("cloud", "volume")
+        .filter((v) => !v.deleted && v.attributes.name === name("volume-dead"));
+      expect(dead.length).toEqual(1);
+      mock.update("cloud", "volume", dead[0]!.id, { status: "failed", server_id: null });
+      // The next deploy creates a fresh volume instead of re-finding the dead one by its marker.
+      const volume = yield* stack.deploy(
+        BetterStack.Cloud.Volume("dead", {
+          name: name("volume-dead"),
+          serverId: server,
+          sizeGb: 1,
+        }),
+      );
+      expect(volume.id).not.toEqual(dead[0]!.id);
+      expect(volume.status).toEqual("attached");
+      yield* stack.destroy();
+      expect(mock.get("cloud", "volume", dead[0]!.id)?.attributes.status).toEqual("failed");
+    }),
+  alone,
+);
+
+run(
   "right after an action the old state is not a failure: a first read still `available` after the create is waited out (finding Y7)",
   (stack) =>
     Effect.gen(function* () {

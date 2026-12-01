@@ -123,7 +123,13 @@ export type Kafka = Resource<
  * from the credentials endpoint, read once the cluster is `running`.
  * Applications should rather sign in as their own {@link KafkaUser}, whose
  * attributes carry the same settings with its own password. Secrets are
- * `Redacted`.
+ * `Redacted`. A new or rotated password reaches the brokers a few seconds
+ * after the deploy: retry a client's first authentication.
+ *
+ * **Drift.** The attributes are the cluster as the API returns it, brokers'
+ * heartbeat included: on an idle cluster `updatedAt`,
+ * `brokers[].lastSeenAt` and `brokers[].diskUsedBytes` change every ~30
+ * seconds, so `alchemy drift` reports the cluster as drifted on every check.
  *
  * Credentials: the deploy never rotates them on its own. Set
  * `rotateCredentials` to a new value to rotate the `default` user's

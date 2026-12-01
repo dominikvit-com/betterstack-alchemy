@@ -1,6 +1,7 @@
 import { Resource } from "alchemy/Resource";
 import { crud } from "../internal/crud.ts";
 import { parentsOf } from "../internal/managedService.ts";
+import { listWithParent, withParent } from "../internal/ops.ts";
 import type { ZoneAttribute, ZoneProp } from "../internal/scope.ts";
 import type { Providers } from "../Providers.ts";
 import * as Cloud from "../sdk/services/cloud.ts";
@@ -107,20 +108,22 @@ export const KafkaTopicProvider = () =>
   crud(KafkaTopic, {
     ops: {
       create: Cloud.createKafkaTopic,
-      read: Cloud.getKafkaTopic,
+      // The API's topics don't carry the cluster id (observed live 2026-12-01): stamp it from
+      // the request, so a lookup (which has no props) keeps it.
+      read: withParent(Cloud.getKafkaTopic, ["kafkaId"]),
       update: Cloud.updateKafkaTopic,
       delete: Cloud.deleteKafkaTopic,
-      list: Cloud.listKafkaTopic,
+      list: listWithParent(Cloud.listKafkaTopic, ["kafkaId"]),
     },
     key: (topic) => ({ kafkaId: topic.kafkaId, id: topic.id }),
     // Ownership: no `metadata`; the generated name identifies it (see the Ownership note in the JSDoc).
     owner: "name",
-    // The spec leaves the wire type of `id` open (`unknown`); the parent comes from the
-    // props when the response leaves it out.
+    // The spec leaves the wire type of `id` open (`unknown`); the API never returns the
+    // parent: it comes from the request (reads and lists) or the props (create, update).
     toAttributes: (topic, props) => ({
       ...topic,
       id: String(topic.id),
-      kafkaId: topic.kafkaId ?? props?.kafkaId,
+      kafkaId: ("kafkaId" in topic ? String(topic.kafkaId) : undefined) ?? props?.kafkaId,
     }),
     physicalName: { prop: "name" },
     list: { parents: parentsOf(Cloud.listKafka, "kafkaId") },

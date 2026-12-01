@@ -518,11 +518,51 @@ run(
       expect(error._tag).toEqual("ServiceNotHealthy");
       const notHealthy = error as unknown as BetterStack.Cloud.ServiceNotHealthy;
       expect(notHealthy.unitName).toMatch(/^[a-z0-9-]+$/);
-      // The unit was installed and started before the gate failed.
-      expect(stepsOn(sickBox.sshHost)).toContain("start");
+      // The unit was installed and started before the gate failed, then taken off the server
+      // again: a failed create leaves no attributes, so nothing could remove it later (seen
+      // live 2026-12-01: the unit crash-looped on after the Service left the stack).
+      const steps = stepsOn(sickBox.sshHost);
+      expect(steps.slice(steps.lastIndexOf("start"))).toEqual([
+        "start",
+        "health",
+        "remove",
+        "close",
+      ]);
+      expect(commandsOn(sickBox.sshHost).at(-1)).toContain(
+        `systemctl disable --now ${notHealthy.unitName}.service`,
+      );
       expect(notHealthy.journal).toContain(JOURNAL);
       expect(notHealthy.message).toContain(JOURNAL);
+
+      // A failed UPDATE keeps the unit (state still has it).
+      unhealthy.delete(sickBox.sshHost!);
+      const deploySick = (main: string) =>
+        withAddresses(
+          stack.deploy(
+            Effect.gen(function* () {
+              const server = yield* deployServer("SickBox");
+              return yield* BetterStack.Cloud.Service("Sick", {
+                server,
+                main: fixture(main),
+                port: 3001,
+              });
+            }),
+          ),
+        );
+      const healthy = yield* deploySick("async-handler.ts");
+      unhealthy.add(sickBox.sshHost!);
+      const mark = opsOn(sickBox.sshHost).length;
+      expect((yield* deploySick("async-handler-v2.ts").pipe(Effect.flip))._tag).toEqual(
+        "ServiceNotHealthy",
+      );
+      expect(stepsOn(sickBox.sshHost, mark)).not.toContain("remove");
+      unhealthy.delete(sickBox.sshHost!);
       yield* stack.destroy();
+      expect(
+        commandsOn(sickBox.sshHost).some((c) =>
+          c.includes(`systemctl disable --now ${healthy.unitName}.service`),
+        ),
+      ).toBe(true);
     }),
   options,
 );

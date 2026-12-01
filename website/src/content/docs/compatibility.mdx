@@ -68,12 +68,40 @@ The live tests of the free Cloud resources (`Cloud.SshKey`, `Cloud.Network`, `Cl
 
 `test/Telemetry/Export.live.test.ts` created its own `open_telemetry` source and ran `Telemetry.Export` with exactly the environment the layer binds onto a host. The source's ingesting host accepted traces and logs as OTLP/JSON and metrics as OTLP/protobuf (all 2xx), `Telemetry.IngestLogs` was accepted (202), the rows were queried back through the Query API seconds later, and the source was deleted. The exporter ran in a local Node.js process, not in a Service on a Better Stack server.
 
+### 2026-12-01: databases, Kubernetes, load balancers and server changes
+
+A second run the same day created one of each billable resource below in zone `us-west-2a`, took it through resumable phases (`test/Cloud/live/*.live.test.ts`), and deleted it within 20 minutes. Every phase named here passed against the real API; where a phase first failed, the fix is in the tree and the phase passed on its second run.
+
+- `Cloud.Postgres` (`PG1`): create (running after about a minute), a real connection with `pg` and a query, `migrations` applied once and not again, `Cloud.PostgresDatabase` and `Cloud.PostgresUser`, an unchanged redeploy, in-place updates, credential rotation, drift, `Cloud.PostgresSnapshot` and `Cloud.PostgresScheduledSnapshot`, a rescale to `PG2` in place, and destroy.
+- `Cloud.MySQL` (`MY1`): create, a real connection with `mysql2`, `migrations`, an unchanged redeploy, in-place updates, drift, `Cloud.MySQLSnapshot` and `Cloud.MySQLScheduledSnapshot`, and destroy. One credential rotation returned a password the server never accepted; the next deploy rotated again and that one worked.
+- `Cloud.Valkey` (`VK1`): create, a real TLS connection (`AUTH`, `PING`, `SET`, `GET`), its snapshot and snapshot schedule, an unchanged redeploy, in-place updates, lookup, drift, rotation, destroy.
+- `Cloud.ClickHouse` (`CH1`): create, `SELECT 1` over HTTPS, its snapshot and snapshot schedule, an unchanged redeploy, in-place updates (a new `timezone` takes about two minutes to reach the server), lookup, drift, rotation, destroy.
+- `Cloud.Kafka` (`KA1`, one broker) with a `Cloud.KafkaTopic` and a `Cloud.KafkaUser`: create, a TLS connection to the bootstrap address, an unchanged redeploy, in-place updates, lookup, drift, rotation, destroy. Producing and consuming a message was not confirmed.
+- `Cloud.LoadBalancer` (`LB1`) with a `Cloud.LoadBalancerService` and a `Cloud.LoadBalancerTarget`: a request to the load balancer's public address reached the server behind it; algorithm, health check, network and firewall changes applied in place. `Cloud.ReservedIp` (IPv6 only): created, assigned to the server, unassigned, deleted.
+- `Cloud.Server`: a rescale from `AM1` to `AM2` in place (about 30 seconds), and a replacement through a create-only prop (new server created, old one deleted, deploy key and ownership marker intact). `Cloud.Volume`: moved from one server to another with its data. `Cloud.Snapshot`, `Cloud.ScheduledSnapshot`, `Cloud.VolumeSnapshot` and `Cloud.ScheduledVolumeSnapshot`: created, changed in place, deleted.
+- `Cloud.ServerPool`: a pool of one warm `AM1` server, grown to two in place, deleted with its servers.
+- `Cloud.KubernetesCluster`: create (ready in about 50 seconds), real requests to its API server with the kubeconfig (`/version`, nodes), rename, metadata and allowed CIDRs in place, drift repair, credential rotation (the old token stops working). `Cloud.KubernetesNodePool`: one `AM1` worker joined the cluster; scaled to two and back; deleted. `Cloud.KubernetesScheduledSnapshot`: created, changed, deleted.
+- `Cloud.Otlp`: its lifecycle test.
+- `Cloud.Website.Astro` (server-rendered pages, static assets, a redeploy with changed content) and `Cloud.Website.Vite` on a real server.
+
+What the run showed that the descriptions didn't:
+
+- A volume whose create fails on Better Stack's side stays listed as `failed` and can't be deleted (`409 volume_destroyed`). Fixed: `Cloud.Volume` treats it as gone.
+- Kafka topics and users don't carry their cluster's id in the API's answers, so a `lookup` lost it. Fixed.
+- After a Kubernetes credential rotation the cluster still reported the old rotation time. Fixed.
+- Migrations could not reach a database created seconds earlier, because its public DNS name was not resolvable yet. Fixed: the migration connection falls back to the instance's IP address.
+- Two Services on one port: the second deploy reported success because the first one answered `/health`. Fixed: the health check fails when another process holds the port. This fix is tested offline only; the run was stopped before it could be repeated live.
+- A snapshot schedule takes its first snapshot within minutes of being created, not one period later. Those snapshots stay after the schedule is deleted and no resource of the stack deletes them. Documented on the schedule resources; not changed.
+- Networks given to a Kubernetes cluster are dropped by the API while the cluster has no workers. Not fixed.
+
+**Billing.** Better Stack bills Cloud resources per started hour up to a monthly cap. While a monthly-term resource is running, its line on the billing page shows the full month; after it is deleted the line settles to the hours used. In this run a MySQL and a ClickHouse instance that existed for 13 minutes showed a month each while they ran, and one hour each some minutes after they were deleted. Don't read a running resource's line as the charge. The pricing page shows annual-term prices by default; monthly-term prices are 20% higher.
+
 ### Not verified live
 
-- Changing `serverType` (a rescale), replacing a server, moving a volume to another server. One server per live run is the budget, so replacement is tested offline only.
 - Paying through the `PaymentRequired` link and the next deploy picking up the server that payment created.
-- Managed databases (Postgres, MySQL, ClickHouse, Kafka, Valkey), including their connection attributes, credential rotation and migrations; Kubernetes clusters and node pools; load balancers; reserved IPs; server pools; the object cache; snapshots and scheduled snapshots. All of these bill.
-- Website frameworks other than `StaticSite`: the Astro site is built and run locally by the offline tests, and the other 12 are checked for their wiring only.
+- `Cloud.ObjectCache` and `Cloud.ObjectCacheBucket`: a create needs a real origin bucket (the API refuses a made-up one with `OriginCheckFailed`), which the test account doesn't have.
+- Restoring any snapshot into a new instance; database replicas; a second Kafka broker; rescaling MySQL, Valkey, ClickHouse, Kafka or a load balancer; reserved IPv4 addresses; a Kubernetes version upgrade.
+- The container form of `Cloud.Service`, and website frameworks other than `StaticSite`, `Astro` and `Vite`: the other 11 are checked for their wiring only.
 - Incidents, Telemetry and Errors cases gated behind a paid plan (escalation policies, extra on-call schedules, the catalog, paid integrations), and anything that would notify a person. Account resources are offline only.
 
 ## Status per namespace

@@ -27,6 +27,8 @@ import * as Redacted from "effect/Redacted";
 import {
   composeEnv,
   createCloudHostedSupport,
+  FOREIGN_PORT_ATTEMPTS,
+  healthScript,
   mountScript,
   renderUnit,
   unmountScript,
@@ -670,6 +672,131 @@ it.live(
       expect(BetterStack.Cloud.deviceMountedAt("/data", mounts)).toEqual("/dev/sdb");
       expect(BetterStack.Cloud.deviceMountedAt("/my data", mounts)).toEqual("/dev/sdc");
       expect(BetterStack.Cloud.deviceMountedAt("/nothing", mounts)).toEqual("");
+    }),
+  options,
+);
+
+/**
+ * A scratch "server" for the health script: `systemctl` answers from
+ * `$FAKE/active`, `ss` lists the listener pids in `$FAKE/listeners`, `curl`
+ * succeeds when `$FAKE/health` exists, and `ALCHEMY_PROC` is a fake `/proc`
+ * with each pid's `cgroup` and `cmdline`.
+ */
+const healthHost = () => {
+  const root = mkdtempSync(join(tmpdir(), "alchemy-health-"));
+  const bin = join(root, "bin");
+  const fake = join(root, "fake");
+  const proc = join(root, "proc");
+  for (const dir of [bin, fake, proc]) mkdirSync(dir);
+  const tools: Record<string, string> = {
+    systemctl: `#!/bin/bash\n[ "$1" = "is-active" ] && { [ -f "$FAKE/active" ]; exit $?; }\necho "fake systemctl $*"\n`,
+    journalctl: `#!/bin/bash\necho "fake journal: listen EADDRINUSE"\n`,
+    ss: `#!/bin/bash\nwhile read -r pid; do [ -n "$pid" ] && echo "LISTEN 0 511 0.0.0.0:3000 0.0.0.0:* users:((\\"node\\",pid=$pid,fd=21))"; done < "$FAKE/listeners"\n`,
+    curl: `#!/bin/bash\n[ -f "$FAKE/health" ]\n`,
+    sleep: `#!/bin/bash\nexit 0\n`,
+  };
+  for (const [tool, body] of Object.entries(tools)) {
+    writeFileSync(join(bin, tool), body);
+    chmodSync(join(bin, tool), 0o755);
+  }
+  writeFileSync(join(fake, "listeners"), "");
+  const env = {
+    PATH: `${bin}:${process.env.PATH ?? ""}`,
+    ALCHEMY_PROC: proc,
+    FAKE: fake,
+  };
+  const process_ = (pid: number, unit: string, cmdline: string) => {
+    mkdirSync(join(proc, String(pid)), { recursive: true });
+    writeFileSync(join(proc, String(pid), "cgroup"), `0::/system.slice/${unit}.service\n`);
+    writeFileSync(join(proc, String(pid), "cmdline"), cmdline.split(" ").join("\0"));
+  };
+  return {
+    root,
+    set: (state: { active: boolean; health: boolean; listeners: number[] }) => {
+      rmSync(join(fake, "active"), { force: true });
+      rmSync(join(fake, "health"), { force: true });
+      if (state.active) writeFileSync(join(fake, "active"), "");
+      if (state.health) writeFileSync(join(fake, "health"), "");
+      writeFileSync(join(fake, "listeners"), state.listeners.map((pid) => `${pid}\n`).join(""));
+    },
+    process: process_,
+    run: (script: string) => {
+      const result = spawnSync("bash", ["-c", script], { env, encoding: "utf8", timeout: 10_000 });
+      return { code: result.status, stderr: result.stderr };
+    },
+  };
+};
+
+it.live(
+  "health script: /health answered by ANOTHER unit on the port is not this unit's health (seen live 2026-12-01)",
+  () =>
+    Effect.sync(() => {
+      const host = healthHost();
+      const script = healthScript({
+        unitName: "site-b",
+        port: 3000,
+        attempts: 20,
+        intervalSeconds: 1,
+      });
+      host.process(101, "site-a", "node /opt/site-a/serve-node.mjs");
+      host.process(202, "site-b", "node /opt/site-b/serve-node.mjs");
+
+      // The old site holds 3000 and answers /health; the new unit is "active" between restarts.
+      host.set({ active: true, health: true, listeners: [101] });
+      const conflict = host.run(script);
+      expect(conflict.code).toEqual(43);
+      expect(conflict.stderr).toContain(
+        "unit site-b not ready: port 3000 is held by another process, not by this unit:",
+      );
+      expect(conflict.stderr).toContain(
+        "pid 101: node /opt/site-a/serve-node.mjs [0::/system.slice/site-a.service",
+      );
+      expect(conflict.stderr).toContain("remove the other one first");
+      expect(conflict.stderr).toContain("fake journal: listen EADDRINUSE");
+      expect(FOREIGN_PORT_ATTEMPTS).toBeLessThan(20);
+
+      // Its own process on the port, healthy: ready.
+      host.set({ active: true, health: true, listeners: [202] });
+      expect(host.run(script)).toEqual({ code: 0, stderr: "" });
+
+      // Its own process, /health failing: not ready, after the whole budget.
+      host.set({ active: true, health: false, listeners: [202] });
+      const sick = host.run(script);
+      expect(sick.code).toEqual(43);
+      expect(sick.stderr).toContain("unit site-b not ready");
+      expect(sick.stderr).not.toContain("held by another process");
+
+      // `ss` names no holder of the port (an `ss` that cannot see it): only a NAMED foreign
+      // holder makes the unit unhealthy, so the answer on /health decides, as before the check.
+      host.set({ active: true, health: true, listeners: [] });
+      expect(host.run(script)).toEqual({ code: 0, stderr: "" });
+      host.set({ active: true, health: false, listeners: [] });
+      const silent = host.run(script);
+      expect(silent.code).toEqual(43);
+      expect(silent.stderr).not.toContain("held by another process");
+      rmSync(host.root, { recursive: true, force: true });
+    }),
+  options,
+);
+
+it.live(
+  "health script: a background unit (no port) only needs to be active",
+  () =>
+    Effect.sync(() => {
+      const host = healthHost();
+      const script = healthScript({
+        unitName: "worker",
+        port: undefined,
+        attempts: 3,
+        intervalSeconds: 1,
+      });
+      host.set({ active: true, health: false, listeners: [] });
+      expect(host.run(script)).toEqual({ code: 0, stderr: "" });
+      host.set({ active: false, health: false, listeners: [] });
+      const down = host.run(script);
+      expect(down.code).toEqual(43);
+      expect(down.stderr).toContain("unit worker not ready");
+      rmSync(host.root, { recursive: true, force: true });
     }),
   options,
 );

@@ -240,6 +240,16 @@ CRUD subset. `spec/catalog.json` is the order book; nothing is "a later phase" w
     explicit go-ahead.
   Never set `term: "annual"` in a test. A live test that leaves a resource behind is a bug:
   verify the account is empty afterwards through the SDK's list operations.
+  **What the billable run of 2026-12-01 taught (read before setting the billable flag).** The
+  owner allowed one round within a small credit; the resumable suites in `test/Cloud/live/`
+  come from it. Resources bill per started hour up to a monthly cap, as Better Stack's docs
+  say, but while a monthly-term resource RUNS the billing page shows a full month for it, and
+  settles to the hours used only some minutes after the delete: mid-run the page read $150 for
+  a round that cost a few dollars. The API reports no prices, balance or usage. The pricing
+  page shows annual-term prices by default; monthly-term prices are 20% higher. So: tell the
+  owner beforehand what the billing page will look like during a run; before a first billable
+  run on an account, create and delete ONE cheap resource and have the owner read the page
+  afterwards; keep every resource's lifetime short; and never leave one running.
 - Assertions can fail: no always-true checks, no lists of acceptable tags.
 - Speed doctrine: every retry/poll is bounded; per-test timeout ≤ 120 s offline; a hang is a bug
   to root-cause, never to re-run.

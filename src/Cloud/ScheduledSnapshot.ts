@@ -35,8 +35,13 @@ export type ScheduledSnapshot = Resource<
 /**
  * A schedule that snapshots a server's disk `hourly`, `daily`, `weekly` or
  * `monthly` (about one interval after the previous snapshot, not at a fixed
- * time). Snapshots are billable and stay after the schedule is deleted;
- * attached volumes are not included (see `Cloud.ScheduledVolumeSnapshot`).
+ * time). The first snapshot is taken within minutes of creating the schedule
+ * (observed live 2026-12-01: a `daily` schedule's first snapshot two minutes
+ * after the create). Snapshots are billable and stay after the schedule is
+ * deleted: they are `snapshotType: "scheduled"`, carry no ownership marker,
+ * and no resource of this stack deletes them (`Cloud.Snapshot` lists only
+ * its own); delete them yourself when you no longer need them. Attached
+ * volumes are not included (see `Cloud.ScheduledVolumeSnapshot`).
  * `frequency` changes in place; `serverId` replaces the schedule.
  *
  * **Ownership.** The API keeps no `metadata` for it and it has no generated name,

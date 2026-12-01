@@ -621,6 +621,9 @@ run(
       const [, attr, value] = credsSecrets(rotated, live)[0]!;
       expect(credsReveal(attr)).toEqual(credsReveal(value));
       expect(credsReveal(attr)).not.toEqual(first);
+      // The attributes carry the rotation's time, not the one of the cluster read before it.
+      expect(rotated.kubeconfigRotatedAt).toEqual(live.rotatedAt);
+      expect(rotated.kubeconfigRotatedAt).not.toEqual(created.kubeconfigRotatedAt);
       // Same value again, then the prop left out: no further rotation.
       yield* stack.deploy(credsStack("keeper", { rotateCredentials: "v2" }));
       yield* stack.deploy(credsStack("keeper"));

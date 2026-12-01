@@ -48,7 +48,11 @@ export interface ClickHouseAttributes extends Omit<Cloud.Clickhouse, "id">, Zone
   user: string | undefined;
   /** The admin user's password (credentials `password`). */
   password: Redacted.Redacted<string> | undefined;
-  /** The default database, `defaultdb` (credentials `database`). */
+  /**
+   * The default database, `defaultdb` (credentials `database`). The HTTP
+   * interface answers in ClickHouse's own `default` database unless a request
+   * names one (`?database=defaultdb`).
+   */
   database: string | undefined;
   /**
    * `clickhouse://` URI (native protocol over TLS) for your private networks,
@@ -105,7 +109,8 @@ export type ClickHouse = Resource<
  * change of term applies at once and starts a new term.
  *
  * **What changes in place.** `name`, `metadata`, `publicAccess`, `term` and
- * `timezone` update in place; `type` rescales (the node stops and resizes)
+ * `timezone` update in place (the API answers a new `timezone` at once; the
+ * server takes it up to a couple of minutes later); `type` rescales (the node stops and resizes)
  * and `engineVersion` upgrades, each through its own action, and the deploy
  * waits until the instance is `running` on the new value; `networkIds` and
  * `firewallIds` (at most one firewall: a swap detaches the old one first)

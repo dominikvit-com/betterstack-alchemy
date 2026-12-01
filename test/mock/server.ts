@@ -689,6 +689,10 @@ export class Tenant {
     const out: Record<string, unknown> = { ...rec.scope, ...rec.attrs };
     // Firewall rule responses never carry `firewall_id`, though the spec declares it (live).
     if (model.api === "cloud" && model.name === "firewall_rule") delete out.firewall_id;
+    // Kafka topics and users never carry their cluster's id (observed live 2026-12-01).
+    if (model.api === "cloud" && (model.name === "kafka_topic" || model.name === "kafka_user")) {
+      delete out.kafka_id;
+    }
     if (out.team_id === undefined) out.team_id = rec.teamId;
     Object.assign(out, this.derived(model, rec));
     for (const field of model.writeOnly) delete out[field];

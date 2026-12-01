@@ -114,7 +114,7 @@ const existing = BetterStack.Cloud.KafkaUser.lookup({ kafkaId: "42", id: "7" });
 </div>
 <div class="ref-param" id="attr-password">
 <p class="ref-param__head"><code class="ref-param__name">password</code> <code class="ref-param__type">Redacted&lt;string&gt;</code> <span class="ref-param__flag">always set</span></p>
-<p class="ref-param__desc">The user's SCRAM password (credentials <code>password</code>).</p>
+<p class="ref-param__desc">The user's SCRAM password (credentials <code>password</code>). A new or reset password reaches the brokers a few seconds after the deploy: retry a client's first authentication.</p>
 </div>
 <div class="ref-param" id="attr-properties">
 <p class="ref-param__head"><code class="ref-param__name">properties</code> <code class="ref-param__type">KafkaClientProperties</code> <span class="ref-param__flag">always set</span></p>

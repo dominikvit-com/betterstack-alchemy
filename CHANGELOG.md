@@ -6,6 +6,31 @@ All notable changes to `betterstack-alchemy` are recorded here. The format follo
 
 ## Unreleased
 
+### Fixed
+
+Found by running against the real Cloud API on 2026-12-01 (see "Live verification" on the
+Compatibility page):
+
+- `Cloud.Volume`: a volume whose create failed on Better Stack's side (status `failed`) is
+  treated as gone. The API keeps listing it and refuses to delete it (`409 volume_destroyed`),
+  which used to fail a destroy.
+- `Cloud.KafkaTopic` and `Cloud.KafkaUser`: `lookup` and `list` keep the cluster id, which the
+  API's answers leave out.
+- `Cloud.KubernetesCluster`: `kubeconfigRotatedAt` is current after a credential rotation.
+- `migrations` on `Cloud.Postgres` and `Cloud.MySQL`: the connection falls back to the
+  instance's IP address while its new DNS name is not resolvable yet, and MySQL migration files
+  with several statements run.
+- `Cloud.Service`: a deploy onto a port another unit already holds now fails, naming the
+  process that holds it, instead of reporting success because the other unit answered
+  `/health`. A first deploy that fails after its unit was installed removes the unit again.
+
+### Changed
+
+- The docs site has a social preview image for every page, and the project has a logo.
+- JSDoc on the snapshot schedules, Kafka, ClickHouse and Valkey records what the live run
+  showed: a schedule's first snapshot comes within minutes, new passwords take a few seconds to
+  be accepted, a ClickHouse `timezone` change takes about two minutes.
+
 ## 0.1.0-beta.0 — 2026-12-01
 
 The first release. Built and tested against `alchemy@2.0.0-beta.87` and `effect@4.1.7`.
