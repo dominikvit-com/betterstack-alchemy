@@ -26,6 +26,8 @@ runs every freshness check and the build (see "Docs" in `../AGENTS.md`).
 
 ## Deploy to Vercel (owner only)
 
+Live at <https://betterstack-alchemy.vercel.app>.
+
 The site is a static Astro build, deployed by Vercel's Git integration: no secrets in this
 repository and no deploy workflow. `vercel.json` holds the build settings.
 

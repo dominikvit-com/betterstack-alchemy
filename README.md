@@ -11,7 +11,7 @@
 - **Offline tests** cover all 102 resources: each has its own test file that deploys, updates and destroys it (and, where the resource allows, replaces, adopts and repairs drift) against an in-process mock of the Better Stack APIs (`bun run test`).
 - **Live tests.** 33 resources have a live lifecycle test that runs against the real API under `bun run test:live`; the rest are gated because they need a paid plan, bill money, or would notify people. A live test being available is not a record that it passed on a given date or on your plan.
 - **Verified against the live API (2026-12-01).** One `AM1` server, created and exercised by the shared live suite: boot, deploy-key login, a volume created, attached, grown, detached, re-attached and mounted, a private IP, in-place network, firewall, rename and metadata changes, two `Cloud.Service`s deployed, updated and removed, and a `Cloud.Website.StaticSite`. `alchemy destroy` removed the server, the volume, the networks, the firewall and its rules, the placement group and the deploy key; deleting the test's own SSH key failed with `SshKeyInUse`, because a server destroyed in the console still listed it until Better Stack purged that record (`Cloud.SshKey` now detaches a key from every server before deleting it, and in that one case fails with a typed `SshKeyHeld` naming the server). The same day, the free Cloud resources' live tests, the Incidents, Telemetry and Errors live tests that notify nobody, and `Telemetry.Export` into a real source passed.
-- **Not verified against the live API:** server rescale and replacement, moving a volume, managed databases (and their migrations), Kubernetes, load balancers, reserved IPs, server pools, the object cache, snapshots, website frameworks other than `StaticSite`, and plan-gated Incidents features. The canonical, dated list is the "Live verification" section of the Compatibility page ([source](website/src/content/docs/compatibility.mdx), on [the docs site][docs] at `/compatibility/#live-verification`).
+- **Not verified against the live API:** server rescale and replacement, moving a volume, managed databases (and their migrations), Kubernetes, load balancers, reserved IPs, server pools, the object cache, snapshots, website frameworks other than `StaticSite`, and plan-gated Incidents features. The canonical, dated list is the "Live verification" section of the Compatibility page ([on the docs site](https://betterstack-alchemy.vercel.app/compatibility/#live-verification), [source](website/src/content/docs/compatibility.mdx)).
 - **Cloud and Account have no public OpenAPI document.** Their API descriptions were written from Better Stack's Terraform provider and API reference pages, so an offline pass for them means the code agrees with that reading of the API.
 
 ## Install
@@ -153,10 +153,9 @@ Resources offer `lookup` (find an object the stack does not manage) and take par
 
 ## Documentation
 
-The documentation (guides, a four-part tutorial, the API reference generated from the JSDoc, and the per-resource compatibility status) is an Astro site in [`website/`](website/). It is not hosted yet: until it is, [read the pages on GitHub][docs] or run it locally with `bun run website:dev`. Every resource's JSDoc in `src/` is the reference.
+The documentation (guides, a four-part tutorial, the API reference generated from the JSDoc, and the per-resource compatibility status) is at **[betterstack-alchemy.vercel.app][docs]**. Its source is the Astro site in [`website/`](website/); run it locally with `bun run website:dev`. Every resource's JSDoc in `src/` is the reference.
 
-<!-- The docs site is not deployed yet. Point this one URL at it when it is. -->
-[docs]: https://github.com/dominikvit-com/betterstack-alchemy/tree/main/website/src/content/docs
+[docs]: https://betterstack-alchemy.vercel.app
 
 ## Contributing, security, licence
 
