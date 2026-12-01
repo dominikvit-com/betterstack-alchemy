@@ -1,0 +1,150 @@
+---
+title: What is Better Stack?
+description: The concepts behind Better Stack — teams and API tokens, its five APIs, availability zones, monitors and incidents, on-call, status pages, telemetry, error tracking and Better Stack Cloud — and how betterstack-alchemy models each of them.
+---
+
+import Snippet from "../../components/Snippet.astro";
+import Tree from "../../components/diagrams/Tree.astro";
+
+Better Stack is an observability platform with its own cloud. It checks your sites and APIs from outside and opens an **incident** when one fails, pages whoever is on call, and publishes the outage on a status page. It stores your logs and metrics and draws them on dashboards, and it collects your exceptions through the Sentry protocol. **Better Stack Cloud** rents servers, networks, volumes and managed databases to run the things being watched.
+
+Take one small app: an API running as a Service on a Cloud server, an uptime monitor checking its `/health`, a status page showing that monitor, a telemetry source receiving the API's logs, and an error-tracking application receiving its exceptions. Everything lives in one **team**. The server sits in one availability zone; everything else belongs to the team, wherever it runs.
+
+<Tree
+  nodes={[
+    {
+      id: "team",
+      label: "acme",
+      type: "team",
+      icon: "team",
+      areas: ["monitor zone logs", "page zone errors"],
+      phoneAreas: ["monitor page", "zone zone", "logs errors"],
+    },
+    { id: "monitor", label: "ApiUp", type: "uptime monitor", parent: "team", icon: "monitor" },
+    {
+      id: "page",
+      label: "status.example.com",
+      type: "status page",
+      parent: "team",
+      icon: "status-page",
+    },
+    {
+      id: "zone",
+      label: "us-west-2a",
+      type: "availability zone",
+      parent: "team",
+      dashed: true,
+      icon: "zone",
+    },
+    { id: "box", label: "Box", type: "Cloud server · AM1", parent: "zone", icon: "server" },
+    {
+      id: "api",
+      label: "Api",
+      type: "Cloud.Service · :3000",
+      parent: "box",
+      tone: "accent",
+      icon: "service",
+    },
+    { id: "logs", label: "Logs", type: "telemetry source", parent: "team", icon: "logs" },
+    { id: "errors", label: "Errors", type: "errors application", parent: "team", icon: "bug" },
+  ]}
+  links={[
+    { from: "monitor", to: "api", label: "checks" },
+    { from: "page", to: "monitor", label: "shows" },
+    { from: "api", to: "logs", label: "ships logs" },
+    { from: "api", to: "errors", label: "reports" },
+  ]}
+  caption="One team holds everything. The server and its Service sit in one availability zone; monitors, status pages, sources and applications belong to the team and watch the Service from outside."
+/>
+
+## Teams
+
+A **team** holds everything you create in Better Stack: monitors, heartbeats, on-call schedules, status pages, telemetry sources, dashboards, error-tracking applications and Cloud servers. A team's id looks like `t123` and appears in Better Stack's URLs. An organization can have several teams.
+
+Every team-scoped resource takes a `teamId`. Leave it out and the resource goes to the team your credentials select. Changing it replaces the resource.
+
+<Snippet file="what-is/concepts.ts" region="team" />
+
+See [Teams, tokens & zones](/teams-and-tokens/).
+
+## API tokens
+
+An **API token** is how Alchemy reaches your team. A **global API token** works with every product and can reach several teams, so you pick one with a team id. A **team API token** works with only the product it was created for: an Incidents token with uptime monitoring, on-call, status pages and team members; a Telemetry token with sources, collectors, dashboards, metrics and error tracking; a Cloud token with Cloud's servers, networking, storage, managed services and Kubernetes ([Better Stack's provider docs](https://registry.terraform.io/providers/BetterStackHQ/betterstack/latest/docs#api-tokens)).
+
+Store one in a profile once, in [Setup](/setup/).
+
+## The five APIs
+
+Better Stack exposes each product through its own API, and the provider is split the same way into five namespaces:
+
+| Namespace   | API                           | What it manages                                                                                |
+| ----------- | ----------------------------- | ---------------------------------------------------------------------------------------------- |
+| `Incidents` | `uptime.betterstack.com`      | monitors, heartbeats, on-call, escalation, severities, status pages, alert integrations        |
+| `Telemetry` | `telemetry.betterstack.com`   | sources, collectors, dashboards, alerts, explorations, extracted metrics                       |
+| `Errors`    | `errors.betterstack.com`      | applications, releases, issue-tracker integrations                                             |
+| `Cloud`     | `<zone>.betterstackcloud.com` | servers, Services, volumes, networks, firewalls, load balancers, managed databases, Kubernetes |
+| `Account`   | `betterstack.com`             | teams and team members                                                                         |
+
+Resource type ids follow the namespace: `BetterStack.Incidents.Monitor`, `BetterStack.Cloud.Server`.
+
+## Availability zones
+
+Better Stack Cloud runs in **availability zones**, such as `us-west-2a`, and each zone has its own API host. A Cloud resource lives in one zone: set `availabilityZone` on it, or a default zone in your profile. Changing the zone replaces the resource. Monitors, sources and the other non-Cloud resources have no zone.
+
+<Snippet file="what-is/concepts.ts" region="zone" />
+
+## Monitors and incidents
+
+A **monitor** checks a URL, host or port on a schedule, from outside, and opens an **incident** when the check fails: HTTP status and keyword checks, ping, TCP and UDP, mail ports, DNS, and Playwright scenarios.
+
+<Snippet file="what-is/concepts.ts" region="monitor" />
+
+A **heartbeat** works the other way round: your job calls its secret URL, and Better Stack opens an incident when the calls stop.
+
+<Snippet file="what-is/concepts.ts" region="heartbeat" />
+
+See [Monitors](/monitoring/monitors/) and [Heartbeats](/monitoring/heartbeats/).
+
+## On-call and escalation
+
+An incident notifies people. An **on-call schedule** says who is on call when, an **escalation policy** says who is notified next if nobody acknowledges, and **severities** decide how loudly. Alert **integrations** let incidents come in from other tools (Datadog, Grafana, Prometheus, CloudWatch, email, webhooks) and go out to others (PagerDuty, webhooks, email).
+
+See [On-call schedules](/on-call/schedules/) and [Integrations](/on-call/integrations/).
+
+## Status pages
+
+A **status page** is a page for your users that shows the current status of your monitors and heartbeats, grouped into sections.
+
+See [Status pages](/monitoring/status-pages/).
+
+## Telemetry
+
+A **source** is where logs, metrics and traces go in. It has an ingest token that can only write into that one source, and the host to send to. **Collectors** gather data from your hosts and clusters for you, **dashboards** chart it, and **alerts** watch a query and notify you.
+
+<Snippet file="what-is/concepts.ts" region="source" />
+
+See [Sources & ingest](/telemetry/sources/) and [Dashboards](/telemetry/dashboards/).
+
+## Error tracking
+
+An error-tracking **application** receives exceptions over the Sentry protocol: you configure the official Sentry SDK for your platform with the application's DSN. A **release** marks a version, so errors can be told apart by the code that raised them.
+
+<Snippet file="what-is/concepts.ts" region="errors" />
+
+See [Applications](/errors/applications/).
+
+## Better Stack Cloud
+
+A Cloud **server** is a virtual machine in one zone. Around it Better Stack Cloud offers volumes, private networks, firewalls, load balancers, certificates, reserved IPs, managed Postgres, MySQL, ClickHouse, Kafka and Valkey ([Managed databases](/data/databases/)), [Kubernetes clusters](/compute/kubernetes/) and an object cache. In Alchemy, a **Service** is your Effect program running on a server as a systemd unit.
+
+See [Servers](/compute/servers/) and [Services](/compute/services/).
+
+## State: where Alchemy keeps its record
+
+Better Stack has no storage for Alchemy's own record of what each Stack created. Keep it on disk with `Alchemy.localState()`, or share it with your team and CI through another provider's state store, such as `Cloudflare.state()`. See [State Store](https://alchemy.run/state-store).
+
+## How betterstack-alchemy models these concepts
+
+Each concept is something your Stack declares. Your profile's token picks what Alchemy can reach and your team id picks where it goes; `BetterStack.providers()` deploys into it. Monitors, heartbeats, schedules, status pages, sources, dashboards, applications and servers are resources in the namespace of their API. A Service is your program on a server, deployed over SSH and run by systemd, and it can be wired to the source, monitor, heartbeat and application that watch it in the same Stack.
+
+Next, build one: the [tutorial](/tutorial/part-1/) puts these ideas to work, one step at a time.

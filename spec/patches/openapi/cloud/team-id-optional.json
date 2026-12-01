@@ -1,0 +1,150 @@
+{
+  "description": "Creates mark team_id required, but the live API accepts a create without it from a team-scoped token (the token's team is used; coordinator's live observation, 2026-12-01). Make it optional so a resource can leave it to the token.",
+  "patches": [
+    {
+      "op": "replace",
+      "path": "/components/schemas/CertificateCreate/required",
+      "value": [
+        "name"
+      ]
+    },
+    {
+      "op": "replace",
+      "path": "/components/schemas/ClickhouseCreate/required",
+      "value": [
+        "name",
+        "type"
+      ]
+    },
+    {
+      "op": "replace",
+      "path": "/components/schemas/FirewallCreate/required",
+      "value": [
+        "name"
+      ]
+    },
+    {
+      "op": "replace",
+      "path": "/components/schemas/KafkaCreate/required",
+      "value": [
+        "name",
+        "type"
+      ]
+    },
+    {
+      "op": "replace",
+      "path": "/components/schemas/KubernetesClusterCreate/required",
+      "value": [
+        "name"
+      ]
+    },
+    {
+      "op": "replace",
+      "path": "/components/schemas/LoadBalancerCreate/required",
+      "value": [
+        "name",
+        "type"
+      ]
+    },
+    {
+      "op": "replace",
+      "path": "/components/schemas/MysqlCreate/required",
+      "value": [
+        "name",
+        "type"
+      ]
+    },
+    {
+      "op": "replace",
+      "path": "/components/schemas/NetworkCreate/required",
+      "value": [
+        "ip_prefix",
+        "ip_prefix_length",
+        "name"
+      ]
+    },
+    {
+      "op": "replace",
+      "path": "/components/schemas/ObjectCacheCreate/required",
+      "value": [
+        "buckets",
+        "name",
+        "type"
+      ]
+    },
+    {
+      "op": "replace",
+      "path": "/components/schemas/OtlpCreate/required",
+      "value": [
+        "endpoint",
+        "name",
+        "resource_types"
+      ]
+    },
+    {
+      "op": "replace",
+      "path": "/components/schemas/PlacementGroupCreate/required",
+      "value": [
+        "name",
+        "placement_type"
+      ]
+    },
+    {
+      "op": "replace",
+      "path": "/components/schemas/PostgresCreate/required",
+      "value": [
+        "name",
+        "type"
+      ]
+    },
+    {
+      "op": "replace",
+      "path": "/components/schemas/ReservedIpCreate/required",
+      "value": [
+        "type"
+      ]
+    },
+    {
+      "op": "replace",
+      "path": "/components/schemas/ServerCreate/required",
+      "value": [
+        "image",
+        "name",
+        "server_type",
+        "ssh_keys"
+      ]
+    },
+    {
+      "op": "replace",
+      "path": "/components/schemas/ServerPoolCreate/required",
+      "value": [
+        "name"
+      ]
+    },
+    {
+      "op": "replace",
+      "path": "/components/schemas/SshKeyCreate/required",
+      "value": [
+        "public_key",
+        "slug"
+      ]
+    },
+    {
+      "op": "replace",
+      "path": "/components/schemas/ValkeyCreate/required",
+      "value": [
+        "name",
+        "type"
+      ]
+    },
+    {
+      "op": "replace",
+      "path": "/components/schemas/WebhookCreate/required",
+      "value": [
+        "name",
+        "url",
+        "webhook_types"
+      ]
+    }
+  ]
+}

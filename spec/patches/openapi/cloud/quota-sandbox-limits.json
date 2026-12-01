@@ -1,0 +1,335 @@
+{
+  "description": "get_quota answers 11 sandbox limits ({ used, limit, default }, like every other quota) that the spec's Quota does not list (live us-west-2a, 2026-12-01); add them so strict response validation accepts the real body and callers can read them.",
+  "patches": [
+    {
+      "op": "add",
+      "path": "/components/schemas/Quota/properties/concurrent_sandboxes",
+      "value": {
+        "type": "object",
+        "properties": {
+          "default": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The default limit for an organization.",
+            "readOnly": true
+          },
+          "limit": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The limit that applies to the organization.",
+            "readOnly": true
+          },
+          "used": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "How much of the limit the organization uses in this zone, or `null` for a limit with no total, such as a rate.",
+            "readOnly": true
+          }
+        },
+        "description": "How many sandboxes the organization can run at once."
+      }
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/Quota/properties/sandbox_cache_storage_gb",
+      "value": {
+        "type": "object",
+        "properties": {
+          "default": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The default limit for an organization.",
+            "readOnly": true
+          },
+          "limit": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The limit that applies to the organization.",
+            "readOnly": true
+          },
+          "used": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "How much of the limit the organization uses in this zone, or `null` for a limit with no total, such as a rate.",
+            "readOnly": true
+          }
+        },
+        "description": "How much sandbox cache storage, in GB, the organization can use."
+      }
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/Quota/properties/sandbox_creates_per_minute",
+      "value": {
+        "type": "object",
+        "properties": {
+          "default": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The default limit for an organization.",
+            "readOnly": true
+          },
+          "limit": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The limit that applies to the organization.",
+            "readOnly": true
+          },
+          "used": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "How much of the limit the organization uses in this zone, or `null` for a limit with no total, such as a rate.",
+            "readOnly": true
+          }
+        },
+        "description": "How many sandboxes the organization can create in one minute. `used` is `null` for a rate."
+      }
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/Quota/properties/sandbox_disk_gb",
+      "value": {
+        "type": "object",
+        "properties": {
+          "default": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The default limit for an organization.",
+            "readOnly": true
+          },
+          "limit": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The limit that applies to the organization.",
+            "readOnly": true
+          },
+          "used": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "How much of the limit the organization uses in this zone, or `null` for a limit with no total, such as a rate.",
+            "readOnly": true
+          }
+        },
+        "description": "How much sandbox disk, in GB, the organization can use."
+      }
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/Quota/properties/sandbox_parked_timeout",
+      "value": {
+        "type": "object",
+        "properties": {
+          "default": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The default limit for an organization.",
+            "readOnly": true
+          },
+          "limit": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The limit that applies to the organization.",
+            "readOnly": true
+          },
+          "used": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "How much of the limit the organization uses in this zone, or `null` for a limit with no total, such as a rate.",
+            "readOnly": true
+          }
+        },
+        "description": "How long, in seconds, a parked sandbox is kept. `used` is `null` for a limit with no total."
+      }
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/Quota/properties/sandbox_pool_size",
+      "value": {
+        "type": "object",
+        "properties": {
+          "default": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The default limit for an organization.",
+            "readOnly": true
+          },
+          "limit": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The limit that applies to the organization.",
+            "readOnly": true
+          },
+          "used": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "How much of the limit the organization uses in this zone, or `null` for a limit with no total, such as a rate.",
+            "readOnly": true
+          }
+        },
+        "description": "How many sandboxes the organization can keep in a pool."
+      }
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/Quota/properties/sandbox_ram_gb",
+      "value": {
+        "type": "object",
+        "properties": {
+          "default": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The default limit for an organization.",
+            "readOnly": true
+          },
+          "limit": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The limit that applies to the organization.",
+            "readOnly": true
+          },
+          "used": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "How much of the limit the organization uses in this zone, or `null` for a limit with no total, such as a rate.",
+            "readOnly": true
+          }
+        },
+        "description": "How much sandbox memory, in GB, the organization can use."
+      }
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/Quota/properties/sandbox_secrets",
+      "value": {
+        "type": "object",
+        "properties": {
+          "default": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The default limit for an organization.",
+            "readOnly": true
+          },
+          "limit": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The limit that applies to the organization.",
+            "readOnly": true
+          },
+          "used": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "How much of the limit the organization uses in this zone, or `null` for a limit with no total, such as a rate.",
+            "readOnly": true
+          }
+        },
+        "description": "How many sandbox secrets the organization can have."
+      }
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/Quota/properties/sandbox_snapshots",
+      "value": {
+        "type": "object",
+        "properties": {
+          "default": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The default limit for an organization.",
+            "readOnly": true
+          },
+          "limit": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The limit that applies to the organization.",
+            "readOnly": true
+          },
+          "used": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "How much of the limit the organization uses in this zone, or `null` for a limit with no total, such as a rate.",
+            "readOnly": true
+          }
+        },
+        "description": "How many sandbox snapshots the organization can have."
+      }
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/Quota/properties/sandbox_timeout",
+      "value": {
+        "type": "object",
+        "properties": {
+          "default": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The default limit for an organization.",
+            "readOnly": true
+          },
+          "limit": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The limit that applies to the organization.",
+            "readOnly": true
+          },
+          "used": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "How much of the limit the organization uses in this zone, or `null` for a limit with no total, such as a rate.",
+            "readOnly": true
+          }
+        },
+        "description": "How long, in seconds, a sandbox can run. `used` is `null` for a limit with no total."
+      }
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/Quota/properties/sandbox_vcpus",
+      "value": {
+        "type": "object",
+        "properties": {
+          "default": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The default limit for an organization.",
+            "readOnly": true
+          },
+          "limit": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The limit that applies to the organization.",
+            "readOnly": true
+          },
+          "used": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "How much of the limit the organization uses in this zone, or `null` for a limit with no total, such as a rate.",
+            "readOnly": true
+          }
+        },
+        "description": "How many sandbox vCPUs the organization can use."
+      }
+    }
+  ]
+}

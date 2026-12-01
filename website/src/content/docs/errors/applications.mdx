@@ -1,0 +1,102 @@
+---
+title: Applications
+description: Track a service's exceptions with Better Stack error tracking — create an application, hand its Sentry DSN to your code, group applications, and keep their data.
+---
+
+import Snippet from "../../../components/Snippet.astro";
+import Tree from "../../../components/diagrams/Tree.astro";
+
+An [`Application`](/reference/errors/application/) collects the exceptions,
+releases and web events of one service. Better Stack error tracking speaks the
+Sentry protocol, so your service reports to it with the official Sentry SDK for
+its platform, configured with the application's **DSN**,
+`https://<token>@<ingestingHost>/<id>`. The DSN can only report events into that
+one application.
+
+<Tree
+  nodes={[
+    { id: "box", label: "Box", type: "Cloud.Server", icon: "server", areas: ["api"] },
+    {
+      id: "api",
+      label: "Api",
+      type: "Cloud.Service · Sentry SDK",
+      parent: "box",
+      tone: "accent",
+      icon: "service",
+      specs: [["env", "SENTRY_DSN"]],
+    },
+    { id: "team", label: "my-team", type: "Better Stack team", icon: "team", areas: ["app"] },
+    {
+      id: "app",
+      label: "api-errors",
+      type: "application · bun_errors",
+      parent: "team",
+      icon: "bug",
+    },
+  ]}
+  areas={["box team"]}
+  phoneAreas={["box", "team"]}
+  links={[{ from: "api", to: "app", label: "reports to DSN" }]}
+  caption="The service holds only the application's DSN, which can report events into that application and nothing else."
+/>
+
+## Create an application
+
+<Snippet file="errors/applications.ts" region="create" />
+
+`platform`, `dataRegion`, `correlateWithSourceId` and `teamId` are set on create
+only: changing one replaces the application, with a new DSN.
+`Errors.dataRegions()` lists the regions your team can store data in.
+
+## Configure the Sentry SDK
+
+The application exposes its DSN as `dsn`, a `Redacted` secret. Hand it to the
+service as environment; the same record works for a `Cloud.Service`, a
+Cloudflare Worker or any host that sets environment variables:
+
+<Snippet file="errors/applications.ts" region="env" />
+
+In the service, initialise the Sentry SDK for its platform with that DSN, as
+Better Stack's [Sentry SDK guide](https://betterstack.com/docs/errors/collecting-errors/sentry-sdk/)
+shows.
+
+## Bind the DSN
+
+`Errors.Dsn` binds the DSN into a host as `SENTRY_DSN` and reads it back as a
+`Redacted` at runtime. On a host with a process environment, such as a
+`Cloud.Service`, it also puts the plain DSN back into `process.env`, so a Sentry
+SDK that reads `SENTRY_DSN` itself works:
+
+<Snippet file="errors/dsn.ts" />
+
+On a Cloudflare Worker the DSN arrives as a `secret_text` binding named
+`SENTRY_DSN`. The binding is tested against the offline mock only; see
+[Compatibility](/compatibility/).
+
+## Group applications
+
+An [`ApplicationGroup`](/reference/errors/applicationgroup/) organises related
+applications:
+
+<Snippet file="errors/applications.ts" region="group" />
+
+## Keep the data when you destroy
+
+Destroying an application deletes it **with all the data it received**. Retain
+it where that data matters:
+
+<Snippet file="errors/applications.ts" region="retain" />
+
+## Reference an application you don't manage
+
+<Snippet file="errors/applications.ts" region="lookup" />
+
+An existing application with the same explicit `name` is adopted with
+`--adopt`.
+
+## Where next
+
+- [Releases & integrations](/errors/releases/): versions and where errors are posted.
+- [Watching your services](/observability/services/): error tracking next to logs, a monitor and a heartbeat.
+- Reference: [`Application`](/reference/errors/application/), [`ApplicationGroup`](/reference/errors/applicationgroup/), [lookups](/reference/errors/reference/).
+- Better Stack: [Sentry SDK](https://betterstack.com/docs/errors/collecting-errors/sentry-sdk/).

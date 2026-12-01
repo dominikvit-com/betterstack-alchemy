@@ -1,0 +1,9 @@
+{
+  // Every TypeScript snippet the docs site shows (website/src/components/Snippet.astro).
+  // `bun run typecheck` checks them with everything else; `bun run docs:check` runs
+  // `tsc -p examples/docs-snippets` and reports errors in these files only.
+  // They import the package by name: "betterstack-alchemy" resolves to ../../src
+  // through the root package.json's `exports` (self-reference).
+  "extends": "../../tsconfig.check.json",
+  "include": ["./**/*.ts", "./**/*.tsx", "../../src/globals.d.ts"]
+}

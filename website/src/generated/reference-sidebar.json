@@ -1,0 +1,654 @@
+[
+  {
+    "label": "Incidents",
+    "collapsed": true,
+    "items": [
+      {
+        "label": "AcknowledgeIncident",
+        "link": "/reference/incidents/acknowledgeincident/"
+      },
+      {
+        "label": "AcknowledgeIncidentHttp",
+        "link": "/reference/incidents/acknowledgeincidenthttp/"
+      },
+      {
+        "label": "AmazonSnsIntegration",
+        "link": "/reference/incidents/amazonsnsintegration/"
+      },
+      {
+        "label": "AwsCloudWatchIntegration",
+        "link": "/reference/incidents/awscloudwatchintegration/"
+      },
+      {
+        "label": "AzureIntegration",
+        "link": "/reference/incidents/azureintegration/"
+      },
+      {
+        "label": "CatalogRecord",
+        "link": "/reference/incidents/catalogrecord/"
+      },
+      {
+        "label": "CatalogRelation",
+        "link": "/reference/incidents/catalogrelation/"
+      },
+      {
+        "label": "CreateIncident",
+        "link": "/reference/incidents/createincident/"
+      },
+      {
+        "label": "CreateIncidentHttp",
+        "link": "/reference/incidents/createincidenthttp/"
+      },
+      {
+        "label": "CreateStatusReport",
+        "link": "/reference/incidents/createstatusreport/"
+      },
+      {
+        "label": "CreateStatusReportHttp",
+        "link": "/reference/incidents/createstatusreporthttp/"
+      },
+      {
+        "label": "CreateStatusUpdate",
+        "link": "/reference/incidents/createstatusupdate/"
+      },
+      {
+        "label": "CreateStatusUpdateHttp",
+        "link": "/reference/incidents/createstatusupdatehttp/"
+      },
+      {
+        "label": "DatadogIntegration",
+        "link": "/reference/incidents/datadogintegration/"
+      },
+      {
+        "label": "ElasticIntegration",
+        "link": "/reference/incidents/elasticintegration/"
+      },
+      {
+        "label": "EscalationPolicy",
+        "link": "/reference/incidents/escalationpolicy/"
+      },
+      {
+        "label": "EscalationPolicyGroup",
+        "link": "/reference/incidents/escalationpolicygroup/"
+      },
+      {
+        "label": "FailHeartbeat",
+        "link": "/reference/incidents/failheartbeat/"
+      },
+      {
+        "label": "FailHeartbeatHttp",
+        "link": "/reference/incidents/failheartbeathttp/"
+      },
+      {
+        "label": "GoogleMonitoringIntegration",
+        "link": "/reference/incidents/googlemonitoringintegration/"
+      },
+      {
+        "label": "GrafanaIntegration",
+        "link": "/reference/incidents/grafanaintegration/"
+      },
+      {
+        "label": "Heartbeat",
+        "link": "/reference/incidents/heartbeat/"
+      },
+      {
+        "label": "HeartbeatGroup",
+        "link": "/reference/incidents/heartbeatgroup/"
+      },
+      {
+        "label": "IncomingEmailIntegration",
+        "link": "/reference/incidents/incomingemailintegration/"
+      },
+      {
+        "label": "IncomingWebhookIntegration",
+        "link": "/reference/incidents/incomingwebhookintegration/"
+      },
+      {
+        "label": "JiraIntegration",
+        "link": "/reference/incidents/jiraintegration/"
+      },
+      {
+        "label": "LinearIntegration",
+        "link": "/reference/incidents/linearintegration/"
+      },
+      {
+        "label": "Metadata",
+        "link": "/reference/incidents/metadata/"
+      },
+      {
+        "label": "Monitor",
+        "link": "/reference/incidents/monitor/"
+      },
+      {
+        "label": "MonitorGroup",
+        "link": "/reference/incidents/monitorgroup/"
+      },
+      {
+        "label": "NewRelicIntegration",
+        "link": "/reference/incidents/newrelicintegration/"
+      },
+      {
+        "label": "OnCallRotation",
+        "link": "/reference/incidents/oncallrotation/"
+      },
+      {
+        "label": "OnCallSchedule",
+        "link": "/reference/incidents/oncallschedule/"
+      },
+      {
+        "label": "OutgoingEmailIntegration",
+        "link": "/reference/incidents/outgoingemailintegration/"
+      },
+      {
+        "label": "OutgoingPagerDutyIntegration",
+        "link": "/reference/incidents/outgoingpagerdutyintegration/"
+      },
+      {
+        "label": "OutgoingWebhookIntegration",
+        "link": "/reference/incidents/outgoingwebhookintegration/"
+      },
+      {
+        "label": "PrometheusIntegration",
+        "link": "/reference/incidents/prometheusintegration/"
+      },
+      {
+        "label": "Reference (lookups)",
+        "link": "/reference/incidents/reference/"
+      },
+      {
+        "label": "ReportHeartbeat",
+        "link": "/reference/incidents/reportheartbeat/"
+      },
+      {
+        "label": "ReportHeartbeatHttp",
+        "link": "/reference/incidents/reportheartbeathttp/"
+      },
+      {
+        "label": "ResolveIncident",
+        "link": "/reference/incidents/resolveincident/"
+      },
+      {
+        "label": "ResolveIncidentHttp",
+        "link": "/reference/incidents/resolveincidenthttp/"
+      },
+      {
+        "label": "SendHeartbeat",
+        "link": "/reference/incidents/sendheartbeat/"
+      },
+      {
+        "label": "SendHeartbeatHttp",
+        "link": "/reference/incidents/sendheartbeathttp/"
+      },
+      {
+        "label": "Severity",
+        "link": "/reference/incidents/severity/"
+      },
+      {
+        "label": "SeverityGroup",
+        "link": "/reference/incidents/severitygroup/"
+      },
+      {
+        "label": "SplunkOnCallIntegration",
+        "link": "/reference/incidents/splunkoncallintegration/"
+      },
+      {
+        "label": "StatusPage",
+        "link": "/reference/incidents/statuspage/"
+      },
+      {
+        "label": "StatusPageGroup",
+        "link": "/reference/incidents/statuspagegroup/"
+      },
+      {
+        "label": "StatusPageResource",
+        "link": "/reference/incidents/statuspageresource/"
+      },
+      {
+        "label": "StatusPageSection",
+        "link": "/reference/incidents/statuspagesection/"
+      },
+      {
+        "label": "StatusPageSubscriber",
+        "link": "/reference/incidents/statuspagesubscriber/"
+      }
+    ]
+  },
+  {
+    "label": "Telemetry",
+    "collapsed": true,
+    "items": [
+      {
+        "label": "Alert",
+        "link": "/reference/telemetry/alert/"
+      },
+      {
+        "label": "AwsLogGroupSubscription",
+        "link": "/reference/telemetry/awsloggroupsubscription/"
+      },
+      {
+        "label": "Collector",
+        "link": "/reference/telemetry/collector/"
+      },
+      {
+        "label": "CollectorTarget",
+        "link": "/reference/telemetry/collectortarget/"
+      },
+      {
+        "label": "Connection",
+        "link": "/reference/telemetry/connection/"
+      },
+      {
+        "label": "Dashboard",
+        "link": "/reference/telemetry/dashboard/"
+      },
+      {
+        "label": "DashboardChart",
+        "link": "/reference/telemetry/dashboardchart/"
+      },
+      {
+        "label": "DashboardGroup",
+        "link": "/reference/telemetry/dashboardgroup/"
+      },
+      {
+        "label": "DashboardSection",
+        "link": "/reference/telemetry/dashboardsection/"
+      },
+      {
+        "label": "Exploration",
+        "link": "/reference/telemetry/exploration/"
+      },
+      {
+        "label": "ExplorationGroup",
+        "link": "/reference/telemetry/explorationgroup/"
+      },
+      {
+        "label": "Export",
+        "link": "/reference/telemetry/export/"
+      },
+      {
+        "label": "ExtractedMetric",
+        "link": "/reference/telemetry/extractedmetric/"
+      },
+      {
+        "label": "IngestLogs",
+        "link": "/reference/telemetry/ingestlogs/"
+      },
+      {
+        "label": "IngestLogsHttp",
+        "link": "/reference/telemetry/ingestlogshttp/"
+      },
+      {
+        "label": "IngestMetrics",
+        "link": "/reference/telemetry/ingestmetrics/"
+      },
+      {
+        "label": "IngestMetricsHttp",
+        "link": "/reference/telemetry/ingestmetricshttp/"
+      },
+      {
+        "label": "otlpLayer",
+        "link": "/reference/telemetry/otlplayer/"
+      },
+      {
+        "label": "otlpLayerFromEnv",
+        "link": "/reference/telemetry/otlplayerfromenv/"
+      },
+      {
+        "label": "Query",
+        "link": "/reference/telemetry/query/"
+      },
+      {
+        "label": "QueryHttp",
+        "link": "/reference/telemetry/queryhttp/"
+      },
+      {
+        "label": "Reference (lookups)",
+        "link": "/reference/telemetry/reference/"
+      },
+      {
+        "label": "ShipLogs",
+        "link": "/reference/telemetry/shiplogs/"
+      },
+      {
+        "label": "Source",
+        "link": "/reference/telemetry/source/"
+      },
+      {
+        "label": "SourceAwsAccount",
+        "link": "/reference/telemetry/sourceawsaccount/"
+      },
+      {
+        "label": "SourceGcpProject",
+        "link": "/reference/telemetry/sourcegcpproject/"
+      },
+      {
+        "label": "SourceGroup",
+        "link": "/reference/telemetry/sourcegroup/"
+      }
+    ]
+  },
+  {
+    "label": "Errors",
+    "collapsed": true,
+    "items": [
+      {
+        "label": "Application",
+        "link": "/reference/errors/application/"
+      },
+      {
+        "label": "ApplicationGroup",
+        "link": "/reference/errors/applicationgroup/"
+      },
+      {
+        "label": "Dsn",
+        "link": "/reference/errors/dsn/"
+      },
+      {
+        "label": "DsnLive",
+        "link": "/reference/errors/dsnlive/"
+      },
+      {
+        "label": "JiraIntegration",
+        "link": "/reference/errors/jiraintegration/"
+      },
+      {
+        "label": "LinearIntegration",
+        "link": "/reference/errors/linearintegration/"
+      },
+      {
+        "label": "MicrosoftTeamsIntegration",
+        "link": "/reference/errors/microsoftteamsintegration/"
+      },
+      {
+        "label": "Reference (lookups)",
+        "link": "/reference/errors/reference/"
+      },
+      {
+        "label": "RegisterRelease",
+        "link": "/reference/errors/registerrelease/"
+      },
+      {
+        "label": "RegisterReleaseHttp",
+        "link": "/reference/errors/registerreleasehttp/"
+      },
+      {
+        "label": "Release",
+        "link": "/reference/errors/release/"
+      },
+      {
+        "label": "SlackIntegration",
+        "link": "/reference/errors/slackintegration/"
+      }
+    ]
+  },
+  {
+    "label": "Cloud",
+    "collapsed": true,
+    "items": [
+      {
+        "label": "Certificate",
+        "link": "/reference/cloud/certificate/"
+      },
+      {
+        "label": "ClickHouse",
+        "link": "/reference/cloud/clickhouse/"
+      },
+      {
+        "label": "ClickHouseScheduledSnapshot",
+        "link": "/reference/cloud/clickhousescheduledsnapshot/"
+      },
+      {
+        "label": "ClickHouseSnapshot",
+        "link": "/reference/cloud/clickhousesnapshot/"
+      },
+      {
+        "label": "Firewall",
+        "link": "/reference/cloud/firewall/"
+      },
+      {
+        "label": "FirewallRule",
+        "link": "/reference/cloud/firewallrule/"
+      },
+      {
+        "label": "Kafka",
+        "link": "/reference/cloud/kafka/"
+      },
+      {
+        "label": "KafkaTopic",
+        "link": "/reference/cloud/kafkatopic/"
+      },
+      {
+        "label": "KafkaUser",
+        "link": "/reference/cloud/kafkauser/"
+      },
+      {
+        "label": "KubernetesCluster",
+        "link": "/reference/cloud/kubernetescluster/"
+      },
+      {
+        "label": "KubernetesNodePool",
+        "link": "/reference/cloud/kubernetesnodepool/"
+      },
+      {
+        "label": "KubernetesScheduledSnapshot",
+        "link": "/reference/cloud/kubernetesscheduledsnapshot/"
+      },
+      {
+        "label": "LoadBalancer",
+        "link": "/reference/cloud/loadbalancer/"
+      },
+      {
+        "label": "LoadBalancerService",
+        "link": "/reference/cloud/loadbalancerservice/"
+      },
+      {
+        "label": "LoadBalancerTarget",
+        "link": "/reference/cloud/loadbalancertarget/"
+      },
+      {
+        "label": "MountVolume",
+        "link": "/reference/cloud/mountvolume/"
+      },
+      {
+        "label": "MySQL",
+        "link": "/reference/cloud/mysql/"
+      },
+      {
+        "label": "MySQLScheduledSnapshot",
+        "link": "/reference/cloud/mysqlscheduledsnapshot/"
+      },
+      {
+        "label": "MySQLSnapshot",
+        "link": "/reference/cloud/mysqlsnapshot/"
+      },
+      {
+        "label": "Network",
+        "link": "/reference/cloud/network/"
+      },
+      {
+        "label": "ObjectCache",
+        "link": "/reference/cloud/objectcache/"
+      },
+      {
+        "label": "ObjectCacheBucket",
+        "link": "/reference/cloud/objectcachebucket/"
+      },
+      {
+        "label": "Otlp",
+        "link": "/reference/cloud/otlp/"
+      },
+      {
+        "label": "PlacementGroup",
+        "link": "/reference/cloud/placementgroup/"
+      },
+      {
+        "label": "Postgres",
+        "link": "/reference/cloud/postgres/"
+      },
+      {
+        "label": "PostgresDatabase",
+        "link": "/reference/cloud/postgresdatabase/"
+      },
+      {
+        "label": "PostgresScheduledSnapshot",
+        "link": "/reference/cloud/postgresscheduledsnapshot/"
+      },
+      {
+        "label": "PostgresSnapshot",
+        "link": "/reference/cloud/postgressnapshot/"
+      },
+      {
+        "label": "PostgresUser",
+        "link": "/reference/cloud/postgresuser/"
+      },
+      {
+        "label": "Reference (lookups)",
+        "link": "/reference/cloud/reference/"
+      },
+      {
+        "label": "ReservedIp",
+        "link": "/reference/cloud/reservedip/"
+      },
+      {
+        "label": "ScheduledSnapshot",
+        "link": "/reference/cloud/scheduledsnapshot/"
+      },
+      {
+        "label": "ScheduledVolumeSnapshot",
+        "link": "/reference/cloud/scheduledvolumesnapshot/"
+      },
+      {
+        "label": "Server",
+        "link": "/reference/cloud/server/"
+      },
+      {
+        "label": "ServerPool",
+        "link": "/reference/cloud/serverpool/"
+      },
+      {
+        "label": "ServerPrivateIp",
+        "link": "/reference/cloud/serverprivateip/"
+      },
+      {
+        "label": "Service",
+        "link": "/reference/cloud/service/"
+      },
+      {
+        "label": "Snapshot",
+        "link": "/reference/cloud/snapshot/"
+      },
+      {
+        "label": "Ssh",
+        "link": "/reference/cloud/ssh/"
+      },
+      {
+        "label": "SshKey",
+        "link": "/reference/cloud/sshkey/"
+      },
+      {
+        "label": "Valkey",
+        "link": "/reference/cloud/valkey/"
+      },
+      {
+        "label": "ValkeyScheduledSnapshot",
+        "link": "/reference/cloud/valkeyscheduledsnapshot/"
+      },
+      {
+        "label": "ValkeySnapshot",
+        "link": "/reference/cloud/valkeysnapshot/"
+      },
+      {
+        "label": "Volume",
+        "link": "/reference/cloud/volume/"
+      },
+      {
+        "label": "VolumeSnapshot",
+        "link": "/reference/cloud/volumesnapshot/"
+      },
+      {
+        "label": "Webhook",
+        "link": "/reference/cloud/webhook/"
+      },
+      {
+        "label": "Website",
+        "collapsed": true,
+        "items": [
+          {
+            "label": "Astro",
+            "link": "/reference/cloud/website/astro/"
+          },
+          {
+            "label": "Foldkit",
+            "link": "/reference/cloud/website/foldkit/"
+          },
+          {
+            "label": "Nextjs",
+            "link": "/reference/cloud/website/nextjs/"
+          },
+          {
+            "label": "Nuxt",
+            "link": "/reference/cloud/website/nuxt/"
+          },
+          {
+            "label": "Octane",
+            "link": "/reference/cloud/website/octane/"
+          },
+          {
+            "label": "ReactRouter",
+            "link": "/reference/cloud/website/reactrouter/"
+          },
+          {
+            "label": "SolidStart",
+            "link": "/reference/cloud/website/solidstart/"
+          },
+          {
+            "label": "StaticSite",
+            "link": "/reference/cloud/website/staticsite/"
+          },
+          {
+            "label": "SvelteKit",
+            "link": "/reference/cloud/website/sveltekit/"
+          },
+          {
+            "label": "TanStackStart",
+            "link": "/reference/cloud/website/tanstackstart/"
+          },
+          {
+            "label": "Vinext",
+            "link": "/reference/cloud/website/vinext/"
+          },
+          {
+            "label": "Vite",
+            "link": "/reference/cloud/website/vite/"
+          },
+          {
+            "label": "Vocs",
+            "link": "/reference/cloud/website/vocs/"
+          },
+          {
+            "label": "Waku",
+            "link": "/reference/cloud/website/waku/"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "label": "Account",
+    "collapsed": true,
+    "items": [
+      {
+        "label": "Reference (lookups)",
+        "link": "/reference/account/reference/"
+      },
+      {
+        "label": "Team",
+        "link": "/reference/account/team/"
+      },
+      {
+        "label": "TeamMember",
+        "link": "/reference/account/teammember/"
+      }
+    ]
+  }
+]

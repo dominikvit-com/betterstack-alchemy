@@ -1,0 +1,163 @@
+---
+title: "Part 4: Watch It with Better Stack"
+description: Add an uptime monitor on the Service's health route, a public status page, a heartbeat reported by a background worker, Effect OpenTelemetry exported to a Better Stack source, and error tracking.
+sidebar:
+  order: 4
+---
+
+import PackageManagers from "../../../components/PackageManagers.astro";
+import Snippet from "../../../components/Snippet.astro";
+
+Your app from [Part 3](/tutorial/part-3/) runs, but nobody would notice if it stopped. In this last part the rest of Better Stack watches it: an **uptime monitor** on `/health`, a **status page** that shows it, a **heartbeat** that a background worker reports to, the Services' own traces, logs and metrics exported with Effect's OpenTelemetry to a **source**, and **error tracking**. All of it lives in the same Stack as the server.
+
+## Monitor the health route
+
+Add an uptime monitor on the Service's `/health` to the Stack:
+
+<Snippet
+  file="tutorial/part-4/step-1/alchemy.run.ts"
+  diffFrom="tutorial/part-3/step-5/alchemy.run.ts"
+/>
+
+A `status` monitor requests the URL every `checkFrequency` seconds from Better Stack's regions and opens an incident when it fails. `Output.interpolate` builds the URL from `api.url`, which is only known after the Service is deployed, so Alchemy creates the monitor after it. Who is alerted, and how, follows your team's settings and the monitor's props. See [Monitors](/monitoring/monitors/).
+
+## Publish a status page
+
+Add a status page with a section that shows the monitor:
+
+<Snippet
+  file="tutorial/part-4/step-2/alchemy.run.ts"
+  diffFrom="tutorial/part-4/step-1/alchemy.run.ts"
+/>
+
+A **status page** shows your users the health of your services. What it shows is organized in **sections**, each listing **resources**: here one section, "Core services", holding the monitor under the public name "API". `subdomain` is left out, so Alchemy generates a unique one, and `page.publicUrl` is where the page lives. See [Status pages](/monitoring/status-pages/).
+
+## Declare a heartbeat
+
+A monitor checks from the outside; a **heartbeat** waits to be called. Create `src/monitoring.ts`:
+
+<Snippet file="tutorial/part-4/step-3/src/monitoring.ts" />
+
+Better Stack alerts when no ping arrives within `grace` seconds after each `period`. The heartbeat's `url` is the whole credential, so it is a secret and comes back `Redacted`. See [Heartbeats](/monitoring/heartbeats/).
+
+## Add a background worker
+
+Create `src/worker.ts`, a second Service on the same server, with no port:
+
+<Snippet file="tutorial/part-4/step-4/src/worker.ts" />
+
+`Incidents.heartbeatJob` wraps the job: a run that succeeds pings `WorkerAlive`, a run that fails reports exit code `1` with the failure's cause, which opens an incident at once. The binding gives the worker only the heartbeat's URL, as a secret in its environment; `SendHeartbeatHttp` and `ReportHeartbeatHttp` are the layers that send the pings. `ServerHost.run` registers the loop, and `withHostRuntime` gives it the host's runtime, which the binding needs. If the worker or the whole server stops, the pings stop and the heartbeat opens an incident after the grace period.
+
+`runJob` is written with `Effect.fn("runJob")`, Effect's way to name a unit of work. That name becomes a span once the worker exports its telemetry, a few steps below.
+
+## Deploy the worker
+
+Yield the worker in the Stack:
+
+<Snippet
+  file="tutorial/part-4/step-5/alchemy.run.ts"
+  diffFrom="tutorial/part-4/step-4/alchemy.run.ts"
+/>
+
+## Create an OpenTelemetry source
+
+Effect has tracing, structured logging and metrics built in, and its OTLP exporters send spans, `Effect.log*` lines and `Metric`s as OpenTelemetry. They only need a destination. Add a source to `src/monitoring.ts`:
+
+<Snippet
+  file="tutorial/part-4/step-6/src/monitoring.ts"
+  diffFrom="tutorial/part-4/step-5/src/monitoring.ts"
+/>
+
+A **source** is a stream of logs, metrics or traces ingested into Better Stack. `platform: "open_telemetry"` sets it up for OpenTelemetry, and one such source takes all three signals. `platform` can't change later: changing it replaces the source and deletes its data. See [Sources & ingest](/telemetry/sources/).
+
+## Instrument the Api and export it
+
+Name the file write with `Effect.fn`, put its path and size on the span, count it with two metrics, log it with structured fields, and provide `Telemetry.Export` on the Api:
+
+<Snippet file="tutorial/part-4/step-7/src/api.ts" diffFrom="tutorial/part-4/step-6/src/api.ts" />
+
+- `Effect.fn("writeFile")` makes every call a span named `writeFile`.
+- `Effect.annotateCurrentSpan` puts what you know about the work on that span as attributes, instead of formatting it into a log message.
+- `Effect.logInfo` with `Effect.annotateLogs` writes a log line whose `file` and `bytes` are fields you can filter on.
+- `Metric.counter` and `Metric.histogram`, updated with `Metric.update`, become the metrics `files_written` and `file_size_bytes`.
+- `Telemetry.Export({ source: Otel, serviceName: "api" })` is the only wiring: at deploy it binds the source's OTLP endpoints, `https://<ingestingHost>/v1/traces`, `/v1/logs` and `/v1/metrics`, and `Authorization: Bearer <source token>` as a secret onto the Api, and at runtime Alchemy's exporter sends all three signals in batches.
+
+The Api receives only the source's own token, which can only write into that source, never your API token. Every span, log line and metric series counts against your team's telemetry ingestion.
+
+## Export the worker's telemetry too
+
+The same layer on the worker, under its own service name:
+
+<Snippet
+  file="tutorial/part-4/step-8/src/worker.ts"
+  diffFrom="tutorial/part-4/step-7/src/worker.ts"
+/>
+
+Each `runJob` is now a span, and its `job done` line a log record, in the same source as the Api's.
+
+## Report exceptions
+
+Add an error-tracking application to `src/monitoring.ts`:
+
+<Snippet
+  file="tutorial/part-4/step-9/src/monitoring.ts"
+  diffFrom="tutorial/part-4/step-8/src/monitoring.ts"
+/>
+
+and bind its DSN in the Api:
+
+<Snippet file="tutorial/part-4/step-9/src/api.ts" diffFrom="tutorial/part-4/step-8/src/api.ts" />
+
+`Errors.Dsn` puts the application's DSN into the Api's environment as `SENTRY_DSN`, the variable every Sentry SDK reads, so a Sentry SDK you add and initialize in the Api reports its exceptions to Better Stack without a `dsn` option. A DSN can only report events into its application. See [Applications](/errors/applications/).
+
+## Deploy
+
+<PackageManagers run="alchemy deploy" />
+
+The plan creates the monitor, the status page with its section and resource, the heartbeat, the worker, the `Otel` source and the `Errors` application, and updates the Api. The deploy prints the status page's URL and the worker's unit name.
+
+## Try it out
+
+```sh
+# Store a file: one writeFile span, one log line, two metric updates
+curl -X PUT --data 'hello' http://<ipv4>:3000/hello.txt
+
+# The worker's runs, from its journal
+ssh root@<ipv4> journalctl -u <workerUnit> -f
+```
+
+Then look in Better Stack:
+
+- **Logs and spans**: open the `Otel` source in [Live tail](https://betterstack.com/docs/logs/using-logtail/live-tail-query-language/). `file written` arrives with `file` and `bytes` as fields, and every minute a `job done` from the worker.
+- **Traces**: `writeFile` and `runJob` are spans with their attributes; filter by service (`api`, `worker`) or operation name. See [Tracing](https://betterstack.com/docs/logs/tracing/).
+- **Metrics**: chart `files_written` and `file_size_bytes` on a [dashboard](https://betterstack.com/docs/logs/dashboards/getting-started/).
+- **Uptime**: open the `statusPage` URL to see the API listed under "Core services". Stop the worker with `systemctl stop <workerUnit>` and, after the grace period, the heartbeat opens an incident.
+
+The endpoints and the `Authorization` header are the ones [Better Stack's OpenTelemetry guide](https://betterstack.com/docs/logs/open-telemetry/) gives. That guide doesn't say which OTLP encoding it accepts over HTTP; the export sends traces and logs as OTLP/JSON and metrics as OTLP/protobuf. On 2026-12-01 this export was run against a real Better Stack source: all three signals were accepted (2xx) and the rows were queried back seconds later. It ran from a local Node process with the environment the layer binds onto a host, not from a Service on a server; see [Live verification](/compatibility/#live-verification).
+
+`Telemetry.Export` is the one log path on these hosts. `Telemetry.ShipLogs`, which sends Effect's log lines as plain JSON events, can't share a host with it in this Alchemy beta: each installs the host's logger set, and the later one replaces the other. See [Sources & ingest](/telemetry/sources/#when-you-are-not-using-opentelemetry).
+
+## Clean up
+
+When you're done, delete everything so the server and volume stop billing:
+
+<PackageManagers run="alchemy destroy" />
+
+Alchemy deletes in reverse dependency order. The Services go first: their units are stopped and disabled, and their files and the `/data` mount removed. Then the rest: the monitoring resources, the volume (detached first), the server with its deploy key, the firewall and your SSH key.
+
+## Recap
+
+Over four parts you built one app on Better Stack:
+
+- An `AM1` server behind a firewall, with an Alchemy-managed deploy key
+- An HTTP Service and a background worker, bundled, shipped over SSH and supervised by systemd
+- A volume mounted at `/data` whose files outlive deploys
+- An uptime monitor, a status page and a heartbeat watching it all
+- Spans, structured logs and metrics written with Effect, exported to one OpenTelemetry source, and a DSN for error tracking
+
+## Where next
+
+- [Watching your services](/observability/services/): the patterns in this part in more depth.
+- [Compatibility & status](/compatibility/): which resources are tested against the live API, and which only offline.
+- [Services](/compute/services/): environment, background work, several Services on one server.
+- The full example this tutorial follows is [`examples/cloud-service`](https://github.com/dominikvit-com/betterstack-alchemy/tree/main/examples/cloud-service).

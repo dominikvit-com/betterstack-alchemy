@@ -1,0 +1,59 @@
+---
+title: Teams & members
+description: Create Better Stack teams and invite members as code, look up teams and roles, and know why both are retained or offline-tested.
+---
+
+import Snippet from "../../../components/Snippet.astro";
+
+Everything you create in any Better Stack product belongs to a **team**. A
+team's `id`, like `t123`, is the `teamId` every other resource takes. A
+[`Team`](/reference/account/team/) manages one team of your organization, and a
+[`TeamMember`](/reference/account/teammember/) manages one person's membership.
+
+`Team` needs a **global** API token: a team-scoped token can't list, create
+or delete teams. Team members are reached by a global token, or by an
+Incidents team token (see [Teams, tokens & zones](/teams-and-tokens/)).
+Both are tested against the offline mock only, because creating
+teams and inviting people can't be undone from a test; see
+[Compatibility](/compatibility/).
+
+## Create a team
+
+<Snippet file="account/teams.ts" region="team" />
+
+Every setting updates in place. An existing team with the same explicit name is
+adopted with `--adopt`.
+
+## A team is retained by default
+
+Deleting a team deletes everything in it for good. So `alchemy destroy`, or
+removing the declaration, leaves the team in Better Stack and only forgets it.
+Opt into deletion with a removal policy:
+
+<Snippet file="account/teams.ts" region="destroy" />
+
+## Invite a member
+
+Creating a member **e-mails an invitation**; the person joins once they accept
+it. Someone already in another team of the organization joins at once:
+
+<Snippet file="account/teams.ts" region="member" />
+
+A member is identified by `email`: changing `email` or `teamId` replaces it.
+`role` or `roleId` change in place. With neither, the invitation gets the
+responder role. Destroying the resource removes the person from the team, or
+withdraws the invitation.
+
+## Look up teams and roles
+
+`Account.teams()`, `Account.findTeam(name)`, `Account.roles()` and
+`Account.findRole(nameOrKind)` read what exists. Inside a stack, end them with
+`Effect.orDie` so a miss stops the plan:
+
+<Snippet file="account/teams.ts" region="reference" />
+
+## Where next
+
+- [Teams, tokens & zones](/teams-and-tokens/): which token reaches which team.
+- Reference: [`Team`](/reference/account/team/), [`TeamMember`](/reference/account/teammember/), [lookups](/reference/account/reference/).
+- Better Stack: [Teams (API)](https://betterstack.com/docs/uptime/api/teams/create/), [Team members (API)](https://betterstack.com/docs/uptime/api/team-members/list/).

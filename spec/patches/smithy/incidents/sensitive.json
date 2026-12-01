@@ -1,0 +1,20 @@
+{
+  "description": "Monitor proxy_host can carry proxy credentials (the spec's own description: 'Can include credentials, like user:pass@proxy.example.com') but has no x-sensitive mark; mark it sensitive so it is Redacted in and out.",
+  "patches": [
+    {
+      "op": "add",
+      "path": "/shapes/com.betterstack#Monitor/members/proxy_host/traits/smithy.api#sensitive",
+      "value": {}
+    },
+    {
+      "op": "add",
+      "path": "/shapes/com.betterstack#CreateMonitorRequest/members/proxy_host/traits/smithy.api#sensitive",
+      "value": {}
+    },
+    {
+      "op": "add",
+      "path": "/shapes/com.betterstack#UpdateMonitorRequest/members/proxy_host/traits/smithy.api#sensitive",
+      "value": {}
+    }
+  ]
+}

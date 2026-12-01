@@ -1,0 +1,22 @@
+{
+  "description": "The Terraform provider registers a release with `application_id` (required there), which the spec's ReleaseCreateAttributes lacks (it has only `applications`); add it, keeping `applications`. The 201 body always carries `releases` (Terraform reads releases[0]); mark it required.",
+  "patches": [
+    {
+      "op": "add",
+      "path": "/components/schemas/ReleaseCreateAttributes/properties/application_id",
+      "value": {
+        "type": "integer",
+        "format": "int64",
+        "writeOnly": true,
+        "description": "The ID of the one Errors application to register the release on, as the Terraform provider sends it (its required `application_id`). Use it or `applications`."
+      }
+    },
+    {
+      "op": "add",
+      "path": "/paths/~1api~1v1~1releases/post/responses/201/content/application~1json/schema/required",
+      "value": [
+        "releases"
+      ]
+    }
+  ]
+}

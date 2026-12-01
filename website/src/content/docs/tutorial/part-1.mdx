@@ -1,0 +1,120 @@
+---
+title: "Part 1: Your First Server"
+description: Create a Stack with a Better Stack Cloud server behind a firewall, deploy it, and SSH in.
+sidebar:
+  order: 1
+---
+
+import PackageManagers from "../../../components/PackageManagers.astro";
+import Snippet from "../../../components/Snippet.astro";
+
+export const pkgs = `betterstack-alchemy alchemy@2.0.0-beta.87 effect @effect/platform-node`;
+
+Over four parts you build one small app on Better Stack: a server, an HTTP Service on it, a volume for its files, and the monitoring that watches it. In this part you create a Stack with one server behind a firewall, deploy it, and SSH in.
+
+## Prerequisites
+
+- [Node.js](https://nodejs.org) 24.11.1+ (or 22.22.3+) or [Bun](https://bun.sh)
+- A Better Stack account and an API token that reaches Better Stack Cloud — see [Setup](/setup/). Part 4 also creates a monitor, a status page, a heartbeat, a telemetry source and an error-tracking application, so a global API token is the simplest choice; a Cloud-only team token is refused by those APIs.
+
+:::caution[Costs]
+A server bills from the moment it is created, hourly up to a monthly cap ([Better Stack Cloud pricing](https://betterstack.com/docs/cloud/pricing/)). This tutorial uses `AM1`, the smallest type available in `us-west-2a` when checked on 2026-12-01, on the default `monthly` term. Volumes bill per allocated GiB. Run `alchemy destroy` at the end of [Part 4](/tutorial/part-4/) to stop the billing.
+:::
+
+:::note[What was verified live]
+What Parts 1–3 build (a server, a firewall, Services, a volume) was exercised once against the real Better Stack Cloud by the live test suite, not by running these exact steps; rescaling, replacing a server and moving a volume between servers were not. See [Live verification](/compatibility/#live-verification) for exactly what the first live run (2026-12-01) covered and what is offline only.
+:::
+
+## Create a project
+
+Start with an empty directory and a `package.json`:
+
+<PackageManagers init dir="my-app" />
+
+## Install dependencies
+
+Install Alchemy, the Better Stack provider, Effect, and Effect's Node platform (a Service's bootstrap runs on Node). `betterstack-alchemy` is **not on npm yet**: until it is, install it from a tarball built from the repository, as described in [Setup → Install](/setup/#install). After the first release, the install is this line:
+
+<PackageManagers add={pkgs} />
+
+## Create the Stack
+
+Every Alchemy program is a **Stack**: the resources it manages, the providers that create them, and a state store that remembers what was deployed. Create `alchemy.run.ts`:
+
+<Snippet file="tutorial/part-1/step-1/alchemy.run.ts" />
+
+`BetterStack.providers()` is the layer that talks to Better Stack's APIs. It reads your token from your Alchemy profile, or from `BETTERSTACK_API_TOKEN` in CI. `Alchemy.localState()` keeps the Stack's state on disk in `.alchemy/` next to your code. See [State stores](https://alchemy.run/state-store) for state your team and CI can share.
+
+## Add a server
+
+Declare a server inside the Stack's generator:
+
+<Snippet
+  file="tutorial/part-1/step-2/alchemy.run.ts"
+  diffFrom="tutorial/part-1/step-1/alchemy.run.ts"
+/>
+
+`serverType` is the size: `AM1` is the smallest available in `us-west-2a` as of 2026-12-01 (`Cloud.findServerType` picks one by vCPUs and memory). `image` is the operating system, here Ubuntu 26.04. Changing `image` later replaces the server, while changing `serverType` rescales it in place. See [Servers](/compute/servers/).
+
+## Add your SSH key
+
+Register your public key as an SSH key and give it to the server:
+
+<Snippet
+  file="tutorial/part-1/step-3/alchemy.run.ts"
+  diffFrom="tutorial/part-1/step-2/alchemy.run.ts"
+/>
+
+Paste your own key from `~/.ssh/id_ed25519.pub`. Passing `key.slug` to `sshKeys` is a **resource reference**: Alchemy creates the key before the server that uses it.
+
+You don't need a key for Alchemy itself. For every server it creates, Alchemy generates its own deploy key, which it uses to deploy code in [Part 2](/tutorial/part-2/). Your key is for your own `ssh`.
+
+## Put the server behind a firewall
+
+A Better Stack Cloud firewall only allows traffic: whatever no rule matches is dropped. Declare one that lets SSH in and everything out, and attach it to the server:
+
+<Snippet
+  file="tutorial/part-1/step-4/alchemy.run.ts"
+  diffFrom="tutorial/part-1/step-3/alchemy.run.ts"
+/>
+
+The `rules` list is the firewall's whole rule set, so the outbound rule is listed too. Keep port 22 open: Alchemy deploys over SSH. See [Networking](/networking/).
+
+## Return Stack outputs
+
+Return the server's public addresses from the generator, so the deploy prints them:
+
+<Snippet
+  file="tutorial/part-1/step-5/alchemy.run.ts"
+  diffFrom="tutorial/part-1/step-4/alchemy.run.ts"
+/>
+
+## Deploy
+
+<PackageManagers run="alchemy deploy" />
+
+Alchemy shows a plan with three resources to create, asks you to confirm, then creates the key, the firewall and the server. The deploy returns once the server is running and an SSH login with Alchemy's deploy key has succeeded, then prints `ipv4` and `ipv6`.
+
+If this is the first server of your Better Stack account, the deploy can fail with `PaymentRequired` instead, and the error's message carries a payment link. Paying through it creates the server outside your state; read [The first server of an account](/compute/servers/#the-first-server-of-an-account) before you deploy again.
+
+The deploy key's private half is in your state, in clear text with `Alchemy.localState()`: keep `.alchemy/` out of version control ([State storage](/setup/#state-storage)).
+
+## SSH in
+
+Log in with your own key:
+
+```sh
+ssh root@<ipv4>
+```
+
+Run `alchemy deploy` again. Nothing changed, so the plan is empty and no API call writes anything. That's the loop: declare resources in code, deploy, and Alchemy works out what changed. An unchanged deploy doesn't read the remote objects either, so a change made in the Better Stack console stays until `alchemy drift` finds it; see [How deploys behave](/setup/#how-deploys-behave).
+
+## Recap
+
+You now have:
+
+- An `alchemy.run.ts` with a Stack, an SSH key, a firewall and a server
+- An `AM1` server running Ubuntu, reachable over SSH and closed to everything else
+- Stack outputs with its public addresses
+
+Next, [Part 2](/tutorial/part-2/) deploys code to this server: a `Cloud.Service` that serves HTTP, without a unit file or a Dockerfile.

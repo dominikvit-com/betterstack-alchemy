@@ -1,0 +1,11 @@
+{
+  // Emits the published `lib/` (ESM JS + .d.ts + source/declaration maps)
+  // from `src/` only. Relative `.ts` imports are rewritten to `.js`.
+  "extends": "./tsconfig.check.json",
+  "include": ["src/**/*.ts"],
+  "compilerOptions": {
+    "noEmit": false,
+    "rootDir": "./src",
+    "outDir": "./lib"
+  }
+}

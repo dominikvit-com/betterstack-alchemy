@@ -1,0 +1,15 @@
+{
+  // Scopes `npm run check` (astro check) to the site itself: without it the
+  // repo root tsconfig is picked up and the library's tests are checked with
+  // the website's TypeScript and DOM lib. Snippets under examples/docs-snippets
+  // are checked from the root (`bun run typecheck`, `docs:check`).
+  "extends": "astro/tsconfigs/strict",
+  "include": [
+    ".astro/types.d.ts",
+    "src/**/*",
+    "alchemy.run.ts",
+    "astro.config.ts",
+    "ec-themes.mjs"
+  ],
+  "exclude": ["dist", "node_modules"]
+}

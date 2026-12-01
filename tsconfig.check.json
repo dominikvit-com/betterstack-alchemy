@@ -1,0 +1,19 @@
+{
+  // Type-checking only (`bun run typecheck`, and the base of tsconfig.build.json).
+  //
+  // `alchemy` publishes two entries source-only (types -> ./src/*.ts). Resolved
+  // that way they pull alchemy's own sources into this program and report
+  // their errors here, so check against the declarations it ships in lib/.
+  //
+  // This must NOT live in tsconfig.json: Rolldown follows tsconfig `paths`, and
+  // a Cloud.Service bundle would then resolve the bootstrap to a .d.ts file.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "alchemy/Runtime/Bootstrap": ["./node_modules/alchemy/lib/Runtime/Bootstrap.d.ts"],
+      "alchemy/Runtime/ManagedHttpShutdown": [
+        "./node_modules/alchemy/lib/Runtime/ManagedHttpShutdown.d.ts"
+      ]
+    }
+  }
+}

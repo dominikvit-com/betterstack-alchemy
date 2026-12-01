@@ -1,0 +1,194 @@
+---
+title: Networks, firewalls & load balancers
+description: Connect Better Stack Cloud servers privately, decide what reaches them with firewalls, keep stable public addresses, and put load balancers with TLS certificates in front.
+---
+
+import Snippet from "../../../components/Snippet.astro";
+import Tree from "../../../components/diagrams/Tree.astro";
+
+Around its servers, Better Stack Cloud offers what they need to talk to
+each other and to the internet: **private networks** that connect servers
+on internal addresses, **firewalls** that decide which traffic reaches
+them, **reserved IPs** that stay the same when the server behind them
+changes, and **load balancers** that spread traffic over servers and
+terminate TLS with **certificates**. Reserved and server IPv4 addresses
+bill (IPv6 is free) per Better Stack's [Cloud pricing](https://betterstack.com/docs/cloud/pricing/),
+and load balancers bill.
+
+<Tree
+  nodes={[
+    {
+      id: "zone",
+      label: "us-west-2a",
+      type: "availability zone",
+      dashed: true,
+      icon: "map-pin",
+      areas: ["lb net"],
+      phoneAreas: ["lb", "net"],
+    },
+    {
+      id: "lb",
+      label: "edge",
+      type: "load balancer · LB1",
+      parent: "zone",
+      tone: "accent",
+      icon: "globe",
+      specs: [["443", "https → 3000"]],
+    },
+    {
+      id: "net",
+      label: "private",
+      type: "network · 10.0.0.0/24",
+      parent: "zone",
+      dashed: true,
+      icon: "network",
+      areas: ["web"],
+    },
+    {
+      id: "web",
+      label: "web",
+      type: "server · 10.0.0.5",
+      parent: "net",
+      icon: "server",
+      specs: [["firewall", "web-fw"]],
+    },
+  ]}
+  links={[{ from: "lb", to: "web", label: "routes" }]}
+  caption="The load balancer and the server share a private network, so the load balancer reaches the server on its private address. The server's firewall filters what reaches its public addresses."
+/>
+
+## Private networks
+
+A [`Network`](/reference/cloud/network/) is an IP range. Servers attached
+to it get private addresses from it and reach each other without the public
+internet:
+
+<Snippet file="networking/networking.ts" region="network" />
+
+Only `name` changes in place; the range and the zone replace the network.
+Attaching a server is its `networkIds` prop; see
+[Servers](/compute/servers/#attach-networks-and-firewalls).
+
+## A fixed private address
+
+[`ServerPrivateIp`](/reference/cloud/serverprivateip/) pins a server's
+address in a network it is attached to. Leave `ipAddress` out to get the
+next free one:
+
+<Snippet file="networking/networking.ts" region="private-ip" />
+
+There is no update: changing anything replaces the address. It goes away
+with its server.
+
+## Firewalls
+
+A [`Firewall`](/reference/cloud/firewall/) is a named set of rules you
+attach to servers. Rules only allow traffic; whatever no rule matches is
+dropped, in both directions. Firewalls are stateful, so replies to an
+allowed connection pass.
+
+<Snippet file="networking/networking.ts" region="firewall" />
+
+A firewall created through the API starts with one rule that allows all
+outbound traffic and no inbound rule. Add at least an SSH rule before
+attaching it to a server you need to reach: [Services](/compute/services/#reachability)
+deploy over SSH. A server has at most one firewall.
+
+## Rules one at a time
+
+The inline `rules` list is the whole set: a deploy that changes the
+firewall's props makes the remote rules match it, and `alchemy drift`
+finds rules changed outside the stack (see [How deploys
+behave](/setup/#how-deploys-behave)). To add
+rules one by one instead, use [`FirewallRule`](/reference/cloud/firewallrule/):
+
+<Snippet file="networking/networking.ts" region="rule" />
+
+Better Stack can't update a rule, so changing one creates the new rule
+first and then deletes the old one: the allowed traffic never has a gap.
+Use inline `rules` or `FirewallRule` on a firewall, not both.
+
+## Reserved IPs
+
+A [`ReservedIp`](/reference/cloud/reservedip/) is a public IPv4 or IPv6
+address that belongs to the team rather than a server. Assign it to a
+server, and move it by changing `serverId`:
+
+<Snippet file="networking/networking.ts" region="reserved-ip" />
+
+It stays when the server is deleted. Outbound connections still leave from
+the server's own address. Deleting a reserved IP releases the address for
+good. A reserved IPv4 address bills whether it is assigned or not, so the
+resource is tested against the offline mock only; see
+[Compatibility](/compatibility/) and Better Stack's
+[pricing](https://betterstack.com/docs/cloud/pricing/).
+
+## Load balancers
+
+A [`LoadBalancer`](/reference/cloud/loadbalancer/) spreads TCP, UDP, HTTP
+and HTTPS traffic over servers. Its **services** listen for traffic and its
+**targets** receive it, and both are their own resources that take the load
+balancer's `id`:
+
+<Snippet file="networking/networking.ts" region="load-balancer" />
+
+A [`LoadBalancerService`](/reference/cloud/loadbalancerservice/) listens on
+`listenPort` and forwards to `destinationPort` on the healthy targets,
+checking their health on its own. A
+[`LoadBalancerTarget`](/reference/cloud/loadbalancertarget/) is one server,
+here reached over its private IP. Creating a load balancer waits until it
+is `running`, for up to 20 minutes. Its `type` rescales in place.
+
+Coming from Hetzner: a Hetzner load balancer's `services[]` and `targets[]`
+are separate resources here, and `networks` is `networkIds`.
+
+## Every server with a tag
+
+A target can select servers by their `metadata` instead of naming one:
+
+<Snippet file="networking/networking.ts" region="selector" />
+
+A target has no update: changing it replaces it.
+
+## HTTPS with a certificate
+
+A [`Certificate`](/reference/cloud/certificate/) is either uploaded
+(`certificateType: "uploaded"`, with a `Redacted` `privateKey`) or issued
+and renewed by Better Stack with Let's Encrypt (`"managed"`, with
+`domainNames`, no wildcards). An `https` service terminates TLS with it:
+
+<Snippet file="networking/networking.ts" region="https" />
+
+A managed certificate starts `pending` and becomes `issued` once Let's
+Encrypt validates the domains, so point the domains at the load balancer
+first; the deploy doesn't wait for it. `redirectHttp: true` redirects plain
+HTTP to HTTPS. Better Stack hosts no DNS, so the records live with your DNS
+provider; see [DNS](/networking/dns/).
+
+Load balancers bill, so they are tested against the offline mock only; see
+[Compatibility](/compatibility/).
+
+## Ownership
+
+Load balancers and reserved IPs this stack creates carry an `alchemy` entry in
+their `metadata`, which takes one of the 10 metadata slots, so a lost create is
+found again and `alchemy nuke` lists only Alchemy-created ones. Networks and
+firewalls have no metadata: their generated `name` identifies them. See the
+[`LoadBalancer`](/reference/cloud/loadbalancer/) and
+[`ReservedIp`](/reference/cloud/reservedip/) references.
+
+## Where next
+
+- [DNS](/networking/dns/): pointing your domain at a server or a website.
+- [Services](/compute/services/#reachability): opening a Service's port.
+- References: [`Network`](/reference/cloud/network/),
+  [`Firewall`](/reference/cloud/firewall/),
+  [`FirewallRule`](/reference/cloud/firewallrule/),
+  [`ReservedIp`](/reference/cloud/reservedip/),
+  [`LoadBalancer`](/reference/cloud/loadbalancer/),
+  [`Certificate`](/reference/cloud/certificate/).
+- Better Stack's docs for [private
+  networks](https://betterstack.com/docs/cloud/networks/private-networks/),
+  [firewalls](https://betterstack.com/docs/cloud/networks/firewalls/),
+  [reserved IPs](https://betterstack.com/docs/cloud/networks/reserved-ips/)
+  and [load balancers](https://betterstack.com/docs/cloud/load-balancers/).

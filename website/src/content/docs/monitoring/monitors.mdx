@@ -1,0 +1,115 @@
+---
+title: Monitors
+description: Check a URL, host or port on a schedule with Better Stack Uptime monitors, group them, pause them, and reference ones you don't manage.
+---
+
+import Snippet from "../../../components/Snippet.astro";
+import Tree from "../../../components/diagrams/Tree.astro";
+
+A [`Monitor`](/reference/incidents/monitor/) is a Better Stack Uptime check.
+Better Stack requests a URL, pings a host or opens a port on a schedule, from
+the regions you choose, and opens an **incident** when the check fails. The
+incident alerts the people its escalation policy names. Monitors come in HTTP
+kinds (`status`, `keyword`, `expected_status_code`, …), `ping`, `tcp` and
+`udp`, mail ports, `dns` and `playwright` scenarios.
+
+<Tree
+  nodes={[
+    { id: "you", label: "api.example.com", type: "your service", icon: "server" },
+    {
+      id: "team",
+      label: "my-team",
+      type: "Better Stack team",
+      icon: "team",
+      areas: ["group policy"],
+      phoneAreas: ["group", "policy"],
+    },
+    {
+      id: "group",
+      label: "Public endpoints",
+      type: "monitor group",
+      parent: "team",
+      dashed: true,
+      icon: "monitor",
+      areas: ["api", "site"],
+    },
+    {
+      id: "api",
+      label: "api",
+      type: "monitor · status",
+      parent: "group",
+      tone: "accent",
+      icon: "monitor",
+      specs: [
+        ["every", "60 s"],
+        ["from", "us, eu"],
+      ],
+    },
+    { id: "site", label: "site", type: "monitor · status", parent: "group", icon: "monitor" },
+    { id: "policy", label: "On-call", type: "escalation policy", parent: "team", icon: "escalate" },
+  ]}
+  areas={["you team"]}
+  phoneAreas={["you", "team"]}
+  links={[
+    { from: "api", to: "you", label: "checks" },
+    { from: "group", to: "policy", label: "pages via", dashed: true },
+  ]}
+  caption="Monitors belong to a team and sit in an optional group. Better Stack runs the checks against your service; a failure opens an incident that the escalation policy routes to people."
+/>
+
+## Check an HTTP endpoint
+
+The smallest monitor is a URL and a kind. `status` treats any 2xx answer as up:
+
+<Snippet file="monitoring/monitors.ts" region="status" />
+
+`checkFrequency` is in seconds. The accepted values depend on the kind and your
+plan; see the [`Monitor` reference](/reference/incidents/monitor/).
+
+## Look for a keyword behind a login
+
+A `keyword` monitor reads the page and fails when the word is missing. Basic
+auth credentials go in `authUsername` and `authPassword`, which is `Redacted`:
+
+<Snippet file="monitoring/monitors.ts" region="keyword" />
+
+Better Stack never returns `authPassword`, so a change is detected against your
+previous deploy, never against the live monitor.
+
+## Group monitors
+
+A [`MonitorGroup`](/reference/incidents/monitorgroup/) keeps related monitors
+together. Monitors join it through `monitorGroupId`:
+
+<Snippet file="monitoring/monitors.ts" region="group" />
+
+## Pause a whole group
+
+`paused: true` on a group pauses every monitor in it, for maintenance. Better
+Stack only accepts `paused` on an update, so a group declared paused is paused
+right after it's created:
+
+<Snippet file="monitoring/monitors.ts" region="pause" />
+
+## Reference a monitor you don't manage
+
+`Monitor.lookup` reads a monitor created in the web app or by another stack. It
+is never created, changed or deleted:
+
+<Snippet file="monitoring/monitors.ts" region="lookup" />
+
+## What changes replace a monitor
+
+Every prop updates in place except `teamId`: moving a monitor to another team
+creates a new one. `metadata` on a monitor and a separate
+[`Metadata`](/on-call/severities/#tag-what-you-monitor) resource write the same
+keys, so manage each key in one place.
+
+## Where next
+
+- [Heartbeats](/monitoring/heartbeats/): the opposite direction, a job that checks in.
+- [Status pages](/monitoring/status-pages/): show monitors to your users.
+- [Escalation policies](/on-call/escalation-policies/): who a failing monitor pages.
+- [Watching your services](/observability/services/): a monitor on a `Cloud.Service`'s `/health`.
+- Reference: [`Monitor`](/reference/incidents/monitor/), [`MonitorGroup`](/reference/incidents/monitorgroup/).
+- Better Stack: [Create a monitor (API)](https://betterstack.com/docs/uptime/api/create-a-new-monitor/).

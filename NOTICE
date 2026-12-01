@@ -1,0 +1,182 @@
+betterstack-alchemy
+Copyright 2026 Dominik Vít
+
+This product is licensed under the MIT License (see LICENSE). It is an
+unofficial, community-maintained project. It is not affiliated with, endorsed
+by, or supported by Better Stack, Inc. or by Functionless Corp. (Alchemy).
+
+Parts of this product are adapted from, generated with, or derived from the
+works listed below. Those works are licensed under the Apache License,
+Version 2.0, whose full text ships with this product in
+LICENSES/Apache-2.0.txt. Every file listed below as adapted was modified
+from its origin. Sections 1 and 2 reproduce the NOTICE text of
+those works, as section 4(d) of the Apache License requires.
+
+"In the package" below means the files published to npm (lib/, src/,
+LICENSE, LICENSES/, NOTICE, README.md, package.json). "Repository only"
+means files in the source repository that are not published to npm.
+
+================================================================================
+1. Alchemy
+================================================================================
+
+https://github.com/alchemy-run/alchemy
+Copyright 2026 Functionless Corp.
+Licensed under the Apache License, Version 2.0
+
+Alchemy's NOTICE file reads, in full:
+
+  Alchemy
+  Copyright 2026 Functionless Corp.
+
+  This product includes software developed by third parties. See
+  THIRD_PARTY_LICENSES.md for attribution and license details.
+
+(The third-party portions listed in Alchemy's THIRD_PARTY_LICENSES.md live in
+Alchemy packages this product does not copy from; none of them are included
+here.)
+
+1a. Adapted from the published @alchemy.run/hetzner@2.0.0-beta.87 package
+    (Apache-2.0), modified for Better Stack Cloud (in the package):
+
+  src/Cloud/Service.ts         from src/Service.ts
+  src/Cloud/MountVolume.ts     from src/MountVolume.ts
+  src/Cloud/hosted.ts          from src/hosted.ts
+  src/Cloud/Bootstrap.ts       from src/Bootstrap.ts
+  src/Cloud/Ssh.ts             from src/Ssh.ts
+  src/Cloud/Server.ts          the OpenSSH deploy-key encoding and the
+                               first-boot bootstrap, from src/Server.ts
+  src/Cloud/Website/*.ts       from src/Website/*.ts: index.ts,
+                               FrameworkSite.ts, StaticSite.ts, Astro.ts,
+                               Foldkit.ts, Nextjs.ts, Nuxt.ts, Octane.ts,
+                               ReactRouter.ts, SolidStart.ts, SvelteKit.ts,
+                               TanStackStart.ts, Vinext.ts, Vite.ts,
+                               Vocs.ts, Waku.ts
+
+1b. Adapted from the published @alchemy.run/axiom@2.0.0-beta.87 package
+    (Apache-2.0), modified for Better Stack Telemetry (in the package):
+
+  src/Telemetry/Export.ts      from src/Telemetry.ts
+  src/Telemetry/OtelHeaders.ts from src/OtelHeaders.ts (the shape of the
+                               OTLP endpoint/header helper)
+
+1c. Adapted from the Alchemy repository (reference commit eb7d0a2b):
+
+  src/Cloud/InferEnv.ts           packages/railway/src/InferEnv.ts   in the package
+  src/internal/DeployRetry.ts     packages/alchemy/src/DeployRetry.ts (the
+                                  deploy retry policy; not in the published
+                                  alchemy@2.0.0-beta.87)            in the package
+  src/Cloud/hosted.ts (env file)  alchemy/Util/envFile.ts (systemd env-file
+                                  quoting)                          in the package
+  scripts/build.ts                scripts/package-build.ts (export-map
+                                  generation)                       repository only
+  scripts/docs/model.ts           scripts/generate-api-reference.ts (JSDoc
+                                  section and example parsing)      repository only
+  .oxlintrc.json, .oxfmtrc.json   the repository's lint and format
+                                  configuration                     repository only
+
+1d. Followed as a pattern, without copying code: the provider package layout
+    (Contributions, AuthProvider, Credentials, Providers), the
+    resource/provider conventions, and the test layout of Alchemy's
+    first-party providers. The docs site in website/ (repository only)
+    follows the structure of alchemy.run and is re-implemented; it contains
+    no Alchemy code, logos or assets.
+
+================================================================================
+2. distilled
+================================================================================
+
+https://github.com/alchemy-run/distilled (reference commit 96f9f57c)
+Copyright 2026 Functionless Corp.
+Licensed under the Apache License, Version 2.0
+
+distilled's NOTICE file reads, in full:
+
+  Alchemy
+  Copyright 2026 Functionless Corp.
+
+  This product includes software developed by third parties. See
+  THIRD_PARTY_LICENSES.md for attribution and license details.
+
+- Runtime dependency: the SDK in src/sdk runs on the published
+  @distilled.cloud/core package (Apache-2.0). It is installed from npm as a
+  dependency under its own license; it is not copied into this product.
+- Generator (development time only): src/sdk/services/*.ts are generated by
+  distilled's code generator (packages/dev/src/codegen in the distilled
+  repository, loaded from a local checkout by scripts/sdk/). The generated
+  output is committed and published (in the package); the generator itself
+  is not part of this product.
+- The hand-written SDK modules (src/sdk/credentials.ts, errors.ts, retry.ts,
+  protocol.ts, traits.ts) follow the structure of distilled's provider
+  packages (packages/axiom, packages/hetzner).
+
+================================================================================
+3. Better Stack
+================================================================================
+
+3a. Better Stack OpenAPI documents
+    https://betterstack.com/openapi/latest/incidents.json
+    https://betterstack.com/openapi/latest/telemetry.json
+    https://betterstack.com/openapi/latest/errors.json
+    Published by Better Stack, Inc.
+
+  These documents carry no license statement (no `info.license` field and
+  no accompanying license file). Pinned copies (version 1.5.4) are kept in
+  spec/openapi/ (repository only), with this project's corrections as
+  separate patches in spec/patches/ (repository only). Derived from them:
+  the generated operations and types in src/sdk/services/incidents.ts,
+  telemetry.ts and errors.ts (in the package), including their doc comments.
+
+3b. Better Stack Terraform provider
+    https://github.com/BetterStackHQ/terraform-provider-betterstack
+    (reference commit c5389144)
+    Better Stack Pulumi provider
+    https://github.com/BetterStackHQ/pulumi-betterstack
+    (reference commit 9845bf33)
+    Licensed under the Apache License, Version 2.0 (neither repository has a
+    NOTICE file)
+
+  Derived from them (together with Better Stack's API documentation, 3c):
+  - the API descriptions of the Better Stack Cloud and team-management APIs,
+    which have no published OpenAPI document: spec/manual/cloud.json and
+    spec/manual/account.json (repository only), and the SDK modules
+    generated from them, src/sdk/services/cloud.ts and account.ts (in the
+    package);
+  - the resource catalog spec/catalog.json and spec/CATALOG.md (repository
+    only): which resources exist, create-only and replace-on-change fields,
+    wait policies, and the resources' documented semantics in src/ (in the
+    package);
+  - spec/manual/source/terraform-dump.json (repository only), a dump of the
+    Terraform provider's bindings and schemas made by
+    scripts/spec/terraform-dump/.
+
+  The older per-product providers
+  (https://github.com/BetterStackHQ/terraform-provider-better-uptime,
+  https://github.com/BetterStackHQ/terraform-provider-logtail, Apache-2.0)
+  were read for examples only; nothing is copied from them.
+
+3c. Better Stack API documentation pages
+    https://betterstack.com/docs/ (Cloud API reference and team-management
+    API reference pages)
+    Published by Better Stack, Inc.; no license statement.
+
+  The pages themselves are NOT included in this repository or in the published
+  package. scripts/spec/fetch-docs.ts fetches them into
+  spec/manual/source/docs/ (git-ignored) as reference inputs for generating
+  spec/manual/*.json; only spec/manual/source/docs/manifest.json (their URLs,
+  fetch times and hashes) and official-index.json (URLs by endpoint) are kept.
+  spec/manual/cloud.json and spec/manual/account.json restate facts from those
+  pages (endpoints, fields, constraints, error codes) and quote short field
+  descriptions, with the page URL recorded per operation. The hand-written data-plane descriptions spec/manual/heartbeat.json
+  and spec/manual/ingest.json (repository only; generated SDK modules
+  src/sdk/services/heartbeat.ts and ingest.ts in the package) cite the pages
+  they describe.
+
+================================================================================
+4. Trademarks
+================================================================================
+
+"Better Stack" and "Better Stack Cloud" are names and trademarks of Better
+Stack, Inc. "Alchemy" is a name of Functionless Corp. They are used here only
+to say what this product works with. This project is not affiliated with,
+sponsored by, or endorsed by either company.

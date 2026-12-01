@@ -1,0 +1,117 @@
+---
+title: Teams, tokens and zones
+description: How a Better Stack team holds your resources, which API token reaches which product, how a profile picks the team and the Cloud zone, and what CI reads.
+---
+
+import PackageManagers from "../../components/PackageManagers.astro";
+import Snippet from "../../components/Snippet.astro";
+import Tree from "../../components/diagrams/Tree.astro";
+
+Everything in Better Stack lives in a **team**: monitors, heartbeats, schedules, status pages, sources, dashboards, error-tracking applications and Cloud servers. Teams belong to your organization, and a team's id, such as `t123`, is in Better Stack's URLs.
+
+<Tree
+  nodes={[
+    { id: "global", label: "global token", type: "every product", icon: "key" },
+    { id: "cloudtok", label: "Cloud token", type: "team token · Cloud only", icon: "key" },
+    {
+      id: "org",
+      label: "acme",
+      type: "organization",
+      icon: "team",
+      areas: ["prod dev"],
+      phoneAreas: ["prod", "dev"],
+    },
+    {
+      id: "prod",
+      label: "acme-prod",
+      type: "team · t123",
+      parent: "org",
+      areas: ["incidents", "telemetry", "cloud"],
+    },
+    {
+      id: "incidents",
+      label: "Incidents",
+      type: "monitors · on-call",
+      parent: "prod",
+      icon: "monitor",
+    },
+    { id: "telemetry", label: "Telemetry", type: "sources · errors", parent: "prod", icon: "logs" },
+    {
+      id: "cloud",
+      label: "Cloud",
+      type: "servers · us-west-2a",
+      parent: "prod",
+      icon: "server",
+      tone: "accent",
+    },
+    { id: "dev", label: "acme-dev", type: "team · t456", parent: "org", dashed: true },
+  ]}
+  areas={["global org", "cloudtok org"]}
+  phoneAreas={["global cloudtok", "org org"]}
+  links={[
+    { from: "global", to: "org", label: "reaches" },
+    { from: "cloudtok", to: "cloud", label: "reaches" },
+  ]}
+  caption="A global token reaches every product in every team it can access, so the profile names the team. A team token reaches one product in one team."
+/>
+
+## A token decides what Alchemy can reach
+
+A **global API token**, from [Global tokens](https://betterstack.com/settings/global-api-tokens), works with every product. When it can reach several teams, set the team id in your profile (or `teamId` on a resource) to say which one.
+
+A **team API token**, from [Team-based tokens](https://betterstack.com/settings/api-tokens/0), works only with the product it was created for ([Better Stack's provider docs](https://registry.terraform.io/providers/BetterStackHQ/betterstack/latest/docs#api-tokens)):
+
+| Token     | Reaches                                                          | Namespaces here               |
+| --------- | ---------------------------------------------------------------- | ----------------------------- |
+| Incidents | uptime monitoring, on-call, status pages, team members and roles | `Incidents`                   |
+| Telemetry | sources, collectors, dashboards, metrics and error tracking      | `Telemetry`, `Errors`         |
+| Cloud     | servers, networking, storage, managed services and Kubernetes    | `Cloud`                       |
+| Global    | everything above, plus teams                                     | all five, including `Account` |
+
+A team token used for another product's resource is refused with a `401`, though the token itself is valid. A profile holds one token, so a Stack that declares a server and the monitor that checks it needs a global token.
+
+## Sign in with a profile
+
+Store the token in a [profile](https://alchemy.run/environments/profiles):
+
+<PackageManagers run="alchemy profile edit --add BetterStack" />
+
+See [Setup](/setup/) for every field.
+
+## One profile per team
+
+The stage decides what is deployed; the profile decides where it goes. Give production its own team and its own token, in its own profile:
+
+<PackageManagers
+  script={`{run} alchemy profile create prod
+{run} alchemy profile edit --profile prod --add BetterStack
+{run} alchemy deploy --stage prod --profile prod`}
+/>
+
+Many [stages](https://alchemy.run/environments/stages) can share the development team, each with its own resources.
+
+## Team and zone on a resource
+
+The profile's team and zone are defaults. A resource can name its own; changing either replaces it:
+
+<Snippet file="what-is/concepts.ts" region="team" />
+
+Cloud resources live in one **availability zone**, such as `us-west-2a`, and each zone has its own API host (`us-west-2a.betterstackcloud.com`). Alchemy records the zone a resource was created in and always addresses it there, whatever the profile says later.
+
+<Snippet file="what-is/concepts.ts" region="zone" />
+
+## Access narrower than yours
+
+Better Stack has no IAM and no API to create scoped tokens, so a running Service gets the narrowest credential each product has:
+
+| A Service binds          | It receives                        | What it can do                          |
+| ------------------------ | ---------------------------------- | --------------------------------------- |
+| a `Telemetry.Source`     | the source's ingest token and host | write into that one source              |
+| an `Incidents.Heartbeat` | the heartbeat's secret URL         | ping that one heartbeat                 |
+| an `Errors.Application`  | the application's DSN              | report events into that one application |
+
+Anything that calls the management API from a running Service (incidents, queries, releases) takes an API token you pass explicitly, never your deploy credentials. Prefer a team token of the right product over a global one. See [Watching your services](/observability/services/).
+
+## In CI
+
+With `CI=true`, Alchemy reads `BETTERSTACK_API_TOKEN`, and optionally `BETTERSTACK_TEAM_ID` and `BETTERSTACK_AVAILABILITY_ZONE`, from the environment instead of a profile. See [CI](https://alchemy.run/environments/ci) and [Secrets](https://alchemy.run/environments/secrets).

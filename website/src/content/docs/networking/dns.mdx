@@ -1,0 +1,81 @@
+---
+title: DNS
+description: Better Stack hosts no DNS zones. Publish a website's domain through another provider's DNS adapter, and know what to do for servers and load balancers.
+---
+
+import Snippet from "../../../components/Snippet.astro";
+import Tree from "../../../components/diagrams/Tree.astro";
+
+Better Stack has no DNS product: it hosts no zones and no records. Where
+Hetzner's provider has `Zone` and `RecordSet` resources, this one has
+none. The records for your domains live with whichever DNS provider holds
+the zone, and Alchemy reaches that provider through its
+[DNS adapters](https://alchemy.run/infrastructure-as-code/dns-adapters).
+
+<Tree
+  nodes={[
+    { id: "bs", label: "Better Stack Cloud", type: "team", icon: "cloud", areas: ["box"] },
+    {
+      id: "box",
+      label: "Blog",
+      type: "website · server ipv4",
+      parent: "bs",
+      tone: "accent",
+      icon: "website",
+    },
+    {
+      id: "cf",
+      label: "example.com",
+      type: "zone at your DNS provider",
+      dashed: true,
+      icon: "globe",
+      areas: ["rec"],
+    },
+    { id: "rec", label: "blog", type: "A record", parent: "cf", icon: "link" },
+  ]}
+  areas={["bs cf"]}
+  phoneAreas={["bs", "cf"]}
+  links={[{ from: "rec", to: "box", label: "points at" }]}
+  caption="The site runs on Better Stack Cloud; its A record lives in a zone at another DNS provider, written through that provider's DNS adapter."
+/>
+
+## A website's domain
+
+Every [`Cloud.Website.*`](/frontend/websites/) composite takes a `domain`
+with a DNS adapter of another provider. Deploying it publishes an `A`
+record at the server's public IPv4:
+
+<Snippet file="networking/dns.ts" region="domain" />
+
+Add that provider's package and `providers()` to the stack, here
+`@alchemy.run/cloudflare` and `Cloudflare.providers()`. The site's `url`
+becomes `http://blog.example.com:3000`. The record is IPv4 only, because
+the site listens on `0.0.0.0`.
+
+A plain string, `domain: "blog.example.com"`, is accepted for source
+compatibility with `Hetzner.Website.*` and fails with `WebsiteDomainError`
+before anything is deployed: there is no zone to create the record in. A
+`dns` naming an adapter whose provider isn't in the stack fails with
+Alchemy's `DnsAdapterNotRegistered`.
+
+## HTTPS
+
+The site speaks plain HTTP on port 3000. For HTTPS on 443, put a
+[load balancer](/networking/#https-with-a-certificate) in front with a
+managed certificate, and point the domain's record at the load balancer at
+your DNS provider. Let's Encrypt validates the domain through that record,
+so the certificate is issued once it resolves.
+
+## Servers, Services and load balancers
+
+Only the website composites take a `domain`. For a server, a Service or a
+load balancer, create the record with your DNS provider, pointing at the
+server's `ipv4` or a [reserved IP](/networking/#reserved-ips) when the
+address must survive the server being replaced.
+
+## Where next
+
+- [Websites](/frontend/websites/): the composites that take a `domain`.
+- [Networks, firewalls & load balancers](/networking/).
+- [DNS adapters](https://alchemy.run/infrastructure-as-code/dns-adapters)
+  in Alchemy's docs.

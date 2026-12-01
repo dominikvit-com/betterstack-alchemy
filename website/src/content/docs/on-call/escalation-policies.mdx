@@ -1,0 +1,81 @@
+---
+title: Escalation policies
+description: Decide who Better Stack notifies about an incident, in what order and after how long, and attach the policy to monitors, heartbeats and integrations.
+---
+
+import Snippet from "../../../components/Snippet.astro";
+import Tree from "../../../components/diagrams/Tree.astro";
+
+An [`EscalationPolicy`](/reference/incidents/escalationpolicy/) decides who is
+notified about an incident, in what order, and how long Better Stack waits
+between steps. Monitors, heartbeats and incoming integrations use a policy
+through their `escalationPolicyId`.
+
+Escalation policies need a paid plan: on a plan without them every create fails
+with a typed `Forbidden`. The live test is gated for that reason; see
+[Compatibility](/compatibility/).
+
+<Tree
+  nodes={[
+    { id: "mon", label: "checkout", type: "monitor", icon: "monitor" },
+    {
+      id: "policy",
+      label: "on-call",
+      type: "escalation policy",
+      tone: "accent",
+      icon: "escalate",
+      specs: [["repeat", "3× every 300 s"]],
+      areas: ["s1", "s2"],
+    },
+    { id: "s1", label: "step 1 · after 0 s", type: "current_on_call · High", parent: "policy" },
+    { id: "s2", label: "step 2 · after 600 s", type: "entire_team · High", parent: "policy" },
+    { id: "sched", label: "Primary on-call", type: "on-call schedule", icon: "calendar" },
+  ]}
+  areas={["mon policy", ". sched"]}
+  phoneAreas={["mon", "policy", "sched"]}
+  links={[
+    { from: "mon", to: "policy", label: "escalates via" },
+    { from: "policy", to: "sched", label: "steps page" },
+  ]}
+  caption="A failing monitor hands its incident to the policy. Step 1 pages whoever the schedule has on call; if nobody acknowledges within 10 minutes, step 2 pages the whole team."
+/>
+
+## Page the on-call person, then the team
+
+`steps` is an ordered list. An `escalation` step notifies its `stepMembers`
+with the alert channels of its [severity](/on-call/severities/), after
+`waitBefore` seconds:
+
+<Snippet file="on-call/escalation-policies.ts" region="steps" />
+
+A step member is `current_on_call` (with an on-call schedule's `id`),
+`entire_team`, a `user`, another `policy`, or an integration. Other step types
+act only in a time window (`time_branching`), only for matching incident
+metadata (`metadata_branching`), post a note into the incident timeline
+(`instructions`), or resolve, remove or hand over the incident
+(`resolve_remove`).
+
+## Attach a policy to what you monitor
+
+<Snippet file="on-call/escalation-policies.ts" region="use" />
+
+## Group policies
+
+An [`EscalationPolicyGroup`](/reference/incidents/escalationpolicygroup/) keeps
+related policies together:
+
+<Snippet file="on-call/escalation-policies.ts" region="group" />
+
+## Updates and deletes
+
+Every prop updates in place; `teamId` replaces the policy. `steps` sent on
+update replaces every step, and removing `steps` from the config keeps the
+current ones. A severity a step uses can't be deleted while the step uses it,
+so Alchemy deletes the policy first when it references `severity.id`.
+
+## Where next
+
+- [On-call schedules](/on-call/schedules/): who `current_on_call` pages.
+- [Severities & metadata](/on-call/severities/): how each step alerts people.
+- Reference: [`EscalationPolicy`](/reference/incidents/escalationpolicy/), [`EscalationPolicyGroup`](/reference/incidents/escalationpolicygroup/).
+- Better Stack: [Escalation policies (API)](https://betterstack.com/docs/uptime/api/list-all-escalation-policies/).

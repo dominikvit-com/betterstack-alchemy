@@ -1,0 +1,17 @@
+---
+// Rendered on demand, per request, by the Node server on the unit.
+export const prerender = false;
+const greeting = process.env.GREETING ?? "Hello";
+const now = new Date().toISOString();
+---
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Astro on Better Stack Cloud</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <h1>{greeting}</h1>
+    <p>Rendered at <time>{now}</time>.</p>
+  </body>
+</html>

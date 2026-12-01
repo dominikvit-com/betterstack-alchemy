@@ -1,0 +1,15 @@
+{
+  "description": "The converter names a bare-string request body `body` and would JSON-encode it; it is the job's output, sent raw as `curl -d \"$output\"` does (https://betterstack.com/docs/uptime/cron-and-heartbeat-monitor/). Name it `output` and make it a raw body (Blob -> core RawBody: a string is sent verbatim).",
+  "patches": [
+    {
+      "op": "move",
+      "from": "/shapes/com.betterstack#ReportHeartbeatRequest/members/body",
+      "path": "/shapes/com.betterstack#ReportHeartbeatRequest/members/output"
+    },
+    {
+      "op": "replace",
+      "path": "/shapes/com.betterstack#ReportHeartbeatRequest/members/output/target",
+      "value": "smithy.api#Blob"
+    }
+  ]
+}

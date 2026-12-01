@@ -1,0 +1,20 @@
+{
+  "description": "Source scrape_request_headers[].value carries credentials for the scraped endpoint and is Sensitive in the Terraform provider and the catalog, but the spec does not mark it; mark it x-sensitive.",
+  "patches": [
+    {
+      "op": "add",
+      "path": "/components/schemas/Source/properties/attributes/properties/scrape_request_headers/items/properties/value/x-sensitive",
+      "value": true
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/SourceCreateAttributes/properties/scrape_request_headers/items/properties/value/x-sensitive",
+      "value": true
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/SourceUpdateAttributes/properties/scrape_request_headers/items/properties/value/x-sensitive",
+      "value": true
+    }
+  ]
+}

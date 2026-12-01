@@ -1,0 +1,60 @@
+---
+title: Releases & integrations
+description: Register the versions you deploy with Better Stack error tracking, from the stack or a running Service, and configure the Slack, Jira, Linear and Microsoft Teams integrations.
+---
+
+import Snippet from "../../../components/Snippet.astro";
+
+A [`Release`](/reference/errors/release/) registers a version of an
+application, and the environments it was deployed to. The release appears the
+moment it deploys, before the first event that carries it, and errors can be
+resolved "in the current release". Your service reports the same version with
+`SENTRY_RELEASE`, or `release` in `Sentry.init`, so its events land on it.
+
+## Register a release
+
+<Snippet file="errors/releases.ts" region="release" />
+
+The API has no update: changing `version`, `applicationId`, `environment` or
+`teamId` replaces the release. Destroying it keeps its errors.
+
+## Register from running code
+
+`Errors.RegisterRelease` registers a release from a deploy pipeline or a
+release job. The DSN can only report events, so this needs an API token, which
+you pass explicitly; use a team-scoped Errors API token:
+
+<Snippet file="errors/register-release.ts" />
+
+Provide `RegisterReleaseHttp` on the host's implementation. The binding is
+tested against the offline mock only; see [Compatibility](/compatibility/).
+
+## Post errors to Slack
+
+Error tracking has its own integrations for Slack, Jira, Linear and Microsoft
+Teams. Each is connected once in the Better Stack web app, because it needs the
+other service's OAuth consent; the API can't create or delete one. Name it by
+`integrationId`, and the resource **takes over** its settings: which
+applications, which errors, how updates are posted. Destroying the resource only
+forgets it.
+
+<Snippet file="errors/releases.ts" region="slack" />
+
+`notifications` is merged by the API: only the toggles you declare are sent
+and compared, the others keep their values. A missing `integrationId` fails
+the deploy.
+
+| Resource                                                                    | Configures                                                                               |
+| --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| [`SlackIntegration`](/reference/errors/slackintegration/)                   | the channel that gets error notifications, which errors reach it, how updates are posted |
+| [`JiraIntegration`](/reference/errors/jiraintegration/)                     | which errors are filed as Jira work items, in which space, with which type and fields    |
+| [`LinearIntegration`](/reference/errors/linearintegration/)                 | which errors are filed as Linear issues, and how errors and issues are kept in sync      |
+| [`MicrosoftTeamsIntegration`](/reference/errors/microsoftteamsintegration/) | which errors reach which channels of the team the Better Stack app was added to          |
+
+These take-over resources are tested against the offline mock only.
+
+## Where next
+
+- [Applications](/errors/applications/): what releases belong to.
+- Reference: [`Release`](/reference/errors/release/), [lookups](/reference/errors/reference/).
+- Better Stack: [Create a release (API)](https://betterstack.com/docs/errors/api/releases/create/).

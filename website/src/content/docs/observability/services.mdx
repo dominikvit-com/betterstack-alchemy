@@ -1,0 +1,238 @@
+---
+title: Watching your services
+description: Instrument a Cloud.Service with Effect's own OpenTelemetry and export its traces, logs and metrics to a Better Stack source, next to error tracking, a heartbeat and an uptime monitor in one stack.
+---
+
+import Snippet from "../../../components/Snippet.astro";
+import Tree from "../../../components/diagrams/Tree.astro";
+
+Better Stack is both where your code can run and what watches it. A
+[`Cloud.Service`](/compute/services/) on a Better Stack Cloud server can export
+its traces, logs and metrics to a telemetry source, report exceptions to an
+error-tracking application, prove it's alive to a heartbeat, and be checked from
+outside by an uptime monitor, all declared in the same stack as the server
+itself.
+
+Effect has tracing, structured logging and metrics built in, and its OTLP
+exporters send spans, `Effect.log*` lines and `Metric`s as OpenTelemetry. You
+instrument with Effect itself and provide one export layer, `Telemetry.Export`, that sends all
+three signals to a source.
+
+Take one small app: an `Api` and a `Worker` on one server. Both export to the
+`Otel` source; the Api reports exceptions to `Errors`; the Worker's job reports
+to `WorkerAlive`; a monitor checks the Api's `/health`.
+
+<Tree
+  nodes={[
+    {
+      id: "box",
+      label: "Box",
+      type: "Cloud.Server · AM1",
+      icon: "server",
+      areas: ["api", "worker"],
+    },
+    {
+      id: "api",
+      label: "Api",
+      type: "Cloud.Service · :3000",
+      parent: "box",
+      tone: "accent",
+      icon: "service",
+    },
+    { id: "worker", label: "Worker", type: "Cloud.Service", parent: "box", icon: "service" },
+    {
+      id: "team",
+      label: "my-team",
+      type: "Better Stack team",
+      icon: "team",
+      areas: ["otel", "errors", "hb"],
+      phoneAreas: ["otel errors", "hb hb"],
+    },
+    { id: "otel", label: "Otel", type: "source · open_telemetry", parent: "team", icon: "logs" },
+    { id: "errors", label: "Errors", type: "application", parent: "team", icon: "bug" },
+    { id: "hb", label: "WorkerAlive", type: "heartbeat", parent: "team", icon: "heartbeat" },
+    { id: "mon", label: "ApiUp", type: "my-team monitor · status", icon: "monitor" },
+  ]}
+  areas={["mon team", "box team"]}
+  phoneAreas={["mon", "box", "team"]}
+  links={[
+    { from: "api", to: "otel", label: "traces · logs · metrics" },
+    { from: "api", to: "errors", label: "reports" },
+    { from: "worker", to: "otel", label: "traces · logs · metrics" },
+    { from: "worker", to: "hb", label: "reports each run" },
+    { from: "mon", to: "api", label: "checks /health", dashed: true },
+  ]}
+  caption="The Services write into Better Stack with narrow credentials; the monitor calls the Api from outside. Every box on the right is declared in the same stack as the server."
+/>
+
+## The least credential for each wire
+
+Better Stack has no IAM and no workload identity, so a host always gets a
+credential in its environment. Which one is decided per binding, and it is
+always the narrowest the platform offers:
+
+| Wire                                                         | The host receives                                                                | What it can do                                                           |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| OpenTelemetry into a `Telemetry.Source` (`Telemetry.Export`) | the source's `/v1/*` endpoints and its token, as a secret `Authorization` header | write into that one source                                               |
+| Pings and reports to an `Incidents.Heartbeat`                | the heartbeat's secret `url`                                                     | ping that one heartbeat                                                  |
+| Exceptions to an `Errors.Application`                        | the application's `dsn`                                                          | report events into that one application                                  |
+| Incidents, status reports, queries, releases                 | the API token you pass explicitly                                                | whatever that token can do; use a team-scoped token of the right product |
+
+No binding ever passes your own deploy credentials to a host.
+
+## Declare what watches the Services
+
+The server and the three watchers are module-scope declarations both Services
+import:
+
+<Snippet file="observability/shared.ts" region="box" />
+
+<Snippet file="observability/shared.ts" region="watchers" />
+
+An `open_telemetry` source takes traces, logs and metrics, so one source is
+enough. `platform` can't change: changing it replaces the source, which deletes
+its data. See [Sources & ingest](/telemetry/sources/).
+
+## Instrument the Api with Effect
+
+Name each unit of work with `Effect.fn("…")`: every call is a span, and a
+call inside another becomes its child. Put what you know about the work on the
+span with `Effect.annotateCurrentSpan` instead of formatting it into a log
+message, log with `Effect.logInfo` and attach fields with `Effect.annotateLogs`,
+and count with `Metric.counter` and `Metric.histogram`, updated with
+`Metric.update`. A typed failure stays a value you can handle, and it is
+recorded on the span it left:
+
+<Snippet file="observability/api.ts" region="work" />
+
+The handler calls it. `Effect.withSpan("api.request")` wraps the whole request
+in a span, so `orders.place` and `orders.validate` appear as its children, and a
+refused order is logged with `Effect.logWarning` and its reason as a field.
+Nothing in this code knows where the data goes:
+
+<Snippet file="observability/api.ts" region="handler" />
+
+## Export it to the source
+
+Provide `Telemetry.Export` on the Service's implementation, merged with its
+other binding layers. It is the only wiring: traces, logs and metrics all go to
+`Otel`, under `service.name` `api`:
+
+<Snippet file="observability/api.ts" region="provide" />
+
+At deploy, the layer binds the source's endpoints,
+`https://<ingestingHost>/v1/traces`, `/v1/logs` and `/v1/metrics`, and
+`Authorization: Bearer <source token>` (a secret) onto the host. At runtime
+Alchemy's exporter batches the signals for the process's life and flushes them
+when the Service stops. These are the endpoints and header
+[Better Stack's OpenTelemetry guide](https://betterstack.com/docs/logs/open-telemetry/)
+gives. That guide does not say which OTLP encoding it accepts over HTTP; this
+export sends traces and logs as OTLP/JSON and metrics as OTLP/protobuf (Alchemy's
+runtime exporter, which doesn't let a caller change it).
+
+On 2026-12-01 that exact export was run against a real Better Stack
+`open_telemetry` source: traces, logs and metrics were all accepted (2xx) and
+the rows were queried back through the Query API seconds later. The exporter
+ran in a local Node process with exactly the environment the layer binds onto a
+host, not inside a Service on a Better Stack server. See
+[Live verification](/compatibility/#live-verification).
+
+Every span, log line and metric series counts against your team's telemetry
+ingestion. Sample high-volume traces, and keep metric attributes
+low-cardinality.
+
+## Report exceptions
+
+`Errors.Dsn` binds the `Errors` application's DSN into the Api's environment as
+`SENTRY_DSN`, the variable every Sentry SDK reads, so a Sentry SDK you install
+and initialize in the Api reports its exceptions without a `dsn` option. That is
+the bind line in the Api above:
+
+<Snippet file="observability/api.ts" region="bind" />
+
+`DsnLive` is provided next to the export layer. A DSN can only report events
+into its application. A failure inside an Effect span is also recorded on that
+span (as `orders.validate` records `InvalidOrder`), so you see it in the trace
+as well. See
+[Applications](/errors/applications/#bind-the-dsn) and
+Better Stack's [Sentry SDK guide](https://betterstack.com/docs/errors/collecting-errors/sentry-sdk/).
+
+## Watch the Worker with a heartbeat
+
+The Worker runs a job every minute under `Incidents.heartbeatJob`: a run that
+succeeds pings `WorkerAlive`, a run that fails reports exit code `1` with the
+failure's cause, which opens an incident at once. The job is a span of its own
+with a run counter, and the Worker exports to the same source under
+`service.name` `worker`:
+
+<Snippet file="observability/worker.ts" />
+
+When the Worker stops or the server goes down, the pings stop and Better Stack
+opens an incident after the grace period. `withHostRuntime` gives the
+background loop the host's runtime, which the heartbeat binding needs. See
+[Heartbeats](/monitoring/heartbeats/).
+
+## Check the Api from outside
+
+The monitor's URL is the Api's `url` attribute, so it follows the server's
+address:
+
+<Snippet file="observability/alchemy.run.ts" region="monitor" />
+
+The whole stack, with the firewall rules that open SSH (the deploy needs it) and
+the Api's port:
+
+<Snippet file="observability/alchemy.run.ts" />
+
+## See it in Better Stack
+
+After `alchemy deploy`, send the Api a few orders
+(`curl -X POST "http://<ipv4>:3000/orders?value=42"`, and one with `value=0`
+that is refused), then in Better Stack:
+
+- **Logs and spans**: open the `Otel` source in
+  [Live tail](https://betterstack.com/docs/logs/using-logtail/live-tail-query-language/).
+  `order placed` arrives with `orderId` and `valueEur` as fields, `order
+refused` with `reason`; filter on them instead of searching the message text.
+- **Traces**: `api.request` with its children `orders.place` and
+  `orders.validate`, and the Worker's `inventory.sync`, carrying the `order.*`
+  and `inventory.items` attributes; filter by service (`api`, `worker`) or
+  operation name. See [Tracing](https://betterstack.com/docs/logs/tracing/).
+- **Metrics**: chart `orders_placed`, `order_value_eur` and
+  `inventory_sync_runs` on a
+  [dashboard](https://betterstack.com/docs/logs/dashboards/getting-started/),
+  or declare that dashboard in the stack with
+  [`Telemetry.Dashboard`](/telemetry/dashboards/).
+- **Uptime and heartbeats**: `ApiUp` and `WorkerAlive` are under Uptime;
+  exceptions are in the `Errors` application.
+
+## Export logs without OpenTelemetry
+
+`Telemetry.ShipLogs` sends a host's `Effect.log` lines to an `http` source as
+plain JSON events, without traces or metrics. Pick one log path per host:
+with `alchemy@2.0.0-beta.87`, `ShipLogs` and `Telemetry.Export` cannot share a
+host. Both reach Alchemy's runtime as telemetry layers that each provide the
+host's logger set, the runtime merges them with `Layer.mergeAll`, and the later
+logger set replaces the earlier one instead of adding to it (`ShipLogs`'s
+JSDoc in `src/Telemetry/ShipLogs.ts` names the runtime functions). The
+bindings for sending your own events are in
+[Sources & ingest](/telemetry/sources/#when-you-are-not-using-opentelemetry).
+
+## Which token deploys it
+
+The stack creates Cloud, Telemetry, Errors and Uptime resources, so the token
+in your profile must reach all four APIs: a global API token. A Cloud-only team
+token can't create the source, application, heartbeat or monitor. See
+[Teams, tokens & zones](/teams-and-tokens/).
+
+The bindings on this page are tested against the offline mock; of them, only
+the OTLP export (and `IngestLogs`) has been run against a real source (see
+[Live verification](/compatibility/#live-verification)). The same layout, as a runnable project, is
+[`examples/observability`](https://github.com/dominikvit-com/betterstack-alchemy/tree/main/examples/observability).
+
+## Where next
+
+- [Part 4 of the tutorial](/tutorial/part-4/): the same wiring, step by step, on the tutorial's app.
+- [Services](/compute/services/): how a Service is deployed and run.
+- [Sources & ingest](/telemetry/sources/), [Applications](/errors/applications/), [Heartbeats](/monitoring/heartbeats/), [Monitors](/monitoring/monitors/): each wire in depth.
+- Reference: [`Errors.Dsn`](/reference/errors/dsn/), [`Incidents.SendHeartbeat`](/reference/incidents/sendheartbeat/), [`Incidents.ReportHeartbeat`](/reference/incidents/reportheartbeat/), [`Telemetry.Source`](/reference/telemetry/source/).

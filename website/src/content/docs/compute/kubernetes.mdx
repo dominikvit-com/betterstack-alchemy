@@ -1,0 +1,152 @@
+---
+title: Kubernetes
+description: Run managed Kubernetes on Better Stack Cloud with Alchemy — a cluster with a free control plane, node pools of ordinary servers, the kubeconfig as a Redacted attribute, upgrades and control-plane snapshots.
+---
+
+import Snippet from "../../../components/Snippet.astro";
+import Tree from "../../../components/diagrams/Tree.astro";
+
+A [`KubernetesCluster`](/reference/cloud/kubernetescluster/) is managed
+Kubernetes on Better Stack Cloud. Better Stack runs the control plane for
+you, for free ([Better Stack's Kubernetes
+docs](https://betterstack.com/docs/cloud/kubernetes/getting-started/)); the workers come from
+[`KubernetesNodePool`](/reference/cloud/kubernetesnodepool/)s, and they are
+ordinary [servers](/compute/servers/), billed at server prices and counted
+against your server quotas.
+
+<Tree
+  nodes={[
+    {
+      id: "zone",
+      label: "us-west-2a",
+      type: "availability zone",
+      dashed: true,
+      icon: "map-pin",
+      areas: ["cp pool"],
+      phoneAreas: ["cp", "pool"],
+    },
+    {
+      id: "cp",
+      label: "k8s",
+      type: "KubernetesCluster · control plane",
+      parent: "zone",
+      tone: "accent",
+      icon: "server",
+      specs: [
+        ["cost", "free"],
+        ["out", "kubeconfig"],
+      ],
+    },
+    {
+      id: "pool",
+      label: "workers",
+      type: "KubernetesNodePool · AM4 × 2",
+      parent: "zone",
+      icon: "server",
+      specs: [["billed", "as servers"]],
+    },
+  ]}
+  links={[{ from: "pool", to: "cp", label: "join" }]}
+  caption="The control plane runs on one server Better Stack manages; each node pool adds workers of one server type to it."
+/>
+
+:::caution[Costs]
+Workers bill like servers from the moment a node pool creates them, so the
+Kubernetes resources are tested against the offline mock only. See
+[Compatibility](/compatibility/).
+:::
+
+## Create a cluster
+
+A cluster needs no props at all; `apiAllowedCidrs` limits who can reach its
+Kubernetes API:
+
+<Snippet file="compute/kubernetes.ts" region="cluster" />
+
+The deploy blocks until the control plane is `running`, which can take up
+to 45 minutes, and fails with `WaitFailed` when it ends `failed` or
+`degraded`, or `WaitTimeout` past that budget. `name`, `metadata` and
+`apiAllowedCidrs` change in place.
+
+## Add workers
+
+A node pool is a group of workers of one server type. Pick at least 4 vCPU
+and 4 GB: Kubernetes itself takes some of every node.
+
+<Snippet file="compute/kubernetes.ts" region="pool" />
+
+`nodeCount` (0 to 100; scaling down drains each worker first), `labels` and
+`taints` change in place, and the deploy waits until the pool is `active`
+again (up to 30 minutes; its workers can still be joining). `serverType`
+replaces the pool: that is how you move workers to another type. A cluster
+has at most 10 node pools and 100 workers.
+
+A deleted pool's name stays taken until the delete finishes, so a
+replacement that keeps an explicit `name` deletes the old pool first and
+retries its create while the name is still reserved. Leave `name` out to
+replace create-before-delete under a fresh generated name.
+
+## Versions, ranges and networks
+
+`version` is the Kubernetes major.minor, defaulting to the newest; patch
+releases are applied for you. A higher `version` upgrades in place, one
+minor version at a time, after a snapshot of the control plane:
+
+<Snippet file="compute/kubernetes.ts" region="version" />
+
+`networkIds` and `firewallIds` (at most one firewall, applied to the
+workers) attach and detach in place. `podCidr` and `serviceCidr` (default
+`10.42.0.0/16` and `10.43.0.0/16`), `teamId` and `availabilityZone`
+replace the cluster, which removes its control plane, workers, snapshots
+and the load balancers its Services created.
+
+## Connect to it
+
+Once the control plane is `running`, the cluster's attributes carry the API
+`endpoint`, the `kubeconfig` (admin access, `Redacted`),
+`certificateAuthorityData`, and a `connection` shaped like the one
+`AWS.EKS.Cluster` and `GCP.Container.Cluster` expose:
+
+<Snippet file="compute/kubernetes.ts" region="connect" />
+
+Reach the API from an address in `apiAllowedCidrs`. The deploy never
+rotates the admin credentials on its own: change `rotateCredentials` to a
+new value to rotate them once (the previous ones stop working). A rotation
+done in Better Stack's console or CLI is read on the next deploy.
+
+## Snapshot the control plane
+
+A [`KubernetesScheduledSnapshot`](/reference/cloud/kubernetesscheduledsnapshot/)
+snapshots the control plane `hourly`, `daily`, `weekly` or `monthly`:
+
+<Snippet file="compute/kubernetes.ts" region="snapshot" />
+
+A snapshot holds the cluster's state, not the workers or persistent volume
+data: use [volume snapshots](/data/volumes/) for those. Restoring one rolls
+the cluster back in place. Snapshots and schedules are removed with the
+cluster.
+
+## What outlives a destroy
+
+Deleting a cluster removes its control plane, workers, control-plane
+snapshots and the load balancers its Kubernetes Services created, but
+**persistent volumes, and the volume snapshots taken of them, stay in your
+account and stay billed**. Remove them in Better Stack's Volumes view, or
+look them up with `Cloud.Volume` / `Cloud.VolumeSnapshot` lookups and delete
+them through the SDK. See the
+[`KubernetesCluster` reference](/reference/cloud/kubernetescluster/).
+
+## Ownership
+
+Every cluster this stack creates carries an `alchemy` entry in its
+`metadata` (one of the 10 metadata slots), so a deploy that lost track of
+one finds it again and `alchemy nuke` lists only Alchemy-created clusters.
+Node pools have no metadata: their generated `name` identifies them. See
+the [`KubernetesCluster` reference](/reference/cloud/kubernetescluster/).
+
+## Where next
+
+- [Servers](/compute/servers/): the server types workers are made of.
+- [Networks, firewalls & load balancers](/networking/): the private network
+  and the firewall in front of the workers.
+- Better Stack's [Kubernetes docs](https://betterstack.com/docs/cloud/kubernetes/getting-started/).

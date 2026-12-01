@@ -1,0 +1,47 @@
+{
+  "description": "The live 404 body is { error: \"Not Found\", status: 404 } (error a string; observed us-west-2a, 2026-12-01), not the documented { error: { message, code } }; describe both forms.",
+  "patches": [
+    {
+      "op": "replace",
+      "path": "/components/schemas/CloudError",
+      "value": {
+        "type": "object",
+        "description": "Either `{ error: { message, code, details } }` (the documented shape, `error.code` from `x-error-codes`) or, for a 404 from the router, `{ error: \"Not Found\", status: 404 }` with `error` a plain string (observed live in us-west-2a, 2026-12-01).",
+        "properties": {
+          "error": {
+            "oneOf": [
+              {
+                "type": "string",
+                "description": "The message alone, as the router's 404 sends it."
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "message": {
+                    "type": "string",
+                    "description": "Human-readable failure message."
+                  },
+                  "code": {
+                    "type": "string",
+                    "description": "Machine-readable failure code, such as `reservation_in_use`. Every code the sources name is listed in the document-level `x-error-codes`."
+                  },
+                  "details": {
+                    "description": "Further detail about the failure."
+                  },
+                  "first_purchase": {
+                    "description": "Present when the failure concerns a first purchase."
+                  }
+                }
+              }
+            ],
+            "description": "The failure: an object with `message` and `code`, or the message alone as a string."
+          },
+          "status": {
+            "type": "integer",
+            "description": "The HTTP status, repeated in the body of the plain-string form."
+          }
+        }
+      }
+    }
+  ]
+}

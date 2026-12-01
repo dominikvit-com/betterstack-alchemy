@@ -1,0 +1,281 @@
+---
+/**
+ * `<Tree />` — what holds what (nested borders) and what calls what
+ * (arrows). The same idea and props as Alchemy's Tree (alchemy.run docs),
+ * re-implemented small: containers are CSS grids placed with `areas`
+ * (`phoneAreas` below 40rem), and `links` are drawn after layout as
+ * straight or one-bend arrows between the boxes' edges.
+ *
+ *   <Tree
+ *     nodes={[
+ *       { id: "team", label: "acme", type: "team" , areas: ["src api"] },
+ *       { id: "src", label: "Logs", type: "Telemetry source", parent: "team", icon: "logs" },
+ *       { id: "api", label: "Api", type: "Cloud.Service", parent: "team", tone: "accent" },
+ *     ]}
+ *     links={[{ from: "api", to: "src", label: "ships logs" }]}
+ *     caption="…"
+ *   />
+ *
+ * Containment is a border, never an arrow; an arrow is a call or a delivery
+ * (`dashed`), labelled with a short verb.
+ */
+import "./diagram.css";
+import { icon as iconSvg } from "./icons";
+
+interface TreeNode {
+  id: string;
+  label: string;
+  type?: string;
+  parent?: string;
+  tone?: "default" | "accent" | "muted";
+  dashed?: boolean;
+  specs?: [string, string][];
+  icon?: string;
+  /** Grid areas for this container's children: `["a b", "a c"]`. */
+  areas?: string[];
+  /** The same below 40rem. Without it, children stack in node order. */
+  phoneAreas?: string[];
+}
+interface Link {
+  from: string;
+  to: string;
+  label?: string;
+  dashed?: boolean;
+}
+interface Props {
+  nodes: TreeNode[];
+  links?: Link[];
+  /** Places the top-level nodes, like a container's `areas`. */
+  areas?: string[];
+  phoneAreas?: string[];
+  caption?: string;
+  /** Internal: render this node (recursion). */
+  at?: string;
+}
+
+const { nodes, links = [], caption, at } = Astro.props as Props;
+const kids = (id: string) => nodes.filter((n) => n.parent === id);
+const rows = (a?: string[]) => (a ? a.map((r) => `"${r}"`).join(" ") : undefined);
+const gridStyle = (n: { areas?: string[]; phoneAreas?: string[] }) =>
+  [n.areas && `--areas: ${rows(n.areas)}`, n.phoneAreas && `--phone-areas: ${rows(n.phoneAreas)}`]
+    .filter(Boolean)
+    .join("; ") || undefined;
+const node = at ? nodes.find((n) => n.id === at) : undefined;
+const parent = node?.parent ? nodes.find((n) => n.id === node.parent) : undefined;
+const placed = !node?.parent ? Astro.props.areas : parent?.areas || parent?.phoneAreas;
+const area = node && placed ? `grid-area: ${node.id}` : undefined;
+const svg = node?.icon ? iconSvg(node.icon) : undefined;
+const roots = nodes.filter((n) => !n.parent);
+---
+
+{
+  node ? (
+    kids(node.id).length === 0 ? (
+      <div
+        class:list={["bs-tree__leaf", node.tone && `bs-tree__leaf--${node.tone}`, node.dashed && "bs-tree--dashed"]}
+        data-node={node.id}
+        style={area}
+      >
+        <span class="bs-tree__head">
+          {svg && <svg class="bs-tree__icon" viewBox="0 0 24 24" aria-hidden="true" set:html={svg} />}
+          <span class="bs-tree__label">{node.label}</span>
+        </span>
+        {node.type && <span class="bs-tree__type">{node.type}</span>}
+        {node.specs && (
+          <dl class="bs-tree__specs">
+            {node.specs.map(([k, v]) => (
+              <>
+                <dt>{k}</dt>
+                <dd>{v}</dd>
+              </>
+            ))}
+          </dl>
+        )}
+      </div>
+    ) : (
+      <div
+        class:list={["bs-tree__box", node.dashed && "bs-tree--dashed", node.tone === "accent" && "bs-tree__box--accent"]}
+        data-node={node.id}
+        style={area}
+      >
+        <span class="bs-tree__head">
+          {svg && <svg class="bs-tree__icon" viewBox="0 0 24 24" aria-hidden="true" set:html={svg} />}
+          <span class="bs-tree__label">{node.label}</span>
+          {node.type && <span class="bs-tree__type">{node.type}</span>}
+        </span>
+        <div class:list={["bs-tree__kids", (node.areas || node.phoneAreas) && "bs-tree__grid"]} style={gridStyle(node)}>
+          {kids(node.id).map((k) => (
+            <Astro.self {...Astro.props} at={k.id} />
+          ))}
+        </div>
+      </div>
+    )
+  ) : (
+    <figure class="bs-fig bs-tree" data-links={JSON.stringify(links)}>
+      <div class="bs-fig__panel">
+        <div class="bs-tree__stage">
+          <div
+            class:list={["bs-tree__kids", (Astro.props.areas || Astro.props.phoneAreas) && "bs-tree__grid"]}
+            style={gridStyle(Astro.props)}
+          >
+            {roots.map((r) => (
+              <Astro.self {...Astro.props} at={r.id} />
+            ))}
+          </div>
+          <svg class="bs-tree__links" aria-hidden="true" />
+        </div>
+      </div>
+      {links.length > 0 && (
+        <ul class="bs-tree__rels">
+          {links.map((l) => (
+            <li>
+              <strong>{nodes.find((n) => n.id === l.from)?.label}</strong>
+              <span class="bs-tree__rel">{l.label ?? ""} →</span>
+              <strong>{nodes.find((n) => n.id === l.to)?.label}</strong>
+            </li>
+          ))}
+        </ul>
+      )}
+      {caption && <figcaption class="bs-fig__caption">{caption}</figcaption>}
+    </figure>
+  )
+}
+
+<script>
+  type Link = { from: string; to: string; label?: string; dashed?: boolean };
+  const NS = "http://www.w3.org/2000/svg";
+
+  const draw = (figure: HTMLElement) => {
+    const stage = figure.querySelector<HTMLElement>(".bs-tree__stage");
+    const svg = figure.querySelector<SVGSVGElement>(".bs-tree__links");
+    if (!stage || !svg) return;
+    const links = JSON.parse(figure.dataset.links ?? "[]") as Link[];
+    const base = stage.getBoundingClientRect();
+    svg.setAttribute("width", String(base.width));
+    svg.setAttribute("height", String(base.height));
+    svg.setAttribute("viewBox", `0 0 ${base.width} ${base.height}`);
+    svg.innerHTML =
+      '<defs><marker id="bs-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="bs-tree__arrowhead"/></marker></defs>';
+    const box = (el: Element) => {
+      const r = el.getBoundingClientRect();
+      return { l: r.left - base.left, t: r.top - base.top, r: r.right - base.left, b: r.bottom - base.top };
+    };
+    const nodeEl = (id: string) => stage.querySelector<HTMLElement>(`[data-node="${id}"]`);
+    // The two boxes as siblings under their lowest common container: the
+    // column gap between them is where a bend can run without crossing boxes.
+    const siblings = (ea: HTMLElement, eb: HTMLElement) => {
+      const chain = (e: HTMLElement) => {
+        const out: HTMLElement[] = [];
+        for (let c: HTMLElement | null = e; c && c !== stage; c = c.parentElement)
+          if (c.dataset.node) out.push(c);
+        return out;
+      };
+      const ca = chain(ea);
+      const cb = chain(eb);
+      const common = ca.find((c) => cb.includes(c));
+      const top = (cs: HTMLElement[]) => (common ? cs[cs.indexOf(common) - 1] : cs[cs.length - 1]) ?? cs[0]!;
+      return [box(top(ca)), box(top(cb))] as const;
+    };
+    let current: [HTMLElement, HTMLElement] | undefined;
+    const label = (text: string, x: number, y: number, anchor: string) => {
+      const t = document.createElementNS(NS, "text");
+      t.setAttribute("x", String(x));
+      t.setAttribute("y", String(y));
+      t.setAttribute("text-anchor", anchor);
+      t.setAttribute("class", "bs-tree__linklabel");
+      t.textContent = text;
+      svg.appendChild(t);
+      const bb = t.getBBox();
+      if (current && hits(current[0], current[1], bb.x, bb.y, bb.x + bb.width, bb.y + bb.height)) collides = true;
+    };
+    // Arrows that would cross an unrelated box or put a label on one are not
+    // drawn; the figure then lists its relations as text under the panel.
+    const others = [...stage.querySelectorAll<HTMLElement>("[data-node]")];
+    let collides = false;
+    // A container's heading (icon, name, type) is an obstacle too, even for
+    // arrows that enter the container.
+    const heads = [...stage.querySelectorAll<HTMLElement>(".bs-tree__box > .bs-tree__head")].map((h) => {
+      const rs = [...h.children].map(box);
+      return {
+        owner: h.parentElement!,
+        r: { l: Math.min(...rs.map((r) => r.l)), t: Math.min(...rs.map((r) => r.t)), r: Math.max(...rs.map((r) => r.r)), b: Math.max(...rs.map((r) => r.b)) },
+      };
+    });
+    const hits = (ea: HTMLElement, eb: HTMLElement, x1: number, y1: number, x2: number, y2: number) => {
+      const [lx, hx, ly, hy] = [Math.min(x1, x2), Math.max(x1, x2), Math.min(y1, y2), Math.max(y1, y2)];
+      const over = (r: { l: number; t: number; r: number; b: number }) =>
+        lx < r.r - 2 && hx > r.l + 2 && ly < r.b - 2 && hy > r.t + 2;
+      return (
+        others.some((o) => !o.contains(ea) && !o.contains(eb) && over(box(o))) ||
+        heads.some((h) => h.owner !== ea && h.owner !== eb && over(h.r))
+      );
+    };
+    figure.classList.remove("is-listed");
+    for (const link of links) {
+      const ea = nodeEl(link.from);
+      const eb = nodeEl(link.to);
+      if (!ea || !eb) continue;
+      const a = box(ea);
+      const b = box(eb);
+      current = [ea, eb];
+      const [sa, sb] = siblings(ea, eb);
+      const ov = (lo1: number, hi1: number, lo2: number, hi2: number) => [Math.max(lo1, lo2), Math.min(hi1, hi2)];
+      const [y0, y1] = ov(a.t, a.b, b.t, b.b);
+      const [x0, x1] = ov(a.l, a.r, b.l, b.r);
+      // Segments as [x1, y1, x2, y2]; the label goes on the longest one.
+      let segs: [number, number, number, number][];
+      if (y1 - y0 > 12) {
+        const y = (y0 + y1) / 2;
+        const [sx, ex] = a.r <= b.l ? [a.r, b.l] : [a.l, b.r];
+        segs = [[sx, y, ex, y]];
+      } else if (x1 - x0 > 12) {
+        const x = (x0 + x1) / 2;
+        const [sy, ey] = a.b <= b.t ? [a.b, b.t] : [a.t, b.b];
+        segs = [[x, sy, x, ey]];
+      } else if (sa.r + 16 <= sb.l || sb.r + 16 <= sa.l) {
+        // Elbow: out of the side, down/up the column gap, into the side.
+        const right = sa.r + 16 <= sb.l;
+        const gx = right ? (sa.r + sb.l) / 2 : (sb.r + sa.l) / 2;
+        const sx = right ? a.r : a.l;
+        const ex = right ? b.l : b.r;
+        const sy = (a.t + a.b) / 2;
+        const ey = (b.t + b.b) / 2;
+        segs = [[sx, sy, gx, sy], [gx, sy, gx, ey], [gx, ey, ex, ey]];
+      } else {
+        // Stacked: out of the bottom/top, across the row gap, into the top/bottom.
+        const down = sa.b <= sb.t;
+        const gy = down ? (sa.b + sb.t) / 2 : (sb.b + sa.t) / 2;
+        const sx = (a.l + a.r) / 2;
+        const ex = (b.l + b.r) / 2;
+        const sy = down ? a.b : a.t;
+        const ey = down ? b.t : b.b;
+        segs = [[sx, sy, sx, gy], [sx, gy, ex, gy], [ex, gy, ex, ey]];
+      }
+      if (segs.some(([x1, y1, x2, y2]) => hits(ea, eb, x1, y1, x2, y2))) collides = true;
+      const path = document.createElementNS(NS, "path");
+      path.setAttribute("d", segs.map(([x1, y1, x2, y2], i) => (i === 0 ? `M${x1} ${y1} ` : "") + `L${x2} ${y2}`).join(" "));
+      path.setAttribute("class", `bs-tree__line${link.dashed ? " bs-tree__line--dashed" : ""}`);
+      path.setAttribute("marker-end", "url(#bs-arrow)");
+      svg.appendChild(path);
+      if (!link.label) continue;
+      const len = ([x1, y1, x2, y2]: number[]) => Math.abs(x2! - x1!) + Math.abs(y2! - y1!);
+      const textWidth = link.label.length * 6.2 + 8;
+      const horiz = segs.filter((g) => g[1] === g[3]).sort((p, q) => len(q) - len(p))[0];
+      if (horiz && (len(horiz) >= textWidth || segs.length === 1)) {
+        label(link.label, (horiz[0] + horiz[2]) / 2, horiz[1] - 6, "middle");
+      } else {
+        const v = segs.filter((g) => g[0] === g[2]).sort((p, q) => len(q) - len(p))[0] ?? segs[0]!;
+        label(link.label, v[0] + 6, (v[1] + v[3]) / 2 + 4, "start");
+      }
+    }
+    if (collides) {
+      figure.classList.add("is-listed");
+      svg.innerHTML = "";
+    }
+  };
+
+  const all = () => document.querySelectorAll<HTMLElement>("figure.bs-tree").forEach(draw);
+  all();
+  window.addEventListener("resize", all);
+  document.fonts?.ready.then(all);
+</script>

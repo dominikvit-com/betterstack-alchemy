@@ -1,0 +1,8 @@
+{
+  "name": "cloud-website-astro-ssr-fixture",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "astro": "7.4.2"
+  }
+}

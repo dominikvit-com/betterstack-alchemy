@@ -1,0 +1,51 @@
+---
+title: Collectors
+description: Run Better Stack's Collector agent on Docker hosts, Swarm or Kubernetes, and point it at databases and Prometheus endpoints to scrape.
+---
+
+import Snippet from "../../../components/Snippet.astro";
+
+A [`Collector`](/reference/telemetry/collector/) is the agent you run on a host
+(`docker`), a Docker Swarm (`swarm`) or a Kubernetes cluster (`kubernetes`). It
+collects logs, metrics and traces, with eBPF when enabled, and sends them to its
+own source. You declare the collector here; you install the agent yourself, with
+the collector's `secret`.
+
+## Create a collector
+
+A Docker host with host metrics and container logs:
+
+<Snippet file="telemetry/collectors.ts" region="collector" />
+
+`platform`, `dataRegion` and `teamId` replace the collector when changed.
+`configuration` changes only the components you send.
+
+## Install the agent
+
+The `secret` is what the installer authenticates with. It is `Redacted`; hand it
+to your install step as a secret, and follow `installationGuideUrl`:
+
+<Snippet file="telemetry/collectors.ts" region="install" />
+
+## Scrape a database
+
+A [`CollectorTarget`](/reference/telemetry/collectortarget/) is something the
+collector scrapes for metrics: Postgres, PgBouncer, MySQL, Redis, MongoDB,
+Memcached, Elasticsearch, nginx, Apache, Kafka, Traefik, or a Prometheus
+endpoint (`kind`):
+
+<Snippet file="telemetry/collectors.ts" region="postgres" />
+
+`password` and `apiKey` are never returned, so changes are detected against your
+previous deploy. A change to a connection setting sets the target's `status`
+back to `pending` until the collector checks it again.
+
+## Scrape a Prometheus endpoint
+
+<Snippet file="telemetry/collectors.ts" region="prometheus" />
+
+## Where next
+
+- [Sources & ingest](/telemetry/sources/): sending data without an agent.
+- Reference: [`Collector`](/reference/telemetry/collector/), [`CollectorTarget`](/reference/telemetry/collectortarget/).
+- Better Stack: [Collector](https://betterstack.com/docs/logs/collector/).

@@ -1,0 +1,7 @@
+/**
+ * Every Errors resource in the catalog: an unchanged re-plan is all `noop`
+ * (see `test/support/table.ts`).
+ */
+import { planSuite } from "../support/table.ts";
+
+planSuite("Errors");

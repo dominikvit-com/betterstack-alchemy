@@ -1,0 +1,23 @@
+node_modules/
+lib/
+dist/
+*.tsbuildinfo
+.alchemy/
+.env
+.env.*
+!.env.example
+.DS_Store
+*.tgz
+processes/
+.generated-specs/
+.terraform/
+coverage/
+.package.json.prepack
+.astro/
+.screenshots/
+
+# Copies of Better Stack's API reference pages, fetched by scripts/spec/fetch-docs.ts.
+# They are Better Stack's copyrighted documentation: only the manifest (URLs and
+# hashes) is tracked; run the script to fetch them before regenerating spec/manual.
+spec/manual/source/docs/cloud/
+spec/manual/source/docs/account/

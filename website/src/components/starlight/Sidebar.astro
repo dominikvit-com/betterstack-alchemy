@@ -1,0 +1,57 @@
+---
+/**
+ * Starlight's sidebar with the three section links on top, for phones only:
+ * there the header hides them, so the drawer is where you switch sections.
+ * On wider screens they are `display: none` (out of the accessibility tree),
+ * so no link is ever shown twice. The sidebar below is the current section's
+ * own (src/routeData.ts).
+ */
+import Default from "@astrojs/starlight/components/Sidebar.astro";
+import { sectionOf, sections } from "../../sections.ts";
+
+const current = sectionOf(Astro.url.pathname);
+---
+
+<nav class="bs-drawer-sections" aria-label="Sections">
+  {
+    sections.map((section) => (
+      <a
+        href={section.href}
+        class:list={["bs-drawer-section", section === current && "is-active"]}
+        aria-current={section === current ? "true" : undefined}
+      >
+        {section.label}
+      </a>
+    ))
+  }
+</nav>
+<Default />
+
+<style>
+  .bs-drawer-sections {
+    display: flex;
+    gap: 0.25rem;
+    padding-bottom: 1rem;
+    margin-bottom: 1rem;
+    border-bottom: 1px solid var(--bs-line);
+    font-size: 0.875rem;
+  }
+  .bs-drawer-section {
+    padding: 0.375rem 0.75rem;
+    border-radius: 9999px;
+    color: var(--bs-secondary);
+    text-decoration: none;
+  }
+  .bs-drawer-section.is-active {
+    background: var(--bs-fill-active);
+    color: var(--bs-primary);
+  }
+  :global([data-theme="light"]) .bs-drawer-section.is-active {
+    background: #f4f5f8;
+  }
+  @media (min-width: 50rem) {
+    .bs-drawer-sections {
+      display: none;
+    }
+  }
+</style>

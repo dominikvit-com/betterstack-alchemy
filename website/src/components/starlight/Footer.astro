@@ -1,0 +1,70 @@
+---
+/** Starlight's footer (edit link, prev/next cards) plus the independence notice, readable, not fine print. */
+import Default from "@astrojs/starlight/components/Footer.astro";
+---
+
+<Default />
+<aside class="bs-independence" aria-label="Independence notice">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01"></path></svg>
+  <p>
+    <strong>Unofficial documentation.</strong> betterstack-alchemy is a community-maintained adapter. It is{" "}
+    <strong>not affiliated with or endorsed by Better Stack or Alchemy</strong>; for Better Stack's own documentation{" "}
+    see <a href="https://betterstack.com/docs/">betterstack.com/docs</a>. MIT licensed.
+  </p>
+</aside>
+
+<style>
+  .bs-independence {
+    display: flex;
+    gap: 0.75rem;
+    margin-top: 2.5rem;
+    padding: 0.875rem 1rem;
+    border: 1px solid var(--bs-line);
+    border-radius: 10px;
+    font-size: 0.875rem;
+    line-height: 1.375rem;
+    color: var(--bs-body);
+  }
+  .bs-independence svg {
+    width: 1rem;
+    height: 1rem;
+    flex-shrink: 0;
+    margin-top: 0.1875rem;
+    fill: none;
+    stroke: var(--bs-tertiary);
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+  .bs-independence p {
+    margin: 0;
+  }
+  .bs-independence strong {
+    color: var(--bs-primary);
+    font-weight: 600;
+  }
+  .bs-independence a {
+    color: var(--bs-primary);
+    text-decoration-color: var(--bs-underline);
+    text-underline-offset: 3px;
+  }
+</style>
+
+<script>
+  // The sidebar holds the whole hub plus the API reference; on a first visit
+  // to a page far down it, bring the current entry into view (a third of the
+  // way down), as Better Stack's sidebar does. Starlight's own restore of a
+  // previous scroll position wins when it already shows the entry.
+  const pane = document.querySelector<HTMLElement>(".sidebar-pane");
+  const current = pane?.querySelector<HTMLElement>('a[aria-current="page"]');
+  if (pane && current) {
+    const p = pane.getBoundingClientRect();
+    const c = current.getBoundingClientRect();
+    if (p.height > 0 && c.height > 0 && (c.bottom > p.bottom - 32 || c.top < p.top + 32)) {
+      pane.scrollTop += c.top - p.top - p.height / 3;
+    }
+  }
+  // Phones: the sidebar is a popover; when it opens, show the current entry.
+  document.getElementById("starlight__sidebar")?.addEventListener("toggle", (event) => {
+    if ((event as ToggleEvent).newState === "open") current?.scrollIntoView({ block: "center" });
+  });
+</script>

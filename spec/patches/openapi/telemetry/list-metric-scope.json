@@ -1,0 +1,10 @@
+{
+  "description": "list_metric refuses a call with neither source_id nor application_id (422, live read-only sweep of a test team, 2026-12-01); both are optional in the spec. Say so in the operation's description (a type can't express 'one of').",
+  "patches": [
+    {
+      "op": "add",
+      "path": "/paths/~1api~1v4~1metrics/get/description",
+      "value": "Pass `source_id` or `application_id`: without either the API answers 422 (\"Sorry, some values are incorrect\")."
+    }
+  ]
+}

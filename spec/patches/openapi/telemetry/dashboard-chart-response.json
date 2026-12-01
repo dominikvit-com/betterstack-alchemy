@@ -1,0 +1,64 @@
+{
+  "description": "Chart responses (get_dashboard_chart, get_by_id_dashboard_chart, list_dashboard_chart) carry `dashboard_id`, answer the color_* settings as null when unset, and send settings keys the spec does not list (ttl_cache, lat_column, lng_column, selected_series -- settings vary by chart type and over time); export_dashboard's charts carry undocumented keys too (fake_with). Add dashboard_id, make the color_* settings nullable, and leave settings and exported charts open (live read-only sweep of a test team, 2026-12-01).",
+  "patches": [
+    {
+      "op": "add",
+      "path": "/components/schemas/DashboardChart/properties/attributes/properties/dashboard_id",
+      "value": {
+        "type": "string",
+        "readOnly": true,
+        "description": "The ID of the dashboard the chart is on."
+      }
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/DashboardChart/properties/attributes/properties/settings/additionalProperties",
+      "value": true
+    },
+    {
+      "op": "replace",
+      "path": "/components/schemas/DashboardChart/properties/attributes/properties/settings/properties/color_red_words/type",
+      "value": [
+        "string",
+        "null"
+      ]
+    },
+    {
+      "op": "replace",
+      "path": "/components/schemas/DashboardChart/properties/attributes/properties/settings/properties/color_green_words/type",
+      "value": [
+        "string",
+        "null"
+      ]
+    },
+    {
+      "op": "replace",
+      "path": "/components/schemas/DashboardChart/properties/attributes/properties/settings/properties/color_yellow_words/type",
+      "value": [
+        "string",
+        "null"
+      ]
+    },
+    {
+      "op": "replace",
+      "path": "/components/schemas/DashboardChart/properties/attributes/properties/settings/properties/color_lower_threshold/type",
+      "value": [
+        "number",
+        "null"
+      ]
+    },
+    {
+      "op": "replace",
+      "path": "/components/schemas/DashboardChart/properties/attributes/properties/settings/properties/color_upper_threshold/type",
+      "value": [
+        "number",
+        "null"
+      ]
+    },
+    {
+      "op": "add",
+      "path": "/paths/~1api~1v4~1dashboards~1{id}~1export/get/responses/200/content/application~1json/schema/properties/data/properties/charts/items/additionalProperties",
+      "value": true
+    }
+  ]
+}

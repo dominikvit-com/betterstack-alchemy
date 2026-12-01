@@ -1,0 +1,2378 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Account API",
+    "version": "0.0.0+terraform.c538914",
+    "description": "Organization-level team management on `betterstack.com`: teams, team members (and invitations), and roles. JSON:API-style responses like the Incidents API. Teams need a global API token; team members and roles also accept an Incidents team API token."
+  },
+  "servers": [
+    {
+      "url": "https://betterstack.com"
+    }
+  ],
+  "security": [
+    {
+      "teamApiToken": []
+    },
+    {
+      "globalApiToken": []
+    }
+  ],
+  "x-generated-by": "scripts/spec/generate.ts",
+  "x-source": {
+    "description": "Machine-written from two sources: Better Stack's Terraform provider (BetterStackHQ/terraform-provider-betterstack, generated from Better Stack's API description) for operation semantics (create-only/replace fields, waits, in-place actions), and Better Stack's human API reference (mirrored in spec/manual/source/docs by scripts/spec/fetch-docs.ts) for every documented operation, status codes, error codes and response shapes. Each operation's `x-source` says which; `externalDocs` links its reference page; spec/manual/source/docs-diff.json lists every difference. No official OpenAPI document is published for this API. Every path, envelope, pagination style, error shape, field and wait comes from the provider's bindings.go and resource/data-source schemas; nothing is inferred from naming conventions except where an x-notes entry says so.",
+    "repository": "BetterStackHQ/terraform-provider-betterstack",
+    "commit": "c538914444f2d8f9dfe1dd26ba34316db48858be",
+    "sourceRevision": "6356e8091bf61ec2e9c7000428b5f72f10a5763e"
+  },
+  "tags": [
+    {
+      "name": "role",
+      "description": "A role in the organization, either a system role or a custom role built in the role editor."
+    },
+    {
+      "name": "team",
+      "description": "A team in the organization. Everything you create in any Better Stack product belongs to a team."
+    },
+    {
+      "name": "team_member",
+      "description": "A member of a team, or a pending invitation to join it, with the member's role or the role the invitation gives."
+    }
+  ],
+  "paths": {
+    "/api/v2/roles": {
+      "get": {
+        "operationId": "list_role",
+        "summary": "List roles.",
+        "tags": [
+          "role"
+        ],
+        "security": [
+          {
+            "teamApiToken": []
+          },
+          {
+            "globalApiToken": []
+          }
+        ],
+        "x-access": "read",
+        "x-api": "account",
+        "x-endpoint": "GET /api/v2/roles",
+        "parameters": [
+          {
+            "name": "organization_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The organization to use, such as `123`. Required when you sign in with OAuth and can access more than one organization. Get the ID from `organization_id` in [List teams](/docs/uptime/api/teams/list/).",
+            "x-source": "docs"
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Sort by `name`, or by `-name` for descending order. Ties are broken by ID. Any other value keeps the default order.",
+            "x-source": "docs"
+          }
+        ],
+        "x-team-token": "Incidents",
+        "x-pagination": {
+          "style": "none"
+        },
+        "x-no-selector": true,
+        "responses": {
+          "200": {
+            "description": "A list of role objects.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API token is missing or invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in with OAuth, and your role lacks the permission to change teams.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request was understood but failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountError"
+                }
+              }
+            }
+          }
+        },
+        "x-response-envelope": {
+          "item_path": [
+            "data"
+          ],
+          "list_path": [
+            "data"
+          ],
+          "attributes_path": [
+            "attributes"
+          ],
+          "id_path": [
+            "id"
+          ],
+          "type_path": [
+            "type"
+          ]
+        },
+        "x-notes": [
+          "Success status per the Terraform provider's mock API (mockapi.go); the provider itself accepts any 2xx."
+        ],
+        "x-terraform": [
+          {
+            "binding": "role",
+            "slot": "list"
+          }
+        ],
+        "externalDocs": {
+          "description": "List roles",
+          "url": "https://betterstack.com/docs/uptime/api/roles/list/"
+        },
+        "x-source": [
+          "terraform",
+          "docs"
+        ]
+      }
+    },
+    "/api/v3/team-members": {
+      "get": {
+        "operationId": "list_team_member",
+        "summary": "List team members.",
+        "tags": [
+          "team_member"
+        ],
+        "security": [
+          {
+            "teamApiToken": []
+          },
+          {
+            "globalApiToken": []
+          }
+        ],
+        "x-access": "read",
+        "x-api": "account",
+        "x-endpoint": "GET /api/v3/team-members",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Page to return, starting at 1."
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "default": 50,
+              "maximum": 250
+            },
+            "description": "Results per page."
+          },
+          {
+            "name": "team_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^t[1-9][0-9]*$"
+            },
+            "description": "Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team."
+          },
+          {
+            "name": "email",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only the team member with this `email` (how the Terraform provider reads one by its key)."
+          },
+          {
+            "name": "organization_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The organization to use, such as `123`. Required when you sign in with OAuth and can access more than one organization. Get the ID from `organization_id` in [List teams](/docs/uptime/api/teams/list/).",
+            "x-source": "docs"
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Sort members and invitations together by `email` or `created_at`, or by `-email` or `-created_at` for descending order. Invitations come last with `created_at` and first with `-created_at`. Ties are broken by ID, with a member first. Any other value keeps the default order.",
+            "x-source": "docs"
+          }
+        ],
+        "x-team-token": "Incidents",
+        "x-pagination": {
+          "style": "next-url",
+          "next_path": [
+            "pagination",
+            "next"
+          ]
+        },
+        "responses": {
+          "200": {
+            "description": "A list of team_member objects.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamMemberList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API token is missing or invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in with OAuth, and your role can't view team members in this team.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The `email` parameter was given and no member or invitation of the team has that address.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The token can access more than one team and the request named none. Pass `team_id`. Also returned when `team_id` isn't a team you can access, or `page` or `per_page` isn't a positive integer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountError"
+                }
+              }
+            }
+          }
+        },
+        "x-response-envelope": {
+          "item_path": [
+            "data"
+          ],
+          "list_path": [
+            "data"
+          ],
+          "attributes_path": [
+            "attributes"
+          ],
+          "id_path": [
+            "id"
+          ],
+          "type_path": [
+            "type"
+          ]
+        },
+        "x-notes": [
+          "Success status per the Terraform provider's mock API (mockapi.go); the provider itself accepts any 2xx."
+        ],
+        "x-terraform": [
+          {
+            "binding": "team_member",
+            "slot": "list"
+          },
+          {
+            "binding": "team_member",
+            "slot": "read"
+          }
+        ],
+        "externalDocs": {
+          "description": "List team members",
+          "url": "https://betterstack.com/docs/uptime/api/team-members/list/"
+        },
+        "x-source": [
+          "terraform",
+          "docs"
+        ]
+      },
+      "post": {
+        "operationId": "create_team_member",
+        "summary": "Create a team member.",
+        "tags": [
+          "team_member"
+        ],
+        "security": [
+          {
+            "teamApiToken": []
+          },
+          {
+            "globalApiToken": []
+          }
+        ],
+        "x-access": "write",
+        "x-api": "account",
+        "x-endpoint": "POST /api/v3/team-members",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^t[1-9][0-9]*$"
+            },
+            "description": "Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team."
+          },
+          {
+            "name": "organization_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The organization to use, such as `123`. Required when you sign in with OAuth and can access more than one organization. Get the ID from `organization_id` in [List teams](/docs/uptime/api/teams/list/).",
+            "x-source": "docs"
+          }
+        ],
+        "x-team-token": "Incidents",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeamMemberCreate"
+              }
+            }
+          }
+        },
+        "x-request-envelope": {
+          "attributes_path": []
+        },
+        "responses": {
+          "200": {
+            "description": "The team member already exists: the existing object, unchanged (the Terraform provider checks for this status and refuses to adopt it).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamMemberDocument"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "A single team_member.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamMemberDocument"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API token is missing or invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The token is read-only. Use a token with write access. Also returned when `role` or `role_id` is the admin role, the role has permissions you don't have, or you're signed in with OAuth and aren't on the team. To invite a billing admin or team lead, use a global API token rather than a team API token. Signed in with OAuth, you can invite a team lead, and inviting a billing admin needs the Admin role.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The `email` attribute is missing or invalid, `role` is unknown, `role_id` names no role, `role` and `role_id` name different roles, the organization's or team's limit of team members or the limit of responders is reached, or the invitation couldn't be sent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many invitations were sent recently.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountError"
+                }
+              }
+            }
+          }
+        },
+        "x-response-envelope": {
+          "item_path": [
+            "data"
+          ],
+          "attributes_path": [
+            "attributes"
+          ],
+          "id_path": [
+            "id"
+          ],
+          "type_path": [
+            "type"
+          ]
+        },
+        "x-notes": [
+          "Success status per the Terraform provider's mock API (mockapi.go); the provider itself accepts any 2xx."
+        ],
+        "x-terraform": [
+          {
+            "binding": "team_member",
+            "slot": "create"
+          }
+        ],
+        "description": "A member of a team, or a pending invitation to join it, with the member's role or the role the invitation gives.",
+        "externalDocs": {
+          "description": "Invite a team member",
+          "url": "https://betterstack.com/docs/uptime/api/team-members/invite/"
+        },
+        "x-source": [
+          "terraform",
+          "docs"
+        ]
+      },
+      "delete": {
+        "operationId": "delete_team_member",
+        "summary": "Delete a team member.",
+        "tags": [
+          "team_member"
+        ],
+        "security": [
+          {
+            "teamApiToken": []
+          },
+          {
+            "globalApiToken": []
+          }
+        ],
+        "x-access": "write",
+        "x-api": "account",
+        "x-endpoint": "DELETE /api/v3/team-members",
+        "parameters": [
+          {
+            "name": "email",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The team member's `email`, which identifies it. E-mail address. Required to invite, and can't be changed afterward."
+          },
+          {
+            "name": "team_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^t[1-9][0-9]*$"
+            },
+            "description": "Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team."
+          },
+          {
+            "name": "organization_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The organization to use, such as `123`. Required when you sign in with OAuth and can access more than one organization. Get the ID from `organization_id` in [List teams](/docs/uptime/api/teams/list/).",
+            "x-source": "docs"
+          }
+        ],
+        "x-team-token": "Incidents",
+        "responses": {
+          "204": {
+            "description": "No content."
+          },
+          "401": {
+            "description": "The API token is missing or invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The token is read-only. Use a token with write access. Also returned when the member is an admin, has a higher role than yours when you sign in with OAuth, or is a billing admin and you use a team API token or sign in with OAuth without the Admin role.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No member and no pending invitation of the team has that e-mail address.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The `email` parameter is missing, the member is the last one in the organization, or you sign in with OAuth and your role doesn't allow removing them.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountError"
+                }
+              }
+            }
+          }
+        },
+        "x-response-envelope": {
+          "item_path": [
+            "data"
+          ],
+          "list_path": [
+            "data"
+          ],
+          "attributes_path": [
+            "attributes"
+          ],
+          "id_path": [
+            "id"
+          ],
+          "type_path": [
+            "type"
+          ]
+        },
+        "x-notes": [
+          "Success status per the Terraform provider's mock API (mockapi.go); the provider itself accepts any 2xx."
+        ],
+        "x-terraform": [
+          {
+            "binding": "team_member",
+            "slot": "delete"
+          }
+        ],
+        "externalDocs": {
+          "description": "Remove a team member by e-mail",
+          "url": "https://betterstack.com/docs/uptime/api/team-members/delete-by-email/"
+        },
+        "x-source": [
+          "terraform",
+          "docs"
+        ]
+      }
+    },
+    "/api/v3/team-members/{email}/change-role/{role_id}": {
+      "post": {
+        "operationId": "update_team_member",
+        "summary": "Update a team member.",
+        "tags": [
+          "team_member"
+        ],
+        "security": [
+          {
+            "teamApiToken": []
+          },
+          {
+            "globalApiToken": []
+          }
+        ],
+        "x-access": "write",
+        "x-api": "account",
+        "x-endpoint": "POST /api/v3/team-members/:email/change-role/:role_id",
+        "parameters": [
+          {
+            "name": "email",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The e-mail address, as the API stores it. Import takes it too."
+          },
+          {
+            "name": "role_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "ID of the member's role, or of the role an invitation gives, custom roles included. Get the IDs via [List roles](https://betterstack.com/docs/uptime/api/roles/list/). When `role` is also given, both must name the same role."
+          },
+          {
+            "name": "team_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^t[1-9][0-9]*$"
+            },
+            "description": "Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team."
+          },
+          {
+            "name": "organization_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The organization to use, such as `123`. Required when you sign in with OAuth and can access more than one organization. Get the ID from `organization_id` in [List teams](/docs/uptime/api/teams/list/).",
+            "x-source": "docs"
+          }
+        ],
+        "x-team-token": "Incidents",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeamMemberUpdate"
+              }
+            }
+          }
+        },
+        "x-request-envelope": {
+          "attributes_path": []
+        },
+        "responses": {
+          "200": {
+            "description": "A single team_member.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamMemberDocument"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API token is missing or invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The token is read-only. Use a token with write access. Also returned when the new role is admin, the member is an admin, or the new role has permissions you don't have. Assigning billing admin or team lead, or changing a billing admin's role, needs a global API token rather than a team API token. Signed in with OAuth, assigning billing admin or changing a billing admin's role needs the Admin role.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No member of the team has that user ID or e-mail address, or no role of the organization has that role ID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Another role change for the same member is in progress. Try again in a moment.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The `id` value is neither `u123` nor an e-mail address, the responder quota is reached for the new role, or the e-mail address belongs to someone invited to the team who hasn't joined yet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountError"
+                }
+              }
+            }
+          }
+        },
+        "x-response-envelope": {
+          "item_path": [
+            "data"
+          ],
+          "list_path": [
+            "data"
+          ],
+          "attributes_path": [
+            "attributes"
+          ],
+          "id_path": [
+            "id"
+          ],
+          "type_path": [
+            "type"
+          ]
+        },
+        "x-notes": [
+          "Success status per the Terraform provider's mock API (mockapi.go); the provider itself accepts any 2xx."
+        ],
+        "x-terraform": [
+          {
+            "binding": "team_member",
+            "slot": "update"
+          }
+        ],
+        "externalDocs": {
+          "description": "Change a team member's role",
+          "url": "https://betterstack.com/docs/uptime/api/team-members/change-role/"
+        },
+        "x-source": [
+          "terraform",
+          "docs"
+        ]
+      }
+    },
+    "/api/v3/team-members/{id}": {
+      "get": {
+        "operationId": "get_team_member",
+        "summary": "Get a team member.",
+        "description": "Get one member of the team, with their role in it, or the pending invitation to an e-mail address no member has.",
+        "tags": [
+          "team_member"
+        ],
+        "security": [
+          {
+            "teamApiToken": []
+          },
+          {
+            "globalApiToken": []
+          }
+        ],
+        "x-access": "read",
+        "x-api": "account",
+        "x-endpoint": "GET /api/v3/team-members/:id",
+        "externalDocs": {
+          "description": "Get a team member",
+          "url": "https://betterstack.com/docs/uptime/api/team-members/get/"
+        },
+        "x-source": [
+          "docs"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The member as `u123` or their e-mail address. Get the user ID via [List team members](/docs/uptime/api/team-members/list/). Letter case doesn't matter in an e-mail address."
+          },
+          {
+            "name": "organization_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The organization to use, such as `123`. Required when you sign in with OAuth and can access more than one organization. Get the ID from `organization_id` in [List teams](/docs/uptime/api/teams/list/).",
+            "x-source": "docs"
+          },
+          {
+            "name": "team_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team.",
+            "x-source": "docs"
+          }
+        ],
+        "x-response-envelope": {
+          "item_path": [
+            "data"
+          ],
+          "list_path": [
+            "data"
+          ],
+          "attributes_path": [
+            "attributes"
+          ],
+          "id_path": [
+            "id"
+          ],
+          "type_path": [
+            "type"
+          ]
+        },
+        "responses": {
+          "200": {
+            "description": "Returns the team member.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamMemberDocument"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API token is missing or invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in with OAuth, and your role can't view team members in this team.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No member and no pending invitation of the team has that user ID or e-mail address.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The `id` value isn't `u123` or an e-mail address. Get the user ID via [List team members](/docs/uptime/api/team-members/list/).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "update_team_member_by_id",
+        "summary": "Update a team member.",
+        "description": "Change a team member's `phone_numbers`. The member can be in any team of the organization. Without `phone_numbers`, nothing changes and the member is returned.",
+        "tags": [
+          "team_member"
+        ],
+        "security": [
+          {
+            "teamApiToken": []
+          },
+          {
+            "globalApiToken": []
+          }
+        ],
+        "x-access": "write",
+        "x-api": "account",
+        "x-endpoint": "PATCH /api/v3/team-members/:id",
+        "externalDocs": {
+          "description": "Update a team member",
+          "url": "https://betterstack.com/docs/uptime/api/team-members/update/"
+        },
+        "x-source": [
+          "docs"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The member as `u123` or their e-mail address. Get the user ID via [List team members](/docs/uptime/api/team-members/list/). Letter case doesn't matter in an e-mail address."
+          },
+          {
+            "name": "organization_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The organization to use, such as `123`. Required when you sign in with OAuth and can access more than one organization. Get the ID from `organization_id` in [List teams](/docs/uptime/api/teams/list/).",
+            "x-source": "docs"
+          },
+          {
+            "name": "team_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The team to return the member's role for, such as `t123`. Get the team ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to show the member's role in their first team.",
+            "x-source": "docs"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTeamMemberByIdRequest"
+              }
+            }
+          }
+        },
+        "x-request-envelope": {
+          "attributes_path": []
+        },
+        "x-response-envelope": {
+          "item_path": [
+            "data"
+          ],
+          "list_path": [
+            "data"
+          ],
+          "attributes_path": [
+            "attributes"
+          ],
+          "id_path": [
+            "id"
+          ],
+          "type_path": [
+            "type"
+          ]
+        },
+        "responses": {
+          "200": {
+            "description": "Returns the updated team member.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamMemberDocument"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API token is missing or invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The token is read-only or a team API token, or you signed in with OAuth without the Admin role. Use a global API token with write access. A member who also belongs to another organization can't be changed here. Only that member can change their own `phone_numbers`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No member of the organization has that user ID, or the member isn't in the team that `team_id` names.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The `id` value is neither `u123` nor an e-mail address. A phone number isn't valid, is blocked, or is in a country where calls aren't enabled. Also returned when the list has more than three numbers, leaves out a number your identity provider manages through SCIM, or `team_id` names no team.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "delete_team_member_by_id",
+        "summary": "Remove a team member.",
+        "description": "Remove a member from the team, or cancel the pending invitation to an e-mail address no member has. A removed member keeps organization access when another team still includes them, and is otherwise removed from the organization.",
+        "tags": [
+          "team_member"
+        ],
+        "security": [
+          {
+            "teamApiToken": []
+          },
+          {
+            "globalApiToken": []
+          }
+        ],
+        "x-access": "write",
+        "x-api": "account",
+        "x-endpoint": "DELETE /api/v3/team-members/:id",
+        "externalDocs": {
+          "description": "Remove a team member",
+          "url": "https://betterstack.com/docs/uptime/api/team-members/delete/"
+        },
+        "x-source": [
+          "docs"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The member as `u123` or their e-mail address. Get the user ID via [List team members](/docs/uptime/api/team-members/list/). Letter case doesn't matter in an e-mail address."
+          },
+          {
+            "name": "organization_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The organization to use, such as `123`. Required when you sign in with OAuth and can access more than one organization. Get the ID from `organization_id` in [List teams](/docs/uptime/api/teams/list/).",
+            "x-source": "docs"
+          },
+          {
+            "name": "team_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team.",
+            "x-source": "docs"
+          }
+        ],
+        "x-response-envelope": {
+          "item_path": [],
+          "attributes_path": []
+        },
+        "responses": {
+          "204": {
+            "description": "The team member is removed. The response has no body."
+          },
+          "401": {
+            "description": "The API token is missing or invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The token is read-only. Use a token with write access. Also returned when the member is an admin, has a higher role than yours when you sign in with OAuth, or is a billing admin and you use a team API token or sign in with OAuth without the Admin role. The API never removes an admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No member and no pending invitation of the team has that user ID or e-mail address.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The `id` value isn't `u123` or an e-mail address. Get the user ID via [List team members](/docs/uptime/api/team-members/list/).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v3/teams": {
+      "get": {
+        "operationId": "list_team",
+        "summary": "List teams.",
+        "tags": [
+          "team"
+        ],
+        "security": [
+          {
+            "globalApiToken": []
+          }
+        ],
+        "x-access": "read",
+        "x-api": "account",
+        "x-endpoint": "GET /api/v3/teams",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Page to return, starting at 1."
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "default": 50,
+              "maximum": 250
+            },
+            "description": "Results per page."
+          },
+          {
+            "name": "organization_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The organization to list teams from, such as `123`, when you sign in with OAuth. Each team in the list has its organization's ID in `organization_id`.",
+            "x-source": "docs"
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only teams whose name contains this text, ignoring letter case.",
+            "x-source": "docs"
+          }
+        ],
+        "x-team-token": null,
+        "x-pagination": {
+          "style": "next-url",
+          "next_path": [
+            "pagination",
+            "next"
+          ]
+        },
+        "x-no-selector": true,
+        "responses": {
+          "200": {
+            "description": "A list of team objects.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The token is missing or invalid, or it's a team API token. Use a global API token or an OAuth token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in with OAuth, and your role can't view teams in any of your organizations, or in the one `organization_id` names.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request was understood but failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountError"
+                }
+              }
+            }
+          }
+        },
+        "x-response-envelope": {
+          "item_path": [
+            "data"
+          ],
+          "list_path": [
+            "data"
+          ],
+          "attributes_path": [
+            "attributes"
+          ],
+          "id_path": [
+            "id"
+          ],
+          "type_path": [
+            "type"
+          ]
+        },
+        "x-notes": [
+          "Success status per the Terraform provider's mock API (mockapi.go); the provider itself accepts any 2xx."
+        ],
+        "x-terraform": [
+          {
+            "binding": "team",
+            "slot": "list"
+          }
+        ],
+        "externalDocs": {
+          "description": "List teams",
+          "url": "https://betterstack.com/docs/uptime/api/teams/list/"
+        },
+        "x-source": [
+          "terraform",
+          "docs"
+        ]
+      },
+      "post": {
+        "operationId": "create_team",
+        "summary": "Create a team.",
+        "tags": [
+          "team"
+        ],
+        "security": [
+          {
+            "globalApiToken": []
+          }
+        ],
+        "x-access": "write",
+        "x-api": "account",
+        "x-endpoint": "POST /api/v3/teams",
+        "parameters": [
+          {
+            "name": "organization_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The organization to create the team in, such as `123`, when you sign in with OAuth. Required when you can access more than one organization. Get the ID from `organization_id` in [List teams](/docs/uptime/api/teams/list/). Leave it out with a global API token, which creates the team in the token's own organization.",
+            "x-source": "docs"
+          }
+        ],
+        "x-team-token": null,
+        "x-no-selector": true,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeamCreate"
+              }
+            }
+          }
+        },
+        "x-request-envelope": {
+          "attributes_path": []
+        },
+        "responses": {
+          "201": {
+            "description": "A single team.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamDocument"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The token is missing or invalid, or it's a team API token. Use a global API token or an OAuth token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The token is read-only, or you signed in with OAuth and your role doesn't include `teams.change`, which the web teams page also needs to create a team.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Signed in with OAuth, and `organization_id` isn't an organization you can access, or the organization requires SSO and you didn't sign in with it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Another change for this organization is in progress. Try again in a moment.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A setting is invalid or needs a plan upgrade, such as turning on `reporting_enabled`. `errors` says which, and no team is created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The team's incident settings couldn't be applied, so the new team is removed again. Try again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountError"
+                }
+              }
+            }
+          }
+        },
+        "x-response-envelope": {
+          "item_path": [
+            "data"
+          ],
+          "list_path": [
+            "data"
+          ],
+          "attributes_path": [
+            "attributes"
+          ],
+          "id_path": [
+            "id"
+          ],
+          "type_path": [
+            "type"
+          ]
+        },
+        "x-notes": [
+          "Success status per the Terraform provider's mock API (mockapi.go); the provider itself accepts any 2xx."
+        ],
+        "x-terraform": [
+          {
+            "binding": "team",
+            "slot": "create"
+          }
+        ],
+        "description": "A team in the organization. Everything you create in any Better Stack product belongs to a team.",
+        "externalDocs": {
+          "description": "Create a team",
+          "url": "https://betterstack.com/docs/uptime/api/teams/create/"
+        },
+        "x-source": [
+          "terraform",
+          "docs"
+        ]
+      }
+    },
+    "/api/v3/teams/{id}": {
+      "get": {
+        "operationId": "get_team",
+        "summary": "Get a team.",
+        "tags": [
+          "team"
+        ],
+        "security": [
+          {
+            "globalApiToken": []
+          }
+        ],
+        "x-access": "read",
+        "x-api": "account",
+        "x-endpoint": "GET /api/v3/teams/:id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The team's ID."
+          }
+        ],
+        "x-team-token": null,
+        "x-no-selector": true,
+        "responses": {
+          "200": {
+            "description": "A single team.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamDocument"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The token is missing or invalid, or it's a team API token. Use a global API token or an OAuth token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in with OAuth, and your role can't view this team.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The team doesn't exist, or the token can't access it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountError"
+                }
+              }
+            }
+          }
+        },
+        "x-response-envelope": {
+          "item_path": [
+            "data"
+          ],
+          "list_path": [
+            "data"
+          ],
+          "attributes_path": [
+            "attributes"
+          ],
+          "id_path": [
+            "id"
+          ],
+          "type_path": [
+            "type"
+          ]
+        },
+        "x-notes": [
+          "Success status per the Terraform provider's mock API (mockapi.go); the provider itself accepts any 2xx."
+        ],
+        "x-terraform": [
+          {
+            "binding": "team",
+            "slot": "read"
+          }
+        ],
+        "externalDocs": {
+          "description": "Get a team",
+          "url": "https://betterstack.com/docs/uptime/api/teams/get/"
+        },
+        "x-source": [
+          "terraform",
+          "docs"
+        ]
+      },
+      "patch": {
+        "operationId": "update_team",
+        "summary": "Update a team.",
+        "tags": [
+          "team"
+        ],
+        "security": [
+          {
+            "globalApiToken": []
+          }
+        ],
+        "x-access": "write",
+        "x-api": "account",
+        "x-endpoint": "PATCH /api/v3/teams/:id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The team's ID."
+          }
+        ],
+        "x-team-token": null,
+        "x-no-selector": true,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeamUpdate"
+              }
+            }
+          }
+        },
+        "x-request-envelope": {
+          "attributes_path": []
+        },
+        "responses": {
+          "200": {
+            "description": "A single team.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamDocument"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The token is missing or invalid, or it's a team API token. Use a global API token or an OAuth token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The token is read-only, or you signed in with OAuth and your role has neither `teams.change` nor, for a team you're on, `teams.change_own`. The web teams page needs the same permissions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The team doesn't exist, or the token can't access it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A setting is invalid or needs a plan upgrade. `errors` says which.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The team's incident settings couldn't be applied right now. Nothing changed, so try again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountError"
+                }
+              }
+            }
+          }
+        },
+        "x-response-envelope": {
+          "item_path": [
+            "data"
+          ],
+          "list_path": [
+            "data"
+          ],
+          "attributes_path": [
+            "attributes"
+          ],
+          "id_path": [
+            "id"
+          ],
+          "type_path": [
+            "type"
+          ]
+        },
+        "x-notes": [
+          "Success status per the Terraform provider's mock API (mockapi.go); the provider itself accepts any 2xx."
+        ],
+        "x-terraform": [
+          {
+            "binding": "team",
+            "slot": "update"
+          }
+        ],
+        "externalDocs": {
+          "description": "Update a team",
+          "url": "https://betterstack.com/docs/uptime/api/teams/update/"
+        },
+        "x-source": [
+          "terraform",
+          "docs"
+        ]
+      },
+      "delete": {
+        "operationId": "delete_team",
+        "summary": "Delete a team.",
+        "tags": [
+          "team"
+        ],
+        "security": [
+          {
+            "globalApiToken": []
+          }
+        ],
+        "x-access": "write",
+        "x-api": "account",
+        "x-endpoint": "DELETE /api/v3/teams/:id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The team's ID."
+          }
+        ],
+        "x-team-token": null,
+        "x-no-selector": true,
+        "responses": {
+          "204": {
+            "description": "No content."
+          },
+          "401": {
+            "description": "The token is missing or invalid, or it's a team API token. Use a global API token or an OAuth token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The token is read-only, or your role doesn't include the `teams.change` permission.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The team doesn't exist, or the token can't access it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The team still has members, who must be removed first, or it's the organization's last team.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountError"
+                }
+              }
+            }
+          }
+        },
+        "x-response-envelope": {
+          "item_path": [
+            "data"
+          ],
+          "list_path": [
+            "data"
+          ],
+          "attributes_path": [
+            "attributes"
+          ],
+          "id_path": [
+            "id"
+          ],
+          "type_path": [
+            "type"
+          ]
+        },
+        "x-notes": [
+          "Success status per the Terraform provider's mock API (mockapi.go); the provider itself accepts any 2xx."
+        ],
+        "x-terraform": [
+          {
+            "binding": "team",
+            "slot": "delete"
+          }
+        ],
+        "externalDocs": {
+          "description": "Remove a team",
+          "url": "https://betterstack.com/docs/uptime/api/teams/delete/"
+        },
+        "x-source": [
+          "terraform",
+          "docs"
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AccountError": {
+        "type": "object",
+        "description": "An object whose `errors` key holds the message.",
+        "properties": {
+          "errors": {
+            "type": [
+              "string",
+              "object",
+              "array"
+            ],
+            "description": "Human-readable failure message."
+          },
+          "invalid_attributes": {
+            "type": [
+              "string",
+              "object",
+              "array"
+            ],
+            "description": "Invalid Attributes."
+          },
+          "required_attributes": {
+            "type": [
+              "string",
+              "object",
+              "array"
+            ],
+            "description": "Required Attributes."
+          }
+        }
+      },
+      "PaginationPageNumber": {
+        "type": "object",
+        "description": "Pick a page with the `page` and `per_page` query parameters. The response has a `pagination` object with links to the other pages.",
+        "properties": {
+          "first": {
+            "type": "string"
+          },
+          "last": {
+            "type": "string"
+          },
+          "prev": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "next": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "total_count": {
+            "type": "integer",
+            "description": "How many results the whole list holds, across every page."
+          }
+        }
+      },
+      "Role": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The role's id."
+          },
+          "type": {
+            "type": "string",
+            "const": "role"
+          },
+          "attributes": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Role name."
+              },
+              "role": {
+                "type": "string",
+                "description": "Which built-in role this is. A team member's `role` has the same values.\n\n- `admin`: Can access every feature in every team, including billing, organization settings and API tokens.\n- `billing_admin`: Can manage subscriptions, invoices and payment settings for the whole organization, without access to operational features.\n- `team_lead`: Can access monitors, incidents, on-call, status pages, telemetry and AI SRE, invite team members and change their roles.\n- `responder`: Can access monitors, incidents, on-call, status pages, telemetry and AI SRE, and invite team members.\n- `member`: Can access sources, Live tail, dashboards, error tracking, session replays and AI SRE, without monitors, incidents or on-call.\n- `custom`: A role the organization made itself in the role editor."
+              }
+            }
+          }
+        }
+      },
+      "RoleList": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Role"
+            }
+          }
+        }
+      },
+      "Team": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The team's id."
+          },
+          "type": {
+            "type": "string",
+            "const": "team"
+          },
+          "attributes": {
+            "type": "object",
+            "properties": {
+              "created_at": {
+                "type": "string",
+                "format": "date-time",
+                "description": "When the team was created.",
+                "readOnly": true
+              },
+              "incident_grouping_metadata_scope": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                },
+                "description": "Metadata keys whose values must match for incidents to be grouped. New teams start with `[\"Origin\"]`. `null` groups the same way as `[\"Origin\"]`."
+              },
+              "incident_grouping_period": {
+                "type": "integer",
+                "format": "int64",
+                "description": "Seconds within which a new incident is grouped with an earlier one that's still open, for example `300` for 5 minutes. `0` never groups incidents. From `0` to `2147483647`, and new teams start at `300`."
+              },
+              "logo_remote_url": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The URL the team's logo was fetched from. Accepts an image URL, and we fetch the logo from it. Remove the argument to remove the logo."
+              },
+              "name": {
+                "type": "string",
+                "description": "The team's name. Must be unique in the organization, ignoring letter case."
+              },
+              "notify_about_all_incidents_in_a_group": {
+                "type": "boolean",
+                "description": "Whether every incident in a group alerts, rather than only the first. New teams start at `true`."
+              },
+              "on_call_reminder_email": {
+                "type": "boolean",
+                "description": "Send on-call reminders by e-mail. New teams start at `true`."
+              },
+              "on_call_reminder_lead_time": {
+                "type": "integer",
+                "format": "int64",
+                "description": "Seconds before an on-call shift starts to remind the person, or `0` for no reminder. The other values are `3600`, `21600`, `43200`, `86400`, `172800` and `604800`. New teams start at `86400`."
+              },
+              "on_call_reminder_push": {
+                "type": "boolean",
+                "description": "Send on-call reminders as push notifications. New teams start at `true`."
+              },
+              "on_call_reminder_sms": {
+                "type": "boolean",
+                "description": "Send on-call reminders by SMS. New teams start at `false`."
+              },
+              "opened_emails_tracking_enabled": {
+                "type": "boolean",
+                "description": "Whether the incident timeline records when a team member opens the e-mail about a new incident. New teams start at `true`."
+              },
+              "organization_id": {
+                "type": "integer",
+                "description": "ID of the organization the team belongs to.",
+                "readOnly": true,
+                "format": "int64"
+              },
+              "reporting_enabled": {
+                "type": "boolean",
+                "description": "Whether reporting is on, which unlocks the reports in Incidents. New teams start at `false`."
+              },
+              "updated_at": {
+                "type": "string",
+                "format": "date-time",
+                "description": "When the team was last updated.",
+                "readOnly": true
+              },
+              "logo_url": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The team's logo. Send the URL of a jpg, png, webp or gif image under 20 MB, and we fetch the logo from it. Responses return the URL of the stored logo. Send `null` to remove the logo.",
+                "x-source": "docs"
+              }
+            }
+          }
+        }
+      },
+      "TeamCreate": {
+        "type": "object",
+        "properties": {
+          "incident_grouping_metadata_scope": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Metadata keys whose values must match for incidents to be grouped. New teams start with `[\"Origin\"]`. `null` groups the same way as `[\"Origin\"]`.",
+            "x-terraform-default": [
+              "Origin"
+            ]
+          },
+          "incident_grouping_period": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Seconds within which a new incident is grouped with an earlier one that's still open, for example `300` for 5 minutes. `0` never groups incidents. From `0` to `2147483647`, and new teams start at `300`.",
+            "x-terraform-default": 300
+          },
+          "logo_remote_url": {
+            "type": "string",
+            "description": "The URL the team's logo was fetched from. Accepts an image URL, and we fetch the logo from it. Remove the argument to remove the logo."
+          },
+          "name": {
+            "type": "string",
+            "description": "The team's name. Must be unique in the organization, ignoring letter case."
+          },
+          "notify_about_all_incidents_in_a_group": {
+            "type": "boolean",
+            "description": "Whether every incident in a group alerts, rather than only the first. New teams start at `true`.",
+            "x-terraform-default": true
+          },
+          "on_call_reminder_email": {
+            "type": "boolean",
+            "description": "Send on-call reminders by e-mail. New teams start at `true`."
+          },
+          "on_call_reminder_lead_time": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Seconds before an on-call shift starts to remind the person, or `0` for no reminder. The other values are `3600`, `21600`, `43200`, `86400`, `172800` and `604800`. New teams start at `86400`."
+          },
+          "on_call_reminder_push": {
+            "type": "boolean",
+            "description": "Send on-call reminders as push notifications. New teams start at `true`."
+          },
+          "on_call_reminder_sms": {
+            "type": "boolean",
+            "description": "Send on-call reminders by SMS. New teams start at `false`.",
+            "x-terraform-default": false
+          },
+          "opened_emails_tracking_enabled": {
+            "type": "boolean",
+            "description": "Whether the incident timeline records when a team member opens the e-mail about a new incident. New teams start at `true`.",
+            "x-terraform-default": true
+          },
+          "reporting_enabled": {
+            "type": "boolean",
+            "description": "Whether reporting is on, which unlocks the reports in Incidents. New teams start at `false`.",
+            "x-terraform-default": false
+          },
+          "logo_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The team's logo. Send the URL of a jpg, png, webp or gif image under 20 MB, and we fetch the logo from it. Responses return the URL of the stored logo. Send `null` to remove the logo.",
+            "x-source": "docs"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "TeamDocument": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/Team"
+          }
+        }
+      },
+      "TeamList": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Team"
+            }
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/PaginationPageNumber"
+          }
+        }
+      },
+      "TeamMember": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The team_member's id."
+          },
+          "type": {
+            "type": "string",
+            "const": "team_member"
+          },
+          "attributes": {
+            "type": "object",
+            "properties": {
+              "created_at": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time",
+                "description": "When the user account was created. Absent on a pending invitation.",
+                "readOnly": true
+              },
+              "email": {
+                "type": "string",
+                "description": "E-mail address. Required to invite, and can't be changed afterward."
+              },
+              "first_name": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The member's first name, or `null` when they haven't set one. Absent on a pending invitation.",
+                "readOnly": true
+              },
+              "invited_at": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time",
+                "description": "When the invitation was created. Present only on a pending invitation.",
+                "readOnly": true
+              },
+              "last_name": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The member's last name, or `null` when they haven't set one. Absent on a pending invitation.",
+                "readOnly": true
+              },
+              "mobile_app_platforms": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "The platforms the member's mobile apps receive push notifications on, `ios` and `android`, or empty when none. Absent on a pending invitation.",
+                "readOnly": true
+              },
+              "role": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "admin",
+                  "billing_admin",
+                  "team_lead",
+                  "responder",
+                  "member",
+                  "custom",
+                  null
+                ],
+                "description": "The member's built-in role in this team. A user can have a different role in each team. `null` on an invitation to a custom role. With neither `role` nor `role_id`, an invitation gets the responder role.\n\n- `admin`: Can access every feature in every team, including billing, organization settings and API tokens. The API never assigns it.\n- `billing_admin`: Can manage subscriptions, invoices and payment settings for the whole organization, without access to operational features.\n- `team_lead`: Can access monitors, incidents, on-call, status pages, telemetry and AI SRE, invite team members and change their roles.\n- `responder`: Can access monitors, incidents, on-call, status pages, telemetry and AI SRE, and invite team members.\n- `member`: Can access sources, Live tail, dashboards, error tracking, session replays and AI SRE, without monitors, incidents or on-call.\n- `custom`: The member has a custom role. Assign one with `role_id` instead."
+              },
+              "role_id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "ID of the member's role, or of the role an invitation gives, custom roles included. Get the IDs via [List roles](https://betterstack.com/docs/uptime/api/roles/list/). When `role` is also given, both must name the same role."
+              },
+              "team_id": {
+                "type": "string",
+                "description": "Team the membership is in, such as `t123`. Defaults to the provider's `team_id`. Set it to create this object in another team. Changing it replaces the resource, because an object can't move to another team."
+              },
+              "phone_numbers": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "The member's phone numbers in international format, like `+14155550123`, sorted. Absent on a pending invitation. An update replaces the whole list, and `[]` removes every number.",
+                "x-source": "docs"
+              },
+              "message": {
+                "type": "string",
+                "description": "What happened, in a sentence, either `Invitation sent`, or `User is already a member of the team` when the address already belongs to a member.",
+                "x-source": "docs"
+              }
+            }
+          }
+        }
+      },
+      "TeamMemberCreate": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "E-mail address. Required to invite, and can't be changed afterward."
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "billing_admin",
+              "team_lead",
+              "responder",
+              "member",
+              "custom"
+            ],
+            "description": "The member's built-in role in this team. A user can have a different role in each team. `null` on an invitation to a custom role. With neither `role` nor `role_id`, an invitation gets the responder role.\n\n- `admin`: Can access every feature in every team, including billing, organization settings and API tokens. The API never assigns it.\n- `billing_admin`: Can manage subscriptions, invoices and payment settings for the whole organization, without access to operational features.\n- `team_lead`: Can access monitors, incidents, on-call, status pages, telemetry and AI SRE, invite team members and change their roles.\n- `responder`: Can access monitors, incidents, on-call, status pages, telemetry and AI SRE, and invite team members.\n- `member`: Can access sources, Live tail, dashboards, error tracking, session replays and AI SRE, without monitors, incidents or on-call.\n- `custom`: The member has a custom role. Assign one with `role_id` instead."
+          },
+          "role_id": {
+            "type": "string",
+            "description": "ID of the member's role, or of the role an invitation gives, custom roles included. Get the IDs via [List roles](https://betterstack.com/docs/uptime/api/roles/list/). When `role` is also given, both must name the same role."
+          }
+        },
+        "required": [
+          "email"
+        ]
+      },
+      "TeamMemberDocument": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/TeamMember"
+          }
+        }
+      },
+      "TeamMemberList": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TeamMember"
+            }
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/PaginationPageNumber"
+          }
+        }
+      },
+      "TeamMemberUpdate": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "billing_admin",
+              "team_lead",
+              "responder",
+              "member",
+              "custom"
+            ],
+            "description": "The member's built-in role in this team. A user can have a different role in each team. `null` on an invitation to a custom role. With neither `role` nor `role_id`, an invitation gets the responder role.\n\n- `admin`: Can access every feature in every team, including billing, organization settings and API tokens. The API never assigns it.\n- `billing_admin`: Can manage subscriptions, invoices and payment settings for the whole organization, without access to operational features.\n- `team_lead`: Can access monitors, incidents, on-call, status pages, telemetry and AI SRE, invite team members and change their roles.\n- `responder`: Can access monitors, incidents, on-call, status pages, telemetry and AI SRE, and invite team members.\n- `member`: Can access sources, Live tail, dashboards, error tracking, session replays and AI SRE, without monitors, incidents or on-call.\n- `custom`: The member has a custom role. Assign one with `role_id` instead."
+          },
+          "role_id": {
+            "type": "string",
+            "description": "ID of the member's role, or of the role an invitation gives, custom roles included. Get the IDs via [List roles](https://betterstack.com/docs/uptime/api/roles/list/). When `role` is also given, both must name the same role."
+          }
+        }
+      },
+      "TeamUpdate": {
+        "type": "object",
+        "properties": {
+          "incident_grouping_metadata_scope": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Metadata keys whose values must match for incidents to be grouped. New teams start with `[\"Origin\"]`. `null` groups the same way as `[\"Origin\"]`.",
+            "x-terraform-default": [
+              "Origin"
+            ]
+          },
+          "incident_grouping_period": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Seconds within which a new incident is grouped with an earlier one that's still open, for example `300` for 5 minutes. `0` never groups incidents. From `0` to `2147483647`, and new teams start at `300`.",
+            "x-terraform-default": 300
+          },
+          "logo_remote_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The URL the team's logo was fetched from. Accepts an image URL, and we fetch the logo from it. Remove the argument to remove the logo."
+          },
+          "name": {
+            "type": "string",
+            "description": "The team's name. Must be unique in the organization, ignoring letter case."
+          },
+          "notify_about_all_incidents_in_a_group": {
+            "type": "boolean",
+            "description": "Whether every incident in a group alerts, rather than only the first. New teams start at `true`.",
+            "x-terraform-default": true
+          },
+          "on_call_reminder_email": {
+            "type": "boolean",
+            "description": "Send on-call reminders by e-mail. New teams start at `true`."
+          },
+          "on_call_reminder_lead_time": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Seconds before an on-call shift starts to remind the person, or `0` for no reminder. The other values are `3600`, `21600`, `43200`, `86400`, `172800` and `604800`. New teams start at `86400`."
+          },
+          "on_call_reminder_push": {
+            "type": "boolean",
+            "description": "Send on-call reminders as push notifications. New teams start at `true`."
+          },
+          "on_call_reminder_sms": {
+            "type": "boolean",
+            "description": "Send on-call reminders by SMS. New teams start at `false`.",
+            "x-terraform-default": false
+          },
+          "opened_emails_tracking_enabled": {
+            "type": "boolean",
+            "description": "Whether the incident timeline records when a team member opens the e-mail about a new incident. New teams start at `true`.",
+            "x-terraform-default": true
+          },
+          "reporting_enabled": {
+            "type": "boolean",
+            "description": "Whether reporting is on, which unlocks the reports in Incidents. New teams start at `false`.",
+            "x-terraform-default": false
+          },
+          "logo_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The team's logo. Send the URL of a jpg, png, webp or gif image under 20 MB, and we fetch the logo from it. Responses return the URL of the stored logo. Send `null` to remove the logo.",
+            "x-source": "docs"
+          }
+        }
+      },
+      "UpdateTeamMemberByIdRequest": {
+        "type": "object",
+        "properties": {
+          "phone_numbers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The member's phone numbers in international format, like `+14155550123`, sorted. Absent on a pending invitation. An update replaces the whole list, and `[]` removes every number."
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "teamApiToken": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "API token scoped to one team."
+      },
+      "globalApiToken": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Organization-wide API token that can reach several teams."
+      }
+    }
+  }
+}

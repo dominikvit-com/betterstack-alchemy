@@ -1,0 +1,131 @@
+---
+title: Websites
+description: Deploy Astro, Next.js, Nuxt, React Router, SolidStart, SvelteKit, TanStack Start, vinext, Vite, Vocs, Waku, Octane, Foldkit or any static build to a Better Stack Cloud server.
+---
+
+import Snippet from "../../../components/Snippet.astro";
+import PackageManagers from "../../../components/PackageManagers.astro";
+
+Alchemy deploys frontends to Better Stack Cloud with a family of
+`Cloud.Website` composites. Each one builds your project and runs it as a
+systemd [Service](/compute/services/) on a [Server](/compute/servers/):
+Node on port 3000, with no Dockerfile, no unit file and no adapter in your
+framework's config. Your own `astro.config.*`, `vite.config.ts` or
+`nuxt.config.ts` loads natively. They are the same composites as
+`Hetzner.Website.*`, with the same shared props, minus Hetzner's DNS
+`zone`.
+
+## Deploy a site
+
+Use the composite named after your framework:
+
+<Snippet file="frontend/websites.ts" region="astro" />
+
+The live `url` is `http://<server ipv4>:3000`. The composite returns
+`{ url, server, service }`; `server` and `service` are `undefined` under
+`alchemy dev`, where the framework's own dev server runs instead. Builds
+are memoized by hashing their inputs, so an unchanged project skips the
+build.
+
+:::caution[Without `server`, a website creates a billable server]
+Leave `server` out and the composite creates a `Cloud.Server`: `AM1` (the
+smallest type available in `us-west-2a` when checked on 2026-12-01), on `ubuntu-26-04`, with a monthly term, in your credentials'
+zone. Pass `server` to use one you already pay for.
+That server carries an `alchemy` entry in its `metadata` (one of its 10
+metadata slots), like every [`Server`](/reference/cloud/server/) this stack
+creates, so a lost create is found again instead of billed twice.
+:::
+
+## The frameworks
+
+| Framework                                                         | Composite                                                          |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Astro (server-rendered or static)                                 | [`Website.Astro`](/reference/cloud/website/astro/)                 |
+| Next.js (`next build`, then `next({ dev: false })`; not OpenNext) | [`Website.Nextjs`](/reference/cloud/website/nextjs/)               |
+| vinext                                                            | [`Website.Vinext`](/reference/cloud/website/vinext/)               |
+| Nuxt (nitro's Node server)                                        | [`Website.Nuxt`](/reference/cloud/website/nuxt/)                   |
+| React Router v7, framework mode                                   | [`Website.ReactRouter`](/reference/cloud/website/reactrouter/)     |
+| SolidStart                                                        | [`Website.SolidStart`](/reference/cloud/website/solidstart/)       |
+| SvelteKit                                                         | [`Website.SvelteKit`](/reference/cloud/website/sveltekit/)         |
+| TanStack Start (React or Solid)                                   | [`Website.TanStackStart`](/reference/cloud/website/tanstackstart/) |
+| Waku                                                              | [`Website.Waku`](/reference/cloud/website/waku/)                   |
+| OctaneJS                                                          | [`Website.Octane`](/reference/cloud/website/octane/)               |
+| Foldkit                                                           | [`Website.Foldkit`](/reference/cloud/website/foldkit/)             |
+| Vocs                                                              | [`Website.Vocs`](/reference/cloud/website/vocs/)                   |
+| Client-only Vite apps (React, Vue, Solid SPAs)                    | [`Website.Vite`](/reference/cloud/website/vite/)                   |
+| Hugo, Zola, Eleventy, any build command                           | [`Website.StaticSite`](/reference/cloud/website/staticsite/)       |
+
+The framework composites build through `@alchemy.run/frontend-frameworks`
+and its per-framework Node deploy target, which must be installed in your
+project; each reference page names what else it needs:
+
+<PackageManagers dev="@alchemy.run/frontend-frameworks" />
+
+## Static output
+
+Astro can prerender every page and deploy assets only:
+
+<Snippet file="frontend/websites.ts" region="astro-static" />
+
+A client-only Vite app is all static assets:
+
+<Snippet file="frontend/websites.ts" region="vite" />
+
+## Any build command
+
+`StaticSite` runs a command and serves its output directory with a small
+generated Node server that answers `GET /health`:
+
+<Snippet file="frontend/websites.ts" region="static-site" />
+
+`outdir` is build output: destroying the site deletes it, so never point it
+at your sources. `spa: true` answers misses with the index page, and
+`errorPage` serves a page with a real 404:
+
+<Snippet file="frontend/websites.ts" region="spa" />
+
+## Share a server, behind a firewall
+
+Pass `server` to run the site on a server you declare, and `firewall` when
+that server has one; the composite then adds an inbound rule for port 3000:
+
+<Snippet file="frontend/websites.ts" region="shared-server" />
+
+A server can run several Services, but every website listens on port 3000,
+so one website fits per server.
+
+## Environment variables
+
+`env` is the process environment for the hosted unit and for the local
+dev server. It accepts `Output`s of other resources and `Redacted`
+secrets, written in clear text only to the unit's root-only env file:
+
+<Snippet file="frontend/websites.ts" region="env" />
+
+Client inlining is whatever the framework already does, like `VITE_*` for
+Vite.
+
+## Domains and HTTPS
+
+Better Stack has no DNS, so `domain` takes another provider's DNS adapter
+and the site's `url` becomes `http://<domain>:3000`. The site speaks plain
+HTTP; for HTTPS, put a load balancer with a managed certificate in front.
+See [DNS](/networking/dns/).
+
+There is no CDN: the [object cache](/data/object-cache/) fronts buckets
+for S3 clients, not websites, so the unit serves its own assets.
+
+## Test status
+
+`StaticSite` was verified live once, on 2026-12-01, served from a shared
+server; the other framework composites are tested against the offline mock
+only (Astro's SSR build was also built and run locally). See [Live
+verification](/compatibility/#live-verification).
+
+## Where next
+
+- [Services](/compute/services/): what runs the site on the server.
+- [Watching your services](/observability/services/): an uptime monitor
+  on the site's `/health`.
+- `examples/cloud-website-static` and `examples/cloud-website-astro` in the
+  repository: runnable stacks.

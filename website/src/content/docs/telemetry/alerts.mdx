@@ -1,0 +1,46 @@
+---
+title: Alerts
+description: Open an incident when a Better Stack dashboard chart or saved exploration crosses a threshold, changes, or behaves anomalously.
+---
+
+import Snippet from "../../../components/Snippet.astro";
+
+An [`Alert`](/reference/telemetry/alert/) watches one chart on a dashboard, or
+one saved exploration, and starts an incident when its condition holds: a
+`threshold` on the value, a `relative` change, or an `anomaly_rrcf` deviation
+from the predicted value. The incident goes to `escalationTarget`, your current
+team by default or an escalation policy, through the alert's own `call`, `sms`,
+`email`, `push` and `criticalAlert` channels.
+
+## Alert on a chart
+
+Declare the chart, then the alert with the chart's `dashboardId` and `chartId`:
+
+<Snippet file="telemetry/alerts.ts" region="chart" />
+
+An incident when errors pass 100 in five minutes:
+
+<Snippet file="telemetry/alerts.ts" region="threshold" />
+
+`sourceVariable` names the sources the alert runs on, as `source:` followed by
+source table names.
+`aggregationInterval`, `checkPeriod`, `confirmationPeriod` and `recoveryPeriod`
+are in seconds.
+
+## Alert on an exploration
+
+An alert on a saved [exploration](/telemetry/dashboards/#save-an-exploration)
+takes `explorationId` instead. `paused: true` keeps it from checking until you
+turn it on:
+
+<Snippet file="telemetry/alerts.ts" region="exploration" />
+
+An alert watches exactly one chart or one exploration. `dashboardId`, `chartId`
+and `explorationId` are create-only: changing one replaces the alert.
+
+## Where next
+
+- [Dashboards](/telemetry/dashboards/): the charts alerts watch.
+- [Escalation policies](/on-call/escalation-policies/): where the incident can go.
+- Reference: [`Alert`](/reference/telemetry/alert/).
+- Better Stack: [Alerts (API)](https://betterstack.com/docs/logs/api/alerts/list/).

@@ -1,0 +1,13 @@
+{
+  "description": "attach_ssh_key / detach_ssh_key take either `server_ids` or `all: true` (\"Send either `all` or `server_ids`, never both\", the schema's own `all` description; delete-ssh-key docs: \"A server still has the key attached. Detach it with `all` set to `true` first.\"). The manual spec marked `server_ids` required, which made `{ all: true }` unsendable. Live 2026-12-01: `detach_ssh_key` with `{ \"all\": true }` answers 202 with `servers: { queued, skipped }` (coordinator, review finding Y18.a).",
+  "patches": [
+    {
+      "op": "remove",
+      "path": "/components/schemas/AttachSshKeyRequest/required"
+    },
+    {
+      "op": "remove",
+      "path": "/components/schemas/DetachSshKeyRequest/required"
+    }
+  ]
+}

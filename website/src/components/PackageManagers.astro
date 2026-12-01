@@ -1,0 +1,213 @@
+---
+/**
+ * Package-manager command tabs (bun, pnpm, npm), synced across the site.
+ *
+ *   <PackageManagers add="betterstack-alchemy alchemy effect" />
+ *   <PackageManagers dev="@effect/platform-node" />
+ *   <PackageManagers run="alchemy deploy --stage prod" />
+ *   <PackageManagers script={`{run} alchemy deploy\ncurl "$URL/health"`} />
+ *
+ * `script` replaces `{run}` with each manager's runner for an installed
+ * binary (`bun`, `pnpm`, `npx`) and `{dlx}` with its download-and-run
+ * command (`bunx`, `pnpx`, `npx`).
+ *
+ * Drawn like Better Stack's tabbed code block: one 40px title bar inside the
+ * outer frame holding the tabs (left) and the copy button (right), then the
+ * inner code card. Its own small tablist (not Starlight's <Tabs>), so the
+ * bar is exactly an Expressive Code title bar; the choice is remembered and
+ * synced across every block on the site (localStorage `bs-pm`).
+ */
+import { Code } from "@astrojs/starlight/components";
+
+interface Props {
+  init?: boolean;
+  dir?: string;
+  add?: string;
+  dev?: string;
+  run?: string;
+  script?: string;
+}
+
+const { init, dir, add, dev, run, script } = Astro.props;
+
+const managers = [
+  { name: "bun", icon: "bun", init: "bun init -y", add: "bun add", dev: "bun add -d", run: "bun", dlx: "bunx" },
+  { name: "pnpm", icon: "pnpm", init: "pnpm init", add: "pnpm add", dev: "pnpm add -D", run: "pnpm", dlx: "pnpx" },
+  { name: "npm", icon: "npm", init: "npm init -y", add: "npm install", dev: "npm install -D", run: "npx", dlx: "npx" },
+] as const;
+
+const commands = (pm: (typeof managers)[number]) =>
+  [
+    init && (dir ? `mkdir ${dir} && cd ${dir} && ${pm.init}` : pm.init),
+    add && `${pm.add} ${add}`,
+    dev && `${pm.dev} ${dev}`,
+    run && `${pm.run} ${run}`,
+    script && script.replaceAll("{run}", pm.run).replaceAll("{dlx}", pm.dlx),
+  ]
+    .filter(Boolean)
+    .join("\n");
+// A per-page counter for unique ids.
+const locals = Astro.locals as { bsPmCount?: number };
+locals.bsPmCount = (locals.bsPmCount ?? 0) + 1;
+const uid = `pm${locals.bsPmCount}`;
+---
+
+<div class="bs-pm not-content" data-bs-pm>
+  <div class="bs-pm__bar" role="tablist" aria-label="Package manager">
+    {
+      managers.map((pm, i) => (
+        <button
+          type="button"
+          role="tab"
+          class="bs-pm__tab"
+          id={`${uid}-tab-${pm.name}`}
+          aria-controls={`${uid}-panel-${pm.name}`}
+          aria-selected={i === 0 ? "true" : "false"}
+          tabindex={i === 0 ? 0 : -1}
+          data-pm={pm.name}
+        >
+          {pm.name}
+        </button>
+      ))
+    }
+  </div>
+  {
+    managers.map((pm, i) => (
+      <div
+        class="bs-pm__panel"
+        role="tabpanel"
+        id={`${uid}-panel-${pm.name}`}
+        aria-labelledby={`${uid}-tab-${pm.name}`}
+        data-pm={pm.name}
+        hidden={i !== 0}
+      >
+        <Code code={commands(pm)} lang="sh" />
+      </div>
+    ))
+  }
+</div>
+
+<script>
+  const KEY = "bs-pm";
+  const select = (name: string, focus?: HTMLElement) => {
+    for (const block of document.querySelectorAll<HTMLElement>("[data-bs-pm]")) {
+      if (!block.querySelector(`[role="tab"][data-pm="${name}"]`)) continue;
+      for (const tab of block.querySelectorAll<HTMLElement>('[role="tab"]')) {
+        const on = tab.dataset.pm === name;
+        tab.setAttribute("aria-selected", String(on));
+        tab.tabIndex = on ? 0 : -1;
+      }
+      for (const panel of block.querySelectorAll<HTMLElement>('[role="tabpanel"]')) {
+        panel.hidden = panel.dataset.pm !== name;
+      }
+    }
+    focus?.focus();
+  };
+  try {
+    const saved = localStorage.getItem(KEY);
+    if (saved) select(saved);
+  } catch {}
+  for (const bar of document.querySelectorAll<HTMLElement>(".bs-pm__bar")) {
+    const tabs = [...bar.querySelectorAll<HTMLElement>('[role="tab"]')];
+    const choose = (tab: HTMLElement, viaKeyboard = false) => {
+      const name = tab.dataset.pm!;
+      try {
+        localStorage.setItem(KEY, name);
+      } catch {}
+      // Keep the clicked block where it is while blocks above it change height.
+      const before = tab.getBoundingClientRect().top;
+      select(name, viaKeyboard ? tab : undefined);
+      window.scrollBy(0, tab.getBoundingClientRect().top - before);
+    };
+    bar.addEventListener("click", (e) => {
+      const tab = (e.target as HTMLElement).closest<HTMLElement>('[role="tab"]');
+      if (tab) choose(tab);
+    });
+    bar.addEventListener("keydown", (e) => {
+      const i = tabs.indexOf(document.activeElement as HTMLElement);
+      if (i === -1) return;
+      const next =
+        e.key === "ArrowRight" ? tabs[(i + 1) % tabs.length]
+        : e.key === "ArrowLeft" ? tabs[(i - 1 + tabs.length) % tabs.length]
+        : e.key === "Home" ? tabs[0]
+        : e.key === "End" ? tabs[tabs.length - 1]
+        : undefined;
+      if (next) {
+        e.preventDefault();
+        choose(next, true);
+      }
+    });
+  }
+</script>
+
+<style>
+  /* Outer frame + 40px bar + inner card: the same box as an Expressive Code
+     block with a title (custom.css), with tabs in place of the title. */
+  .bs-pm {
+    position: relative;
+    margin-block: 1.25rem;
+    background: var(--bs-code-frame);
+    border: 1px solid var(--bs-line);
+    border-radius: 12px;
+    padding: 2px;
+  }
+  /* Starlight's markdown flow (`* + *` margins) must not touch the bar. */
+  .bs-pm > *,
+  .bs-pm__bar > * {
+    margin: 0;
+  }
+  .bs-pm__bar {
+    display: flex;
+    align-items: center;
+    gap: 0.125rem;
+    height: 2.5rem;
+    padding-inline: 0.375rem 2.75rem; /* room for the copy button */
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .bs-pm__tab {
+    flex-shrink: 0;
+    height: 1.75rem;
+    padding: 0 0.625rem;
+    border: 1px solid transparent;
+    border-radius: 9999px;
+    background: transparent;
+    font: 500 0.8125rem/1 var(--sl-font);
+    color: var(--bs-tertiary);
+    cursor: pointer;
+  }
+  .bs-pm__tab:hover {
+    color: var(--bs-primary);
+  }
+  .bs-pm__tab[aria-selected="true"] {
+    background: var(--bs-code-bg);
+    border-color: var(--bs-line);
+    color: var(--bs-primary);
+    box-shadow: 0 1px 2px rgba(18, 24, 38, 0.06);
+  }
+  .bs-pm__tab:focus-visible {
+    outline: 2px solid var(--bs-brand);
+    outline-offset: 0;
+  }
+  .bs-pm__panel[hidden] {
+    display: none;
+  }
+  /* The Expressive Code block inside is just the inner card. */
+  .bs-pm :global(.expressive-code) {
+    margin: 0;
+  }
+  .bs-pm :global(.expressive-code .frame) {
+    position: static;
+    background: transparent;
+    border: 0;
+    padding: 0;
+  }
+  .bs-pm :global(.expressive-code .frame .header) {
+    display: none;
+  }
+  /* Its copy button moves up into the bar, vertically centred at the right. */
+  .bs-pm :global(.expressive-code .copy) {
+    top: calc(2px + (2.5rem - var(--bs-copy-size)) / 2);
+    inset-inline-end: 0.375rem;
+  }
+</style>

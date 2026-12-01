@@ -1,0 +1,131 @@
+---
+title: Dashboards
+description: Build Better Stack dashboards as code with charts, sections, variables and groups, using the typed Chart helpers, and save explorations.
+---
+
+import Snippet from "../../../components/Snippet.astro";
+import Tree from "../../../components/diagrams/Tree.astro";
+
+A [`Dashboard`](/reference/telemetry/dashboard/) shows charts over your logs,
+metrics and traces. The dashboard holds the time range, refresh interval and
+query variables. Its charts and section dividers are resources of their own,
+[`DashboardChart`](/reference/telemetry/dashboardchart/) and
+[`DashboardSection`](/reference/telemetry/dashboardsection/), that point at it
+by `dashboardId`. Each chart is a set of SQL queries over the dashboard's
+source, laid out on a 12-column grid.
+
+<Tree
+  nodes={[
+    {
+      id: "dash",
+      label: "Production app",
+      type: "dashboard · now-6h",
+      icon: "dashboard",
+      areas: ["errors count", "runbook runbook"],
+      phoneAreas: ["errors", "count", "runbook"],
+    },
+    { id: "errors", label: "Errors", type: "line_chart · w 8", parent: "dash", tone: "accent" },
+    { id: "count", label: "Errors", type: "number_chart · w 4", parent: "dash" },
+    { id: "runbook", label: "Runbook", type: "markdown · w 12", parent: "dash" },
+    { id: "src", label: "app-logs", type: "source", icon: "logs" },
+  ]}
+  areas={["dash", "src"]}
+  links={[{ from: "errors", to: "src", label: "queries {{source}}" }]}
+  caption="Charts sit inside the dashboard on its 12-column grid. Their SQL reads the dashboard's source through the {{source}} variable, bounded by the dashboard's range."
+/>
+
+## Create a dashboard
+
+<Snippet file="telemetry/dashboards.ts" region="dashboard" />
+
+A dashboard can also start from a template (`templateId`) or be set up for a
+source (`sourceId`). Both are create-only, so changing one replaces it.
+`Telemetry.dashboardTemplates()` lists the templates.
+
+## Add a chart with the Chart helpers
+
+`Telemetry.Chart` builds a chart's `chartType`, `queries` and `settings`, and
+the SQL every time-series chart repeats. Spread it into the chart's props next
+to `dashboardId` and its place on the grid (`x`, `y`, `w`, `h`):
+
+<Snippet file="telemetry/dashboards.ts" region="line" />
+
+`Chart.json("level")` reads a field of the log's JSON with the right
+`JSONExtract`. `Chart.timeSeries({ where })` is the query for one value per time
+bucket over the dashboard's range:
+
+```sql
+SELECT {{time}} AS time, count(*) AS value FROM {{source}}
+WHERE dt BETWEEN {{start_time}} AND {{end_time}} AND (level = 'error') GROUP BY time
+```
+
+## A single number
+
+`Chart.total` is one value over the whole range, for a number or gauge chart.
+`settings` colours it by thresholds:
+
+<Snippet file="telemetry/dashboards.ts" region="number" />
+
+The helpers cover `line`, `bar`, `number`, `table`, `pie`, `gauge`, `heatmap`,
+`scatter`, `logs` (a live tail of matching lines) and `markdown`.
+
+## A text block
+
+<Snippet file="telemetry/dashboards.ts" region="markdown" />
+
+## Write the query yourself
+
+The helpers are optional. A chart takes `chartType` and `queries` as the API
+takes them:
+
+<Snippet file="telemetry/dashboards.ts" region="raw" />
+
+`queries` and `settings` are compared against your previous deploy rather than
+the live chart, so an edit made in the web app stays until you change the
+chart here.
+
+## Divide it into sections
+
+A [`DashboardSection`](/reference/telemetry/dashboardsection/) is a full-width
+divider over the charts below it, optionally collapsed:
+
+<Snippet file="telemetry/dashboards.ts" region="section" />
+
+## Add variables
+
+`variables` add filters the charts can read, such as an environment picker:
+
+<Snippet file="telemetry/dashboards.ts" region="variables" />
+
+An update replaces every variable. The built-in `time`, `start_time`,
+`end_time` and `source` variables are always there.
+
+## Group dashboards
+
+<Snippet file="telemetry/dashboards.ts" region="group" />
+
+Deleting a [`DashboardGroup`](/reference/telemetry/dashboardgroup/) keeps its
+dashboards, outside any group.
+
+## Save an exploration
+
+An [`Exploration`](/reference/telemetry/exploration/) is one saved chart in
+Explore. `Chart.exploration(...)` turns any helper's chart into its props, and
+an [`ExplorationGroup`](/reference/telemetry/explorationgroup/) holds related
+ones:
+
+<Snippet file="telemetry/dashboards.ts" region="exploration" />
+
+## Bring a web-app dashboard under the stack
+
+Declare it with its exact `name` and deploy with `--adopt` to take it over, or
+reference it read-only by the number in its address:
+
+<Snippet file="telemetry/dashboards.ts" region="lookup" />
+
+## Where next
+
+- [Alerts](/telemetry/alerts/): incidents from a chart or an exploration.
+- [Sources & ingest](/telemetry/sources/): what charts read.
+- Reference: [`Dashboard`](/reference/telemetry/dashboard/), [`DashboardChart`](/reference/telemetry/dashboardchart/), [`DashboardSection`](/reference/telemetry/dashboardsection/), [`DashboardGroup`](/reference/telemetry/dashboardgroup/), [`Exploration`](/reference/telemetry/exploration/), [`ExplorationGroup`](/reference/telemetry/explorationgroup/).
+- Better Stack: [SQL queries in dashboards](https://betterstack.com/docs/logs/dashboards/sql-queries/), [Dashboard variables](https://betterstack.com/docs/logs/dashboards/variables/).

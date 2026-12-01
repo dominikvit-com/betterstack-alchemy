@@ -1,0 +1,62 @@
+---
+title: On-call schedules
+description: Say who is on call and when with Better Stack on-call schedules and rotations, and page the current on-call person from an escalation policy.
+---
+
+import Snippet from "../../../components/Snippet.astro";
+
+An [`OnCallSchedule`](/reference/incidents/oncallschedule/) says who on a team
+is on call, and when. Who is on call comes from the schedule's
+[`OnCallRotation`](/reference/incidents/oncallrotation/), people taking turns
+in shifts of a set length, plus overrides made in the web app. An escalation
+policy pages whoever is on call with a `current_on_call` step.
+
+The free plan includes one on-call schedule per team: a second one fails with a
+typed `Forbidden`. The schedule's live test is gated behind a paid plan, and the
+rotation is tested against the offline mock only; see
+[Compatibility](/compatibility/).
+
+## Create a schedule
+
+<Snippet file="on-call/schedules.ts" region="schedule" />
+
+Every prop updates in place; `teamId` replaces the schedule. Deleting a
+schedule also deletes its rotation and events.
+
+## Put people in a rotation
+
+A schedule has exactly one rotation. `users` are the e-mail addresses of
+responders in the schedule's team, on call in turns of `rotationLength`
+`rotationInterval`s from `startRotationsAt`:
+
+<Snippet file="on-call/schedules.ts" region="rotation" />
+
+Any change re-sends the whole rotation and replaces the schedule's future
+shifts; overrides stay. Putting someone in a rotation makes them reachable by
+every escalation policy that pages the schedule.
+
+## Business hours only
+
+`workingHours` limits the shifts to weekly windows in the rotation's
+`timezone`:
+
+<Snippet file="on-call/schedules.ts" region="business-hours" />
+
+## Page the schedule
+
+An escalation step with a `current_on_call` member and the schedule's `id`
+pages whoever is on call at that moment:
+
+<Snippet file="on-call/schedules.ts" region="page" />
+
+## The team's default schedule
+
+Every team has a default schedule that this resource doesn't create. Don't
+reference it with `OnCallSchedule.lookup({ id: "default" })`: the live API
+answers `500` for that id.
+
+## Where next
+
+- [Escalation policies](/on-call/escalation-policies/): the steps that page the schedule.
+- Reference: [`OnCallSchedule`](/reference/incidents/oncallschedule/), [`OnCallRotation`](/reference/incidents/oncallrotation/).
+- Better Stack: [On-call calendars (API)](https://betterstack.com/docs/uptime/api/list-all-existing-on-call-calendars/).

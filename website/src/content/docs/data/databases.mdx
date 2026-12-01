@@ -1,0 +1,286 @@
+---
+title: Managed databases
+description: Create managed PostgreSQL, MySQL, Valkey, ClickHouse and Kafka on Better Stack Cloud, reach them from a private network, add databases, users and topics, and schedule snapshots.
+---
+
+import Snippet from "../../../components/Snippet.astro";
+import Tree from "../../../components/diagrams/Tree.astro";
+
+Better Stack Cloud runs databases for you: **PostgreSQL** (with PgBouncer
+and up to two read replicas), **MySQL** (a primary and up to two
+replicas), **Valkey**, a Redis-compatible store, **ClickHouse** on one
+node, and **Kafka** in KRaft mode with one or three brokers. Each is an
+instance you pick a plan (`type`) and engine version for, billed from
+creation by its plan and `term`, and reached over a private network or,
+with `publicAccess: true`, over TLS on a public host.
+
+:::note[Verified offline only]
+Every managed database bills, so nothing on this page has been run against
+the live API: the instances, their connection attributes, credential
+rotation and migrations are tested against the offline mock only. See
+[Live verification](/compatibility/#live-verification).
+:::
+
+<Tree
+  nodes={[
+    {
+      id: "net",
+      label: "private",
+      type: "network · 10.0.0.0/24",
+      dashed: true,
+      icon: "network",
+      areas: ["api db"],
+      phoneAreas: ["api", "db"],
+    },
+    { id: "api", label: "Api", type: "Service on Box", parent: "net", icon: "service" },
+    {
+      id: "db",
+      label: "db",
+      type: "Postgres · PG1",
+      parent: "net",
+      tone: "accent",
+      icon: "database",
+      specs: [
+        ["host", "private"],
+        ["pooled", "PgBouncer"],
+      ],
+    },
+  ]}
+  links={[{ from: "api", to: "db", label: "connects" }]}
+  caption="An instance in networkIds is reachable on its host from servers in that network. A firewall in firewallIds filters what reaches it."
+/>
+
+## Create a PostgreSQL instance
+
+The smallest instance is a plan and a database name, here on a private
+network:
+
+<Snippet file="data/databases.ts" region="postgres" />
+
+The deploy blocks until the instance is `running`, which takes minutes; a
+`failed` or `degraded` instance fails it with `WaitFailed`, and one still
+provisioning after 30 minutes with `WaitTimeout`, picked up again by the
+next deploy. `type` rescales and `engineVersion` upgrades in place, each
+waited on until the instance runs again. `database` replaces it.
+
+## Pick a plan and a version
+
+The Cloud lookups list plans and versions for every engine, at plan time:
+
+<Snippet file="data/databases.ts" region="plans" />
+
+The same pairs exist for MySQL, ClickHouse, Kafka and Valkey
+(`mysqlTypes`, `latestKafkaVersion`, …). See the [Cloud
+lookups](/reference/cloud/reference/).
+
+Use them to choose, then write the version into `engineVersion` as a
+literal. Passing `latestPostgresVersion()` straight into `engineVersion`
+would upgrade the instance on the first deploy after each new release, and a
+major upgrade can't be undone.
+
+## Databases and users
+
+[`PostgresDatabase`](/reference/cloud/postgresdatabase/) adds a database to
+an instance and [`PostgresUser`](/reference/cloud/postgresuser/) a SQL user
+with its access on each database:
+
+<Snippet file="data/databases.ts" region="users" />
+
+A new database `name` replaces
+it, and drops the old database's data. A user's `privileges` change in
+place. The instance's default `admin` user is managed by Better Stack.
+
+## Connect an application
+
+Once an instance is `running`, its attributes carry everything a client
+needs: `host`, the ports, the default `user`, its `password`, the
+`database`, ready-made connection URIs with the password in them, and
+Better Stack's `caCertificate` for TLS verification. Passwords and URIs
+are `Redacted`: they never show up in plans or logs. A
+[`PostgresUser`](/reference/cloud/postgresuser/) carries the same URIs
+with its own password, so an application can connect as a least-privilege
+user rather than `admin`:
+
+<Snippet file="data/databases.ts" region="env" />
+
+Give the env to a [Service](/compute/services/#environment-and-config) and
+read it with `Config.Redacted("DATABASE_URL")`. For a client configured
+field by field, use the parts:
+
+<Snippet file="data/databases.ts" region="parts" />
+
+| Engine       | Password                     | URIs                                                                                                   | Notes                                                                              |
+| ------------ | ---------------------------- | ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| `Postgres`   | `password` (`admin`)         | `connectionUri`, `pooledConnectionUri` (PgBouncer), `publicConnectionUri`, `publicPooledConnectionUri` | `sslmode=verify-full` with `caCertificate`                                         |
+| `MySQL`      | `password` (`admin`)         | `connectionUri`, `publicConnectionUri`                                                                 | TLS required (`ssl-mode=REQUIRED`)                                                 |
+| `Valkey`     | `authToken` (user `default`) | `connectionUri` (`valkey://`, private, no TLS), `tlsConnectionUri` (`valkeys://`, public)              | `caCertificate` for the public TLS endpoint                                        |
+| `ClickHouse` | `password` (`admin`)         | `connectionUri`, `publicConnectionUri` (native protocol over TLS)                                      | `httpsUrl` has no credentials: send `user`/`password` as basic auth                |
+| `Kafka`      | `password` (user `default`)  | `bootstrapServers`                                                                                     | `properties`: ready-made librdkafka client settings; a `KafkaUser` carries its own |
+
+The `public…` URIs are `undefined` while `publicAccess` is off.
+
+### Rotating credentials
+
+A deploy never rotates credentials on its own. Change `rotateCredentials`
+to a new value to rotate the instance's password (Valkey: its AUTH token)
+once:
+
+<Snippet file="data/rotate.ts" region="rotate" />
+
+The deploy reads the new password and URIs into the attributes, so
+everything that takes them from the instance picks them up on the same
+deploy. Open connections keep working; new ones need the new password.
+On MySQL and ClickHouse the previous password keeps working for a while,
+until `rotatingUntil`. A rotation done in Better Stack's console or CLI is
+read on the next deploy, without a replace.
+
+## Migrations
+
+`Postgres` and `MySQL` take `migrations`: a directory of SQL migrations
+applied on every deploy, after the instance is `running`, through Alchemy's
+shared migration engine (`@alchemy.run/sql`). Install `@alchemy.run/sql` and
+`pg` (Postgres) or `mysql2` (MySQL) next to this package; they are optional
+peer dependencies, loaded only when a resource has `migrations`.
+
+The deploying machine connects to the instance's public endpoint as `admin`,
+with TLS verified against `caCertificate`. Nothing is opened for you: the
+instance needs `publicAccess: true` and a firewall rule that admits the
+deploying machine on the database port (5432 for Postgres, 3306 for MySQL).
+Without them the deploy fails with `MigrationsUnreachable`, which says what to
+set:
+
+<Snippet file="data/migrations.ts" region="migrations" />
+
+- Each file runs once, in name order, its statements and its row in the
+  `__alchemy_migrations` table in one transaction. `migrationsHashes` records
+  what was applied, so an unchanged directory is a no-op and a new file is an
+  in-place update, never a replace.
+- History is forward-only. Editing or deleting an applied file fails the
+  deploy with `RewrittenMigrationHistoryError`, and a new file that sorts
+  before an applied one with `NonLinearMigrationHistoryError`: add a new
+  migration instead. A failed migration rolls back and leaves the earlier
+  ones applied; fix it and deploy again. On MySQL, DDL commits implicitly, so a
+  failing file can leave its earlier statements applied.
+- `migrations` also takes `{ dir, table }` to name the bookkeeping table, or a
+  `Drizzle.Schema`. Directories written by drizzle-kit or Prisma work as they
+  are.
+
+To keep the instance private, leave `migrations` out and apply them where the
+database is reachable: at startup of a [Service](/compute/services/) on the
+instance's network, with `@alchemy.run/sql`'s executors and `runMigrations`
+over `connectionUri`, or from CI with network access. The `migrations` prop
+is tested offline only (a recording fake and an in-process Postgres), not
+against a live instance; see [Compatibility](/compatibility/) and the
+[`Postgres`](/reference/cloud/postgres/) and [`MySQL`](/reference/cloud/mysql/)
+references.
+
+## Snapshots
+
+A scheduled snapshot runs `hourly`, `daily`, `weekly` or `monthly`:
+
+<Snippet file="data/databases.ts" region="snapshots" />
+
+`MySQLScheduledSnapshot`, `ValkeyScheduledSnapshot` and
+`ClickHouseScheduledSnapshot` take their instance's id the same way.
+See Better Stack's [database snapshots
+docs](https://betterstack.com/docs/cloud/databases/snapshots/).
+
+A [`PostgresSnapshot`](/reference/cloud/postgressnapshot/) is one snapshot,
+taken when it is created (Better Stack flushes the primary's data first) and
+deleted with the stack; [`MySQLSnapshot`](/reference/cloud/mysqlsnapshot/),
+[`ValkeySnapshot`](/reference/cloud/valkeysnapshot/) and
+[`ClickHouseSnapshot`](/reference/cloud/clickhousesnapshot/) work the same
+way:
+
+<Snippet file="data/databases.ts" region="snapshot" />
+
+It has no update: a new `name` or `metadata` takes a new snapshot and
+deletes the old one. Restoring creates a new instance or rolls the instance
+back, an action rather than desired state; see the
+[`PostgresSnapshot` reference](/reference/cloud/postgressnapshot/).
+
+:::caution[Snapshots outlive the instance, and keep billing]
+Deleting an instance removes its schedules, but **not the snapshots they
+took**: those stay in your account and stay billed. They carry no Alchemy
+marker, so `alchemy destroy` and `alchemy nuke` don't see them. Remove them
+in Databases → Snapshots in Better Stack (or through the SDK's list and
+delete operations for that engine's snapshots). A snapshot you declared
+yourself (`PostgresSnapshot`, `MySQLSnapshot`, …) is deleted with the stack.
+:::
+
+## MySQL
+
+A primary with up to two asynchronous replicas:
+
+<Snippet file="data/databases.ts" region="mysql" />
+
+`host`, `port`, `publicHost`, `password` and the connection URIs are
+attributes. See the [`MySQL` reference](/reference/cloud/mysql/).
+
+## Valkey
+
+A Redis-compatible store with one primary and up to two replicas. Plain
+connections go to `host:port` from the private network; `publicAccess`
+adds TLS on `publicHost:tlsPort`.
+
+<Snippet file="data/databases.ts" region="valkey" />
+
+See the [`Valkey` reference](/reference/cloud/valkey/).
+
+## ClickHouse
+
+One node with no replicas, so snapshots are how you recover from data
+loss. The user is `admin` and the database `defaultdb`.
+
+<Snippet file="data/databases.ts" region="clickhouse" />
+
+`host`, `publicHost`, `httpsUrl`, `publicHttpsUrl`, `password` and the
+connection URIs are attributes. See the [`ClickHouse`
+reference](/reference/cloud/clickhouse/).
+
+## Kafka
+
+A cluster of one broker (development) or three (survives losing one). Every
+connection uses TLS and SASL with `SCRAM-SHA-512`. Clients can't create
+topics, so declare them, and the users that may use them:
+
+<Snippet file="data/databases.ts" region="kafka" />
+
+`brokerCount` replaces the cluster, and its data: Kafka clusters have no
+snapshots. A topic's `partitions` can only grow. A user's `privileges` are
+topic names or prefixes ending in `*`, each with `consume`, `produce` or
+`produce_consume`. Clients connect with the cluster's `bootstrapServers`,
+`securityProtocol`, `saslMechanism`, a user's `username` and `password`
+and the `caCertificate`, or take all of them at once from `properties`. See the [`Kafka`
+reference](/reference/cloud/kafka/).
+
+## Ownership
+
+Every Postgres, MySQL, Valkey, ClickHouse and Kafka instance this stack creates
+carries an `alchemy` entry in its `metadata`, which takes one of its 10
+metadata slots. A deploy that lost track of an instance finds it by that marker
+instead of creating (and billing) another, and `alchemy nuke` lists only
+Alchemy-created instances. See the [`Postgres`](/reference/cloud/postgres/)
+reference; the others say the same.
+
+## Replacing an instance
+
+`teamId` and `availabilityZone` replace any instance, which deletes its
+data. A replacement that keeps an explicit `name` deletes the old instance
+first, because names are unique among live instances. After a delete, the
+API keeps answering with `status: "destroyed"` for a while, which reads as
+gone.
+
+## Where next
+
+- [Networking](/networking/): the private network and firewall in front of
+  a database.
+- [Services](/compute/services/): pass connection details as `env`.
+- [`Postgres` reference](/reference/cloud/postgres/) and the other
+  database pages in the API reference.
+- Better Stack's docs for
+  [PostgreSQL](https://betterstack.com/docs/cloud/databases/postgresql/),
+  [MySQL](https://betterstack.com/docs/cloud/databases/mysql/),
+  [Valkey](https://betterstack.com/docs/cloud/databases/valkey/),
+  [ClickHouse](https://betterstack.com/docs/cloud/databases/clickhouse/) and
+  [Kafka](https://betterstack.com/docs/cloud/databases/kafka/).

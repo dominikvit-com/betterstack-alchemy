@@ -1,0 +1,123 @@
+---
+/**
+ * `<HubMap />` — the hub's map of its docs: one card per group of the Guides
+ * sidebar, plus the Compatibility section, drawn from the
+ * sidebar itself so it never drifts from it (the idea of Alchemy's HubMap).
+ * Skips "Get started" and the tutorial (the hub links them in "Where to
+ * start") and the API reference (linked in the text).
+ */
+import type { StarlightRouteData } from "@astrojs/starlight/route-data";
+import { icon } from "./diagrams/icons";
+
+type Entry = StarlightRouteData["sidebar"][number];
+type Group = Extract<Entry, { type: "group" }>;
+type Link = Extract<Entry, { type: "link" }>;
+
+const SKIP = new Set(["Get started", "Tutorial"]);
+const ICONS: Record<string, string> = {
+  "Accounts & access": "key",
+  Compute: "server",
+  Data: "database",
+  Networking: "network",
+  Frontend: "website",
+  Monitoring: "monitor",
+  "On-call & incidents": "bell",
+  Telemetry: "logs",
+  "Error tracking": "bug",
+  Account: "team",
+  Observability: "eye",
+  Project: "check",
+};
+
+const links = (entries: Entry[]): Link[] =>
+  entries.flatMap((e) => (e.type === "link" ? [e] : links(e.entries)));
+// On the landing page the route's sidebar is the Guides section's (routeData.ts).
+const sections: { label: string; entries: Entry[] }[] = [
+  ...Astro.locals.starlightRoute.sidebar.filter((e): e is Group => e.type === "group" && !SKIP.has(e.label)),
+  {
+    label: "Project",
+    entries: [{ type: "link", label: "Compatibility & status", href: "/compatibility/", isCurrent: false, badge: undefined, attrs: {} }],
+  },
+];
+---
+
+<div class="bs-hubmap not-content">
+  {
+    sections.map((section) => {
+      const svg = icon(ICONS[section.label] ?? "book");
+      return (
+        <section class="bs-hubmap__card">
+          <p class="bs-hubmap__title">
+            {svg && <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" set:html={svg} />}
+            {section.label}
+          </p>
+          <ul class="bs-hubmap__links">
+            {links(section.entries).map((link) => (
+              <li>
+                <a href={link.href}>{link.label}</a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      );
+    })
+  }
+</div>
+
+<style>
+  /* Cards in Better Stack's docs language: hairline border, 10px radius, 15px/500 title. */
+  .bs-hubmap {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr));
+    gap: 1rem;
+    margin-block: 1.5rem;
+  }
+  .bs-hubmap__card {
+    border: 1px solid var(--bs-line);
+    border-radius: 10px;
+    padding: 0.875rem 1rem 1rem;
+    transition: border-color 150ms;
+  }
+  .bs-hubmap__card:hover {
+    border-color: var(--bs-line-strong);
+  }
+  .bs-hubmap .bs-hubmap__title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0 0 0.5rem;
+    font-family: var(--sl-font);
+    font-size: 0.9375rem;
+    line-height: 1.5rem;
+    font-weight: 500;
+    letter-spacing: -0.011em;
+    color: var(--bs-primary);
+  }
+  .bs-hubmap__title svg {
+    flex-shrink: 0;
+    fill: none;
+    stroke: var(--bs-tertiary);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .bs-hubmap__links {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.25rem;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+  .bs-hubmap__links a {
+    color: var(--bs-secondary);
+    text-decoration: none;
+  }
+  .bs-hubmap__links a:hover {
+    color: var(--bs-primary);
+    text-decoration: underline;
+    text-decoration-color: var(--bs-underline);
+    text-underline-offset: 3px;
+  }
+</style>

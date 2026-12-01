@@ -1,0 +1,25 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "semi": true,
+  "singleQuote": false,
+  "tabWidth": 2,
+  "useTabs": false,
+  "printWidth": 100,
+  "endOfLine": "lf",
+  "trailingComma": "all",
+  "insertFinalNewline": true,
+  "embeddedLanguageFormatting": "auto",
+  "sortImports": {
+    "newlinesBetween": false
+  },
+  "ignorePatterns": [
+    "lib/**",
+    "spec/**",
+    ".alchemy/**",
+    "**/*.md",
+    "bun.lock",
+    "test/Cloud/Website/fixtures/**",
+    "website/src/generated/**",
+    "website/src/content/docs/reference/**"
+  ]
+}

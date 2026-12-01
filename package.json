@@ -1,0 +1,207 @@
+{
+  "name": "betterstack-alchemy",
+  "version": "0.1.0-beta.0",
+  "description": "Unofficial, community-maintained Alchemy provider for Better Stack: uptime monitoring, on-call, status pages, telemetry, error tracking and Better Stack Cloud as Effect-native infrastructure.",
+  "keywords": [
+    "alchemy",
+    "better-stack",
+    "betterstack",
+    "effect",
+    "infrastructure-as-code",
+    "monitoring",
+    "observability",
+    "uptime"
+  ],
+  "homepage": "https://github.com/dominikvit-com/betterstack-alchemy#readme",
+  "bugs": {
+    "url": "https://github.com/dominikvit-com/betterstack-alchemy/issues"
+  },
+  "license": "MIT",
+  "author": "Dominik Vít",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dominikvit-com/betterstack-alchemy.git"
+  },
+  "files": [
+    "lib",
+    "src/**/*.ts",
+    "!src/**/*.test.ts",
+    "LICENSES",
+    "NOTICE"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./Account": "./src/Account/index.ts",
+    "./Cloud": "./src/Cloud/index.ts",
+    "./Cloud/Website": "./src/Cloud/Website/index.ts",
+    "./Errors": "./src/Errors/index.ts",
+    "./Incidents": "./src/Incidents/index.ts",
+    "./sdk": "./src/sdk/index.ts",
+    "./sdk/services": "./src/sdk/services/index.ts",
+    "./Telemetry": "./src/Telemetry/index.ts",
+    "./Cloud/Bootstrap": "./src/Cloud/Bootstrap.ts",
+    "./Cloud/ServiceHandler": "./src/Cloud/ServiceHandler.ts",
+    "./*": "./src/*.ts",
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./lib/index.d.ts",
+        "bun": "./src/index.ts",
+        "worker": "./src/index.ts",
+        "default": "./lib/index.js"
+      },
+      "./Account": {
+        "types": "./lib/Account/index.d.ts",
+        "bun": "./src/Account/index.ts",
+        "worker": "./src/Account/index.ts",
+        "default": "./lib/Account/index.js"
+      },
+      "./Cloud": {
+        "types": "./lib/Cloud/index.d.ts",
+        "bun": "./src/Cloud/index.ts",
+        "worker": "./src/Cloud/index.ts",
+        "default": "./lib/Cloud/index.js"
+      },
+      "./Cloud/Website": {
+        "types": "./lib/Cloud/Website/index.d.ts",
+        "bun": "./src/Cloud/Website/index.ts",
+        "worker": "./src/Cloud/Website/index.ts",
+        "default": "./lib/Cloud/Website/index.js"
+      },
+      "./Errors": {
+        "types": "./lib/Errors/index.d.ts",
+        "bun": "./src/Errors/index.ts",
+        "worker": "./src/Errors/index.ts",
+        "default": "./lib/Errors/index.js"
+      },
+      "./Incidents": {
+        "types": "./lib/Incidents/index.d.ts",
+        "bun": "./src/Incidents/index.ts",
+        "worker": "./src/Incidents/index.ts",
+        "default": "./lib/Incidents/index.js"
+      },
+      "./sdk": {
+        "types": "./lib/sdk/index.d.ts",
+        "bun": "./src/sdk/index.ts",
+        "worker": "./src/sdk/index.ts",
+        "default": "./lib/sdk/index.js"
+      },
+      "./sdk/services": {
+        "types": "./lib/sdk/services/index.d.ts",
+        "bun": "./src/sdk/services/index.ts",
+        "worker": "./src/sdk/services/index.ts",
+        "default": "./lib/sdk/services/index.js"
+      },
+      "./Telemetry": {
+        "types": "./lib/Telemetry/index.d.ts",
+        "bun": "./src/Telemetry/index.ts",
+        "worker": "./src/Telemetry/index.ts",
+        "default": "./lib/Telemetry/index.js"
+      },
+      "./Cloud/Bootstrap": {
+        "types": "./src/Cloud/Bootstrap.ts",
+        "bun": "./src/Cloud/Bootstrap.ts",
+        "default": "./src/Cloud/Bootstrap.ts"
+      },
+      "./Cloud/ServiceHandler": {
+        "types": "./src/Cloud/ServiceHandler.ts",
+        "bun": "./src/Cloud/ServiceHandler.ts",
+        "default": "./src/Cloud/ServiceHandler.ts"
+      },
+      "./internal/*": null,
+      "./*": {
+        "types": "./lib/*.d.ts",
+        "bun": "./src/*.ts",
+        "worker": "./src/*.ts",
+        "default": "./lib/*.js"
+      },
+      "./package.json": "./package.json"
+    },
+    "access": "public"
+  },
+  "scripts": {
+    "build": "bun scripts/build.ts",
+    "docs:check": "bun scripts/docs/check.ts",
+    "docs:gen": "bun scripts/docs/generate.ts",
+    "exports:check": "bun scripts/build.ts --exports-check",
+    "exports:sync": "bun scripts/build.ts --exports-only",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
+    "lint": "oxlint",
+    "postpack": "bun scripts/build.ts --postpack",
+    "prepack": "bun scripts/build.ts --prepack",
+    "prepublishOnly": "bun run build",
+    "readme:check": "bun scripts/readme.ts --check",
+    "readme:sync": "bun scripts/readme.ts",
+    "sdk:convert": "bun scripts/sdk/convert.ts",
+    "sdk:generate": "bun scripts/sdk/generate.ts",
+    "test": "BETTERSTACK_TEST_MODE=offline alchemy-test --retry 0",
+    "test:live": "BETTERSTACK_TEST_MODE=live ALCHEMY_TEST_STAGE=live_${ALCHEMY_TEST_STAGE:-$USER} alchemy-test --retry 0",
+    "typecheck": "tsc --noEmit -p tsconfig.check.json",
+    "website:build": "cd website && npm run build",
+    "website:dev": "cd website && npm run dev"
+  },
+  "dependencies": {
+    "@alchemy.run/docker": "2.0.0-beta.87",
+    "@distilled.cloud/core": "1.0.0-rc.21"
+  },
+  "devDependencies": {
+    "@alchemy.run/frontend-frameworks": "2.0.0-beta.87",
+    "@alchemy.run/sql": "2.0.0-beta.87",
+    "@alchemy.run/test": "2.0.0-beta.87",
+    "@effect/platform-node": "^4.1.7",
+    "@electric-sql/pglite": "0.5.16",
+    "@types/bun": "^1.3.0",
+    "@types/pg": "^8.20.0",
+    "alchemy": "2.0.0-beta.87",
+    "effect": "^4.1.7",
+    "mysql2": "^3.24.2",
+    "oxfmt": "0.79.0",
+    "oxlint": "1.94.0",
+    "pg": "^8.22.0",
+    "rolldown": "1.2.16",
+    "typescript": "7.0.2"
+  },
+  "peerDependencies": {
+    "@alchemy.run/frontend-frameworks": "2.0.0-beta.87",
+    "@alchemy.run/sql": "2.0.0-beta.87",
+    "@effect/platform-node": "^4.1.7",
+    "alchemy": "2.0.0-beta.87",
+    "effect": "^4.1.7",
+    "mysql2": "^3.24.2",
+    "pg": "^8.22.0",
+    "rolldown": "1.2.16"
+  },
+  "peerDependenciesMeta": {
+    "@alchemy.run/frontend-frameworks": {
+      "optional": true
+    },
+    "@alchemy.run/sql": {
+      "optional": true
+    },
+    "@effect/platform-node": {
+      "optional": true
+    },
+    "mysql2": {
+      "optional": true
+    },
+    "pg": {
+      "optional": true
+    },
+    "rolldown": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=22.22.3 <23 || >=24.11.1 <25 || >=25.1.0"
+  },
+  "alchemy": {
+    "contributes": [
+      "betterstack-alchemy/Contributions"
+    ]
+  }
+}

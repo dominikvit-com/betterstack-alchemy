@@ -1,0 +1,13 @@
+{
+  "description": "A chart cannot be created without its queries: the Terraform provider requires `queries` and always sends it; the spec requires only chart_type. Require queries too.",
+  "patches": [
+    {
+      "op": "replace",
+      "path": "/components/schemas/DashboardChartCreateAttributes/required",
+      "value": [
+        "chart_type",
+        "queries"
+      ]
+    }
+  ]
+}

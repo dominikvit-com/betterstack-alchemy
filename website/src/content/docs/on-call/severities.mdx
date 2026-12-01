@@ -1,0 +1,66 @@
+---
+title: Severities & metadata
+description: Set how people are alerted with Better Stack severities, tag monitors and heartbeats with metadata, and route incidents with the on-call catalog.
+---
+
+import Snippet from "../../../components/Snippet.astro";
+
+A [`Severity`](/reference/incidents/severity/) is a named alerting level, such
+as low or high. It sets how people are alerted, by phone call, SMS, e-mail, push
+or critical alert, when an [escalation policy](/on-call/escalation-policies/)
+step uses it through `severityId`. Creating a severity alerts nobody; only an
+incident escalated through a step that uses it does.
+
+## Create a severity
+
+An e-mail-only level for low-urgency alerts:
+
+<Snippet file="on-call/severities.ts" region="severity" />
+
+## Group severities
+
+A [`SeverityGroup`](/reference/incidents/severitygroup/) keeps related levels
+together:
+
+<Snippet file="on-call/severities.ts" region="group" />
+
+## Use a severity in a policy
+
+<Snippet file="on-call/severities.ts" region="policy" />
+
+A severity referenced by a policy step can't be deleted until the step changes.
+The severity live tests that need a policy share the escalation-policy plan
+gate; see [Compatibility](/compatibility/).
+
+## Tag what you monitor
+
+A [`Metadata`](/reference/incidents/metadata/) entry is a key with values
+attached to a monitor, heartbeat, incident or integration (`ownerType` +
+`ownerId`). Values are strings, or references to catalog items such as an
+escalation policy, an on-call schedule, a user or a team:
+
+<Snippet file="on-call/severities.ts" region="metadata" />
+
+A monitor's or heartbeat's own `metadata` prop writes the same keys: manage each
+key in one place only.
+
+## Route incidents with the catalog
+
+The on-call catalog holds tables of your own, such as services and who owns
+them. A [`CatalogRelation`](/reference/incidents/catalogrelation/) is a table
+and its columns; [`CatalogRecord`](/reference/incidents/catalogrecord/)s are its
+rows. When an incident's metadata matches a record's primary attributes, the
+incident gets the record's other attributes as metadata, such as an owner or an
+escalation policy:
+
+<Snippet file="on-call/severities.ts" region="catalog" />
+
+`attributes` sent on update replaces every column: a column you leave out is
+removed with its values in every record. The catalog needs a paid plan; its live
+test is gated for that reason.
+
+## Where next
+
+- [Escalation policies](/on-call/escalation-policies/): where severities are used.
+- Reference: [`Severity`](/reference/incidents/severity/), [`SeverityGroup`](/reference/incidents/severitygroup/), [`Metadata`](/reference/incidents/metadata/), [`CatalogRelation`](/reference/incidents/catalogrelation/), [`CatalogRecord`](/reference/incidents/catalogrecord/).
+- Better Stack: [Severities (API)](https://betterstack.com/docs/uptime/api/list-all-severities/), [Metadata (API)](https://betterstack.com/docs/uptime/api/list-all-existing-metadata/), [Catalog relations (API)](https://betterstack.com/docs/uptime/api/list-all-catalog-relations/).

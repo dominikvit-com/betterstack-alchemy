@@ -1,0 +1,556 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Ingest API",
+    "version": "1.0.0",
+    "description": "Better Stack's data plane for a Telemetry source: logs, metrics and OpenTelemetry (OTLP/HTTP, JSON encoding) sent to the source's `ingesting_host` with the source's own token (`Authorization: Bearer $SOURCE_TOKEN`), not an API token. Hand-written from the docs; see `x-source`."
+  },
+  "x-source": [
+    "https://betterstack.com/docs/logs/ingesting-data/http/logs/",
+    "https://betterstack.com/docs/logs/ingesting-data/http/metrics/",
+    "https://betterstack.com/docs/logs/open-telemetry/",
+    "https://betterstack.com/docs/logs/prometheus/"
+  ],
+  "servers": [
+    {
+      "url": "https://in.logs.betterstack.com",
+      "description": "Placeholder: every source has its own host, its `ingesting_host` (e.g. `s123456.eu-nbg-2.betterstackdata.com`). The SDK takes it from `IngestCredentials`."
+    }
+  ],
+  "security": [
+    {
+      "sourceToken": []
+    }
+  ],
+  "paths": {
+    "/": {
+      "post": {
+        "operationId": "ingest_logs",
+        "summary": "Send log events to the source.",
+        "description": "One request carries one or many events (send one as a one-element list). Each event is any JSON object; `message` and `dt` have meaning, every other key is kept as you send it. At most 10 MiB per request (compressed); each event at most 10 MiB uncompressed, ideally under 100 KiB. There is no limit to the number of requests. The API also takes NDJSON and MessagePack bodies; the SDK sends JSON.",
+        "x-source": "https://betterstack.com/docs/logs/ingesting-data/http/logs/",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/LogEvent"
+                },
+                "description": "The events."
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "The event was, or the events were successfully logged. Empty body."
+          },
+          "402": {
+            "description": "The free plan quota or your spending limit has been reached. Body: `Quota exceeded`.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "Quota exceeded"
+              }
+            }
+          },
+          "403": {
+            "description": "You provided an invalid source token (or, for metrics, the source doesn't allow metrics ingestion). Body: `Unauthorized`.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "Unauthorized"
+              }
+            }
+          },
+          "406": {
+            "description": "The body is not a valid JSON or MessagePack. Body: `Couldn't parse JSON content.`",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "Couldn't parse JSON content."
+              }
+            }
+          },
+          "413": {
+            "description": "The body is too large (over 10 MiB). Body: `payload reached size limit`.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "payload reached size limit"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/metrics": {
+      "post": {
+        "operationId": "ingest_metrics",
+        "summary": "Send metrics to the source.",
+        "description": "One request carries one or many metrics, each a gauge, counter, histogram or summary. Not every source takes metrics: create a Prometheus source (platform `prometheus`) to use it; another source answers 403. At most 10 MiB per request. The same URL is a Prometheus remote-write endpoint (`remote_write.url: https://$INGESTING_HOST/metrics`, bearer token, or `?source_token=` when headers can't be set); the SDK sends JSON metrics.",
+        "x-source": "https://betterstack.com/docs/logs/ingesting-data/http/metrics/",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Metric"
+                },
+                "description": "The metrics."
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "The metric was, or the metrics were successfully logged. Empty body."
+          },
+          "403": {
+            "description": "You provided an invalid source token (or, for metrics, the source doesn't allow metrics ingestion). Body: `Unauthorized`.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "Unauthorized"
+              }
+            }
+          },
+          "406": {
+            "description": "The body is not a valid JSON or MessagePack. Body: `Couldn't parse JSON content.`",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "Couldn't parse JSON content."
+              }
+            }
+          },
+          "413": {
+            "description": "The body is too large (over 10 MiB). Body: `payload reached size limit`.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "payload reached size limit"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/logs": {
+      "post": {
+        "operationId": "export_otlp_logs",
+        "summary": "Send OpenTelemetry logs (OTLP/HTTP, JSON).",
+        "description": "`https://$INGESTING_HOST/v1/logs` with `Authorization: Bearer $SOURCE_TOKEN`, as the docs list for OpenTelemetry SDKs (which also use gzip; the SDK sends uncompressed JSON). For high volume use an OpenTelemetry exporter with the same endpoint and header.",
+        "x-source": "https://betterstack.com/docs/logs/open-telemetry/",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OtlpLogsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Accepted. OTLP answers an `Export\u2026ServiceResponse`, possibly with `partialSuccess`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "properties": {
+                    "partialSuccess": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "description": "Present when some items were rejected."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "You provided an invalid source token (or, for metrics, the source doesn't allow metrics ingestion). Body: `Unauthorized`.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "Unauthorized"
+              }
+            }
+          },
+          "413": {
+            "description": "The body is too large (over 10 MiB). Body: `payload reached size limit`.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "payload reached size limit"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/traces": {
+      "post": {
+        "operationId": "export_otlp_traces",
+        "summary": "Send OpenTelemetry traces (OTLP/HTTP, JSON).",
+        "description": "`https://$INGESTING_HOST/v1/traces` with `Authorization: Bearer $SOURCE_TOKEN`, as the docs list for OpenTelemetry SDKs (which also use gzip; the SDK sends uncompressed JSON). For high volume use an OpenTelemetry exporter with the same endpoint and header.",
+        "x-source": "https://betterstack.com/docs/logs/open-telemetry/",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OtlpTracesRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Accepted. OTLP answers an `Export\u2026ServiceResponse`, possibly with `partialSuccess`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "properties": {
+                    "partialSuccess": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "description": "Present when some items were rejected."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "You provided an invalid source token (or, for metrics, the source doesn't allow metrics ingestion). Body: `Unauthorized`.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "Unauthorized"
+              }
+            }
+          },
+          "413": {
+            "description": "The body is too large (over 10 MiB). Body: `payload reached size limit`.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "payload reached size limit"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/metrics": {
+      "post": {
+        "operationId": "export_otlp_metrics",
+        "summary": "Send OpenTelemetry metrics (OTLP/HTTP, JSON).",
+        "description": "`https://$INGESTING_HOST/v1/metrics` with `Authorization: Bearer $SOURCE_TOKEN`, as the docs list for OpenTelemetry SDKs (which also use gzip; the SDK sends uncompressed JSON). For high volume use an OpenTelemetry exporter with the same endpoint and header.",
+        "x-source": "https://betterstack.com/docs/logs/open-telemetry/",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OtlpMetricsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Accepted. OTLP answers an `Export\u2026ServiceResponse`, possibly with `partialSuccess`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "properties": {
+                    "partialSuccess": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "description": "Present when some items were rejected."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "You provided an invalid source token (or, for metrics, the source doesn't allow metrics ingestion). Body: `Unauthorized`.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "Unauthorized"
+              }
+            }
+          },
+          "413": {
+            "description": "The body is too large (over 10 MiB). Body: `payload reached size limit`.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "payload reached size limit"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "sourceToken": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "The source's ingestion token (the source's `token`)."
+      }
+    },
+    "schemas": {
+      "LogEvent": {
+        "type": "object",
+        "description": "One log event: any JSON object. Keys other than `message` and `dt` are stored as sent (nested objects become nested fields).",
+        "properties": {
+          "message": {
+            "type": "string",
+            "description": "The log line."
+          },
+          "dt": {
+            "description": "When the event happened. UNIX time in whole seconds, milliseconds or nanoseconds (`1672490759`, `1672490759123`), or an RFC 3339 / ISO 8601 string (`2022-12-31T13:45:59.123456Z`). Defaults to the time of receiving it; a timestamp that can't be parsed is kept as a string and the reception time is used.",
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer",
+                "format": "int64"
+              }
+            ]
+          }
+        },
+        "additionalProperties": true
+      },
+      "MetricValue": {
+        "type": "object",
+        "required": [
+          "value"
+        ],
+        "properties": {
+          "value": {
+            "type": "number"
+          }
+        }
+      },
+      "HistogramBucket": {
+        "type": "object",
+        "required": [
+          "upper_limit",
+          "count"
+        ],
+        "properties": {
+          "upper_limit": {
+            "type": "number",
+            "description": "Upper bound of the bucket."
+          },
+          "count": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Cumulative count of observations up to `upper_limit`."
+          }
+        }
+      },
+      "SummaryQuantile": {
+        "type": "object",
+        "required": [
+          "quantile",
+          "value"
+        ],
+        "properties": {
+          "quantile": {
+            "type": "number",
+            "description": "The quantile, such as `0.9`."
+          },
+          "value": {
+            "type": "number"
+          }
+        }
+      },
+      "Metric": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "description": "One metric. Set exactly one of `gauge`, `counter`, `histogram`, `summary`. Histograms and summaries also require `dt`.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Metric name, such as `http_requests_total`."
+          },
+          "dt": {
+            "description": "When the event happened. UNIX time in whole seconds, milliseconds or nanoseconds (`1672490759`, `1672490759123`), or an RFC 3339 / ISO 8601 string (`2022-12-31T13:45:59.123456Z`). Defaults to the time of receiving it; a timestamp that can't be parsed is kept as a string and the reception time is used.",
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer",
+                "format": "int64"
+              }
+            ]
+          },
+          "gauge": {
+            "$ref": "#/components/schemas/MetricValue",
+            "description": "A value that can go up or down."
+          },
+          "counter": {
+            "$ref": "#/components/schemas/MetricValue",
+            "description": "A monotonically increasing value; charts show its per-second rate."
+          },
+          "histogram": {
+            "type": "object",
+            "required": [
+              "count",
+              "sum",
+              "buckets"
+            ],
+            "description": "Observations counted in buckets.",
+            "properties": {
+              "count": {
+                "type": "integer",
+                "format": "int64"
+              },
+              "sum": {
+                "type": "number"
+              },
+              "buckets": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/HistogramBucket"
+                }
+              }
+            }
+          },
+          "summary": {
+            "type": "object",
+            "required": [
+              "count",
+              "sum",
+              "quantiles"
+            ],
+            "description": "Observations with pre-computed quantiles.",
+            "properties": {
+              "count": {
+                "type": "integer",
+                "format": "int64"
+              },
+              "sum": {
+                "type": "number"
+              },
+              "quantiles": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/SummaryQuantile"
+                }
+              }
+            }
+          },
+          "tags": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "String labels for grouping and filtering. High-cardinality values (request ids) multiply series and cost."
+          }
+        }
+      },
+      "OtlpLogsRequest": {
+        "type": "object",
+        "description": "An OTLP `ExportLogsServiceRequest` in OTLP/JSON encoding (opentelemetry-proto JSON mapping: lowerCamelCase keys, hex trace/span ids).",
+        "properties": {
+          "resourceLogs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "description": "The `resourceLogs` of the request, passed through as given."
+          }
+        },
+        "required": [
+          "resourceLogs"
+        ]
+      },
+      "OtlpTracesRequest": {
+        "type": "object",
+        "description": "An OTLP `ExportTraceServiceRequest` in OTLP/JSON encoding (opentelemetry-proto JSON mapping: lowerCamelCase keys, hex trace/span ids).",
+        "properties": {
+          "resourceSpans": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "description": "The `resourceSpans` of the request, passed through as given."
+          }
+        },
+        "required": [
+          "resourceSpans"
+        ]
+      },
+      "OtlpMetricsRequest": {
+        "type": "object",
+        "description": "An OTLP `ExportMetricsServiceRequest` in OTLP/JSON encoding (opentelemetry-proto JSON mapping: lowerCamelCase keys, hex trace/span ids).",
+        "properties": {
+          "resourceMetrics": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "description": "The `resourceMetrics` of the request, passed through as given."
+          }
+        },
+        "required": [
+          "resourceMetrics"
+        ]
+      }
+    }
+  }
+}

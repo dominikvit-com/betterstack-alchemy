@@ -1,0 +1,86 @@
+---
+title: "Part 3: Keep Files on a Volume"
+description: Attach a Better Stack Cloud volume, mount it into your Service with the MountVolume binding, and store files that survive deploys.
+sidebar:
+  order: 3
+---
+
+import PackageManagers from "../../../components/PackageManagers.astro";
+import Snippet from "../../../components/Snippet.astro";
+
+Your Service from [Part 2](/tutorial/part-2/) keeps nothing of its own: what it writes to the server's disk is gone when the server is replaced. In this part you attach a **volume**, Better Stack Cloud's NVMe block storage, and mount it into the Service. A volume is attached to one server at a time and can move to another, so its files outlive deploys and the server.
+
+## Declare a volume
+
+Add a volume next to the server in `src/server.ts`:
+
+<Snippet
+  file="tutorial/part-3/step-1/src/server.ts"
+  diffFrom="tutorial/part-2/step-7/src/server.ts"
+/>
+
+`sizeGb` is in GiB, from 1 to 3072, and the volume bills per allocated GiB whether it is attached or not. It is created attached to `serverId`. `format: "ext4"` gives it a filesystem, which a mount needs. A volume grows in place but never shrinks. See [Volumes](/data/volumes/).
+
+## Mount it into the Service
+
+Inside the Service's program, bind the volume with `Cloud.MountVolume`, and provide its layer:
+
+<Snippet file="tutorial/part-3/step-2/src/api.ts" diffFrom="tutorial/part-2/step-7/src/api.ts" />
+
+`MountVolume` is a **binding**. On deploy it tells the Service to attach the volume to its server and mount it at `/data`; while the Service runs, it gives you `mount.path`. `MountVolumeLive` is the layer that implements it, provided once on the program.
+
+## Write files with `PUT`
+
+Use the mount from the handler. A volume is just a directory, so Effect's `FileSystem` writes to it:
+
+<Snippet file="tutorial/part-3/step-3/src/api.ts" diffFrom="tutorial/part-3/step-2/src/api.ts" />
+
+`PUT /hello.txt` writes the request body to `/data/hello.txt`. `Effect.orDie` turns a filesystem failure into a defect, so the handler has no typed error to handle.
+
+## Read files with `GET`
+
+Add the read branch, with a 404 for a file that isn't there:
+
+<Snippet file="tutorial/part-3/step-4/src/api.ts" diffFrom="tutorial/part-3/step-3/src/api.ts" />
+
+## Surface the volume
+
+Yield the volume in the Stack and return its id:
+
+<Snippet
+  file="tutorial/part-3/step-5/alchemy.run.ts"
+  diffFrom="tutorial/part-2/step-7/alchemy.run.ts"
+/>
+
+## Deploy
+
+<PackageManagers run="alchemy deploy" />
+
+The plan creates `Data` and updates `Api`. During the Service's deploy, Alchemy makes sure the volume is attached to the server, then over SSH creates `/data`, mounts the device, and adds an `/etc/fstab` line so the mount survives reboots. The systemd unit gets `RequiresMountsFor=/data`, so it starts only once the volume is mounted. Every step is idempotent.
+
+## Try it out
+
+```sh
+# Store a file on the volume
+curl -X PUT http://<ipv4>:3000/hello.txt -d 'Hello, volume!'
+
+# Read it back
+curl http://<ipv4>:3000/hello.txt
+# → Hello, volume!
+```
+
+Ship another code change and deploy: the file is still there. The volume is its own resource with its own lifecycle, and deleting the Service unmounts it but leaves it attached.
+
+:::note[Need a database instead?]
+Better Stack Cloud also runs managed PostgreSQL, MySQL, Valkey, ClickHouse and Kafka. A `Cloud.Postgres` exposes its `host`, ports, `user`, `password`, ready-made connection URIs (`connectionUri`, `pooledConnectionUri`, …) and `caCertificate` as attributes, with the secrets `Redacted`, so you can pass `db.connectionUri` straight to a Service's `env`. Managed databases bill from creation. See [Managed databases](/data/databases/).
+:::
+
+## Recap
+
+You now have:
+
+- A 10 GiB volume attached to your server, mounted at `/data`, with an fstab line for reboots
+- A Service reading and writing it through Effect's `FileSystem`
+- Files that outlive deploys
+
+Next, [Part 4](/tutorial/part-4/) puts Better Stack to work on its own product: a monitor, a status page, a heartbeat, the app's own traces, logs and metrics, and error tracking for the app you built.

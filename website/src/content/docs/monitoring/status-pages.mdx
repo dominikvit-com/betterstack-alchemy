@@ -1,0 +1,138 @@
+---
+title: Status pages
+description: Publish a Better Stack status page, lay it out in sections that show your monitors and heartbeats, group pages, and post reports from running code.
+---
+
+import Snippet from "../../../components/Snippet.astro";
+import Tree from "../../../components/diagrams/Tree.astro";
+
+A [`StatusPage`](/reference/incidents/statuspage/) shows your users the health
+of your services: current status, incident history, maintenance, and
+subscriptions. What it shows is laid out in
+[`StatusPageSection`](/reference/incidents/statuspagesection/)s, and each
+section lists [`StatusPageResource`](/reference/incidents/statuspageresource/)s:
+a monitor, a heartbeat, a group, or a manually tracked item, under a public
+name.
+
+<Tree
+  nodes={[
+    {
+      id: "page",
+      label: "acme-cloud-status",
+      type: "status page",
+      icon: "status-page",
+      areas: ["core jobs"],
+      phoneAreas: ["core", "jobs"],
+    },
+    {
+      id: "core",
+      label: "Core services",
+      type: "section",
+      parent: "page",
+      dashed: true,
+      areas: ["apiitem"],
+    },
+    {
+      id: "apiitem",
+      label: "Public API",
+      type: "resource · response_times",
+      parent: "core",
+      tone: "accent",
+    },
+    {
+      id: "jobs",
+      label: "Background",
+      type: "section",
+      parent: "page",
+      dashed: true,
+      areas: ["backupitem"],
+    },
+    { id: "backupitem", label: "Backups", type: "resource", parent: "jobs" },
+    { id: "mon", label: "api", type: "monitor", icon: "monitor" },
+    { id: "hb", label: "backup", type: "heartbeat", icon: "heartbeat" },
+  ]}
+  areas={["page page", "mon hb"]}
+  phoneAreas={["page page", "mon hb"]}
+  links={[
+    { from: "apiitem", to: "mon", label: "shows" },
+    { from: "backupitem", to: "hb", label: "shows" },
+  ]}
+  caption="A page holds sections, sections hold resources, and each resource shows one monitor or heartbeat under a public name. Deleting a resource never touches the monitor it shows."
+/>
+
+## Create a page
+
+A page needs a company name and a time zone. `subdomain` defaults to a
+generated unique name:
+
+<Snippet file="monitoring/status-pages.ts" region="page" />
+
+`customDomain` puts it on your own domain. Every prop updates in place except
+`organizationId` and `teamId`, which replace the page.
+
+## Add a section
+
+<Snippet file="monitoring/status-pages.ts" region="section" />
+
+`position` counts from 0. Inserting at a position shifts the sections at or
+after it. Deleting a section also deletes the resources placed in it.
+
+## Show a monitor
+
+A resource names what it shows by `resourceType` and `resourceId`, and how:
+`widgetType` picks the widget, such as `history` or `response_times`.
+
+<Snippet file="monitoring/status-pages.ts" region="resource" />
+
+## Show a heartbeat
+
+Without `statusPageSectionId`, a resource goes into the page's first section:
+
+<Snippet file="monitoring/status-pages.ts" region="heartbeat" />
+
+## Subscribe an address
+
+A [`StatusPageSubscriber`](/reference/incidents/statuspagesubscriber/)
+subscribes an e-mail address to the page's updates, or, with
+`statusPageResourceIds`, only to some of its resources:
+
+<Snippet file="monitoring/status-pages.ts" region="subscriber" />
+
+**Better Stack e-mails that address** whenever the page posts a status report
+or update, and a subscriber created through the API is confirmed at once,
+with no confirmation round trip. Subscribe only addresses that expect it.
+Destroying the subscriber unsubscribes the address. `email` can't change, and
+a different `statusPageId` replaces the subscriber.
+
+## Group pages
+
+A [`StatusPageGroup`](/reference/incidents/statuspagegroup/) keeps a product's
+pages together. Groups belong to the organization rather than to one team:
+
+<Snippet file="monitoring/status-pages.ts" region="group" />
+
+## Post a report from running code
+
+`Incidents.CreateStatusReport` publishes an incident or maintenance report on
+a page from a running Service. It needs an API token: Better Stack has no
+narrower credential for it. You pass the token explicitly, read from the
+deploying process's environment, never the deployer's own:
+
+<Snippet file="monitoring/status-report.ts" region="token" />
+
+Then bind it to the page and call it:
+
+<Snippet file="monitoring/status-report.ts" />
+
+The report is public at once. With `notifySubscribers: true`, every subscriber
+is e-mailed. Use a team-scoped Uptime API token rather than a global one.
+`Incidents.CreateStatusUpdate` adds an update to an existing report the same
+way. Both bindings are tested against the offline mock only; see
+[Compatibility](/compatibility/).
+
+## Where next
+
+- [Monitors](/monitoring/monitors/) and [Heartbeats](/monitoring/heartbeats/): what a page shows.
+- [Teams, tokens & zones](/teams-and-tokens/): which token reaches the Uptime API.
+- Reference: [`StatusPage`](/reference/incidents/statuspage/), [`StatusPageSection`](/reference/incidents/statuspagesection/), [`StatusPageResource`](/reference/incidents/statuspageresource/), [`StatusPageGroup`](/reference/incidents/statuspagegroup/).
+- Better Stack: [Create a status page (API)](https://betterstack.com/docs/uptime/api/create-a-new-status-page/).

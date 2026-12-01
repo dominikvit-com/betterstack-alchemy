@@ -1,0 +1,108 @@
+---
+title: Integrations
+description: Open Better Stack incidents from other tools' alerts, forward incidents to PagerDuty, webhooks and e-mail, and open incidents from your own code.
+---
+
+import Snippet from "../../../components/Snippet.astro";
+
+Better Stack incidents don't only come from its own monitors and heartbeats.
+An **incoming integration** gives another tool somewhere to send its alerts, a
+secret webhook URL or an e-mail address, and turns them into incidents. An
+**outgoing integration** sends Better Stack's incidents somewhere else. Each is
+a resource; every prop updates in place except `teamId`, which replaces the
+integration and, for an incoming one, gives it a new URL.
+
+Most integrations need a paid plan: their live tests are gated, and the
+take-over and e-mail ones are tested against the offline mock only. See
+[Compatibility](/compatibility/).
+
+## Incoming: alerts from other tools
+
+Each of these gives you a secret URL (`Redacted`) to paste into the other tool:
+
+| Resource                                                                           | Gives you      | Where it goes                                                      |
+| ---------------------------------------------------------------------------------- | -------------- | ------------------------------------------------------------------ |
+| [`GrafanaIntegration`](/reference/incidents/grafanaintegration/)                   | `webhookUrl`   | a Grafana **Webhook** contact point                                |
+| [`PrometheusIntegration`](/reference/incidents/prometheusintegration/)             | `webhookUrl`   | an Alertmanager receiver's `webhook_configs`                       |
+| [`DatadogIntegration`](/reference/incidents/datadogintegration/)                   | `webhookUrl`   | a webhook in Datadog's **Webhooks** integration                    |
+| [`NewRelicIntegration`](/reference/incidents/newrelicintegration/)                 | `webhookUrl`   | a New Relic **Webhook** destination                                |
+| [`ElasticIntegration`](/reference/incidents/elasticintegration/)                   | `webhookUrl`   | a Kibana **Webhook** connector                                     |
+| [`AzureIntegration`](/reference/incidents/azureintegration/)                       | `webhookUrl`   | a **Webhook** action in an Azure Monitor action group              |
+| [`GoogleMonitoringIntegration`](/reference/incidents/googlemonitoringintegration/) | `webhookUrl`   | a Google Cloud Monitoring **Webhooks** notification channel        |
+| [`AwsCloudWatchIntegration`](/reference/incidents/awscloudwatchintegration/)       | `webhookUrl`   | an HTTPS subscription on the SNS topic your alarms notify          |
+| [`AmazonSnsIntegration`](/reference/incidents/amazonsnsintegration/)               | `url`          | an HTTPS subscription on an SNS topic, with rules over the message |
+| [`IncomingWebhookIntegration`](/reference/incidents/incomingwebhookintegration/)   | `url`          | any tool that can send an HTTP request, with your own rules        |
+| [`IncomingEmailIntegration`](/reference/incidents/incomingemailintegration/)       | `emailAddress` | any tool that sends alert e-mails                                  |
+
+Create one with the policy that should handle its incidents:
+
+<Snippet file="on-call/integrations.ts" region="incoming" />
+
+Without an escalation policy, the integration's own `call`, `sms`, `email`,
+`push` and `criticalAlert` settings decide how the current on-call person is
+alerted.
+
+## Hand over the URL
+
+The URL is a secret. Export it from the stack and paste it into the other tool,
+or pass it to whatever provisions that tool:
+
+<Snippet file="on-call/integrations.ts" region="output" />
+
+## Open incidents on warnings too
+
+Datadog and New Relic integrations take `alertingRule`: only alerts, or alerts
+and warnings:
+
+<Snippet file="on-call/integrations.ts" region="warnings" />
+
+Every incoming integration also takes `paused: true`, to stop opening incidents
+during maintenance.
+
+## Outgoing: incidents to other tools
+
+| Resource                                                                             | Sends incidents to                                           |
+| ------------------------------------------------------------------------------------ | ------------------------------------------------------------ |
+| [`OutgoingPagerDutyIntegration`](/reference/incidents/outgoingpagerdutyintegration/) | a PagerDuty service, through its Events API V2 routing `key` |
+| [`SplunkOnCallIntegration`](/reference/incidents/splunkoncallintegration/)           | Splunk On-Call's REST endpoint `url`                         |
+| [`OutgoingWebhookIntegration`](/reference/incidents/outgoingwebhookintegration/)     | your own `url`, on incident, on-call or monitor changes      |
+| [`OutgoingEmailIntegration`](/reference/incidents/outgoingemailintegration/)         | addresses outside Better Stack, with templates per stage     |
+
+PagerDuty gets incidents with the `severity` you choose. With
+`notifyAlongsidePrimaryResponder`, incidents without an escalation policy reach
+it too; with a policy, only a step that notifies the integration does:
+
+<Snippet file="on-call/integrations.ts" region="pagerduty" />
+
+An outgoing webhook sends the incident as JSON, or your own body through
+`customWebhookTemplateAttributes`. `triggerType` replaces the integration:
+
+<Snippet file="on-call/integrations.ts" region="webhook" />
+
+## Jira and Linear: connect first, then configure
+
+A Jira or Linear integration is connected with OAuth in the Better Stack web
+app, so the API can't create or delete one. Connect it once, then name it by
+`integrationId`: deploying configures it, and destroying only forgets it.
+
+<Snippet file="on-call/integrations.ts" region="jira" />
+
+Deploying fails when no integration has that id.
+
+## Open incidents from your own code
+
+`Incidents.CreateIncident` opens a manual incident from a running Service.
+`Incidents.AcknowledgeIncident` and `Incidents.ResolveIncident` move it along.
+They need an API token, which you pass explicitly; use a team-scoped Uptime API
+token:
+
+<Snippet file="on-call/create-incident.ts" />
+
+Opening an incident alerts the on-call team through the channels the request
+turns on. These bindings are tested against the offline mock only.
+
+## Where next
+
+- [Escalation policies](/on-call/escalation-policies/): what handles an integration's incidents.
+- [Releases & integrations](/errors/releases/): error tracking's own Slack, Jira, Linear and Teams integrations.
+- Better Stack: [Incoming webhooks](https://betterstack.com/docs/uptime/incoming-webhooks/), [Outgoing webhooks](https://betterstack.com/docs/uptime/webhooks/).

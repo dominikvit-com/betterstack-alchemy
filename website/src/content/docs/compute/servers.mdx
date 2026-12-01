@@ -1,0 +1,290 @@
+---
+title: Servers
+description: Launch Better Stack Cloud servers with Alchemy — sizes and images, SSH keys and the deploy key, cloud-init, networks and firewalls, placement groups, snapshots and warm pools.
+---
+
+import Snippet from "../../../components/Snippet.astro";
+import Tree from "../../../components/diagrams/Tree.astro";
+
+A [`Server`](/reference/cloud/server/) is a Better Stack Cloud virtual
+machine: Ubuntu on NVMe storage, with public IPv4 and IPv6 addresses,
+private networks and a firewall, billed hourly up to a monthly cap. It is
+both a compute primitive and the host that
+[Services](/compute/services/) and [Websites](/frontend/websites/) deploy
+onto.
+
+<Tree
+  nodes={[
+    {
+      id: "zone",
+      label: "us-west-2a",
+      type: "availability zone",
+      dashed: true,
+      icon: "map-pin",
+      areas: ["fw box", "net box"],
+      phoneAreas: ["fw net", "box box"],
+    },
+    { id: "fw", label: "public", type: "firewall", parent: "zone", icon: "shield" },
+    { id: "net", label: "private", type: "network · 10.0.0.0/24", parent: "zone", icon: "network" },
+    {
+      id: "box",
+      label: "box",
+      type: "server",
+      parent: "zone",
+      tone: "accent",
+      icon: "server",
+      specs: [
+        ["type", "AM1"],
+        ["image", "ubuntu-26-04"],
+        ["key", "deploy key"],
+      ],
+    },
+  ]}
+  links={[
+    { from: "fw", to: "box", label: "filters" },
+    { from: "net", to: "box", label: "attaches" },
+  ]}
+  caption="A server lives in one availability zone. Its type and image are properties of the box; a firewall and private networks are separate objects attached to it."
+/>
+
+:::note[What was verified live]
+Launching, SSH, cloud-init, networks and firewalls in place, rename and metadata ran live once; rescale, replacement, snapshots and server pools did not. See [Live verification](/compatibility/#live-verification) for exactly what the first live run (2026-12-01) covered and what is offline only.
+:::
+
+## Launch a server
+
+The smallest server is a type and an image:
+
+<Snippet file="compute/servers.ts" region="launch" />
+
+`serverType` is a type name such as `AM1`, the smallest available in `us-west-2a` when checked on 2026-12-01. `image` is an
+image slug such as `ubuntu-26-04`. Changing `serverType` rescales the
+server in place: it reboots, and the deploy waits until it runs again with
+the new type. Changing `image` replaces it. The resolved server exposes
+`id`, `ipv4`, `ipv6`, `sshHost`, `status` and the rest of the observed
+state; see the [`Server` reference](/reference/cloud/server/).
+
+To pick a size or an image by what you need rather than by name, use the
+Cloud lookups. They read Better Stack's catalog at plan time and fail when
+nothing matches:
+
+<Snippet file="compute/servers.ts" region="find" />
+
+`findServerType` returns the smallest type that meets the criteria and that
+your zone and quota can start now. See the
+[Cloud lookups](/reference/cloud/reference/).
+
+## SSH keys
+
+Register your public key as an [`SshKey`](/reference/cloud/sshkey/) and
+pass its slug:
+
+<Snippet file="compute/servers.ts" region="ssh-key" />
+
+SSH keys belong to the team, so a key created in one zone exists in every
+zone. `sshKeys` changes in place through attach and detach actions, and
+only keys this prop listed before are ever detached.
+
+Separately from your keys, Alchemy generates an ed25519 **deploy key** for
+every server it creates, registers it with the team, and installs it at
+first boot. The private half is the server's `privateKey`: `Redacted` in
+plan output and attributes, but kept in the stack's state, in **clear text**
+with `Alchemy.localState()`. Anyone who can read `.alchemy/state` can log in
+to the server as `root`; see [State storage](/setup/#state-storage). A deploy returns only once the server is `running`
+and an SSH login as `root` with that key has succeeded, so the next
+resource can SSH in at once. That key is how [`Cloud.Ssh`](#run-commands-over-ssh)
+and [`Cloud.Service`](/compute/services/) reach the box. Deleting the
+server detaches every key and then deletes the deploy key.
+
+### Deleting SSH keys
+
+Better Stack refuses to delete a key that any server still has, including a
+server created with the key in `sshKeys`. So deleting an
+[`SshKey`](/reference/cloud/sshkey/) first detaches it from every server,
+then deletes it, retrying for up to 2 minutes.
+
+One case can't be fixed from the stack: a server **destroyed outside it**
+(in the console or through the API) keeps listing its keys until Better
+Stack purges its record, and it can't be detached from. The delete then
+fails with the typed `SshKeyHeld` error, which names that server, and the
+key stays in the state. Run `alchemy destroy` again later: it succeeds once
+the record is gone. Both behaviours were observed against the real API on
+2026-12-01.
+
+## Run commands over SSH
+
+The [`Ssh`](/reference/cloud/ssh/) binding gives you `exec` and `scp`
+against a server, from Effects that run on your machine at deploy time,
+such as [Actions](https://alchemy.run/infrastructure-as-code/action):
+
+<Snippet file="compute/ssh.ts" region="ssh" />
+
+`exec` returns `{ stdout, stderr, code }` and fails with a typed
+`SshError` on a non-zero exit. Both use the system `ssh` and `scp`
+binaries, the deploy key and the `root` user unless you pass
+`{ user, privateKey }`. A server you [look up](#look-up-an-existing-server)
+has no deploy key in your state.
+
+## Cloud-init
+
+`userData` runs on the server's first boot: a `#cloud-config` document or a
+script starting with `#!`, at most 32 KiB.
+
+<Snippet file="compute/servers.ts" region="user-data" />
+
+Without `userData`, Alchemy sends its own bootstrap script, which
+preinstalls Node.js for Services. With it, your document is sent unchanged
+instead, because the Cloud API takes one document. `Cloud.Service` then
+installs Node.js over SSH when it is missing.
+
+:::caution
+Cloud-init runs once, so **changing `userData` replaces the server**, like
+changing its `image`.
+:::
+
+## Plain servers
+
+If you provision servers with your own tooling, `bootstrap: false` skips the
+deploy key, the bootstrap script and the SSH check:
+
+<Snippet file="compute/servers.ts" region="plain" />
+
+Without the deploy key, Alchemy can't reach the server: `Cloud.Service`
+can't deploy to it, and `Cloud.Ssh` needs a `privateKey` from you. Changing
+`bootstrap` replaces the server.
+
+## Attach networks and firewalls
+
+Private networks and a firewall are props that take ids, and attach and
+detach in place:
+
+<Snippet file="compute/servers.ts" region="attach" />
+
+A server has at most one firewall. A list prop you leave out is not
+managed: only items it listed before are ever detached. See
+[Networking](/networking/).
+
+## Placement groups
+
+A [`PlacementGroup`](/reference/cloud/placementgroup/) of type `spread`
+puts each server on a different physical host, so one hardware failure
+can't take more than one of them down. `compact` packs them close together
+for the lowest latency. Both are best effort.
+
+<Snippet file="compute/servers.ts" region="placement" />
+
+A server joins a group when it is created; changing `placementGroupId`
+replaces the server. A group can only be deleted once it has no servers.
+
+## Snapshots
+
+A [`ScheduledSnapshot`](/reference/cloud/scheduledsnapshot/) snapshots a
+server's disk `hourly`, `daily`, `weekly` or `monthly`:
+
+<Snippet file="compute/servers.ts" region="snapshots" />
+
+Snapshots are billed and stay after the schedule is deleted. Attached
+volumes are not included; see [Volumes](/data/volumes/#snapshots).
+
+A [`Snapshot`](/reference/cloud/snapshot/) is one snapshot taken when it is
+created, such as before an upgrade, and kept until the stack deletes it:
+
+<Snippet file="compute/servers.ts" region="snapshot" />
+
+The server keeps running while its disk is copied, so the snapshot is
+crash-consistent: stop the server or flush its databases first when that
+matters. It bills by the size of the root disk, outlives its server, and is
+deleted with the stack. Restoring is an action, not a prop: call the SDK's
+`restoreSnapshot` (a new server) or `restoreServer` (roll the server back).
+Server snapshots are tested against the offline mock only.
+
+## Warm server pools
+
+A [`ServerPool`](/reference/cloud/serverpool/) keeps booted servers of one
+type waiting, so a claim gets a running server in under a second. Warm
+servers are billed while they wait.
+
+<Snippet file="compute/servers.ts" region="pool" />
+
+The pool is tested against the offline mock only, because it bills; see
+[Compatibility](/compatibility/).
+
+## Billing term
+
+`term` is `monthly` by default. `annual` commits you to a full year of the
+server, and its public IPs and add-ons follow the same term. Leave it out
+unless you mean that. See Better Stack's
+[Cloud pricing](https://betterstack.com/docs/cloud/pricing/).
+
+## The first server of an account
+
+An account's first billable Cloud create is refused: the deploy fails with
+the typed `PaymentRequired` error, and its message carries Better Stack's
+payment link. Paying through that link
+**creates the server from the refused request**, with the name, type, term,
+SSH keys and Alchemy's ownership marker the deploy sent, but outside the
+stack's state: the deploy that was refused recorded no server.
+
+Whether the next deploy then finds that server by its ownership marker (see
+below) and takes it over, rather than buying a second one, is **not verified
+yet**. After paying, check the account's server list before you deploy
+again, and delete any extra server by hand. See
+[Live verification](/compatibility/#live-verification).
+
+## Ownership
+
+Every server this stack creates carries an `alchemy` entry in its
+`metadata`, which takes one of its 10 metadata slots; your own keys are left
+alone. A deploy that lost track of a server it created finds it by that marker
+instead of buying another, and `alchemy nuke` lists only Alchemy-created
+servers. See the [`Server` reference](/reference/cloud/server/).
+
+## Look up an existing server
+
+`Server.lookup` references a server this stack doesn't manage, by `id` or
+`name`. It is read at plan time and never created, changed or deleted:
+
+<Snippet file="compute/servers.ts" region="lookup" />
+
+## Export server metrics over OTLP
+
+An [`Otlp`](/reference/cloud/otlp/) export sends the metrics of the team's
+servers in a zone to your own OpenTelemetry receiver (OTLP over HTTP), at
+`endpoint` + `/v1/metrics`, every minute:
+
+<Snippet file="compute/cloud-events.ts" region="otlp" />
+
+Everything but `teamId` and `availabilityZone` changes in place, including
+`status` (`active` or `paused`) and `temporality` (`cumulative` by default;
+Prometheus-based backends refuse `delta`). `headers` is write-only: the API
+answers only `headerNames`, so a changed header value is compared with what
+was last deployed. A failing receiver shows in `lastError`, and after 24
+hours without a delivery the export pauses itself (`pausedReason:
+"delivery_failed"`). This is for server metrics leaving Better Stack; to
+send your own application's telemetry _into_ Better Stack, see
+[Watching your services](/observability/services/).
+
+## Webhooks for Cloud changes
+
+A [`Webhook`](/reference/cloud/webhook/) receives a signed JSON event
+whenever a resource of the listed `webhookTypes` is created, updated or
+destroyed in its availability zone:
+
+<Snippet file="compute/cloud-events.ts" region="webhook" />
+
+Verify deliveries with the `secret` attribute. The API cannot rotate it, so
+replace the webhook to get a new one. Respond with a 2xx within 10 seconds;
+after a delivery fails 10 attempts (about a day) Better Stack pauses the
+webhook, and with `status: "active"` in the config the next deploy that
+changes it resumes it.
+
+## Where next
+
+- [Services](/compute/services/): run your code on the server as a
+  supervised systemd unit.
+- [Volumes](/data/volumes/): block storage that outlives a server.
+- [Networking](/networking/): private networks, firewalls, load
+  balancers and reserved IPs.
+- [`Server` reference](/reference/cloud/server/), [`SshKey`
+  reference](/reference/cloud/sshkey/): every prop and attribute.
+- Better Stack's [Servers docs](https://betterstack.com/docs/cloud/servers/).

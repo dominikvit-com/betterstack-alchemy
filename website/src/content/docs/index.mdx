@@ -1,0 +1,41 @@
+---
+title: betterstack-alchemy
+description: Declare Better Stack monitors, on-call, status pages, telemetry, error tracking and Better Stack Cloud servers and Services in one TypeScript program with Alchemy.
+---
+
+import HubMap from "../../components/HubMap.astro";
+import Snippet from "../../components/Snippet.astro";
+
+Better Stack is an observability platform with its own cloud. It checks your sites and APIs from several regions, opens incidents, pages whoever is on call, and publishes status pages. It stores logs and metrics with dashboards and alerts, and it tracks exceptions sent by the Sentry SDKs.
+
+Better Stack Cloud runs what it watches: servers, Services, volumes, private networks, firewalls, load balancers and managed databases, in availability zones you choose.
+
+:::note[Unofficial]
+`betterstack-alchemy` is an unofficial, community-maintained adapter. It is not affiliated with or endorsed by Better Stack or Alchemy. It is not yet published to npm, and it targets Alchemy v2, which is in beta (`alchemy@2.0.0-beta.87`). See [Compatibility & status](/compatibility/) for what is tested against the live API.
+:::
+
+**New to Better Stack?** Start with [What is Better Stack?](/what-is-better-stack/).
+
+## A quick example
+
+A server is a declaration:
+
+<Snippet file="hub/src/server.ts" />
+
+A Service is your program on it:
+
+<Snippet file="hub/src/api.ts" />
+
+And the Stack deploys both, with an uptime monitor on the Service:
+
+<Snippet file="hub/alchemy.run.ts" />
+
+## Where to start
+
+**Want to build?** The [tutorial](/tutorial/part-1/) goes from an empty directory to a server running an HTTP Service with a volume, an uptime monitor, a heartbeat and a status page, one step at a time. Start with [Setup](/setup/) to connect your team.
+
+**Looking for something specific?** Every section of these docs is listed below, and every resource is in the generated [API reference](/reference/).
+
+## The docs
+
+<HubMap />

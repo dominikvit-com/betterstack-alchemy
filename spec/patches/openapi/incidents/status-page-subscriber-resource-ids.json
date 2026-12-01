@@ -1,0 +1,15 @@
+{
+  "description": "A subscriber's status_page_resource_ids are status page resource IDs, which are numeric (the subscriber's response schema answers them as integers, and the request examples are \"12345\"); the request schemas type them as free strings. Add the numeric pattern so a value no resource can have is refused before it is sent.",
+  "patches": [
+    {
+      "op": "add",
+      "path": "/components/schemas/StatusPageSubscriberCreateAttributes/properties/status_page_resource_ids/items/pattern",
+      "value": "^[1-9][0-9]*$"
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/StatusPageSubscriberUpdateAttributes/properties/status_page_resource_ids/items/pattern",
+      "value": "^[1-9][0-9]*$"
+    }
+  ]
+}

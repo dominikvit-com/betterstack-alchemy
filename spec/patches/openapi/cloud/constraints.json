@@ -1,0 +1,525 @@
+{
+  "description": "Constraints the Terraform provider's docs (docs/resources/*.md) state exactly but the Cloud document gives only in prose: port ranges, ip_prefix_length 0-128, volume size_gb 1-3072, database settings ranges, name patterns. Applied to the create/update request schemas only, so a value the API itself returned is never refused. Sources: FirewallRule.port_from (firewall_rule.md: from `0` to `65535`); FirewallRule.port_to (firewall_rule.md: from `port_from` to `65535`); Network.ip_prefix_length (network.md: Accepts 0 to 128); KafkaTopic.max_message_bytes (kafka_topic.md: from 1024 to 8388608); KafkaTopic.partitions (kafka_topic.md: at least 1); KafkaTopic.retention_bytes (kafka_topic.md: at least 1048576); KafkaTopic.name (kafka_topic.md: 1\u2013249 letters, digits, dots, hyphens and underscores); KubernetesNodePool.node_count (kubernetes_node_pool.md: from 0 to 100); LoadBalancerService.listen_port (load_balancer_service.md: 1\u201365535); LoadBalancerService.destination_port (load_balancer_service.md: 1\u201365535); LoadBalancerService.port (load_balancer_service.md: health check port 1\u201365535); LoadBalancerService.http_timeout_seconds (load_balancer_service.md: 5\u2013600); LoadBalancerService.sticky_cookie_lifetime_seconds (load_balancer_service.md: 1\u201386400); LoadBalancerService.sticky_cookie_name (load_balancer_service.md: 1\u201364 letters, digits, underscores, dots or hyphens); LoadBalancerService.interval_seconds (load_balancer_service.md: 2\u20133600); LoadBalancerService.timeout_seconds (load_balancer_service.md: 1\u201360); LoadBalancerService.retries (load_balancer_service.md: 1\u201310); Mysql.max_allowed_packet (mysql.md: from 16777216 to 1073741824); Mysql.replica_count (mysql.md: from 0 to 2); ObjectCache.cache_ttl_seconds (object_cache.md: from 60 to 2592000); ObjectCache.listing_cache_ttl_seconds (object_cache.md: from 0 to 86400); ObjectCacheBucket.name (object_cache_bucket.md: 3\u201363 lowercase letters, digits, dots and hyphens, starting and ending with a letter or digit); Postgres.statement_timeout (postgres.md: from 0 to 3600000); Postgres.idle_in_transaction_session_timeout (postgres.md: from 0 to 86400000); Postgres.work_mem_mb (postgres.md: from 1 to 256); Postgres.log_min_duration_statement (postgres.md: from -1 to 600000); Postgres.replica_count (postgres.md: from 0 to 2); ServerPool.growth_multiplier (server_pool.md: from 1 to 10); ServerPool.idle_minutes (server_pool.md: from 1 to 1440); Valkey.replica_count (valkey.md: from 0 to 2); Volume.size_gb (volume.md: from 1 to 3072)",
+  "patches": [
+    {
+      "op": "add",
+      "path": "/components/schemas/FirewallRuleCreate/properties/port_from/minimum",
+      "value": 0
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/FirewallRuleCreate/properties/port_from/maximum",
+      "value": 65535
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/FirewallRuleCreate/properties/port_to/minimum",
+      "value": 0
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/FirewallRuleCreate/properties/port_to/maximum",
+      "value": 65535
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/NetworkCreate/properties/ip_prefix_length/minimum",
+      "value": 0
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/NetworkCreate/properties/ip_prefix_length/maximum",
+      "value": 128
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/KafkaTopicCreate/properties/max_message_bytes/minimum",
+      "value": 1024
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/KafkaTopicCreate/properties/max_message_bytes/maximum",
+      "value": 8388608
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/KafkaTopicUpdate/properties/max_message_bytes/minimum",
+      "value": 1024
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/KafkaTopicUpdate/properties/max_message_bytes/maximum",
+      "value": 8388608
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/KafkaTopicCreate/properties/partitions/minimum",
+      "value": 1
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/KafkaTopicUpdate/properties/partitions/minimum",
+      "value": 1
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/KafkaTopicCreate/properties/retention_bytes/minimum",
+      "value": 1048576
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/KafkaTopicUpdate/properties/retention_bytes/minimum",
+      "value": 1048576
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/KafkaTopicCreate/properties/name/pattern",
+      "value": "^[A-Za-z0-9._-]{1,249}$"
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/KubernetesNodePoolCreate/properties/node_count/minimum",
+      "value": 0
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/KubernetesNodePoolCreate/properties/node_count/maximum",
+      "value": 100
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/KubernetesNodePoolUpdate/properties/node_count/minimum",
+      "value": 0
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/KubernetesNodePoolUpdate/properties/node_count/maximum",
+      "value": 100
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/LoadBalancerServiceCreate/properties/listen_port/minimum",
+      "value": 1
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/LoadBalancerServiceCreate/properties/listen_port/maximum",
+      "value": 65535
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/LoadBalancerServiceUpdate/properties/listen_port/minimum",
+      "value": 1
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/LoadBalancerServiceUpdate/properties/listen_port/maximum",
+      "value": 65535
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/LoadBalancerServiceCreate/properties/destination_port/minimum",
+      "value": 1
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/LoadBalancerServiceCreate/properties/destination_port/maximum",
+      "value": 65535
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/LoadBalancerServiceUpdate/properties/destination_port/minimum",
+      "value": 1
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/LoadBalancerServiceUpdate/properties/destination_port/maximum",
+      "value": 65535
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/LoadBalancerServiceCreate/properties/health_check/properties/port/minimum",
+      "value": 1
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/LoadBalancerServiceCreate/properties/health_check/properties/port/maximum",
+      "value": 65535
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/LoadBalancerServiceUpdate/properties/health_check/properties/port/minimum",
+      "value": 1
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/LoadBalancerServiceUpdate/properties/health_check/properties/port/maximum",
+      "value": 65535
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/LoadBalancerServiceCreate/properties/http_timeout_seconds/minimum",
+      "value": 5
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/LoadBalancerServiceCreate/properties/http_timeout_seconds/maximum",
+      "value": 600
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/LoadBalancerServiceUpdate/properties/http_timeout_seconds/minimum",
+      "value": 5
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/LoadBalancerServiceUpdate/properties/http_timeout_seconds/maximum",
+      "value": 600
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/LoadBalancerServiceCreate/properties/sticky_cookie_lifetime_seconds/minimum",
+      "value": 1
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/LoadBalancerServiceCreate/properties/sticky_cookie_lifetime_seconds/maximum",
+      "value": 86400
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/LoadBalancerServiceUpdate/properties/sticky_cookie_lifetime_seconds/minimum",
+      "value": 1
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/LoadBalancerServiceUpdate/properties/sticky_cookie_lifetime_seconds/maximum",
+      "value": 86400
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/LoadBalancerServiceCreate/properties/sticky_cookie_name/pattern",
+      "value": "^[A-Za-z0-9_.-]{1,64}$"
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/LoadBalancerServiceUpdate/properties/sticky_cookie_name/pattern",
+      "value": "^[A-Za-z0-9_.-]{1,64}$"
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/LoadBalancerServiceCreate/properties/health_check/properties/interval_seconds/minimum",
+      "value": 2
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/LoadBalancerServiceCreate/properties/health_check/properties/interval_seconds/maximum",
+      "value": 3600
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/LoadBalancerServiceUpdate/properties/health_check/properties/interval_seconds/minimum",
+      "value": 2
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/LoadBalancerServiceUpdate/properties/health_check/properties/interval_seconds/maximum",
+      "value": 3600
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/LoadBalancerServiceCreate/properties/health_check/properties/timeout_seconds/minimum",
+      "value": 1
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/LoadBalancerServiceCreate/properties/health_check/properties/timeout_seconds/maximum",
+      "value": 60
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/LoadBalancerServiceUpdate/properties/health_check/properties/timeout_seconds/minimum",
+      "value": 1
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/LoadBalancerServiceUpdate/properties/health_check/properties/timeout_seconds/maximum",
+      "value": 60
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/LoadBalancerServiceCreate/properties/health_check/properties/retries/minimum",
+      "value": 1
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/LoadBalancerServiceCreate/properties/health_check/properties/retries/maximum",
+      "value": 10
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/LoadBalancerServiceUpdate/properties/health_check/properties/retries/minimum",
+      "value": 1
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/LoadBalancerServiceUpdate/properties/health_check/properties/retries/maximum",
+      "value": 10
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/MysqlCreate/properties/max_allowed_packet/minimum",
+      "value": 16777216
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/MysqlCreate/properties/max_allowed_packet/maximum",
+      "value": 1073741824
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/MysqlUpdate/properties/max_allowed_packet/minimum",
+      "value": 16777216
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/MysqlUpdate/properties/max_allowed_packet/maximum",
+      "value": 1073741824
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/MysqlCreate/properties/replica_count/minimum",
+      "value": 0
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/MysqlCreate/properties/replica_count/maximum",
+      "value": 2
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/MysqlUpdate/properties/replica_count/minimum",
+      "value": 0
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/MysqlUpdate/properties/replica_count/maximum",
+      "value": 2
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/ObjectCacheCreate/properties/cache_ttl_seconds/minimum",
+      "value": 60
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/ObjectCacheCreate/properties/cache_ttl_seconds/maximum",
+      "value": 2592000
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/ObjectCacheUpdate/properties/cache_ttl_seconds/minimum",
+      "value": 60
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/ObjectCacheUpdate/properties/cache_ttl_seconds/maximum",
+      "value": 2592000
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/ObjectCacheCreate/properties/listing_cache_ttl_seconds/minimum",
+      "value": 0
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/ObjectCacheCreate/properties/listing_cache_ttl_seconds/maximum",
+      "value": 86400
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/ObjectCacheUpdate/properties/listing_cache_ttl_seconds/minimum",
+      "value": 0
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/ObjectCacheUpdate/properties/listing_cache_ttl_seconds/maximum",
+      "value": 86400
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/ObjectCacheBucketCreate/properties/name/pattern",
+      "value": "^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$"
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/PostgresCreate/properties/statement_timeout/minimum",
+      "value": 0
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/PostgresCreate/properties/statement_timeout/maximum",
+      "value": 3600000
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/PostgresUpdate/properties/statement_timeout/minimum",
+      "value": 0
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/PostgresUpdate/properties/statement_timeout/maximum",
+      "value": 3600000
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/PostgresCreate/properties/idle_in_transaction_session_timeout/minimum",
+      "value": 0
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/PostgresCreate/properties/idle_in_transaction_session_timeout/maximum",
+      "value": 86400000
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/PostgresUpdate/properties/idle_in_transaction_session_timeout/minimum",
+      "value": 0
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/PostgresUpdate/properties/idle_in_transaction_session_timeout/maximum",
+      "value": 86400000
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/PostgresCreate/properties/work_mem_mb/minimum",
+      "value": 1
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/PostgresCreate/properties/work_mem_mb/maximum",
+      "value": 256
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/PostgresUpdate/properties/work_mem_mb/minimum",
+      "value": 1
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/PostgresUpdate/properties/work_mem_mb/maximum",
+      "value": 256
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/PostgresCreate/properties/log_min_duration_statement/minimum",
+      "value": -1
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/PostgresCreate/properties/log_min_duration_statement/maximum",
+      "value": 600000
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/PostgresUpdate/properties/log_min_duration_statement/minimum",
+      "value": -1
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/PostgresUpdate/properties/log_min_duration_statement/maximum",
+      "value": 600000
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/PostgresCreate/properties/replica_count/minimum",
+      "value": 0
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/PostgresCreate/properties/replica_count/maximum",
+      "value": 2
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/PostgresUpdate/properties/replica_count/minimum",
+      "value": 0
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/PostgresUpdate/properties/replica_count/maximum",
+      "value": 2
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/ServerPoolCreate/properties/growth_multiplier/minimum",
+      "value": 1
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/ServerPoolCreate/properties/growth_multiplier/maximum",
+      "value": 10
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/ServerPoolUpdate/properties/growth_multiplier/minimum",
+      "value": 1
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/ServerPoolUpdate/properties/growth_multiplier/maximum",
+      "value": 10
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/ServerPoolCreate/properties/idle_minutes/minimum",
+      "value": 1
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/ServerPoolCreate/properties/idle_minutes/maximum",
+      "value": 1440
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/ServerPoolUpdate/properties/idle_minutes/minimum",
+      "value": 1
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/ServerPoolUpdate/properties/idle_minutes/maximum",
+      "value": 1440
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/ValkeyCreate/properties/replica_count/minimum",
+      "value": 0
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/ValkeyCreate/properties/replica_count/maximum",
+      "value": 2
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/ValkeyUpdate/properties/replica_count/minimum",
+      "value": 0
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/ValkeyUpdate/properties/replica_count/maximum",
+      "value": 2
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/VolumeCreate/properties/size_gb/minimum",
+      "value": 1
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/VolumeCreate/properties/size_gb/maximum",
+      "value": 3072
+    }
+  ]
+}

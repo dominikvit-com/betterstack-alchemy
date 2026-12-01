@@ -1,0 +1,3373 @@
+{
+  "$comment": "Written by scripts/spec/fetch-docs.ts: the reference pages of the APIs with an OpenAPI document, by endpoint.",
+  "fetchedAt": "2026-12-01",
+  "sources": [
+    "https://betterstack.com/docs/uptime/api/",
+    "https://betterstack.com/docs/logs/api/",
+    "https://betterstack.com/docs/errors/api/"
+  ],
+  "pages": [
+    {
+      "api": "errors",
+      "url": "https://betterstack.com/docs/errors/api/applications-groups/create/",
+      "method": "POST",
+      "baseUrl": "https://errors.betterstack.com",
+      "path": "/api/v1/application-groups",
+      "title": "Create an application group",
+      "sha256": "68667d39f21e3cbe4adc6cd889811d27ffaf778ddb917ae1b1b01aa6ddc7973e"
+    },
+    {
+      "api": "errors",
+      "url": "https://betterstack.com/docs/errors/api/applications-groups/delete/",
+      "method": "DELETE",
+      "baseUrl": "https://errors.betterstack.com",
+      "path": "/api/v1/application-groups/{id}",
+      "title": "Remove an application group",
+      "sha256": "ce249c0b3b8866813e90ffb8b74a9c03c44db27b37e24c2c090a3c2c0b137798"
+    },
+    {
+      "api": "errors",
+      "url": "https://betterstack.com/docs/errors/api/applications-groups/get/",
+      "method": "GET",
+      "baseUrl": "https://errors.betterstack.com",
+      "path": "/api/v1/application-groups/{id}",
+      "title": "Get an application group",
+      "sha256": "c65c53f617c1239b8c153950470df49255f917390308ab77df098baa76d2f464"
+    },
+    {
+      "api": "errors",
+      "url": "https://betterstack.com/docs/errors/api/applications-groups/list-applications/",
+      "method": "GET",
+      "baseUrl": "https://errors.betterstack.com",
+      "path": "/api/v1/application-groups/{id}/applications",
+      "title": "List applications in a group",
+      "sha256": "ba0e1a213cfd39089c294fb94804a3489504daec9877d85dc9b830face8a0934"
+    },
+    {
+      "api": "errors",
+      "url": "https://betterstack.com/docs/errors/api/applications-groups/list/",
+      "method": "GET",
+      "baseUrl": "https://errors.betterstack.com",
+      "path": "/api/v1/application-groups",
+      "title": "List application groups",
+      "sha256": "4a036427ae55684e4318b862227057ac558fb410a17d4d3b0bfa229ebaddd482"
+    },
+    {
+      "api": "errors",
+      "url": "https://betterstack.com/docs/errors/api/applications-groups/update/",
+      "method": "PATCH",
+      "baseUrl": "https://errors.betterstack.com",
+      "path": "/api/v1/application-groups/{id}",
+      "title": "Update an application group",
+      "sha256": "82f28d3b95b881e0666f1f17df5ba52d2e3c62cabcdef0864aeecd5c3b174784"
+    },
+    {
+      "api": "errors",
+      "url": "https://betterstack.com/docs/errors/api/applications/create/",
+      "method": "POST",
+      "baseUrl": "https://errors.betterstack.com",
+      "path": "/api/v4/applications",
+      "title": "Create an application",
+      "sha256": "c8f38b9ca291991af44d703e9f5607c9326007d047320982e95f2d5c0c11f30d"
+    },
+    {
+      "api": "errors",
+      "url": "https://betterstack.com/docs/errors/api/applications/delete/",
+      "method": "DELETE",
+      "baseUrl": "https://errors.betterstack.com",
+      "path": "/api/v4/applications/{id}",
+      "title": "Remove an application",
+      "sha256": "809c30e2ffc209f60ccdfea08202fbae081de864de2874d4367ba6b700e0a0eb"
+    },
+    {
+      "api": "errors",
+      "url": "https://betterstack.com/docs/errors/api/applications/fields/",
+      "method": "GET",
+      "baseUrl": "https://errors.betterstack.com",
+      "path": "/api/v4/applications/{application_id}/fields",
+      "title": "List application fields",
+      "sha256": "18d8099beae224c669117395d22a09827a614b2e9a2394e2d4a2c70a25a4876d"
+    },
+    {
+      "api": "errors",
+      "url": "https://betterstack.com/docs/errors/api/applications/get/",
+      "method": "GET",
+      "baseUrl": "https://errors.betterstack.com",
+      "path": "/api/v4/applications/{id}",
+      "title": "Get an application",
+      "sha256": "ad51e354e9b3b9f620373e6c8682d74438df06b61f099ab74dd6e989889536bb"
+    },
+    {
+      "api": "errors",
+      "url": "https://betterstack.com/docs/errors/api/applications/list/",
+      "method": "GET",
+      "baseUrl": "https://errors.betterstack.com",
+      "path": "/api/v4/applications",
+      "title": "List applications",
+      "sha256": "fed62b70f3fa74305efd173dfd2558f40846f74647a82e1b27e7ce7773cdaffa"
+    },
+    {
+      "api": "errors",
+      "url": "https://betterstack.com/docs/errors/api/applications/update/",
+      "method": "PATCH",
+      "baseUrl": "https://errors.betterstack.com",
+      "path": "/api/v4/applications/{id}",
+      "title": "Update an application",
+      "sha256": "34bd980d8e779443c7b9bb7704aa471cae5ec7048316d3fb56842723e3714a90"
+    },
+    {
+      "api": "errors",
+      "url": "https://betterstack.com/docs/errors/api/data-regions/",
+      "method": "GET",
+      "baseUrl": "https://errors.betterstack.com",
+      "path": "/api/v4/data-regions",
+      "title": "List data regions",
+      "sha256": "991eec2e3bf0303aa3e388dfca5677906f3d5fad3228f4310d8a83869cdb9819"
+    },
+    {
+      "api": "errors",
+      "url": "https://betterstack.com/docs/errors/api/error-comments/create/",
+      "method": "POST",
+      "baseUrl": "https://errors.betterstack.com",
+      "path": "/api/v4/applications/{application_id}/errors/{error_id}/comments",
+      "title": "Create an error comment",
+      "sha256": "2e66e7b17651e1fec5fb350a9bb8ba5eb0beb5878e0ea7b27f8828cc11fdd821"
+    },
+    {
+      "api": "errors",
+      "url": "https://betterstack.com/docs/errors/api/error-comments/list/",
+      "method": "GET",
+      "baseUrl": "https://errors.betterstack.com",
+      "path": "/api/v4/applications/{application_id}/errors/{error_id}/comments",
+      "title": "List error comments",
+      "sha256": "54118bf4a5ea798549e0e14c1bb64cf970cd297e8bf777f6a8e30b4b5bc7def0"
+    },
+    {
+      "api": "errors",
+      "url": "https://betterstack.com/docs/errors/api/error-issues/create/",
+      "method": "POST",
+      "baseUrl": "https://errors.betterstack.com",
+      "path": "/api/v4/applications/{application_id}/errors/{error_id}/issues",
+      "title": "Create an error issue",
+      "sha256": "5680582f293c79c8bfa75408b42ea2d637d1e381f0ea0f21b4c652bb8aa2c069"
+    },
+    {
+      "api": "errors",
+      "url": "https://betterstack.com/docs/errors/api/error-issues/delete/",
+      "method": "DELETE",
+      "baseUrl": "https://errors.betterstack.com",
+      "path": "/api/v4/applications/{application_id}/errors/{error_id}/issues/{id}",
+      "title": "Unlink an issue from an error",
+      "sha256": "3e1dd9c99d26a4c91be4dfd44be286844c0c884e0c440a0ac63c6049bd50d7fc"
+    },
+    {
+      "api": "errors",
+      "url": "https://betterstack.com/docs/errors/api/error-issues/link/",
+      "method": "POST",
+      "baseUrl": "https://errors.betterstack.com",
+      "path": "/api/v4/applications/{application_id}/errors/{error_id}/issues/link",
+      "title": "Link an error to an issue",
+      "sha256": "8e3f4a9341dd2aa8915b9a6e605bea4a0152b34d8007b4e5fb5fbbca4b09d51b"
+    },
+    {
+      "api": "errors",
+      "url": "https://betterstack.com/docs/errors/api/errors/get/",
+      "method": "GET",
+      "baseUrl": "https://errors.betterstack.com",
+      "path": "/api/v4/applications/{application_id}/errors/{id}",
+      "title": "Get an error",
+      "sha256": "9104f696b17314648ce13366c6795b16b5c5b3bc9b6320000087f6efc20dc3fa"
+    },
+    {
+      "api": "errors",
+      "url": "https://betterstack.com/docs/errors/api/errors/list/",
+      "method": "GET",
+      "baseUrl": "https://errors.betterstack.com",
+      "path": "/api/v4/applications/{application_id}/errors",
+      "title": "List errors",
+      "sha256": "1d9655ed006891399877621d18b56181300887d9af18e1085380041b18c2c599"
+    },
+    {
+      "api": "errors",
+      "url": "https://betterstack.com/docs/errors/api/errors/update/",
+      "method": "PATCH",
+      "baseUrl": "https://errors.betterstack.com",
+      "path": "/api/v4/applications/{application_id}/errors/{id}",
+      "title": "Update an error",
+      "sha256": "3f1ff8cdaaa752dc69986393a140b03f241a7cf020bb900a3af12f22258b74eb"
+    },
+    {
+      "api": "errors",
+      "url": "https://betterstack.com/docs/errors/api/get-integration-authorization/",
+      "method": "GET",
+      "baseUrl": "https://errors.betterstack.com",
+      "path": "/api/v1/integration-authorizations/{id}",
+      "title": "Get an Errors integration authorization",
+      "sha256": "b10be3db7bb79f4e812553987da142c1ea1338d093da7f0d691923cafb0c504c"
+    },
+    {
+      "api": "errors",
+      "url": "https://betterstack.com/docs/errors/api/ignored-errors/delete/",
+      "method": "DELETE",
+      "baseUrl": "https://errors.betterstack.com",
+      "path": "/api/v2/applications/{application_id}/ignored-errors/{id}",
+      "title": "Remove an ignored error",
+      "sha256": "046cea6a728dbdde5079be7df85356f5d4db22e6c8bffe35d79893b2d6ee9705"
+    },
+    {
+      "api": "errors",
+      "url": "https://betterstack.com/docs/errors/api/ignored-errors/list/",
+      "method": "GET",
+      "baseUrl": "https://errors.betterstack.com",
+      "path": "/api/v2/applications/{application_id}/ignored-errors",
+      "title": "List ignored errors",
+      "sha256": "5c4d85fa936b3c5ca7a8ee846dc4a29f8e0a9410d06c6df66cffec8d506dab39"
+    },
+    {
+      "api": "errors",
+      "url": "https://betterstack.com/docs/errors/api/integrations/github/create/",
+      "method": "POST",
+      "baseUrl": "https://errors.betterstack.com",
+      "path": "/api/v1/github-integrations",
+      "title": "Create an Errors GitHub integration",
+      "sha256": "9293987235bb5b96d71d9aaf739fc1ead64a44fab9eade76de7c3e5ba870a5d8"
+    },
+    {
+      "api": "errors",
+      "url": "https://betterstack.com/docs/errors/api/integrations/jira/create/",
+      "method": "POST",
+      "baseUrl": "https://errors.betterstack.com",
+      "path": "/api/v1/jira-integrations",
+      "title": "Create an Errors Jira integration",
+      "sha256": "23eb540cc08f02d1a937472764d4a5fc4bf7a97d34a3571c84371d8e205b8f78"
+    },
+    {
+      "api": "errors",
+      "url": "https://betterstack.com/docs/errors/api/integrations/jira/get/",
+      "method": "GET",
+      "baseUrl": "https://errors.betterstack.com",
+      "path": "/api/v1/jira-integrations/{id}",
+      "title": "Get an Errors Jira integration",
+      "sha256": "fb8c03cd90845d7e2da27bafdd5dfb80ac86a66be13c354bef931b55e062aebe"
+    },
+    {
+      "api": "errors",
+      "url": "https://betterstack.com/docs/errors/api/integrations/jira/list/",
+      "method": "GET",
+      "baseUrl": "https://errors.betterstack.com",
+      "path": "/api/v1/jira-integrations",
+      "title": "List Errors Jira integrations",
+      "sha256": "96f284ef2dab123f5f4c9b7b63f6b7ca1f652a369e5f77df98ba56e8f5794125"
+    },
+    {
+      "api": "errors",
+      "url": "https://betterstack.com/docs/errors/api/integrations/jira/update/",
+      "method": "PATCH",
+      "baseUrl": "https://errors.betterstack.com",
+      "path": "/api/v1/jira-integrations/{id}",
+      "title": "Update an Errors Jira integration",
+      "sha256": "6b412d8edc7cc8347c19adbd60e3b4d90ec2ae8a3b213c80c5b92576c437ea79"
+    },
+    {
+      "api": "errors",
+      "url": "https://betterstack.com/docs/errors/api/integrations/linear/create/",
+      "method": "POST",
+      "baseUrl": "https://errors.betterstack.com",
+      "path": "/api/v1/linear-integrations",
+      "title": "Create an Errors Linear integration",
+      "sha256": "c20bef3a5a51bceb5defc777aa32f59fbb5361036994ae2737c295f9fec8b05a"
+    },
+    {
+      "api": "errors",
+      "url": "https://betterstack.com/docs/errors/api/integrations/linear/get/",
+      "method": "GET",
+      "baseUrl": "https://errors.betterstack.com",
+      "path": "/api/v1/linear-integrations/{id}",
+      "title": "Get an Errors Linear integration",
+      "sha256": "3e928609ff9f075f79b3936debec9de28695145b0f117c1720473b59aa3b1737"
+    },
+    {
+      "api": "errors",
+      "url": "https://betterstack.com/docs/errors/api/integrations/linear/list/",
+      "method": "GET",
+      "baseUrl": "https://errors.betterstack.com",
+      "path": "/api/v1/linear-integrations",
+      "title": "List Errors Linear integrations",
+      "sha256": "a477cc7cf94b3939ae573bee17790ad658fb4c8dae293f50ca6ed44ed294665e"
+    },
+    {
+      "api": "errors",
+      "url": "https://betterstack.com/docs/errors/api/integrations/linear/update/",
+      "method": "PATCH",
+      "baseUrl": "https://errors.betterstack.com",
+      "path": "/api/v1/linear-integrations/{id}",
+      "title": "Update an Errors Linear integration",
+      "sha256": "4fb7531bf21fab9312c6d1f70a78480156da96c793c840e64ee94278a7ea0a41"
+    },
+    {
+      "api": "errors",
+      "url": "https://betterstack.com/docs/errors/api/integrations/microsoft-teams/get/",
+      "method": "GET",
+      "baseUrl": "https://errors.betterstack.com",
+      "path": "/api/v1/microsoft-teams-integrations/{id}",
+      "title": "Get an Errors Microsoft Teams integration",
+      "sha256": "5dd9af4d1eae15cfd4ca20ca02107e5ba1302c3ff422cc3146457970fa928ac1"
+    },
+    {
+      "api": "errors",
+      "url": "https://betterstack.com/docs/errors/api/integrations/microsoft-teams/list/",
+      "method": "GET",
+      "baseUrl": "https://errors.betterstack.com",
+      "path": "/api/v1/microsoft-teams-integrations",
+      "title": "List Errors Microsoft Teams integrations",
+      "sha256": "a81126e3e23021bf805e37a54fae8c1f55803b6f6fe64570845f3c9445825a70"
+    },
+    {
+      "api": "errors",
+      "url": "https://betterstack.com/docs/errors/api/integrations/microsoft-teams/update/",
+      "method": "PATCH",
+      "baseUrl": "https://errors.betterstack.com",
+      "path": "/api/v1/microsoft-teams-integrations/{id}",
+      "title": "Update an Errors Microsoft Teams integration",
+      "sha256": "4d59bfad07d787414f8715091a2de6732eedce31eb2052098ea022abdc2f7d7c"
+    },
+    {
+      "api": "errors",
+      "url": "https://betterstack.com/docs/errors/api/integrations/slack/create/",
+      "method": "POST",
+      "baseUrl": "https://errors.betterstack.com",
+      "path": "/api/v1/slack-integrations",
+      "title": "Create an Errors Slack integration",
+      "sha256": "d1bcbab9fef51225e0cbc950fea6bb9c1c9d48e56713c9666870f7c61215ce16"
+    },
+    {
+      "api": "errors",
+      "url": "https://betterstack.com/docs/errors/api/integrations/slack/get/",
+      "method": "GET",
+      "baseUrl": "https://errors.betterstack.com",
+      "path": "/api/v1/slack-integrations/{id}",
+      "title": "Get an Errors Slack integration",
+      "sha256": "3d8bd67da582fc441d034c9e480d2fa07decd8639de16efe16dcccc939a90b94"
+    },
+    {
+      "api": "errors",
+      "url": "https://betterstack.com/docs/errors/api/integrations/slack/list/",
+      "method": "GET",
+      "baseUrl": "https://errors.betterstack.com",
+      "path": "/api/v1/slack-integrations",
+      "title": "List Errors Slack integrations",
+      "sha256": "4f8c7876f04e04a85cbe8fa46c099804fac126963d1ae340acf0eed0f1f54581"
+    },
+    {
+      "api": "errors",
+      "url": "https://betterstack.com/docs/errors/api/integrations/slack/update/",
+      "method": "PATCH",
+      "baseUrl": "https://errors.betterstack.com",
+      "path": "/api/v1/slack-integrations/{id}",
+      "title": "Update an Errors Slack integration",
+      "sha256": "855613c49b77bd6ab80a0454e71bb33e156a43f1bc545d20072de59c6816e612"
+    },
+    {
+      "api": "errors",
+      "url": "https://betterstack.com/docs/errors/api/releases/create/",
+      "method": "POST",
+      "baseUrl": "https://errors.betterstack.com",
+      "path": "/api/v1/releases",
+      "title": "Create a release",
+      "sha256": "87d3496c3718e8b75f28a21b09989024be594a350ad159d7346efefe44c23cab"
+    },
+    {
+      "api": "errors",
+      "url": "https://betterstack.com/docs/errors/api/releases/delete/",
+      "method": "DELETE",
+      "baseUrl": "https://errors.betterstack.com",
+      "path": "/api/v1/releases/{id}",
+      "title": "Remove a release",
+      "sha256": "c5c97e478b90feae0f14a31fbb9fe5de8056b07b8ea26172cb0f40336f150e66"
+    },
+    {
+      "api": "errors",
+      "url": "https://betterstack.com/docs/errors/api/releases/get/",
+      "method": "GET",
+      "baseUrl": "https://errors.betterstack.com",
+      "path": "/api/v1/releases/{id}",
+      "title": "Get a release",
+      "sha256": "07d5c7e9d79855a947358e1006eff9620750c6161785f110ebb5aa420fb11268"
+    },
+    {
+      "api": "errors",
+      "url": "https://betterstack.com/docs/errors/api/releases/list/",
+      "method": "GET",
+      "baseUrl": "https://errors.betterstack.com",
+      "path": "/api/v1/releases",
+      "title": "List releases",
+      "sha256": "16522fdb43ad3468c81995e7fbdbef55a6413ea6d31669f4dee1e70855946d8f"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/alerts/create/",
+      "method": "POST",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v3/alerts",
+      "title": "Create an alert",
+      "sha256": "59ebe660b92503982e505c52650938efd60273dae8c42d2821d47738878c2a93"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/alerts/delete/",
+      "method": "DELETE",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v3/alerts/{id}",
+      "title": "Remove an alert",
+      "sha256": "99fc2db9ccc1d95a7e98f513011c2ab349c3cb322935d7bb0d189a13f64ea509"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/alerts/get/",
+      "method": "GET",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v3/alerts/{id}",
+      "title": "Get an alert",
+      "sha256": "3e900aa3a06bb2148f322cd78809d742fb4580236f9d6607b8d520aa158619f8"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/alerts/list/",
+      "method": "GET",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v3/alerts",
+      "title": "List alerts",
+      "sha256": "dc815147e20c7e5ad8d0aceafd8c14b3af0cf38cdaba082b421bad24d156784c"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/alerts/preview/",
+      "method": "POST",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v3/alerts/preview",
+      "title": "Preview an alert",
+      "sha256": "52362b237b70c2d683c1bfb9dc999e757cbcc516b0da029e77c060eb84476cd0"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/alerts/update/",
+      "method": "PATCH",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v3/alerts/{id}",
+      "title": "Update an alert",
+      "sha256": "1036e1080d4da43126d720dca35bb956b2f8fe975ccbbb61613f35e994e92db0"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/aws-log-group-subscriptions/",
+      "method": "GET",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v2/sources/{source_id}/aws-log-group-subscriptions",
+      "title": "AWS log group subscriptions",
+      "sha256": "139a998c5606a20ab8374bbb4b320db55dd8a346dacfb68d7d1a36f3bc2595d5"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/chart-comments/create/",
+      "method": "POST",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v4/dashboards/{dashboard_id}/charts/{chart_id}/comments",
+      "title": "Create a dashboard chart comment",
+      "sha256": "42076aba4bee5db3174d07c8cee71f96294f7439d2f179b56678c6ec8ddeb503"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/chart-comments/delete/",
+      "method": "DELETE",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v4/dashboards/{dashboard_id}/charts/{chart_id}/comments/{id}",
+      "title": "Remove a dashboard chart comment",
+      "sha256": "f1f47beb21c8f3a8155b757bf10ab87e983640f2b2684cda10b542b7f5098cb5"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/chart-comments/get/",
+      "method": "GET",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v4/dashboards/{dashboard_id}/charts/{chart_id}/comments/{id}",
+      "title": "Get a dashboard chart comment",
+      "sha256": "4dd22846b31f26976c563c5d4816a83036f55d6f1f180f4f4db02c683a9e675a"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/chart-comments/list/",
+      "method": "GET",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v4/dashboards/{dashboard_id}/charts/{chart_id}/comments",
+      "title": "List dashboard chart comments",
+      "sha256": "f9361f0aed48b4010761b74a11aba773f93b96307daf3d445ad189e3d4370107"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/chart-comments/update/",
+      "method": "PATCH",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v4/dashboards/{dashboard_id}/charts/{chart_id}/comments/{id}",
+      "title": "Update a dashboard chart comment",
+      "sha256": "3af56ac6798a49bc4949c66c9b157330615877eb1fe2234a03f0b7a20e20c54f"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/charts/create/",
+      "method": "POST",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v4/dashboards/{dashboard_id}/charts",
+      "title": "Create a dashboard chart",
+      "sha256": "a60a0d02509b83820ac8c20793a8bd02101f595054e4b97584f94d315eeb5880"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/charts/delete/",
+      "method": "DELETE",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v4/dashboards/{dashboard_id}/charts/{id}",
+      "title": "Remove a dashboard chart",
+      "sha256": "b1d6bbf08dc0a730e227390acb59f2f3fc0ca9f187d82374ea2f6f61a34f5aa8"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/charts/get/",
+      "method": "GET",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v4/dashboards/{dashboard_id}/charts/{id}",
+      "title": "Get a dashboard chart",
+      "sha256": "ddbd6f040c10a2a3b08d1ae0a7951ec254b1c50898092a56bcbf236288aee77e"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/charts/list/",
+      "method": "GET",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v4/dashboards/{dashboard_id}/charts",
+      "title": "List dashboard charts",
+      "sha256": "0150fe3da630a0dfa1ff1ef1dc630790cfd75bb6b8828c4ffb43d8827b9ee0c6"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/charts/update/",
+      "method": "PATCH",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v4/dashboards/{dashboard_id}/charts/{id}",
+      "title": "Update a dashboard chart",
+      "sha256": "618b16d1143b219fdea328c3c6e5700b3513cea18f858f9d80861857614f5c07"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/collectors-api-databases/",
+      "method": "GET",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v4/collectors/{id}/databases",
+      "title": "List collector databases",
+      "sha256": "23b6e766cf87fb0e872539109f14492b93a1c8660d346e6991bae657bf92c296"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/collectors-api-list-hosts/",
+      "method": "GET",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v4/collectors/{id}/hosts",
+      "title": "List collector hosts",
+      "sha256": "675b32059e8c78cb0dd32889a53ae8c74f5cfe2764cfd7fb046064db8c58d226"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/connect-source-to-aws/",
+      "method": "PATCH",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v4/sources/{id}",
+      "title": "Connect source to your AWS account",
+      "sha256": "24263f3556d6671866802e97f67c454c0e08e3037fc70fea36d0a82b6eecc483"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/connect-source-to-gcp/",
+      "method": "PATCH",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v4/sources/{id}",
+      "title": "Connect source to your GCP project",
+      "sha256": "bfbc3029014be533486e9c48875a3e914abd52f50efc0a27f037da2c65b8171e"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/connections/create/",
+      "method": "POST",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v3/connections",
+      "title": "Create a connection",
+      "sha256": "a261dca39433536ddd07f5e42564a0efb2dabe596a99a3ff6c2d1b88bd34ea64"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/connections/delete/",
+      "method": "DELETE",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v3/connections/{id}",
+      "title": "Remove a connection",
+      "sha256": "d8bb65440aedd10ffc586ad5662e65f25e4b2fa7f41e6b15c82febe750724809"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/connections/get/",
+      "method": "GET",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v3/connections/{id}",
+      "title": "Get a connection",
+      "sha256": "0d54307fee91b2ec10c07ee5ccda42b04f851f18988132c009fce64be3224c93"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/connections/list/",
+      "method": "GET",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v3/connections",
+      "title": "List connections",
+      "sha256": "4b66d88b2e55cb19d08e2e9f96b6ab16f8785f1ef03059a1ac5bbd87e351b54c"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/create-a-collector/",
+      "method": "POST",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v4/collectors",
+      "title": "Create a collector",
+      "sha256": "afa5e3fe8d28a5dce200bccdb48fa97506cf18997699b93a8dfc712f90599f18"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/create-a-source-group/",
+      "method": "POST",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v1/source-groups",
+      "title": "Create a source group",
+      "sha256": "51682255d040ab23b6e8db0428cd32643fffa958f470640787d1baac68535004"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/create-a-source/",
+      "method": "POST",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v4/sources",
+      "title": "Create a source",
+      "sha256": "4180eec89b922cfbf3db0c1de6092db6f2aae8e57a017185c642a03d50c84ba3"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/create-collector-metrics-target/",
+      "method": "POST",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v1/collectors/{collector_id}/targets",
+      "title": "Create a collector target",
+      "sha256": "6af290a16d75afa917723d3e98715ec3cb4c657fbc0a430ccbb9c12127657a27"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/creating-a-metric/",
+      "method": "POST",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v4/sources/{source_id}/extracted-metrics",
+      "title": "Create an extracted metric",
+      "sha256": "13fb4c8d3c719b0ca037e331d3a40a80797016c1954a3de903126574c54852ca"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/dashboard-groups/create/",
+      "method": "POST",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v2/dashboard-groups",
+      "title": "Create a dashboard group",
+      "sha256": "f43e0f5b96def15fc4c14709fb71818e9e4dbcc54bb56fda2161a88b420ffb05"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/dashboard-groups/delete/",
+      "method": "DELETE",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v2/dashboard-groups/{id}",
+      "title": "Remove a dashboard group",
+      "sha256": "f7e357706724be5ad93f2e07c47a3da2bc8e43262f3e7d3ba6a689b657404a8c"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/dashboard-groups/get/",
+      "method": "GET",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v2/dashboard-groups/{id}",
+      "title": "Get a dashboard group",
+      "sha256": "c52cc4002db5e4da62505f5dfb8ab4a7d8bbf473c88b1ddb4283c388e0df8af8"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/dashboard-groups/list-dashboards/",
+      "method": "GET",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v2/dashboard-groups/{id}/dashboards",
+      "title": "List dashboards in a group",
+      "sha256": "2eed58bb5e7346738537ab2f2eb4244bd9034502b33b2d6a9ad6b7af2da1c460"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/dashboard-groups/list/",
+      "method": "GET",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v2/dashboard-groups",
+      "title": "List dashboard groups",
+      "sha256": "624e913947a831057f24cf072edb19909e95019e5d5dd732ed345f79374aacd6"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/dashboard-groups/update/",
+      "method": "PATCH",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v2/dashboard-groups/{id}",
+      "title": "Update a dashboard group",
+      "sha256": "57a3adb507eaeb612f25269ff0bddfff92d84dee1c6686c7a767ccb6672c7304"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/dashboard-sections/create/",
+      "method": "POST",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v4/dashboards/{dashboard_id}/sections",
+      "title": "Create a dashboard section",
+      "sha256": "8973caf6c7f592a732e17c647b31a0f8b33f03d7d92f3fcb3b93d873250be4c6"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/dashboard-sections/delete/",
+      "method": "DELETE",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v4/dashboards/{dashboard_id}/sections/{id}",
+      "title": "Remove a dashboard section",
+      "sha256": "8a7c5d8de36f852fc2d25413511094c21df906c08ab55529f3859ca0913103a9"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/dashboard-sections/get/",
+      "method": "GET",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v4/dashboards/{dashboard_id}/sections/{id}",
+      "title": "Get a dashboard section",
+      "sha256": "3fd285be78ebbf671d657cf702495ad1a2516cb82a174dbb313978c1143e0ae8"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/dashboard-sections/list/",
+      "method": "GET",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v4/dashboards/{dashboard_id}/sections",
+      "title": "List dashboard sections",
+      "sha256": "c1960e5cddec8a7ce46da000447355ade0c4dd707110cfa951faae1aa9bc335b"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/dashboard-sections/update/",
+      "method": "PATCH",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v4/dashboards/{dashboard_id}/sections/{id}",
+      "title": "Update a dashboard section",
+      "sha256": "c19e6ab3bb917245525acceca69bb6627614dbd1b3f57213168c784d0c489e0a"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/dashboards/create/",
+      "method": "POST",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v4/dashboards",
+      "title": "Create a dashboard",
+      "sha256": "736631243a6a714f13ea67e855b3cdb3a7914b5892a599dd32042e9aa36e011a"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/dashboards/delete/",
+      "method": "DELETE",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v4/dashboards/{id}",
+      "title": "Remove a dashboard",
+      "sha256": "a47e593bdc09925fba4a448dd714780b8f26d65ebd939dce538cb624debcdc8f"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/dashboards/export/",
+      "method": "GET",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v4/dashboards/{id}/export",
+      "title": "Export a dashboard",
+      "sha256": "5cc32908db970a3fb19bb1f521bf8376c2a2709d06b485bf52507ddb00f0d05c"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/dashboards/get/",
+      "method": "GET",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v4/dashboards/{id}",
+      "title": "Get a dashboard",
+      "sha256": "98b7a6bb77786f5cd0cc72e8a5b8668e340212d122fde407df47fee2084c39a2"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/dashboards/import/",
+      "method": "POST",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v4/dashboards/import",
+      "title": "Import a dashboard",
+      "sha256": "9d9579b633be5d4a4b2424c0bfe784cefc71aa40c651391334f487145a8d482f"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/dashboards/layout/",
+      "method": "PUT",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v4/dashboards/{id}/layout",
+      "title": "Move and resize dashboard charts",
+      "sha256": "b3cc98b136fa3ea1c6227b2e0a30726c5f7c8c564b7d93d7ace0a9a9c772aab1"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/dashboards/list/",
+      "method": "GET",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v4/dashboards",
+      "title": "List dashboards",
+      "sha256": "fc7d73d7eb0807b536d4478115ea6036b07cc9840a33aeec0e73edcca094f4af"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/dashboards/rollback/",
+      "method": "POST",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v4/dashboards/{id}/rollback",
+      "title": "Roll back a dashboard",
+      "sha256": "37ac5b9967fa9e209c7f76784dcff48d3efe53d125b165bd1a6d53c097e5a6f7"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/dashboards/templates/",
+      "method": "GET",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v4/dashboards/templates",
+      "title": "List dashboard templates",
+      "sha256": "16516047ac0b0e0c208c6a60cf19557fd9ab4b1f2b04ca16138c8ae7d7b93d98"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/dashboards/update/",
+      "method": "PATCH",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v4/dashboards/{id}",
+      "title": "Update a dashboard",
+      "sha256": "85c7b75eb28d0aa2ecbb95dba48180033cb9ce2ff48153d868b696a630270a8b"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/dashboards/versions/",
+      "method": "GET",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v4/dashboards/{id}/versions",
+      "title": "List dashboard versions",
+      "sha256": "61cd1ee429a2a2a5d5a84a10bc8cab9a440b31df5f169a677aa4c4a3f1a8e779"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/data-regions/",
+      "method": "GET",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v4/data-regions",
+      "title": "List data regions",
+      "sha256": "19bfb40a2a5207d0873eef79cd1bf757978bf1c3b73b43d5a3389c1419da7ebe"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/delete-a-collector/",
+      "method": "DELETE",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v4/collectors/{id}",
+      "title": "Remove a collector",
+      "sha256": "1baed4713e0493c3f71ab5a35974760a633878a1820ce39108407133fa3bdb15"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/delete-an-existing-source/",
+      "method": "DELETE",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v4/sources/{id}",
+      "title": "Remove a source",
+      "sha256": "b63ca4328d8a899ffe7311fea0f935166cade2edf314412b9478cb1534485377"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/deleting-an-existing-metric/",
+      "method": "DELETE",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v4/sources/{source_id}/extracted-metrics/{id}",
+      "title": "Remove an extracted metric",
+      "sha256": "ec2da329f4a7d9e638773e9d0353c9fefcf7f78d004fa88a352e122e4b50bae8"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/deleting-an-existing-source-group/",
+      "method": "DELETE",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v1/source-groups/{id}",
+      "title": "Remove a source group",
+      "sha256": "9e02170ca6460795c981d0b43101d85c6b4ad54e1357a009895352073c1de0d3"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/exploration-groups/create/",
+      "method": "POST",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v2/exploration-groups",
+      "title": "Create an exploration group",
+      "sha256": "92ea2c2afd268797e093dfb55bf2d23cfb4e91a46fb0fde06940987b08d5e563"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/exploration-groups/delete/",
+      "method": "DELETE",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v2/exploration-groups/{id}",
+      "title": "Remove an exploration group",
+      "sha256": "96989251887c951da15b90e3d6d7c29584edfe9676d98e1ef4468c5f0b5881d8"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/exploration-groups/get/",
+      "method": "GET",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v2/exploration-groups/{id}",
+      "title": "Get an exploration group",
+      "sha256": "edcadb03096ab3e4ae2aaf63e327f63412a7b91624e6cf5089564d78c35b35ff"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/exploration-groups/list-explorations/",
+      "method": "GET",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v2/exploration-groups/{id}/explorations",
+      "title": "List explorations in a group",
+      "sha256": "8e97e81ff163be860126ebb77c5a29ecf731fe7f0ec42830d85c497a5af92c80"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/exploration-groups/list/",
+      "method": "GET",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v2/exploration-groups",
+      "title": "List exploration groups",
+      "sha256": "6592ffaa208c80fcc81a6d0cc7f3462f9f763ca6bd1803b04b311c10cae43bbe"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/exploration-groups/update/",
+      "method": "PATCH",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v2/exploration-groups/{id}",
+      "title": "Update an exploration group",
+      "sha256": "64ad0e64630afca0e4b3367b3dd539215767cddd6459fb6df2f55e2cb8014001"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/explorations/create/",
+      "method": "POST",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v3/explorations",
+      "title": "Create an exploration",
+      "sha256": "ea573f17337d9cc1e275b1917127e4cd237e5e38c005fd8df5c7477f0bbb9669"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/explorations/delete/",
+      "method": "DELETE",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v3/explorations/{id}",
+      "title": "Remove an exploration",
+      "sha256": "17d058a11a53291ade3c852e709c567072a0602195d85344e3893a18ee7c158f"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/explorations/get/",
+      "method": "GET",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v3/explorations/{id}",
+      "title": "Get an exploration",
+      "sha256": "428ce08ad404f8b7f46f03405d2331cc96d8b607008908a2eb53268d2d392346"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/explorations/list/",
+      "method": "GET",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v3/explorations",
+      "title": "List explorations",
+      "sha256": "309a820267c8e4fb154b7cb4b55fe77901b3944b0d81a1e52be8dd67b97813b7"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/explorations/update/",
+      "method": "PATCH",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v3/explorations/{id}",
+      "title": "Update an exploration",
+      "sha256": "7786f1d6d128529a03c062c87a9474eafa3b8c23299f5a49b0e155ef8d4460b0"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/get-a-single-collector/",
+      "method": "GET",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v4/collectors/{id}",
+      "title": "Get a collector",
+      "sha256": "ea8a9afeb8c791a77555b715bd572acc53d4c18aba6cf64407dc7f8a58c0bf0e"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/get-a-single-source/",
+      "method": "GET",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v4/sources/{id}",
+      "title": "Get a source",
+      "sha256": "bd2d7a17a8481e2628fe813190714f96e843518ee70c08c8d836e45d623e7ace"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/get-collector-metrics-targets/",
+      "method": "GET",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v1/collectors/{collector_id}/targets/{id}",
+      "title": "Get a collector target",
+      "sha256": "fb5b831cf3d6b9c2ec788f4c319f2d51008a157bd344afa57fa44387bad441cc"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/getting-a-single-source-group/",
+      "method": "GET",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v1/source-groups/{id}",
+      "title": "Get a source group",
+      "sha256": "c28a90dc662cb72e10a30fabec262a17c04505b89480caff426d1cc099d08ef6"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/list-all-collectors/",
+      "method": "GET",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v4/collectors",
+      "title": "List collectors",
+      "sha256": "ec05425b0b58a1ba8468365f6a01e92a855bb7719239dbc1fd6d75a398e22a13"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/list-all-existing-metrics/",
+      "method": "GET",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v4/sources/{source_id}/extracted-metrics",
+      "title": "List extracted metrics",
+      "sha256": "822103632ec080fd094ab171af75c41d2aa64597b69dc6781392a55e76c1d895"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/list-all-existing-source-groups/",
+      "method": "GET",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v1/source-groups",
+      "title": "List source groups",
+      "sha256": "075c1031904a27e7d347ad27b5d5a3e311fc444bddbc60db69acdfb3c98cd8ef"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/list-all-existing-sources/",
+      "method": "GET",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v4/sources",
+      "title": "List sources",
+      "sha256": "665ce5925e74e3abaaf28273f934cbef991b8b78853721d52bbc9df9f5b0a793"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/list-collector-metrics-targets/",
+      "method": "GET",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v1/collectors/{collector_id}/targets",
+      "title": "List collector targets",
+      "sha256": "f7d0f9f440222dd0d923746ab08e68c5f25d148911f78528107975d35f552634"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/listing-sources-in-source-group/",
+      "method": "GET",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v1/source-groups/{id}/sources",
+      "title": "List sources in a group",
+      "sha256": "25c6da76b4bdeb83dc5ef96e507b5f8dbe0dc2be412989e581459a1621072b9f"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/metrics-schema/get/",
+      "method": "GET",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v4/metrics/{id}",
+      "title": "Get a metric",
+      "sha256": "723465786ac8c656d0f4cf77aff8673f19e6a45ed9e8cae4e16315f2f302a242"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/metrics-schema/list/",
+      "method": "GET",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v4/metrics",
+      "title": "List metrics",
+      "sha256": "2e5f2f435e9041bddeb8f94e798586a4edb6aab59f6f36daff0d292fa5bf4d6f"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/query/",
+      "method": "POST",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v3/query",
+      "title": "Run a SQL query",
+      "sha256": "04a7fc520297db0dcbed0a3d8dbb7d952f8ac01500989bf20f5ca26a749d451b"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/remove-collector-metrics-target/",
+      "method": "DELETE",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v1/collectors/{collector_id}/targets/{id}",
+      "title": "Remove a collector target",
+      "sha256": "1ac214f5368643eeccb37cfdc81c2ea7c08ffb94222cf0e23ea69833cd4f4382"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/services/get/",
+      "method": "GET",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v4/sources/{source_id}/services/{id}",
+      "title": "Get a service",
+      "sha256": "ac390f8a0ee6a1846edbc8bfab84c95a025f8f61b98bf4b10bc500db30d4ac81"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/services/list/",
+      "method": "GET",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v4/sources/{source_id}/services",
+      "title": "List services",
+      "sha256": "9e4a991856504f603cd9620dd858663cb7f24bfc3e3dad0a08010fbcdbe78d3a"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/services/map/",
+      "method": "GET",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v4/sources/{source_id}/service-map",
+      "title": "Get a service map",
+      "sha256": "f8ef42cee73ab37cb33080ec022443246c81f71c12399d9b8f391f561b379973"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/sources/fields/",
+      "method": "GET",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v4/sources/{source_id}/fields",
+      "title": "List source fields",
+      "sha256": "06693fafa43f6ae781d7b40a1a049316d288d3385ae5f77e563168bdabc25963"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/sources/gcp-metrics/",
+      "method": "GET",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v4/sources/{source_id}/gcp-metrics",
+      "title": "List GCP metrics",
+      "sha256": "533de83099d3dfff04096059ddefbcec1cfbc98fbb40f1f6f90dcd9f08e6bfe0"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/sources/log-patterns/",
+      "method": "GET",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v4/sources/{source_id}/log-patterns",
+      "title": "List log patterns",
+      "sha256": "36a79413f3e7b861954a851cc398b796e32f5717127de7a3ea450cca7483512b"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/traces/get/",
+      "method": "GET",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v4/sources/{source_id}/traces/{trace_id}",
+      "title": "Get a trace",
+      "sha256": "e5195a7f14f297c9d8ae30d8eaa4cb319c17b92cc8435bf4cbe4760604c59717"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/update-a-collector/",
+      "method": "PATCH",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v4/collectors/{id}",
+      "title": "Update a collector",
+      "sha256": "cfe860d059cac949c849c23576fa3ffe3edee1a57daced3e532395e20cb2c62f"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/update-collector-metrics-target/",
+      "method": "PATCH",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v1/collectors/{collector_id}/targets/{id}",
+      "title": "Update a collector target",
+      "sha256": "e54ad0edaadd1eb345b3b59389816af8e64d8a9ed35bc2ffc5a49ef7cf2c9514"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/update-source/",
+      "method": "PATCH",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v4/sources/{id}",
+      "title": "Update a source",
+      "sha256": "5fca5dd1cd47e361e3bc6eb2d33e60e417ffea0e48f79c599f8243f5436d1d37"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/updating-a-source-group/",
+      "method": "PATCH",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v1/source-groups/{id}",
+      "title": "Update a source group",
+      "sha256": "51488dab6a5790d9eafe3b018416b46adc71a220d8d5a3eef91449e10c7c5d78"
+    },
+    {
+      "api": "telemetry",
+      "url": "https://betterstack.com/docs/logs/api/updating-an-existing-metric/",
+      "method": "PATCH",
+      "baseUrl": "https://telemetry.betterstack.com",
+      "path": "/api/v4/sources/{source_id}/extracted-metrics/{id}",
+      "title": "Update an extracted metric",
+      "sha256": "1a93dbebc6757e1fe18f0b25fb5f92bc347a4890bb085cc0bf1ae7616e1bd353"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/acknowledge-an-ongoing-incident/",
+      "method": "POST",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v6/incidents/{id}/acknowledge",
+      "title": "Acknowledge an incident",
+      "sha256": "9ac6a557056f2d2abab31e0d262d458ddbc380a3a080280137e1d25680b1dd09"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/batch-create-catalog-records/",
+      "method": "POST",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v4/catalog/relations/{catalog_relation_id}/records/batch",
+      "title": "Batch create catalog records",
+      "sha256": "10661e87e8d6de942727d8d336575b294dec81f7d5b54fa18ba340838654794e"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/batch-delete-catalog-records/",
+      "method": "DELETE",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v4/catalog/relations/{catalog_relation_id}/records/batch",
+      "title": "Remove catalog records",
+      "sha256": "8e16b04a4866ed70e9b9988b440ffbd4b94ea7c558f002a61b5cce704fbe092f"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/batch-update-catalog-records/",
+      "method": "PUT",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v4/catalog/relations/{catalog_relation_id}/records/batch",
+      "title": "Batch replace catalog records",
+      "sha256": "2122211b66da2346d005caf922af5b6c6ce11b378728e4100080866abe5fa932"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/batch-upsert-catalog-records/",
+      "method": "PATCH",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v4/catalog/relations/{catalog_relation_id}/records/batch",
+      "title": "Add or update catalog records",
+      "sha256": "807a3c158f3f11375e3062037546da56453b9a2d9ad890d4f49eb1dcc2711fe0"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/bulk-update-on-call-calendar-events/",
+      "method": "PUT",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/on-call-schedules/{id}/events",
+      "title": "Replace on-call events",
+      "sha256": "b19acc1e7286c6429529cd0d808478079610f2516fe3434f3971ed165c928adf"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/create-a-hearbeat/",
+      "method": "POST",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/heartbeats",
+      "title": "Create a heartbeat",
+      "sha256": "f477af84a287d7b35da8616d870a98313f93e2990b7c714bb0e8467b118336ed"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/create-a-new-comment/",
+      "method": "POST",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v6/incidents/{incident_id}/comments",
+      "title": "Create an incident comment",
+      "sha256": "518b46e8865f2f74df3745a189f0bb31e645684c215ed1007d134e473fda1d49"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/create-a-new-escalation-policy-group/",
+      "method": "POST",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/escalation-policy-groups",
+      "title": "Create an escalation policy group",
+      "sha256": "795172913e08de5daa6fe40e79c89345bc0cf20966c565f1f12fc0b5f5ca613a"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/create-a-new-heartbeat-group/",
+      "method": "POST",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/heartbeat-groups",
+      "title": "Create a heartbeat group",
+      "sha256": "304bdad66a4367425fa9e39b842313d72b7eeaf013c2bb0e63a45f73c220560b"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/create-a-new-incident/",
+      "method": "POST",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v6/incidents",
+      "title": "Create an incident",
+      "sha256": "6fbcc2c65d8bfca9585e33614ced344315c0d4376078eede7c484246c5117c90"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/create-a-new-monitor-group/",
+      "method": "POST",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/monitor-groups",
+      "title": "Create a monitor group",
+      "sha256": "21059f5c40da11f1e939386d135f1210a3afefc7c9724458df1fff591cbd8aae"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/create-a-new-monitor/",
+      "method": "POST",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/monitors",
+      "title": "Create a monitor",
+      "sha256": "ed4eab0300f22e16bbe0c3be7e4fc1ff0db8864d414128d192de41430dbd4cc2"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/create-a-new-severity-group/",
+      "method": "POST",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/severity-groups",
+      "title": "Create a severity group",
+      "sha256": "945e7e1eacdf2eb56e1e714f7269745dea1f0d8f96346c6229056a9969f05298"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/create-a-new-status-page-report/",
+      "method": "POST",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v2/status-pages/{status_page_id}/status-reports",
+      "title": "Create a status report",
+      "sha256": "37f3acd7f04db89b1f614b031ae95ad57d49b7dd0e2bb3c5d5ce5e2b39ca05da"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/create-a-new-status-page-resource/",
+      "method": "POST",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v4/status-pages/{status_page_id}/resources",
+      "title": "Create a status page resource",
+      "sha256": "329cb1bd8fb8c281839768f90c81973c9218c96fc8c38ea780305c277766e02d"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/create-a-new-status-page-section/",
+      "method": "POST",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v2/status-pages/{status_page_id}/sections",
+      "title": "Create a status page section",
+      "sha256": "12e9d5df62a814147f93e00be5d924098019f4b9116647117baeab3d5b1955f2"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/create-a-new-status-page/",
+      "method": "POST",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v5/status-pages",
+      "title": "Create a status page",
+      "sha256": "4f23195d5cc2e17b7bd7bf9b0228c6301510172ceab53539255b4f5f92eb72d3"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/create-a-new-status-update/",
+      "method": "POST",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v2/status-pages/{status_page_id}/status-reports/{status_report_id}/status-updates",
+      "title": "Create a status update",
+      "sha256": "4166cc4813c6ea14057f4d5af426f39f1e2912a74096a05a890cc7cdc5b90dbd"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/create-a-single-status-page-subscriber/",
+      "method": "POST",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v2/status-pages/{status_page_id}/subscribers",
+      "title": "Create a status page subscriber",
+      "sha256": "b1027eadca80599ea47721c801772af3c6c6e8d48804fce6db59496c50b1b91c"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/create-amazon-sns-integration/",
+      "method": "POST",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/amazon-sns-integrations",
+      "title": "Create an Amazon SNS integration",
+      "sha256": "6a24cf0ba84a62fe52015509706963d4585f5df474ef46c353b8e6a56a87ca83"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/create-aws-cloudwatch-integration/",
+      "method": "POST",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/aws-cloudwatch-integrations",
+      "title": "Create an AWS CloudWatch integration",
+      "sha256": "58db770189f1a059fbe4dcc872819ff9d652398f586a71270530907d4ef3927b"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/create-azure-integration/",
+      "method": "POST",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/azure-integrations",
+      "title": "Create an Azure integration",
+      "sha256": "9bc6cdbd527c5dd231b80e13e28eee6f8bdd0c3812a11241cfebd433d494c8f9"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/create-catalog-attribute/",
+      "method": "POST",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v2/catalog/relations/{catalog_relation_id}/attributes",
+      "title": "Create a catalog attribute",
+      "sha256": "1912f320852d9467c0d4bfd714d754c99e34e544bf629c84e294723ffe9aecec"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/create-catalog-record/",
+      "method": "POST",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v4/catalog/relations/{catalog_relation_id}/records",
+      "title": "Create a catalog record",
+      "sha256": "f13bf73e401cfb400357d8a05adf796343f1aaa7a6e0bf38bf31ad3b3a6b5b02"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/create-catalog-relation/",
+      "method": "POST",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/catalog/relations",
+      "title": "Create a catalog relation",
+      "sha256": "cef7de26ae805f5e306582658fad4eb176caefcc9f0ad5d205f2c6a4214fca24"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/create-datadog-integration/",
+      "method": "POST",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/datadog-integrations",
+      "title": "Create a Datadog integration",
+      "sha256": "847e220ccdf670cf01557f898fdb96043cba502a5c504b3acc860b05cf644cdf"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/create-elastic-integration/",
+      "method": "POST",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/elastic-integrations",
+      "title": "Create an Elastic integration",
+      "sha256": "34932142793e3fedf3bf5ea1b9c513c516c0446fd2bebf63970c38d47644f833"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/create-email-integration/",
+      "method": "POST",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/incoming-email-integrations",
+      "title": "Create an incoming e-mail integration",
+      "sha256": "b2cdb217f6b029676102d90452d9e4107e863414bdca51ed637c24e446de7cbd"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/create-escalation-policy/",
+      "method": "POST",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v5/escalation-policies",
+      "title": "Create an escalation policy",
+      "sha256": "80d68933f8d92809f7a1d6e05099a7b085df12c3464cb7cb2b1b5a88f0ce834e"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/create-google-monitoring-integration/",
+      "method": "POST",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/google-monitoring-integrations",
+      "title": "Create a Google Monitoring integration",
+      "sha256": "89f7df7d3782a1f9483eef967f0f1905f15541fb4bc8396b8e79d8b7b55382d4"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/create-grafana-integration/",
+      "method": "POST",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/grafana-integrations",
+      "title": "Create a Grafana integration",
+      "sha256": "81201620ebc56ba36dde33406a88021b0d261aba9f51ab9971854ee39e9e9a7e"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/create-incoming-webhook/",
+      "method": "POST",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/incoming-webhook-integrations",
+      "title": "Create an incoming webhook integration",
+      "sha256": "f6bd368e16826f86c33cfd6ea59248aa9c65abdf4bfc262651c1f1caeced3b39"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/create-jira-integration/",
+      "method": "POST",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v2/jira-integrations",
+      "title": "Create a Jira integration",
+      "sha256": "9d3c74712fe22f71076c2652bcb676faa2c077f0114c24b2041d721a2d90a632"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/create-linear-integration/",
+      "method": "POST",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v2/linear-integrations",
+      "title": "Create a Linear integration",
+      "sha256": "27ce84746bb9026ba4a1efeef4af0b77c8b84562f3cc5283d69f631e90d7d4be"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/create-new-relic-integration/",
+      "method": "POST",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/new-relic-integrations",
+      "title": "Create a New Relic integration",
+      "sha256": "e6063da5d9635827676f025a64f86ac48911159d98fe52bd525459aa5219212d"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/create-on-call-calendar-event/",
+      "method": "POST",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/on-call-schedules/{id}/events",
+      "title": "Create an on-call event",
+      "sha256": "cda4dd599dd29c00074fd2cbb7044092436bc1ec276e976938b58787cac8e745"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/create-on-call-calendar-rotation/",
+      "method": "POST",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/on-call-schedules/{id}/rotation",
+      "title": "Replace an on-call schedule rotation",
+      "sha256": "93701580b577518e594bc8aa2b0989c01bcbc43332742f0783241bab5cad62b0"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/create-on-call-calendar/",
+      "method": "POST",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/on-call-schedules",
+      "title": "Create an on-call schedule",
+      "sha256": "2ba9b4b0c7caa683cc49b44ee89f7abd9e8f043ec21f6ae7055742cdac28f37c"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/create-outgoing-email-integration/",
+      "method": "POST",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/outgoing-email-integrations",
+      "title": "Create an outgoing e-mail integration",
+      "sha256": "826fe31636ec521bbabef354561e3202160ebeada9011fc514250fad2f32b310"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/create-outgoing-webhook-integration/",
+      "method": "POST",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/outgoing-webhook-integrations",
+      "title": "Create an outgoing webhook integration",
+      "sha256": "958072d081470fa723ed755ebbfc4bfce747e0312f12c8f088e3886380ea0547"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/create-pagerduty-integration/",
+      "method": "POST",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/outgoing-pagerduty-integrations",
+      "title": "Create an outgoing PagerDuty integration",
+      "sha256": "2dc880f5ab08fc73bd1f4aa6637e015276a62120fd4860e7d135f06583e444eb"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/create-prometheus-integration/",
+      "method": "POST",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/prometheus-integrations",
+      "title": "Create a Prometheus integration",
+      "sha256": "51a4b842b471bf046c421f6f24cbebecfc6dd441db102c914d6dbb4aa78a0027"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/create-severity/",
+      "method": "POST",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/severities",
+      "title": "Create a severity",
+      "sha256": "1e97acb77de76810931cbc3954fe41256f8c395b582d58d1305727955a8344fa"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/create-slack-integration/",
+      "method": "POST",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v4/slack-integrations",
+      "title": "Create a Slack integration",
+      "sha256": "674f028c7eee82601e8d30b860377c6ef38170bb7133ce52b59497f180ad2997"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/create-splunk-on-call-integration/",
+      "method": "POST",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/splunk-on-call-integrations",
+      "title": "Create a Splunk On-Call integration",
+      "sha256": "c407d7155f1476da443cee8db0c245e8fba0dd4943d4d0c2062d4a9babcf0313"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/create-status-page-group/",
+      "method": "POST",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v2/status-page-groups",
+      "title": "Create a status page group",
+      "sha256": "44cbce655248b3f86b1221c70afa3c41fabdd74092ed40119633212c03bb232d"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/delete-amazon-sns-integration/",
+      "method": "DELETE",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/amazon-sns-integrations/{id}",
+      "title": "Remove an Amazon SNS integration",
+      "sha256": "91ea81091fc476b7fc0e76cd001d4ac3497a8ef365399ab279da7567da36b711"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/delete-an-existing-comment/",
+      "method": "DELETE",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v6/incidents/{incident_id}/comments/{id}",
+      "title": "Remove an incident comment",
+      "sha256": "1990b42676a360050bc941fc409de158c2072128f058bda7ef44e94e2918ebf6"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/delete-an-existing-escalation-policy-group/",
+      "method": "DELETE",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/escalation-policy-groups/{id}",
+      "title": "Remove an escalation policy group",
+      "sha256": "6c7a0ad40cfae92a813ede815a152499c13f2b3d4d09b9ac28f99453b0e3c1d8"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/delete-an-existing-heartbeat-group/",
+      "method": "DELETE",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/heartbeat-groups/{id}",
+      "title": "Remove a heartbeat group",
+      "sha256": "2d9d9c4f0bdaa433c96604b3defa40895f135cd03590b1a565d3852aa25da34e"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/delete-an-existing-incident/",
+      "method": "DELETE",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v6/incidents/{id}",
+      "title": "Remove an incident",
+      "sha256": "5ff777635c83936198af923acdb1a058ae8994ee1b11841069ff8d520b981eff"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/delete-an-existing-monitor-group/",
+      "method": "DELETE",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/monitor-groups/{id}",
+      "title": "Remove a monitor group",
+      "sha256": "72ea3d24844b96ec92ff7d78faafe117070fe93e14bdb9a7fd8a3a555739ae67"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/delete-an-existing-monitor/",
+      "method": "DELETE",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/monitors/{id}",
+      "title": "Remove a monitor",
+      "sha256": "c75bbe1c0ef89efa22ea41f94295eb2b4a715b6cde0170405b3458e0efe89c1a"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/delete-an-existing-severity-group/",
+      "method": "DELETE",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/severity-groups/{id}",
+      "title": "Remove a severity group",
+      "sha256": "cbd703a2bf13c1c84e6818693bfec36ba79fc9074f214a78208ee7cb510aac66"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/delete-an-existing-status-page-report/",
+      "method": "DELETE",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v2/status-pages/{status_page_id}/status-reports/{id}",
+      "title": "Remove a status report",
+      "sha256": "1163c8b3007740e6972e31051b6aa80d873d4cacba8b552f42dc1a87e75061df"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/delete-an-existing-status-page-resource/",
+      "method": "DELETE",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v4/status-pages/{status_page_id}/resources/{id}",
+      "title": "Remove a status page resource",
+      "sha256": "57b1c02458e07a93c225d72b39f88701abed91bc2084a4e24ea0106f94ca0600"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/delete-an-existing-status-page-section/",
+      "method": "DELETE",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v2/status-pages/{status_page_id}/sections/{id}",
+      "title": "Remove a status page section",
+      "sha256": "1bc3ffb05a0ef2156a5ec447d9ef3eba7ccccd080ebc125767f55c55370f73ac"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/delete-an-existing-status-page/",
+      "method": "DELETE",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v5/status-pages/{id}",
+      "title": "Remove a status page",
+      "sha256": "2e72cbdf0cad454566e36d02a6243877bcb91d3eaba1b05ac13ee4ce7b3e224c"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/delete-an-existing-status-update/",
+      "method": "DELETE",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v2/status-pages/{status_page_id}/status-reports/{status_report_id}/status-updates/{id}",
+      "title": "Remove a status update",
+      "sha256": "b2ed71fe2aa55298791f65c319ce487447e99846ddf952fafd7a5bb582e15b5a"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/delete-aws-cloudwatch-integration/",
+      "method": "DELETE",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/aws-cloudwatch-integrations/{id}",
+      "title": "Remove an AWS CloudWatch integration",
+      "sha256": "575c0ea16395e88cb0abbf7c5caf6380f5996e2aae787d8c5bfba5f53fd9d789"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/delete-azure-integration/",
+      "method": "DELETE",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/azure-integrations/{id}",
+      "title": "Remove an Azure integration",
+      "sha256": "9326b17fb80e44a56b6d2ee0c136074125d9c1df4b69bf8277c332977f9c181f"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/delete-catalog-attribute/",
+      "method": "DELETE",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v2/catalog/relations/{catalog_relation_id}/attributes/{id}",
+      "title": "Remove a catalog attribute",
+      "sha256": "7b31cc010f6ae533d20317af812a90b2859eacb737ce8b9eb5e6b6f05ddb952e"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/delete-catalog-record/",
+      "method": "DELETE",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v4/catalog/relations/{catalog_relation_id}/records/{id}",
+      "title": "Remove a catalog record",
+      "sha256": "d4f9f5d14f58022bca56d3fe6751915a3705b5c670f06e91774092c7047d94ce"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/delete-catalog-relation/",
+      "method": "DELETE",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/catalog/relations/{id}",
+      "title": "Remove a catalog relation",
+      "sha256": "56936afd1f378263393579ba176f59eb441764b3c6fdd6604c03a6fb1d9e0386"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/delete-datadog-integration/",
+      "method": "DELETE",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/datadog-integrations/{id}",
+      "title": "Remove a Datadog integration",
+      "sha256": "0de40ab456a32ecece6bb30b6a0e27cf0154a227ebed2101c5bdc70309cd063b"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/delete-elastic-integration/",
+      "method": "DELETE",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/elastic-integrations/{id}",
+      "title": "Remove an Elastic integration",
+      "sha256": "9ca2f6b45c43a4fbee0da97788cd856f7f7e247e381904fd9848eee765ae14f2"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/delete-email-integration/",
+      "method": "DELETE",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/incoming-email-integrations/{id}",
+      "title": "Remove an incoming e-mail integration",
+      "sha256": "811ab32e46d68330e1b94cf27dd140a42fbeb6cfbf6f6b4ddaeb82fe4271a0d5"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/delete-escalation-policy/",
+      "method": "DELETE",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v5/escalation-policies/{id}",
+      "title": "Remove an escalation policy",
+      "sha256": "93860a41236107caf0a29c5dfa73db6615dea3da04d233c68711b763d5848ce1"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/delete-existing-heartbeat/",
+      "method": "DELETE",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/heartbeats/{id}",
+      "title": "Remove a heartbeat",
+      "sha256": "ab373e89d383a9dddc890eae865dd9fe8c7e80f64d1469e6fd1d7ab9f2f8d161"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/delete-google-monitoring-integration/",
+      "method": "DELETE",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/google-monitoring-integrations/{id}",
+      "title": "Remove a Google Monitoring integration",
+      "sha256": "b4e039c1d107b45136e27019e7b97f04f1417420617f0c5ad6d8e39ba44536d0"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/delete-incoming-webhook/",
+      "method": "DELETE",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/incoming-webhook-integrations/{id}",
+      "title": "Remove an incoming webhook integration",
+      "sha256": "c9857d1f881ba865cda73462e5faab9839562e4a2e2b39041c1d7c2590bb8a3b"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/delete-new-relic-integration/",
+      "method": "DELETE",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/new-relic-integrations/{id}",
+      "title": "Remove a New Relic integration",
+      "sha256": "285246ed45aa193a9de2fbf808093b540665c01104c751791a949fc0d4a869a5"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/delete-on-call-calendar-event/",
+      "method": "DELETE",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/on-call-schedules/{id}/events/{event_id}",
+      "title": "Remove an on-call event",
+      "sha256": "995256b7ab9def3071f536206f1632bd624483925e85d313e96ef5ba5cf64d09"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/delete-on-call-calendar/",
+      "method": "DELETE",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/on-call-schedules/{id}",
+      "title": "Remove an on-call schedule",
+      "sha256": "ad86a3cbb0a45599fa57082dfb6cd3bf305593877dd688bd440fa26286c8e02b"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/delete-outgoing-email-integration/",
+      "method": "DELETE",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/outgoing-email-integrations/{id}",
+      "title": "Remove an outgoing e-mail integration",
+      "sha256": "1ac99790474e4f360849777ef84495b05c11dcadfb75b3a4023ce03420f2c4e5"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/delete-outgoing-webhook-integration/",
+      "method": "DELETE",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/outgoing-webhook-integrations/{id}",
+      "title": "Remove an outgoing webhook integration",
+      "sha256": "ce6472505d0f0dc7c97538d19e643ae46c59ad51e86398cc54feac3d1c5ba92e"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/delete-pagerduty-integration/",
+      "method": "DELETE",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/outgoing-pagerduty-integrations/{id}",
+      "title": "Remove an outgoing PagerDuty integration",
+      "sha256": "a5908e15f392b609ab4ffff6c2416bd271d5b155df5c7f904da52cabf1cca01d"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/delete-prometheus-integration/",
+      "method": "DELETE",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/prometheus-integrations/{id}",
+      "title": "Remove a Prometheus integration",
+      "sha256": "8586b781cf10c2c7eb029cce78b38da56a2aa5cda1e8be073806d48ffa777a16"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/delete-severity/",
+      "method": "DELETE",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/severities/{id}",
+      "title": "Remove a severity",
+      "sha256": "6520300610aa7d4cf86db7b8a17ba1c50789f58eafe9dcdca21e4a59763fd8c6"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/delete-splunk-on-call-integration/",
+      "method": "DELETE",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/splunk-on-call-integrations/{id}",
+      "title": "Remove a Splunk On-Call integration",
+      "sha256": "ba24d609bbd6770cc207a40e52d95050fcf2d0d71e9d32f38538cf28500a5525"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/delete-status-page-group/",
+      "method": "DELETE",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v2/status-page-groups/{id}",
+      "title": "Remove a status page group",
+      "sha256": "40dab51be47a7760578ba623194965be504fa108610d9ff2d1e105c768ecaecd"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/deletegrafana-integration/",
+      "method": "DELETE",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/grafana-integrations/{id}",
+      "title": "Remove a Grafana integration",
+      "sha256": "b624888e88e2c112a37883c66c69ad8335e621bf2911f0b403b718955f0cead3"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/escalate-an-ongoing-incident/",
+      "method": "POST",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v6/incidents/{id}/escalate",
+      "title": "Escalate an incident",
+      "sha256": "bdcd2933ec82ef6975ce335fc5ed9ab6e8d5c753b7597a83361deca095ac022b"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/get-a-heartbeats-availability-summary/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/heartbeats/{id}/availability",
+      "title": "Get a heartbeat's availability",
+      "sha256": "bb7d2c6dd44c01145f97eba140b1af0863defb4ae7b2b939991ed51a2b00fc8a"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/get-a-monitors-availability-summary/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/monitors/{id}/sla",
+      "title": "Monitor availability",
+      "sha256": "5d9651e959634a4b6a37ef1f06655578543637f32158920003f926a4ac5911b3"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/get-a-single-escalation-policy/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v5/escalation-policies/{id}",
+      "title": "Get an escalation policy",
+      "sha256": "0cb6b7fb823b5a2c84cf313ce952be1e7310ca84c33e9bc0012d8ffe60897b79"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/get-a-single-hearbeat/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/heartbeats/{id}",
+      "title": "Get a heartbeat",
+      "sha256": "13086c7a28cb19f9fc90ec385e2e9e448dac9c2d003d926b352c79aaf78804de"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/get-a-single-heartbeat-group/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/heartbeat-groups/{id}",
+      "title": "Get a heartbeat group",
+      "sha256": "3b059efadecdfddae23ce2decb6e5a2424afb0acc8f426f4e3bd76c171c05ef6"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/get-a-single-monitor/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/monitors/{id}",
+      "title": "Get a monitor",
+      "sha256": "a0a1a26aea4ebac6cfdc01eeaf437ccc24df6b40505207b2fac86473628943d2"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/get-a-single-on-call-calendar/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/on-call-schedules/{id}",
+      "title": "Get an on-call schedule",
+      "sha256": "6a0b6bbe7b3cdc7e3e13de977ca9467cdce3e7b0f3662dd95a1792208333fbe5"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/get-a-single-severity/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/severities/{id}",
+      "title": "Get a severity",
+      "sha256": "dc36cb746d13864bda001ec3c2510af678efa3813f576735dc06c627cde5ecf8"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/get-a-single-status-page-report/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v2/status-pages/{status_page_id}/status-reports/{id}",
+      "title": "Get a status report",
+      "sha256": "ebbaced1668f984e8f1d1216efe66a561d44bc393892fb1834a169c936feedb6"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/get-a-single-status-page-resource/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v4/status-pages/{status_page_id}/resources/{id}",
+      "title": "Get a status page resource",
+      "sha256": "b5664abd1491cc87c33ef8aca34be76269cdec2da4f5ff012037708fceb4e6d7"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/get-a-single-status-page-subscriber/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v2/status-pages/{status_page_id}/subscribers/{id}",
+      "title": "Get a status page subscriber",
+      "sha256": "dc07f620de3aa77f4cb7f343be29fea2ca5b25bbef65e0d14fd8155232911e91"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/get-a-single-status-page/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v5/status-pages/{id}",
+      "title": "Get a status page",
+      "sha256": "d832d6498654051cce159fc6ccb46711c47fcc55228214ab9e01121d86df2c7d"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/get-a-single-status-update/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v2/status-pages/{status_page_id}/status-reports/{status_report_id}/status-updates/{id}",
+      "title": "Get a status update",
+      "sha256": "5c7b448a451876d267266c50635628c22aa247b7b96f6e5d9d138f402187e90a"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/get-all-monitors-of-a-monitor-group/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/monitor-groups/{id}/monitors",
+      "title": "List monitors in a group",
+      "sha256": "7728c27aabe1fca6cc848453dcc2b266fc1485f277d6a96ddd5e0db764b06ff5"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/get-incident-escalation-options/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v6/incidents/{id}/escalation-options",
+      "title": "List an incident's escalation options",
+      "sha256": "ef3c2480fc64b29926936a34aafaae32b847fa2f7af3ad4add332809a93078a1"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/get-incident-execution-log/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v6/incidents/{id}/execution-log",
+      "title": "Get an incident execution log",
+      "sha256": "a508662976ff88b4c151662c2d43ec8f72d6b3f15f2af17b28cef8d83e19d0e3"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/get-integration-authorization/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v2/integration-authorizations/{id}",
+      "title": "Get an integration authorization",
+      "sha256": "17e5b091df6f74b5b9ce3801f0cf359991cae32d3a9d25bf31cac630d0a1cf1a"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/get-metadata-record/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v5/metadata/{id}",
+      "title": "Get metadata",
+      "sha256": "ba2c9674af8db67516976f2a22caa09f70fd9b66da340dd9639a92b9dbc06814"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/get-monitors-response-times/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/monitors/{id}/response-times",
+      "title": "Monitor response times",
+      "sha256": "8be775b2bb7e6168dea9a4b871aa9d713253dc8ac1d9ec388fcf45d43d22a95b"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/get-on-call-calendar-rotation/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/on-call-schedules/{id}/rotation",
+      "title": "Get an on-call rotation",
+      "sha256": "196d1adcd8209f35785a3c3a48b0b5c12cb0e29edce21d8380c36b8e345a7c69"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/get-single-escalation-policy-group/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/escalation-policy-groups/{id}",
+      "title": "Get an escalation policy group",
+      "sha256": "30c2f1bd676c9ada3a555cd1a2e2e77eddf85b0b5ffed60b2542f0c114d7d95f"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/get-single-monitor-group/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/monitor-groups/{id}",
+      "title": "Get a monitor group",
+      "sha256": "f3ad647d0cfce00519eed2e58b5234d7ab79b41639f84aee1a371196e459203c"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/get-single-on-call-calendar-event/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/on-call-schedules/{id}/events/{event_id}",
+      "title": "Get an on-call event",
+      "sha256": "fd971d08ac4c4cca9103b7b61c0d3e5296dd3bc564a2a3192055d098397d3243"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/get-single-severity-group/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/severity-groups/{id}",
+      "title": "Get a severity group",
+      "sha256": "6f636b5f25ee07e26ded8c8c61deb1e16f914de6cd4d468aff6f8ce6e67f0a6e"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/get-single-status-page-group/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v2/status-page-groups/{id}",
+      "title": "Get a status page group",
+      "sha256": "d98f2f043cc88ebe87f2a7aca9f822725357e67cd439566cdfc9d67263cd3ee9"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/get-single-status-page-section/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v2/status-pages/{status_page_id}/sections/{id}",
+      "title": "Get a status page section",
+      "sha256": "a3ebab849d625a1216d8af52336f0abf1c34ccdcd578fc6f2220708210594e96"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/incident-groups/create/",
+      "method": "POST",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v6/incident-groups",
+      "title": "Create an incident group",
+      "sha256": "44f3b52669a50a9e2f4d45e1e47d9c57f494d3896bb257962a5936b6728143c0"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/incident-groups/get/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v6/incident-groups/{id}",
+      "title": "Get an incident group",
+      "sha256": "136db7cf799396a1aaa288d87f68d711aab4db000542a879f6d5356a4af09889"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/incident-groups/grouping-changes/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v6/incident-grouping-changes",
+      "title": "List incident grouping changes",
+      "sha256": "5a1a432f6de3065de314ae5bc52b3d91460377983382216017c0e0b4d5429773"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/incident-groups/list/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v6/incident-groups",
+      "title": "List incident groups",
+      "sha256": "8b2c128b4221cb3247ad2f2bd229950cdece317ea43d5fe14054de7a6321f043"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/incident-groups/ungroup/",
+      "method": "POST",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v6/incident-groups/{id}/ungroup",
+      "title": "Ungroup incidents",
+      "sha256": "4c1d7a5def0b515d5f66e6489bcaaf192e2b82656d2b52aa5efe7f8073e21a2c"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/incident-groups/update/",
+      "method": "PATCH",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v6/incident-groups/{id}",
+      "title": "Update an incident group",
+      "sha256": "14419c328f719bbc5958456a8ddb3a183c315daf7326cd07e1087e9e6ee6174a"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/ip-addresses/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/ips-by-cluster.json",
+      "title": "List Better Stack IP addresses",
+      "sha256": "360db67493da17d329d3ecb3bdec1cdac6eb9e98fcc95eb6b393c2488cfec31e"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/list-a-single-comment/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v6/incidents/{incident_id}/comments/{id}",
+      "title": "Get an incident comment",
+      "sha256": "7fe4c58157e78bf631ea7072a9637a63f4035d5d7ca9390f3f84ba6f11993f4d"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/list-a-single-incident/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v6/incidents/{id}",
+      "title": "Get an incident",
+      "sha256": "cbb64a261886ad4a074dd7ca632257ad8ae5ddcbed943fd536a459c511f7985d"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/list-all-amazon-sns-integrations/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/amazon-sns-integrations",
+      "title": "List Amazon SNS integrations",
+      "sha256": "c0d9004a08b87463ddb3bb2011b3f9d80009b31f066987adb278acd79a831095"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/list-all-aws-cloudwatch-integrations/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/aws-cloudwatch-integrations",
+      "title": "List AWS CloudWatch integrations",
+      "sha256": "e619d0a5ccc79be674ed0d5cb610cafc405c18a0132ce4e50099e80f5e75ee02"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/list-all-azure-integrations/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/azure-integrations",
+      "title": "List Azure integrations",
+      "sha256": "bac3476eb2f4623613db14b75523a32a06965653da7a825f24f11ac98834ca8b"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/list-all-catalog-attributes/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v2/catalog/relations/{catalog_relation_id}/attributes",
+      "title": "List catalog attributes",
+      "sha256": "4daba5b3b66a2fd6edc12c6afb9b6d2b9a9d06db3683745ad2e7425d4508e18c"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/list-all-catalog-records/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v4/catalog/relations/{catalog_relation_id}/records",
+      "title": "List catalog records",
+      "sha256": "cccea714c5c7a5ebc97314332c8638539198690ded0d726d19a274909b32c3da"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/list-all-catalog-relations/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/catalog/relations",
+      "title": "List catalog relations",
+      "sha256": "f897d4a487e835a85d35f9e837fb89ef68c6b8939b1c4699d9334ae705178637"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/list-all-comments/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v6/incidents/{incident_id}/comments",
+      "title": "List incident comments",
+      "sha256": "12c340a8b3089f4662aaa362759a457f2011f9e380494204f798a25eb41d5aac"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/list-all-datadog-integrations/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/datadog-integrations",
+      "title": "List Datadog integrations",
+      "sha256": "9bebc7b6cac25be0f5e18751a12d45362969b7a3410ec0a22d13143d120e2e7a"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/list-all-elastic-integrations/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/elastic-integrations",
+      "title": "List Elastic integrations",
+      "sha256": "e492d9dbddb8a5ef8603472eb9c5f67a18174ce177e784e8ebb9bb414ca77734"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/list-all-email-integrations/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/incoming-email-integrations",
+      "title": "List incoming e-mail integrations",
+      "sha256": "0bb84d56992c11789559e0d9043a96ef16c3f2710b6887fe09d181ddbe60a7a8"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/list-all-escalation-policies/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v5/escalation-policies",
+      "title": "List escalation policies",
+      "sha256": "3a8b5451c85a3a2bd49aa146f81949f8a5cd1c5d3197b9816ffe74a153ab3513"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/list-all-existing-escalation-policy-groups/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/escalation-policy-groups",
+      "title": "List escalation policy groups",
+      "sha256": "46812dfd6758339ce6b844c4656069079b890bf386227f3d9a98490247b77260"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/list-all-existing-hearbeats/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/heartbeats",
+      "title": "List heartbeats",
+      "sha256": "9ab65c189d13e741305cabddde7f03bb35d91320d5d308e317c87c10407a0986"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/list-all-existing-heartbeat-groups/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/heartbeat-groups",
+      "title": "List heartbeat groups",
+      "sha256": "f57c83a1bc441397db91fcb4072b26fecd6e0ce506c46150455a28744e5107f4"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/list-all-existing-metadata/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v5/metadata",
+      "title": "List metadata",
+      "sha256": "49cd82ee0a15132602e09cf02f137295fd28023f1c7e6c28a74db269e6418357"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/list-all-existing-monitor-groups/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/monitor-groups",
+      "title": "List monitor groups",
+      "sha256": "7075d38c429e46abe14e6165a2bd06835a558db04bf01296b559b8af820c8071"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/list-all-existing-monitors/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/monitors",
+      "title": "List monitors",
+      "sha256": "8a8abff07af3348f6d680c86ac287138ee7d92f09c92318f4e3c7adb08470fd5"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/list-all-existing-on-call-calendars/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/on-call-schedules",
+      "title": "List on-call schedules",
+      "sha256": "bd80edd5d173a73681a876598969534ff5694dd74766c785ca6c309e9a8ed876"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/list-all-existing-severity-groups/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/severity-groups",
+      "title": "List severity groups",
+      "sha256": "1618364f02af7b0e3ee132344932986e25c6b3f90158b164046d23537143db0e"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/list-all-existing-status-pages/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v5/status-pages",
+      "title": "List status pages",
+      "sha256": "e8b0b2e4f8b3368ac1861f9d45a8da87e0e1c2c026fd0be96ea6b0e63ee02bea"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/list-all-existing-status-updates-for-a-status-page-report/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v2/status-pages/{status_page_id}/status-reports/{status_report_id}/status-updates",
+      "title": "List status updates",
+      "sha256": "7519547d3be329c33fcc4c1e22d626293c237d17e811739203a5722d5c877dac"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/list-all-google-monitoring-integrations/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/google-monitoring-integrations",
+      "title": "List Google Monitoring integrations",
+      "sha256": "6f687cb2a4cfbb988587ce4b7f5c43de06aad38fb56f4b6b1001154cdb558033"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/list-all-grafana-integrations/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/grafana-integrations",
+      "title": "List Grafana integrations",
+      "sha256": "4ef29bff9ea9480c39648c43bc0cb393ebba6caf764c9492167135ecedee8ea5"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/list-all-incidents/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v6/incidents",
+      "title": "List incidents",
+      "sha256": "8637f56ab447cbbc42d81bc97b1a95e07b439cca4d09271b4a9644afde7d28c6"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/list-all-incoming-webhooks/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/incoming-webhook-integrations",
+      "title": "List incoming webhook integrations",
+      "sha256": "dea675b7db04b228c59101159e671c279b1805b9c4cafc3a332a9422b10e7576"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/list-all-jira-integrations/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v2/jira-integrations",
+      "title": "List Jira integrations",
+      "sha256": "b9669a7d2ce2a5d98dfe049e91313603b549828ee5700191b320644eb66190a8"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/list-all-new-relic-integrations/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/new-relic-integrations",
+      "title": "List New Relic integrations",
+      "sha256": "8802a62f4e74df4e29c195d5912ef26792670a1f40b619b9a4465f8ef776c952"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/list-all-outgoing-email-integrations/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/outgoing-email-integrations",
+      "title": "List outgoing e-mail integrations",
+      "sha256": "5b58754585abe127894a15543924755567d8e096eb5d6590294e3108c0bc7f96"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/list-all-outgoing-webhook-integrations/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/outgoing-webhook-integrations",
+      "title": "List outgoing webhook integrations",
+      "sha256": "d04c6ab039575e8556935f4f6c88eeda9a5fd41d4f4425ef6ad82f2e4117ac2e"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/list-all-pagerduty-integrations/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/outgoing-pagerduty-integrations",
+      "title": "List outgoing PagerDuty integrations",
+      "sha256": "69e0e4f65fa396d671130936413a6f55808a58926186e45063536c4a87654197"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/list-all-prometheus-integrations/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/prometheus-integrations",
+      "title": "List Prometheus integrations",
+      "sha256": "b319fedb7c41484b7c1c4c552c61e9a2bd95ae1c3ca33ffd2e947ef54e3607bf"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/list-all-severities/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/severities",
+      "title": "List severities",
+      "sha256": "dc11350d172af73dbc7948da0cbb359f1ed43868810a50050671105a31cf8369"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/list-all-slack-integrations/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v4/slack-integrations",
+      "title": "List Slack integrations",
+      "sha256": "7e4ef6bd6ee54ecd842de2a82a6b784b4bf94123c04c02cc63709ab90ad6cf1f"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/list-all-splunk-on-call-integrations/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/splunk-on-call-integrations",
+      "title": "List Splunk On-Call integrations",
+      "sha256": "17e374e72dca058094404b53702b1fb56016b1b907b8be27b4b8097d11f42633"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/list-all-status-page-groups/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v2/status-page-groups",
+      "title": "List status page groups",
+      "sha256": "5cf0a794604ab30a04b8f746c1f8c20240ee9864e52ade397d6e9376aa305c52"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/list-existing-reports-on-a-status-page/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v2/status-pages/{status_page_id}/status-reports",
+      "title": "List status reports",
+      "sha256": "d67da1391b5ce23f2d8300ce3c16ea23677b4d6f0e9e6abb17c22f92ff9c097d"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/list-existing-resources-of-a-status-page/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v4/status-pages/{status_page_id}/resources",
+      "title": "List status page resources",
+      "sha256": "2216df40a6793e6ffc4d2adb39c42a23da542fea2fbffad21be3bd2dba2c65d5"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/list-existing-sections-of-a-status-page/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v2/status-pages/{status_page_id}/sections",
+      "title": "List status page sections",
+      "sha256": "9571f2977e0dc0055df8c7f42955d56cd6fa263024347060e170a92c83763b17"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/list-existing-subscribers-of-a-status-page/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v2/status-pages/{status_page_id}/subscribers",
+      "title": "List status page subscribers",
+      "sha256": "0f6cad4b29a4e1713632ab8e7e0d83e75e7049912931d294d0828708800a7b5d"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/list-of-incident-timeline-events/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v6/incidents/{id}/timeline",
+      "title": "List incident timeline events",
+      "sha256": "96d9c57404a2acb9e0cfb0ff2ea143e16f9aa8c92436a38413e222eb6bd2205a"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/list-on-call-calendar-events/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/on-call-schedules/{id}/events",
+      "title": "List on-call events",
+      "sha256": "ac2a4b5e72444db5077b83a29753b4c48b08e70df7b78be314dd3be015fad9ef"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/listing-status-pages-in-status-page-group/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v2/status-page-groups/{id}/status-pages",
+      "title": "List status pages in a group",
+      "sha256": "a0a9d3228fa899f0863590f37156b03112e88de9b343045ec52ac870fb3fe020"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/metadata/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v5/metadata",
+      "title": "List metadata",
+      "sha256": "49cd82ee0a15132602e09cf02f137295fd28023f1c7e6c28a74db269e6418357"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/remove-a-single-status-page-subscriber/",
+      "method": "DELETE",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v2/status-pages/{status_page_id}/subscribers/{id}",
+      "title": "Remove a status page subscriber",
+      "sha256": "d177d1d55afd0551c1b38d2313c67d31fecd0985735abf7b5b160640b73d499c"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/remove-metadata-record/",
+      "method": "DELETE",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v5/metadata/{id}",
+      "title": "Remove metadata",
+      "sha256": "e2201a07cdba9f1f1132a1b5305e7e6b74c2a4c60d8267c2adf6c18fecc984f0"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/remove-on-call-calendar-rotation/",
+      "method": "DELETE",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/on-call-schedules/{id}/rotation",
+      "title": "Remove an on-call rotation",
+      "sha256": "a4e05761f7400e0c694832099c61f0391217cf62e5409a0573f37b8894e14805"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/reopen-a-resolved-incident/",
+      "method": "POST",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v6/incidents/{id}/reopen",
+      "title": "Reopen an incident",
+      "sha256": "c2f3476802f2be4bae76711f3b91198917d2584415b26937c07b4636984a43f9"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/resolve-an-ongoing-incident/",
+      "method": "POST",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v6/incidents/{id}/resolve",
+      "title": "Resolve an incident",
+      "sha256": "79b65a1b936df481d5f3df54ec340fb6ccdf1b5aa78414ee15c674ce749c75e5"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/single-amazon-sns-integration/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/amazon-sns-integrations/{id}",
+      "title": "Get an Amazon SNS integration",
+      "sha256": "2fbc36c12ccbf5edd712bcd8e4d4c15dbf4312ee32c13be003c5d6c2f932ac11"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/single-aws-cloudwatch-integration/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/aws-cloudwatch-integrations/{id}",
+      "title": "Get an AWS CloudWatch integration",
+      "sha256": "cb2e660061584909f3132b807ae60e4c24ce17fd1740063a9bb65d95005a9779"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/single-azure-integration/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/azure-integrations/{id}",
+      "title": "Get an Azure integration",
+      "sha256": "e08ec3f7dd1b83b50069fd5385db5e76ac8a1fbe9f8d26236b582c1639026692"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/single-catalog-attribute/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v2/catalog/relations/{catalog_relation_id}/attributes/{id}",
+      "title": "Get a catalog attribute",
+      "sha256": "43ac6b63f585334d161318596e07e35830fa400cf57ffeef0754f3df84a3bf95"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/single-catalog-record/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v4/catalog/relations/{catalog_relation_id}/records/{id}",
+      "title": "Get a catalog record",
+      "sha256": "e6daa368966b41892b2e2bef3a027f25bbc3f70d045392ac45591abfc336a251"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/single-catalog-relation/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/catalog/relations/{id}",
+      "title": "Get a catalog relation",
+      "sha256": "2bcf4fefc6e49561f43beafe95cc1533274a538598b34ea205ba1a1126f04f1b"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/single-datadog-integration/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/datadog-integrations/{id}",
+      "title": "Get a Datadog integration",
+      "sha256": "45d01286ceed15a4c5ad489f6e7b82804bb256b6d64bc5dd209caa9c201b805c"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/single-elastic-integration/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/elastic-integrations/{id}",
+      "title": "Get an Elastic integration",
+      "sha256": "d198b311082e01999cb33f5189913399de20653db0b97b7fbe4da31d89c48096"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/single-email-integration/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/incoming-email-integrations/{id}",
+      "title": "Get an incoming e-mail integration",
+      "sha256": "6fba4f53d3134a2337237d038d7077d747ca2cc19813b4ea2134e584b69c8683"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/single-google-monitoring-integration/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/google-monitoring-integrations/{id}",
+      "title": "Get a Google Monitoring integration",
+      "sha256": "a9a63ec2f25922ec1b9d5ef08f77e701f65a140d89004c6b1ce9e430be5f7ccc"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/single-grafana-integration/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/grafana-integrations/{id}",
+      "title": "Get a Grafana integration",
+      "sha256": "ef31f78cd66cbe5f16268799e122a4d5d089dfdb729b453cadf6e7c7865e0d91"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/single-incoming-webhook/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/incoming-webhook-integrations/{id}",
+      "title": "Get an incoming webhook integration",
+      "sha256": "2933db5baf34d159ab85e931f7da42e2b68e7b8decefec3e135c9614352e949f"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/single-jira-integration/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v2/jira-integrations/{id}",
+      "title": "Get a Jira integration",
+      "sha256": "2e23927b033c069ca8f4bce65e2ffc24245181c5cd0ed8947f204fbdd3f95e52"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/single-new-relic-integration/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/new-relic-integrations/{id}",
+      "title": "Get a New Relic integration",
+      "sha256": "8d66ae4d129f3a79d334835a12b1d341ad6a9758030747ba75778f89f3bf55f6"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/single-outgoing-email-integration/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/outgoing-email-integrations/{id}",
+      "title": "Get an outgoing e-mail integration",
+      "sha256": "a71e7d309f719bb5cc852c90900074df5edaf5ce89a94a0204059eec8e34e5cf"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/single-outgoing-webhook-integration/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/outgoing-webhook-integrations/{id}",
+      "title": "Get an outgoing webhook integration",
+      "sha256": "cd0c32257cf90d4118df5e9dc9b0595e5c6c9d8e23b71f83dfd46e253461e00f"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/single-pagerduty-integration/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/outgoing-pagerduty-integrations/{id}",
+      "title": "Get an outgoing PagerDuty integration",
+      "sha256": "bf9d1e0357a8b986814f9a838cb53158eeec7f5fe57c0c50a27a38e1ef2c7706"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/single-prometheus-integration/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/prometheus-integrations/{id}",
+      "title": "Get a Prometheus integration",
+      "sha256": "356ae25eaebbf8db6133647acb89f9292a7ba273be8a711b64a33b20c242c9d1"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/single-slack-integration/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v4/slack-integrations/{id}",
+      "title": "Get a Slack integration",
+      "sha256": "c5b72ab442f85f51786da7e75ddea2c11194160ec79853ff1e2d27452815d075"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/single-splunk-on-call-integration/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/splunk-on-call-integrations/{id}",
+      "title": "Get a Splunk On-Call integration",
+      "sha256": "43def207dbf305cfc2123c0d35cea70c88e2546e6df9db4ae3ef0388af0640ca"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/team-maintenance/end/",
+      "method": "DELETE",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v2/team-maintenance",
+      "title": "End team maintenance",
+      "sha256": "9690f13bbf964a4f110617794919352ded3fb99101c1540cc3f0e8726af60ad9"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/team-maintenance/get/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v2/team-maintenance",
+      "title": "Get team maintenance",
+      "sha256": "cd368d92fe8affed60f0bb7351f64fa7a7df6f36013aee681b95d4693a77241c"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/team-maintenance/start/",
+      "method": "PATCH",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v2/team-maintenance",
+      "title": "Start team maintenance",
+      "sha256": "ddde44dae97869179d31c4bdd44740bdb307c3b470fa3b995d86ff734686f60a"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/teams/list/",
+      "method": "GET",
+      "baseUrl": "https://betterstack.com",
+      "path": "/api/v3/teams",
+      "title": "List teams",
+      "sha256": "37c56d10f8cebb6165684953cb0286e960fe3a9704ea9ca6989925ce944ab63c"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/third-party-services/get/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v2/third-party-services/{id}",
+      "title": "Get a third-party service",
+      "sha256": "694b5d9eb86ac685f73fe2ccd5d35af75150dd01944dcf61f63451cf5833366c"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/third-party-services/list/",
+      "method": "GET",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v2/third-party-services",
+      "title": "List third-party services",
+      "sha256": "df45774c145c93bc48d3e01465b9cca16142fc37ba85ec6dc726d0d38707cdce"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/update-a-comment/",
+      "method": "PATCH",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v6/incidents/{incident_id}/comments/{id}",
+      "title": "Update an incident comment",
+      "sha256": "5d628a48ebb84afea12978dbbe655cee25c8c825ced17aa271badedc0a087e2b"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/update-a-single-status-page-subscriber/",
+      "method": "PATCH",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v2/status-pages/{status_page_id}/subscribers/{id}",
+      "title": "Update a status page subscriber",
+      "sha256": "0db4a4af5e9e70ed2d12ae0b10d316db7223639e74b5358253cc4f609954ea03"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/update-amazon-sns-integration/",
+      "method": "PATCH",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/amazon-sns-integrations/{id}",
+      "title": "Update an Amazon SNS integration",
+      "sha256": "1926499380a497c2087729d24cc8edabc3a058f0f6ee79da1756dba650377575"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/update-an-existing-escalation-policy-group/",
+      "method": "PATCH",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/escalation-policy-groups/{id}",
+      "title": "Update an escalation policy group",
+      "sha256": "09474268396502031ba39f8cecc8dc5b85dbb1c4b8456782ebcbbe9cc586317e"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/update-an-existing-heartbeat-group/",
+      "method": "PATCH",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/heartbeat-groups/{id}",
+      "title": "Update a heartbeat group",
+      "sha256": "ed3ec4573123f31194996b4594dde222fac98e386ed572012f5e56640906e193"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/update-an-existing-incident/",
+      "method": "PATCH",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v6/incidents/{id}",
+      "title": "Update an incident",
+      "sha256": "f8a0e1f43474a8de9c6eea209d3f2b5e8b468ed3c9a7ab8476829dd2da237b55"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/update-an-existing-metadata-record/",
+      "method": "POST",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v5/metadata",
+      "title": "Create or update metadata",
+      "sha256": "0329274fd11ad9f54c92511ecc74a46cf7b39ce7909941f067326bd1cfe735bc"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/update-an-existing-monitor-group/",
+      "method": "PATCH",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/monitor-groups/{id}",
+      "title": "Update a monitor group",
+      "sha256": "93e9fafddead507fe325a6d1e67ef7f7f9f01b8fe20173c3711ba6e5b97d4ab0"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/update-an-existing-monitor/",
+      "method": "PATCH",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/monitors/{id}",
+      "title": "Update a monitor",
+      "sha256": "42ff7ffdda5635dde6fdee9d9bf5b73a0d429be8bdb54f2fed12ddfcb6299ad4"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/update-an-existing-severity-group/",
+      "method": "PATCH",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/severity-groups/{id}",
+      "title": "Update a severity group",
+      "sha256": "8e141b0477ae07ace4165b6ac6c81d652f0101744ff06166eddf734267efcd81"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/update-an-existing-status-page-report/",
+      "method": "PATCH",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v2/status-pages/{status_page_id}/status-reports/{id}",
+      "title": "Update a status report",
+      "sha256": "a274ca8318521ef063920e0971e5806838100e17651772d72d634d517fd35cfc"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/update-an-existing-status-page-resource/",
+      "method": "PATCH",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v4/status-pages/{status_page_id}/resources/{id}",
+      "title": "Update a status page resource",
+      "sha256": "0339e02878c99a7cc90d7d758a9c905aa569a9dd48b398cd5af633ce8b3546ad"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/update-an-existing-status-page-section/",
+      "method": "PATCH",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v2/status-pages/{status_page_id}/sections/{id}",
+      "title": "Update a status page section",
+      "sha256": "90520a526ca1d6de837be68e8be6efa783889589f776afe620fcaf2384ae8810"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/update-an-existing-status-page/",
+      "method": "PATCH",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v5/status-pages/{id}",
+      "title": "Update a status page",
+      "sha256": "87aa0c7536dae5ef63d8ee0465959cdb4f1e965371cedb9352e9b9d9fde9993a"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/update-an-existing-status-update/",
+      "method": "PATCH",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v2/status-pages/{status_page_id}/status-reports/{status_report_id}/status-updates/{id}",
+      "title": "Edit a status update",
+      "sha256": "10ce6e818c9a433cb73dc31a657fcd37addcf9df704b1af266f349b160e91b31"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/update-aws-cloudwatch-integration/",
+      "method": "PATCH",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/aws-cloudwatch-integrations/{id}",
+      "title": "Update an AWS CloudWatch integration",
+      "sha256": "ee09afa326664d82b2f5355053ef5c446ddfc444ccd1e113cd2a5645bc061438"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/update-azure-integration/",
+      "method": "PATCH",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/azure-integrations/{id}",
+      "title": "Update an Azure integration",
+      "sha256": "d4bf42dab055d0a4dee024e45fb192a191ed4e95051776a984cbfd946e30c4c3"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/update-catalog-attribute/",
+      "method": "PATCH",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v2/catalog/relations/{catalog_relation_id}/attributes/{id}",
+      "title": "Update a catalog attribute",
+      "sha256": "8c3dd7dffbd31573055da0a23053f7c23297d4620e9a3735894028f9045da779"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/update-catalog-record/",
+      "method": "PATCH",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v4/catalog/relations/{catalog_relation_id}/records/{id}",
+      "title": "Update a catalog record",
+      "sha256": "bdcaab8ac83dee6a1dda77e3f9bed943cd4f189bcaf3f5c0d286b1c37294fe5c"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/update-catalog-relation/",
+      "method": "PATCH",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/catalog/relations/{id}",
+      "title": "Update a catalog relation",
+      "sha256": "7fd82f44613bfd12b34805c127e89d66d777a21188553f8307f190041eac9552"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/update-datadog-integration/",
+      "method": "PATCH",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/datadog-integrations/{id}",
+      "title": "Update a Datadog integration",
+      "sha256": "1cecf8cad83a458d2b0b89e83fafc9ac66bd4160481f23337ab6c98b4db2af5d"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/update-elastic-integration/",
+      "method": "PATCH",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/elastic-integrations/{id}",
+      "title": "Update an Elastic integration",
+      "sha256": "2d91f5262b8268d2055792ee8ae43ad2384263e226875ca7ce3e2cbd29e60c64"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/update-email-integration/",
+      "method": "PATCH",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/incoming-email-integrations/{id}",
+      "title": "Update an incoming e-mail integration",
+      "sha256": "5f5ebaecc706bd04422f38a9f83c43664b41ce5581856e3e2f7797eb7d8abf6c"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/update-escalation-policy/",
+      "method": "PATCH",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v5/escalation-policies/{id}",
+      "title": "Update an escalation policy",
+      "sha256": "6b32a48b694d885428deb60a4189472382083ecbbb5479a492f880e060162a07"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/update-existing-hearbeat/",
+      "method": "PATCH",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/heartbeats/{id}",
+      "title": "Update a heartbeat",
+      "sha256": "6f0fb866f3e255554afcc94cc86423e1075595f230157dfd3673c35031be6077"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/update-google-monitoring-integration/",
+      "method": "PATCH",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/google-monitoring-integrations/{id}",
+      "title": "Update a Google Monitoring integration",
+      "sha256": "64c178a8cd673356fa4d71c89539be5349eaa92f86e6b5574bc809cc29bf47f0"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/update-grafana-integration/",
+      "method": "PATCH",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/grafana-integrations/{id}",
+      "title": "Update a Grafana integration",
+      "sha256": "763c482ac7bca2d1cb212397f54dd8b090059802146d8d93b53a6aa180334050"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/update-incoming-webhook/",
+      "method": "PATCH",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/incoming-webhook-integrations/{id}",
+      "title": "Update an incoming webhook integration",
+      "sha256": "e9a4f7d67c2b4cc3fcb1463b5e1792b81c3fbef3ffad204dda80e7a54b1eb672"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/update-jira-integration/",
+      "method": "PATCH",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v2/jira-integrations/{id}",
+      "title": "Update a Jira integration",
+      "sha256": "872d64b22e1bb039243b6d8cd0ec35eee6721320f81d3a48a3c5f0f1fc191576"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/update-metadata-record/",
+      "method": "PATCH",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v5/metadata/{id}",
+      "title": "Update metadata",
+      "sha256": "d8700dd945be7a8342d9e5aadf35753c4964b8cb4f1e2a316b86ffed43182d07"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/update-new-relic-integration/",
+      "method": "PATCH",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/new-relic-integrations/{id}",
+      "title": "Update a New Relic integration",
+      "sha256": "e479982602d397bede9cb713f1cc2cbe9acb9fb4f877063892ac42e9028f2987"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/update-on-call-calendar-event/",
+      "method": "PATCH",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/on-call-schedules/{id}/events/{event_id}",
+      "title": "Update an on-call event",
+      "sha256": "d9cef146a8a9f48a3717333b6e76610fa00bae37e034807c142e58ba929bd68e"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/update-on-call-calendar/",
+      "method": "PATCH",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/on-call-schedules/{id}",
+      "title": "Update an on-call schedule",
+      "sha256": "41b4433f8d629b5d9852271ac57762cbc4a133bd833bea3956c7d7fe6f1dd4fe"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/update-outgoing-email-integration/",
+      "method": "PATCH",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/outgoing-email-integrations/{id}",
+      "title": "Update an outgoing e-mail integration",
+      "sha256": "bc97997ab732430a81ac7f9982556479463abcbef7ad962d8859d8a0b2a6185a"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/update-outgoing-webhook-integration/",
+      "method": "PATCH",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/outgoing-webhook-integrations/{id}",
+      "title": "Update an outgoing webhook integration",
+      "sha256": "d79fb9c9f88fe079e6691cf5217989fd5daed74a1125a4d0135c0bf989e3b2e3"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/update-pagerduty-integration/",
+      "method": "PATCH",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/outgoing-pagerduty-integrations/{id}",
+      "title": "Update an outgoing PagerDuty integration",
+      "sha256": "f4a77d975e6bbf08922a4667909e884ec6fe274d1e53e5c1ac877ab5e9dff68b"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/update-prometheus-integration/",
+      "method": "PATCH",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/prometheus-integrations/{id}",
+      "title": "Update a Prometheus integration",
+      "sha256": "781ed0b065fc87747192e7d68815558c82bb70777a4170fee286a580fe5e5a3c"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/update-severity/",
+      "method": "PATCH",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/severities/{id}",
+      "title": "Update a severity",
+      "sha256": "af980bb2d9060a13bd01fc89cdd29e11b4a382f62d5437c26216983854c5676e"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/update-slack-integration/",
+      "method": "PATCH",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v4/slack-integrations/{id}",
+      "title": "Update a Slack integration",
+      "sha256": "034914743f0682525f28715d2b9bbfb3cc051a8f3809eba1061c208a3e27e81c"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/update-splunk-on-call-integration/",
+      "method": "PATCH",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v3/splunk-on-call-integrations/{id}",
+      "title": "Update a Splunk On-Call integration",
+      "sha256": "d1462ca13a10d46a9592a8441efd946fc535cdf4757549eaf7bdac26edd81604"
+    },
+    {
+      "api": "incidents",
+      "url": "https://betterstack.com/docs/uptime/api/update-status-page-group/",
+      "method": "PATCH",
+      "baseUrl": "https://incidents.betterstack.com",
+      "path": "/api/v2/status-page-groups/{id}",
+      "title": "Update a status page group",
+      "sha256": "70e126bb45275ec21e1eac19adfb75984a9f41b9d495cb24386af56dbe8f0b3c"
+    }
+  ],
+  "skipped": [
+    {
+      "url": "https://betterstack.com/docs/errors/api/getting-api-token/",
+      "reason": "not a reference page (no [endpoint])"
+    },
+    {
+      "url": "https://betterstack.com/docs/logs/api/getting-started/",
+      "reason": "not a reference page (no [endpoint])"
+    },
+    {
+      "url": "https://betterstack.com/docs/uptime/api/getting-started-with-uptime-api/",
+      "reason": "not a reference page (no [endpoint])"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "description": "Monitor request_headers[].value carries credentials (Authorization, API keys) and is Sensitive in the Terraform provider and the catalog, but the spec does not mark it; mark it x-sensitive in the request and response schemas.",
+  "patches": [
+    {
+      "op": "add",
+      "path": "/components/schemas/Monitor/properties/attributes/properties/request_headers/items/properties/value/x-sensitive",
+      "value": true
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/MonitorCreateAttributes/properties/request_headers/items/properties/value/x-sensitive",
+      "value": true
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/MonitorUpdateAttributes/properties/request_headers/items/properties/value/x-sensitive",
+      "value": true
+    }
+  ]
+}

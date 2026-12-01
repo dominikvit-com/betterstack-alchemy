@@ -1,0 +1,20 @@
+{
+  "description": "LoadBalancer.targets[].selector is typed as a JSON string ('Written as JSON, with jsonencode()', a Terraform-ism), but the API returns the same tag map a LoadBalancerTarget's selector has (object of string pairs, null for a server target). Use the target's schema. Not yet observed live (no load balancer in the test account).",
+  "patches": [
+    {
+      "op": "replace",
+      "path": "/components/schemas/LoadBalancer/properties/targets/items/properties/selector",
+      "value": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "additionalProperties": {
+          "type": "string"
+        },
+        "description": "The tags a server must have to receive traffic, as string pairs. A server must have every pair. Keys and values can't be empty.",
+        "readOnly": true
+      }
+    }
+  ]
+}

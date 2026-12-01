@@ -1,0 +1,129 @@
+---
+title: Volumes
+description: Give Better Stack Cloud servers durable block storage — create, grow, move and snapshot volumes, and mount them in Services with MountVolume.
+---
+
+import Snippet from "../../../components/Snippet.astro";
+import Tree from "../../../components/diagrams/Tree.astro";
+
+A [`Volume`](/reference/cloud/volume/) is an NVMe block volume attached to
+one server at a time, from 1 to 3072 GiB, billed per allocated GiB whether
+it is attached or not. It outlives the server, so data on it survives a
+server being replaced, and it can move to another server in its zone.
+
+<Tree
+  nodes={[
+    {
+      id: "box",
+      label: "Box",
+      type: "Cloud.Server",
+      icon: "server",
+      areas: ["api worker"],
+      phoneAreas: ["api", "worker"],
+    },
+    { id: "api", label: "Api", type: "Service", parent: "box", icon: "service" },
+    { id: "worker", label: "Worker", type: "Service", parent: "box", icon: "service" },
+    {
+      id: "data",
+      label: "Data",
+      type: "volume · 10 GiB · ext4",
+      tone: "accent",
+      icon: "hard-drive",
+    },
+  ]}
+  links={[
+    { from: "api", to: "data", label: "mounts /data" },
+    { from: "worker", to: "data", label: "mounts /data" },
+  ]}
+  caption="A volume is attached to one server. Two Services on that server mounting it at the same path share one attach and one mount."
+/>
+
+:::note[What was verified live]
+Create, attach, grow, detach, re-attach and mount at a custom path ran live once; moving a volume to another server and volume snapshots did not. See [Live verification](/compatibility/#live-verification) for exactly what the first live run (2026-12-01) covered and what is offline only.
+:::
+
+## Create a volume
+
+A volume is created attached to `serverId`, and the deploy waits until it
+is. Give it a `format` so it holds a filesystem:
+
+<Snippet file="data/volume.ts" region="volume" />
+
+`format` (`ext4` or `xfs`), `autoMount`, `volumeType` and the zone are
+fixed: changing one replaces the volume, and its data with it. `name` and
+`metadata` change in place.
+
+## Mount a volume in a Service
+
+Bind the volume with [`MountVolume`](/reference/cloud/mountvolume/) inside
+a Service's implementation and use the path as a directory:
+
+<Snippet file="data/files-api.ts" />
+
+On deploy the Service attaches the volume to its server, then over SSH
+creates the directory, mounts the device and adds a `nofail` line to
+`/etc/fstab`, so the mount survives reboots. The unit gets
+`RequiresMountsFor=<path>`. When no Service on the server binds the path
+any more, it is unmounted and its `/etc/fstab` line removed; the volume
+stays attached.
+
+An unformatted volume fails the deploy with `MountVolumeError`. Give the
+volume the Service's server as `serverId` (as above), so the two don't
+fight over the attachment.
+
+## Let the server mount it
+
+Without a Service, `autoMount: true` has the server mount a formatted
+volume under `/mnt`:
+
+<Snippet file="data/volume-ops.ts" region="automount" />
+
+`mountPath` is where it went, and `devicePath` is the stable device to
+use in `/etc/fstab`.
+
+## Grow and move
+
+`sizeGb` grows in place, and `serverId` moves the volume to another server:
+
+<Snippet file="data/volume-ops.ts" region="grow" />
+
+A volume never shrinks: a smaller `sizeGb` fails with
+`VolumeShrinkRefused` before anything changes. `serverId: null` detaches
+it:
+
+<Snippet file="data/volume-ops.ts" region="detach" />
+
+Deleting a volume detaches it first and waits until it is gone.
+
+## Snapshots
+
+A [`ScheduledVolumeSnapshot`](/reference/cloud/scheduledvolumesnapshot/)
+snapshots a volume `hourly`, `daily`, `weekly` or `monthly`:
+
+<Snippet file="data/volume.ts" region="snapshots" />
+
+Volume snapshots are stored off the volume's machine, billed by the
+volume's allocated size, and stay after the schedule is deleted. See
+Better Stack's [volume snapshots
+docs](https://betterstack.com/docs/cloud/volumes/snapshots/).
+
+For one snapshot taken when it is created, such as before a risky change,
+declare a [`VolumeSnapshot`](/reference/cloud/volumesnapshot/) with the
+volume's `volumeId`; it is deleted with the stack. Volume snapshots are
+tested against the offline mock only.
+
+## Ownership
+
+Every volume this stack creates carries an `alchemy` entry in its `metadata`,
+which takes one of its 10 metadata slots, so a deploy that lost track of one
+finds it again and `alchemy nuke` lists only Alchemy-created volumes. See the
+[`Volume` reference](/reference/cloud/volume/).
+
+## Where next
+
+- [Services](/compute/services/): the programs that mount volumes.
+- [Managed databases](/data/databases/): when you'd rather not run a
+  database on a volume yourself.
+- [`Volume` reference](/reference/cloud/volume/), [`MountVolume`
+  reference](/reference/cloud/mountvolume/).
+- Better Stack's [Volumes docs](https://betterstack.com/docs/cloud/volumes/volumes/).

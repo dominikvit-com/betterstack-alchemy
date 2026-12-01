@@ -1,0 +1,938 @@
+[
+  {
+    "symbol": "Account.Team",
+    "link": "/reference/account/team/",
+    "live": "offline-only",
+    "reason": "creating teams and inviting people is not reversible from a test",
+    "flag": null,
+    "testFile": "test/Account/Team.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Account.TeamMember",
+    "link": "/reference/account/teammember/",
+    "live": "offline-only",
+    "reason": "creating teams and inviting people is not reversible from a test",
+    "flag": null,
+    "testFile": "test/Account/TeamMember.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Cloud.Certificate",
+    "link": "/reference/cloud/certificate/",
+    "live": "live",
+    "reason": null,
+    "flag": null,
+    "testFile": "test/Cloud/Certificate.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Cloud.ClickHouse",
+    "link": "/reference/cloud/clickhouse/",
+    "live": "gated",
+    "reason": "it bills; live runs need the owner's go-ahead",
+    "flag": "BETTERSTACK_TEST_CLOUD_BILLABLE",
+    "testFile": "test/Cloud/ClickHouse.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Cloud.ClickHouseScheduledSnapshot",
+    "link": "/reference/cloud/clickhousescheduledsnapshot/",
+    "live": "gated",
+    "reason": "it bills; live runs need the owner's go-ahead",
+    "flag": "BETTERSTACK_TEST_CLOUD_BILLABLE",
+    "testFile": "test/Cloud/ClickHouseScheduledSnapshot.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Cloud.ClickHouseSnapshot",
+    "link": "/reference/cloud/clickhousesnapshot/",
+    "live": "gated",
+    "reason": "it bills; live runs need the owner's go-ahead",
+    "flag": "BETTERSTACK_TEST_CLOUD_BILLABLE",
+    "testFile": "test/Cloud/ClickHouseSnapshot.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Cloud.Firewall",
+    "link": "/reference/cloud/firewall/",
+    "live": "live",
+    "reason": null,
+    "flag": null,
+    "testFile": "test/Cloud/Firewall.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Cloud.FirewallRule",
+    "link": "/reference/cloud/firewallrule/",
+    "live": "live",
+    "reason": null,
+    "flag": null,
+    "testFile": "test/Cloud/FirewallRule.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Cloud.Kafka",
+    "link": "/reference/cloud/kafka/",
+    "live": "gated",
+    "reason": "it bills; live runs need the owner's go-ahead",
+    "flag": "BETTERSTACK_TEST_CLOUD_BILLABLE",
+    "testFile": "test/Cloud/Kafka.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Cloud.KafkaTopic",
+    "link": "/reference/cloud/kafkatopic/",
+    "live": "gated",
+    "reason": "it bills; live runs need the owner's go-ahead",
+    "flag": "BETTERSTACK_TEST_CLOUD_BILLABLE",
+    "testFile": "test/Cloud/KafkaTopic.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Cloud.KafkaUser",
+    "link": "/reference/cloud/kafkauser/",
+    "live": "gated",
+    "reason": "it bills; live runs need the owner's go-ahead",
+    "flag": "BETTERSTACK_TEST_CLOUD_BILLABLE",
+    "testFile": "test/Cloud/KafkaUser.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Cloud.KubernetesCluster",
+    "link": "/reference/cloud/kubernetescluster/",
+    "live": "gated",
+    "reason": "it bills; live runs need the owner's go-ahead",
+    "flag": "BETTERSTACK_TEST_CLOUD_BILLABLE",
+    "testFile": "test/Cloud/KubernetesCluster.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Cloud.KubernetesNodePool",
+    "link": "/reference/cloud/kubernetesnodepool/",
+    "live": "gated",
+    "reason": "it bills; live runs need the owner's go-ahead",
+    "flag": "BETTERSTACK_TEST_CLOUD_BILLABLE",
+    "testFile": "test/Cloud/KubernetesNodePool.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Cloud.KubernetesScheduledSnapshot",
+    "link": "/reference/cloud/kubernetesscheduledsnapshot/",
+    "live": "gated",
+    "reason": "it bills; live runs need the owner's go-ahead",
+    "flag": "BETTERSTACK_TEST_CLOUD_BILLABLE",
+    "testFile": "test/Cloud/KubernetesScheduledSnapshot.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Cloud.LoadBalancer",
+    "link": "/reference/cloud/loadbalancer/",
+    "live": "gated",
+    "reason": "it bills; live runs need the owner's go-ahead",
+    "flag": "BETTERSTACK_TEST_CLOUD_BILLABLE",
+    "testFile": "test/Cloud/LoadBalancer.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Cloud.LoadBalancerService",
+    "link": "/reference/cloud/loadbalancerservice/",
+    "live": "gated",
+    "reason": "it bills; live runs need the owner's go-ahead",
+    "flag": "BETTERSTACK_TEST_CLOUD_BILLABLE",
+    "testFile": "test/Cloud/LoadBalancerService.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Cloud.LoadBalancerTarget",
+    "link": "/reference/cloud/loadbalancertarget/",
+    "live": "gated",
+    "reason": "it bills; live runs need the owner's go-ahead",
+    "flag": "BETTERSTACK_TEST_CLOUD_BILLABLE",
+    "testFile": "test/Cloud/LoadBalancerTarget.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Cloud.MySQL",
+    "link": "/reference/cloud/mysql/",
+    "live": "gated",
+    "reason": "it bills; live runs need the owner's go-ahead",
+    "flag": "BETTERSTACK_TEST_CLOUD_BILLABLE",
+    "testFile": "test/Cloud/MySQL.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Cloud.MySQLScheduledSnapshot",
+    "link": "/reference/cloud/mysqlscheduledsnapshot/",
+    "live": "gated",
+    "reason": "it bills; live runs need the owner's go-ahead",
+    "flag": "BETTERSTACK_TEST_CLOUD_BILLABLE",
+    "testFile": "test/Cloud/MySQLScheduledSnapshot.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Cloud.MySQLSnapshot",
+    "link": "/reference/cloud/mysqlsnapshot/",
+    "live": "gated",
+    "reason": "it bills; live runs need the owner's go-ahead",
+    "flag": "BETTERSTACK_TEST_CLOUD_BILLABLE",
+    "testFile": "test/Cloud/MySQLSnapshot.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Cloud.Network",
+    "link": "/reference/cloud/network/",
+    "live": "live",
+    "reason": null,
+    "flag": null,
+    "testFile": "test/Cloud/Network.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Cloud.ObjectCache",
+    "link": "/reference/cloud/objectcache/",
+    "live": "gated",
+    "reason": "it bills; live runs need the owner's go-ahead",
+    "flag": "BETTERSTACK_TEST_CLOUD_BILLABLE",
+    "testFile": "test/Cloud/ObjectCache.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Cloud.ObjectCacheBucket",
+    "link": "/reference/cloud/objectcachebucket/",
+    "live": "gated",
+    "reason": "it bills; live runs need the owner's go-ahead",
+    "flag": "BETTERSTACK_TEST_CLOUD_BILLABLE",
+    "testFile": "test/Cloud/ObjectCacheBucket.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Cloud.Otlp",
+    "link": "/reference/cloud/otlp/",
+    "live": "gated",
+    "reason": "it bills; live runs need the owner's go-ahead",
+    "flag": "BETTERSTACK_TEST_CLOUD_BILLABLE",
+    "testFile": "test/Cloud/Otlp.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Cloud.PlacementGroup",
+    "link": "/reference/cloud/placementgroup/",
+    "live": "live",
+    "reason": null,
+    "flag": null,
+    "testFile": "test/Cloud/PlacementGroup.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Cloud.Postgres",
+    "link": "/reference/cloud/postgres/",
+    "live": "gated",
+    "reason": "it bills; live runs need the owner's go-ahead",
+    "flag": "BETTERSTACK_TEST_CLOUD_BILLABLE",
+    "testFile": "test/Cloud/Postgres.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Cloud.PostgresDatabase",
+    "link": "/reference/cloud/postgresdatabase/",
+    "live": "gated",
+    "reason": "it bills; live runs need the owner's go-ahead",
+    "flag": "BETTERSTACK_TEST_CLOUD_BILLABLE",
+    "testFile": "test/Cloud/PostgresDatabase.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Cloud.PostgresScheduledSnapshot",
+    "link": "/reference/cloud/postgresscheduledsnapshot/",
+    "live": "gated",
+    "reason": "it bills; live runs need the owner's go-ahead",
+    "flag": "BETTERSTACK_TEST_CLOUD_BILLABLE",
+    "testFile": "test/Cloud/PostgresScheduledSnapshot.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Cloud.PostgresSnapshot",
+    "link": "/reference/cloud/postgressnapshot/",
+    "live": "gated",
+    "reason": "it bills; live runs need the owner's go-ahead",
+    "flag": "BETTERSTACK_TEST_CLOUD_BILLABLE",
+    "testFile": "test/Cloud/PostgresSnapshot.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Cloud.PostgresUser",
+    "link": "/reference/cloud/postgresuser/",
+    "live": "gated",
+    "reason": "it bills; live runs need the owner's go-ahead",
+    "flag": "BETTERSTACK_TEST_CLOUD_BILLABLE",
+    "testFile": "test/Cloud/PostgresUser.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Cloud.ReservedIp",
+    "link": "/reference/cloud/reservedip/",
+    "live": "gated",
+    "reason": "it bills; live runs need the owner's go-ahead",
+    "flag": "BETTERSTACK_TEST_CLOUD_BILLABLE",
+    "testFile": "test/Cloud/ReservedIp.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Cloud.ScheduledSnapshot",
+    "link": "/reference/cloud/scheduledsnapshot/",
+    "live": "offline-only",
+    "reason": "the lifecycle runs against the offline mock only",
+    "flag": null,
+    "testFile": "test/Cloud/ScheduledSnapshot.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Cloud.ScheduledVolumeSnapshot",
+    "link": "/reference/cloud/scheduledvolumesnapshot/",
+    "live": "offline-only",
+    "reason": "the lifecycle runs against the offline mock only",
+    "flag": null,
+    "testFile": "test/Cloud/ScheduledVolumeSnapshot.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Cloud.Server",
+    "link": "/reference/cloud/server/",
+    "live": "gated",
+    "reason": "it runs live only in the shared server suite (test/Cloud/live), one billed server per run",
+    "flag": "BETTERSTACK_TEST_CLOUD_SERVER",
+    "testFile": "test/Cloud/Server.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Cloud.ServerPool",
+    "link": "/reference/cloud/serverpool/",
+    "live": "gated",
+    "reason": "it bills; live runs need the owner's go-ahead",
+    "flag": "BETTERSTACK_TEST_CLOUD_BILLABLE",
+    "testFile": "test/Cloud/ServerPool.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Cloud.ServerPrivateIp",
+    "link": "/reference/cloud/serverprivateip/",
+    "live": "gated",
+    "reason": "it runs live only in the shared server suite (test/Cloud/live), one billed server per run",
+    "flag": "BETTERSTACK_TEST_CLOUD_SERVER",
+    "testFile": "test/Cloud/ServerPrivateIp.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Cloud.Service",
+    "link": "/reference/cloud/service/",
+    "live": "gated",
+    "reason": "it runs live only in the shared server suite (test/Cloud/live), one billed server per run",
+    "flag": "BETTERSTACK_TEST_CLOUD_SERVER",
+    "testFile": "test/Cloud/Service.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Cloud.Snapshot",
+    "link": "/reference/cloud/snapshot/",
+    "live": "offline-only",
+    "reason": "the lifecycle runs against the offline mock only",
+    "flag": null,
+    "testFile": "test/Cloud/Snapshot.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Cloud.SshKey",
+    "link": "/reference/cloud/sshkey/",
+    "live": "live",
+    "reason": null,
+    "flag": null,
+    "testFile": "test/Cloud/SshKey.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Cloud.Valkey",
+    "link": "/reference/cloud/valkey/",
+    "live": "gated",
+    "reason": "it bills; live runs need the owner's go-ahead",
+    "flag": "BETTERSTACK_TEST_CLOUD_BILLABLE",
+    "testFile": "test/Cloud/Valkey.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Cloud.ValkeyScheduledSnapshot",
+    "link": "/reference/cloud/valkeyscheduledsnapshot/",
+    "live": "gated",
+    "reason": "it bills; live runs need the owner's go-ahead",
+    "flag": "BETTERSTACK_TEST_CLOUD_BILLABLE",
+    "testFile": "test/Cloud/ValkeyScheduledSnapshot.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Cloud.ValkeySnapshot",
+    "link": "/reference/cloud/valkeysnapshot/",
+    "live": "gated",
+    "reason": "it bills; live runs need the owner's go-ahead",
+    "flag": "BETTERSTACK_TEST_CLOUD_BILLABLE",
+    "testFile": "test/Cloud/ValkeySnapshot.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Cloud.Volume",
+    "link": "/reference/cloud/volume/",
+    "live": "gated",
+    "reason": "it runs live only in the shared server suite (test/Cloud/live), one billed server per run",
+    "flag": "BETTERSTACK_TEST_CLOUD_SERVER",
+    "testFile": "test/Cloud/Volume.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Cloud.VolumeSnapshot",
+    "link": "/reference/cloud/volumesnapshot/",
+    "live": "offline-only",
+    "reason": "the lifecycle runs against the offline mock only",
+    "flag": null,
+    "testFile": "test/Cloud/VolumeSnapshot.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Cloud.Webhook",
+    "link": "/reference/cloud/webhook/",
+    "live": "live",
+    "reason": null,
+    "flag": null,
+    "testFile": "test/Cloud/Webhook.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Cloud.Website.StaticSite",
+    "link": "/reference/cloud/website/staticsite/",
+    "live": "gated",
+    "reason": "it runs live only in the shared server suite (test/Cloud/live), one billed server per run",
+    "flag": "BETTERSTACK_TEST_CLOUD_SERVER",
+    "testFile": "test/Cloud/live/SharedServer.live.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Errors.Application",
+    "link": "/reference/errors/application/",
+    "live": "live",
+    "reason": null,
+    "flag": null,
+    "testFile": "test/Errors/Application.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Errors.ApplicationGroup",
+    "link": "/reference/errors/applicationgroup/",
+    "live": "live",
+    "reason": null,
+    "flag": null,
+    "testFile": "test/Errors/ApplicationGroup.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Errors.JiraIntegration",
+    "link": "/reference/errors/jiraintegration/",
+    "live": "offline-only",
+    "reason": "the lifecycle runs against the offline mock only",
+    "flag": null,
+    "testFile": "test/Errors/JiraIntegration.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Errors.LinearIntegration",
+    "link": "/reference/errors/linearintegration/",
+    "live": "offline-only",
+    "reason": "the lifecycle runs against the offline mock only",
+    "flag": null,
+    "testFile": "test/Errors/LinearIntegration.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Errors.MicrosoftTeamsIntegration",
+    "link": "/reference/errors/microsoftteamsintegration/",
+    "live": "offline-only",
+    "reason": "the lifecycle runs against the offline mock only",
+    "flag": null,
+    "testFile": "test/Errors/MicrosoftTeamsIntegration.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Errors.Release",
+    "link": "/reference/errors/release/",
+    "live": "live",
+    "reason": null,
+    "flag": null,
+    "testFile": "test/Errors/Release.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Errors.SlackIntegration",
+    "link": "/reference/errors/slackintegration/",
+    "live": "offline-only",
+    "reason": "the lifecycle runs against the offline mock only",
+    "flag": null,
+    "testFile": "test/Errors/SlackIntegration.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Incidents.AmazonSnsIntegration",
+    "link": "/reference/incidents/amazonsnsintegration/",
+    "live": "gated",
+    "reason": "the test account's plan refuses this integration",
+    "flag": "BETTERSTACK_TEST_PAID_INTEGRATIONS",
+    "testFile": "test/Incidents/AmazonSnsIntegration.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Incidents.AwsCloudWatchIntegration",
+    "link": "/reference/incidents/awscloudwatchintegration/",
+    "live": "gated",
+    "reason": "the test account's plan refuses this integration",
+    "flag": "BETTERSTACK_TEST_PAID_INTEGRATIONS",
+    "testFile": "test/Incidents/AwsCloudWatchIntegration.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Incidents.AzureIntegration",
+    "link": "/reference/incidents/azureintegration/",
+    "live": "gated",
+    "reason": "the test account's plan refuses this integration",
+    "flag": "BETTERSTACK_TEST_PAID_INTEGRATIONS",
+    "testFile": "test/Incidents/AzureIntegration.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Incidents.CatalogRecord",
+    "link": "/reference/incidents/catalogrecord/",
+    "live": "gated",
+    "reason": "the catalog needs a paid plan",
+    "flag": "BETTERSTACK_TEST_CATALOG",
+    "testFile": "test/Incidents/CatalogRecord.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Incidents.CatalogRelation",
+    "link": "/reference/incidents/catalogrelation/",
+    "live": "gated",
+    "reason": "the catalog needs a paid plan",
+    "flag": "BETTERSTACK_TEST_CATALOG",
+    "testFile": "test/Incidents/CatalogRelation.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Incidents.DatadogIntegration",
+    "link": "/reference/incidents/datadogintegration/",
+    "live": "gated",
+    "reason": "the test account's plan refuses this integration",
+    "flag": "BETTERSTACK_TEST_PAID_INTEGRATIONS",
+    "testFile": "test/Incidents/DatadogIntegration.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Incidents.ElasticIntegration",
+    "link": "/reference/incidents/elasticintegration/",
+    "live": "gated",
+    "reason": "the test account's plan refuses this integration",
+    "flag": "BETTERSTACK_TEST_PAID_INTEGRATIONS",
+    "testFile": "test/Incidents/ElasticIntegration.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Incidents.EscalationPolicy",
+    "link": "/reference/incidents/escalationpolicy/",
+    "live": "gated",
+    "reason": "escalation policies need a paid plan",
+    "flag": "BETTERSTACK_TEST_ESCALATION_POLICIES",
+    "testFile": "test/Incidents/EscalationPolicy.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Incidents.EscalationPolicyGroup",
+    "link": "/reference/incidents/escalationpolicygroup/",
+    "live": "gated",
+    "reason": "the main lifecycle runs live, but the cases that need it are gated: escalation policies need a paid plan",
+    "flag": "BETTERSTACK_TEST_ESCALATION_POLICIES",
+    "testFile": "test/Incidents/EscalationPolicyGroup.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Incidents.GoogleMonitoringIntegration",
+    "link": "/reference/incidents/googlemonitoringintegration/",
+    "live": "gated",
+    "reason": "the test account's plan refuses this integration",
+    "flag": "BETTERSTACK_TEST_PAID_INTEGRATIONS",
+    "testFile": "test/Incidents/GoogleMonitoringIntegration.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Incidents.GrafanaIntegration",
+    "link": "/reference/incidents/grafanaintegration/",
+    "live": "gated",
+    "reason": "the test account's plan refuses this integration",
+    "flag": "BETTERSTACK_TEST_PAID_INTEGRATIONS",
+    "testFile": "test/Incidents/GrafanaIntegration.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Incidents.Heartbeat",
+    "link": "/reference/incidents/heartbeat/",
+    "live": "gated",
+    "reason": "the main lifecycle runs live, but the cases that need it are gated: escalation policies need a paid plan",
+    "flag": "BETTERSTACK_TEST_ESCALATION_POLICIES",
+    "testFile": "test/Incidents/Heartbeat.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Incidents.HeartbeatGroup",
+    "link": "/reference/incidents/heartbeatgroup/",
+    "live": "live",
+    "reason": null,
+    "flag": null,
+    "testFile": "test/Incidents/HeartbeatGroup.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Incidents.IncomingEmailIntegration",
+    "link": "/reference/incidents/incomingemailintegration/",
+    "live": "gated",
+    "reason": "the test account's plan refuses this integration",
+    "flag": "BETTERSTACK_TEST_PAID_INTEGRATIONS",
+    "testFile": "test/Incidents/IncomingEmailIntegration.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Incidents.IncomingWebhookIntegration",
+    "link": "/reference/incidents/incomingwebhookintegration/",
+    "live": "gated",
+    "reason": "the test account's plan refuses this integration",
+    "flag": "BETTERSTACK_TEST_PAID_INTEGRATIONS",
+    "testFile": "test/Incidents/IncomingWebhookIntegration.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Incidents.JiraIntegration",
+    "link": "/reference/incidents/jiraintegration/",
+    "live": "offline-only",
+    "reason": "the lifecycle runs against the offline mock only",
+    "flag": null,
+    "testFile": "test/Incidents/JiraIntegration.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Incidents.LinearIntegration",
+    "link": "/reference/incidents/linearintegration/",
+    "live": "offline-only",
+    "reason": "the lifecycle runs against the offline mock only",
+    "flag": null,
+    "testFile": "test/Incidents/LinearIntegration.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Incidents.Metadata",
+    "link": "/reference/incidents/metadata/",
+    "live": "live",
+    "reason": null,
+    "flag": null,
+    "testFile": "test/Incidents/Metadata.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Incidents.Monitor",
+    "link": "/reference/incidents/monitor/",
+    "live": "live",
+    "reason": null,
+    "flag": null,
+    "testFile": "test/Incidents/Monitor.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Incidents.MonitorGroup",
+    "link": "/reference/incidents/monitorgroup/",
+    "live": "live",
+    "reason": null,
+    "flag": null,
+    "testFile": "test/Incidents/MonitorGroup.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Incidents.NewRelicIntegration",
+    "link": "/reference/incidents/newrelicintegration/",
+    "live": "gated",
+    "reason": "the test account's plan refuses this integration",
+    "flag": "BETTERSTACK_TEST_PAID_INTEGRATIONS",
+    "testFile": "test/Incidents/NewRelicIntegration.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Incidents.OnCallRotation",
+    "link": "/reference/incidents/oncallrotation/",
+    "live": "offline-only",
+    "reason": "the lifecycle runs against the offline mock only",
+    "flag": null,
+    "testFile": "test/Incidents/OnCallRotation.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Incidents.OnCallSchedule",
+    "link": "/reference/incidents/oncallschedule/",
+    "live": "gated",
+    "reason": "on-call schedules need a paid plan",
+    "flag": "BETTERSTACK_TEST_ON_CALL_SCHEDULES",
+    "testFile": "test/Incidents/OnCallSchedule.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Incidents.OutgoingEmailIntegration",
+    "link": "/reference/incidents/outgoingemailintegration/",
+    "live": "offline-only",
+    "reason": "the lifecycle runs against the offline mock only",
+    "flag": null,
+    "testFile": "test/Incidents/OutgoingEmailIntegration.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Incidents.OutgoingPagerDutyIntegration",
+    "link": "/reference/incidents/outgoingpagerdutyintegration/",
+    "live": "gated",
+    "reason": "the test account's plan refuses this integration",
+    "flag": "BETTERSTACK_TEST_PAID_INTEGRATIONS",
+    "testFile": "test/Incidents/OutgoingPagerDutyIntegration.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Incidents.OutgoingWebhookIntegration",
+    "link": "/reference/incidents/outgoingwebhookintegration/",
+    "live": "gated",
+    "reason": "the test account's plan refuses this integration",
+    "flag": "BETTERSTACK_TEST_PAID_INTEGRATIONS",
+    "testFile": "test/Incidents/OutgoingWebhookIntegration.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Incidents.PrometheusIntegration",
+    "link": "/reference/incidents/prometheusintegration/",
+    "live": "gated",
+    "reason": "the test account's plan refuses this integration",
+    "flag": "BETTERSTACK_TEST_PAID_INTEGRATIONS",
+    "testFile": "test/Incidents/PrometheusIntegration.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Incidents.Severity",
+    "link": "/reference/incidents/severity/",
+    "live": "gated",
+    "reason": "the main lifecycle runs live, but the cases that need it are gated: escalation policies need a paid plan",
+    "flag": "BETTERSTACK_TEST_ESCALATION_POLICIES",
+    "testFile": "test/Incidents/Severity.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Incidents.SeverityGroup",
+    "link": "/reference/incidents/severitygroup/",
+    "live": "live",
+    "reason": null,
+    "flag": null,
+    "testFile": "test/Incidents/SeverityGroup.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Incidents.SplunkOnCallIntegration",
+    "link": "/reference/incidents/splunkoncallintegration/",
+    "live": "gated",
+    "reason": "the test account's plan refuses this integration",
+    "flag": "BETTERSTACK_TEST_PAID_INTEGRATIONS",
+    "testFile": "test/Incidents/SplunkOnCallIntegration.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Incidents.StatusPage",
+    "link": "/reference/incidents/statuspage/",
+    "live": "live",
+    "reason": null,
+    "flag": null,
+    "testFile": "test/Incidents/StatusPage.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Incidents.StatusPageGroup",
+    "link": "/reference/incidents/statuspagegroup/",
+    "live": "live",
+    "reason": null,
+    "flag": null,
+    "testFile": "test/Incidents/StatusPageGroup.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Incidents.StatusPageResource",
+    "link": "/reference/incidents/statuspageresource/",
+    "live": "live",
+    "reason": null,
+    "flag": null,
+    "testFile": "test/Incidents/StatusPageResource.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Incidents.StatusPageSection",
+    "link": "/reference/incidents/statuspagesection/",
+    "live": "live",
+    "reason": null,
+    "flag": null,
+    "testFile": "test/Incidents/StatusPageSection.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Incidents.StatusPageSubscriber",
+    "link": "/reference/incidents/statuspagesubscriber/",
+    "live": "offline-only",
+    "reason": "the lifecycle runs against the offline mock only",
+    "flag": null,
+    "testFile": "test/Incidents/StatusPageSubscriber.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Telemetry.Alert",
+    "link": "/reference/telemetry/alert/",
+    "live": "live",
+    "reason": null,
+    "flag": null,
+    "testFile": "test/Telemetry/Alert.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Telemetry.AwsLogGroupSubscription",
+    "link": "/reference/telemetry/awsloggroupsubscription/",
+    "live": "live",
+    "reason": null,
+    "flag": null,
+    "testFile": "test/Telemetry/AwsLogGroupSubscription.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Telemetry.Collector",
+    "link": "/reference/telemetry/collector/",
+    "live": "live",
+    "reason": null,
+    "flag": null,
+    "testFile": "test/Telemetry/Collector.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Telemetry.CollectorTarget",
+    "link": "/reference/telemetry/collectortarget/",
+    "live": "live",
+    "reason": null,
+    "flag": null,
+    "testFile": "test/Telemetry/CollectorTarget.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Telemetry.Connection",
+    "link": "/reference/telemetry/connection/",
+    "live": "live",
+    "reason": null,
+    "flag": null,
+    "testFile": "test/Telemetry/Connection.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Telemetry.Dashboard",
+    "link": "/reference/telemetry/dashboard/",
+    "live": "live",
+    "reason": null,
+    "flag": null,
+    "testFile": "test/Telemetry/Dashboard.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Telemetry.DashboardChart",
+    "link": "/reference/telemetry/dashboardchart/",
+    "live": "live",
+    "reason": null,
+    "flag": null,
+    "testFile": "test/Telemetry/DashboardChart.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Telemetry.DashboardGroup",
+    "link": "/reference/telemetry/dashboardgroup/",
+    "live": "live",
+    "reason": null,
+    "flag": null,
+    "testFile": "test/Telemetry/DashboardGroup.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Telemetry.DashboardSection",
+    "link": "/reference/telemetry/dashboardsection/",
+    "live": "live",
+    "reason": null,
+    "flag": null,
+    "testFile": "test/Telemetry/DashboardSection.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Telemetry.Exploration",
+    "link": "/reference/telemetry/exploration/",
+    "live": "live",
+    "reason": null,
+    "flag": null,
+    "testFile": "test/Telemetry/Exploration.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Telemetry.ExplorationGroup",
+    "link": "/reference/telemetry/explorationgroup/",
+    "live": "live",
+    "reason": null,
+    "flag": null,
+    "testFile": "test/Telemetry/ExplorationGroup.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Telemetry.ExtractedMetric",
+    "link": "/reference/telemetry/extractedmetric/",
+    "live": "live",
+    "reason": null,
+    "flag": null,
+    "testFile": "test/Telemetry/ExtractedMetric.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Telemetry.Source",
+    "link": "/reference/telemetry/source/",
+    "live": "live",
+    "reason": null,
+    "flag": null,
+    "testFile": "test/Telemetry/Source.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Telemetry.SourceAwsAccount",
+    "link": "/reference/telemetry/sourceawsaccount/",
+    "live": "offline-only",
+    "reason": "the lifecycle runs against the offline mock only",
+    "flag": null,
+    "testFile": "test/Telemetry/SourceAwsAccount.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Telemetry.SourceGcpProject",
+    "link": "/reference/telemetry/sourcegcpproject/",
+    "live": "offline-only",
+    "reason": "the lifecycle runs against the offline mock only",
+    "flag": null,
+    "testFile": "test/Telemetry/SourceGcpProject.test.ts",
+    "catalog": null
+  },
+  {
+    "symbol": "Telemetry.SourceGroup",
+    "link": "/reference/telemetry/sourcegroup/",
+    "live": "live",
+    "reason": null,
+    "flag": null,
+    "testFile": "test/Telemetry/SourceGroup.test.ts",
+    "catalog": null
+  }
+]

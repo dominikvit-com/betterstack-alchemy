@@ -1,0 +1,217 @@
+/*
+ * DESIGN NOTES — the visual system follows Better Stack's documentation
+ * (https://betterstack.com/docs/), measured on 2026-12-01 with Playwright
+ * (getComputedStyle at 1440px and 390px, light and dark) on /docs/,
+ * /docs/getting-started/welcome/, /docs/logs/open-telemetry/,
+ * /docs/logs/aws-cloudformation/ and /docs/uptime/api/list-all-existing-monitors/.
+ * Reference screenshots: website/.screenshots/reference/. Nothing of theirs is
+ * copied: no CSS/JS files, logos, wordmark, illustrations or hotlinked assets.
+ * This is our own CSS reproducing the measured system.
+ *
+ * FONTS (all self-hosted through @fontsource, SIL Open Font License 1.1)
+ *   body/UI  Inter — the same family Better Stack uses (theirs: Inter 400/500/600).
+ *   code     Geist Mono — the same family Better Stack uses.
+ *   headings Better Stack uses "KMR Apparat" 450, a commercial typeface we may
+ *            not self-host. SUBSTITUTE: Geist (OFL 1.1) at 450, same size,
+ *            line height and tracking.
+ *
+ * TYPE SCALE (measured)
+ *   h1 36px / 1.1, weight 450, tracking -0.02em (32px below 768px)
+ *   h2 24px / 32px, weight 400, tracking -0.01em
+ *   h3 20px / 28px, weight 400, tracking -0.005em
+ *   body (article) 15px / 24px, tracking -0.011em; base 16px / 24px
+ *   nav 13px / 19.5px; sidebar 14px / 20px; sidebar group label 13px / 20px w500
+ *   inline code Geist Mono 0.875em, bg neutral-40 (#F4F5F8), radius 4px, 1px 4px
+ *   code blocks Geist Mono, 24px line height
+ *
+ * LAYOUT (1440px viewport)
+ *   page column max 1280px (80px gutters at 1440)
+ *   sidebar 224px at x=80 · gap 96px · article 680px at x=400 · gap 96px · rail 184px
+ *   header (Better Stack: row 1 64px brand/nav/actions + row 2 49px product
+ *   tabs). OURS IS ONE 64px ROW by the owner's decision (2026-12-01): brand +
+ *   "Unofficial" tag, the 232×32 pill search (border 1px line, radius 9999px,
+ *   ⌘K), "Better Stack docs ↗", GitHub, theme. The product tabs are not
+ *   reproduced: the sidebar is the only navigation tree (website/src/sidebar.ts).
+ *   390px: brand, search icon, menu button; article padding 16px; sidebar
+ *   becomes a full-screen menu.
+ *
+ * SIDEBAR: 32px rows, padding 6px 8px, radius 8px, 14px; inactive text
+ *   secondary (#363D4E light / #939DB8 dark); hover bg 4% (light) / 5% (dark);
+ *   active bg neutral-900/6 (light) or neutral-200/8 (dark), text primary.
+ *   Group labels are plain 13px/500 tertiary headings (not uppercase), 40px
+ *   above each group; expandable items carry a right chevron.
+ *
+ * LINKS: same colour as the text around them, underline 1px at 30% (light) /
+ *   45% (dark) of the text colour, offset 3px; hover underline full colour.
+ *
+ * CODE BLOCKS: an outer frame (radius 12px, border 1px line, bg neutral-40
+ *   light / #13141F dark, 2px padding) holding a 40px title bar (15px
+ *   tertiary) or tab pills, and an inner card (radius 10px, page background,
+ *   1px line border, 14px 16px padding) that scrolls horizontally. Copy
+ *   button 28px, tertiary. Syntax: near-monochrome — keywords, functions,
+ *   flags and numbers in brand blue (#5B63D3 / #98A4F7), strings and comments
+ *   muted, punctuation at half strength.
+ *
+ * CALLOUTS: radius 8px, border 1px (neutral-50 light / neutral-200 at 14%
+ *   dark), bg neutral-20 (light) / neutral-200 at 6% (dark), 12px 16px,
+ *   12px gap, a small circled "i" icon, bold primary title, body below.
+ *
+ * TABLES: 14px / 21px; th 600 primary, 8px 24px 8px 0, bottom border
+ *   #DFE3EA (light) / neutral-200 16% (dark); td 12px 24px 12px 0, bottom
+ *   border #F4F5F8 / neutral-200 8%; no outer border; scroll inside.
+ *
+ * API PARAMETERS: rows separated by a 1px line; name in mono 13px 500
+ *   primary + a type chip (mono 12px, inline-code background); description
+ *   15px below. Method chips (GET green, POST blue, PATCH orange, DELETE red)
+ *   on tinted backgrounds — reused for our status badges.
+ *
+ * PREV/NEXT: two cards (grid, 16px gap), border 1px line, radius 10px,
+ *   14px 16px; small tertiary label, 16px primary title.
+ * ON THIS PAGE: label 13px/500 tertiary; links 13px/19.5px tertiary with a
+ *   1px rail on the left, current section primary with a 2px primary bar.
+ * RADII 4 (inline code) · 8 (nav rows, callouts) · 10 (cards, code) · 12
+ *   (code frame) · 9999 (tabs, search, buttons). No shadows on content.
+ *
+ * DARK MODE: page #0B0C14, panels #13141F, primary text white, body #C9D3EE,
+ *   secondary #939DB8; lines are neutral-200 (#939DB8) at 6–16% alpha.
+ *
+ * COLOURS — hex values from betterstack.com's stylesheets
+ *   (betterstack_v3_home-*.css and the docs pages' computed styles):
+ *   --color-neutral-20 #F9FAFB · -40 #F4F5F8 · -50 #EAECF1 · -80 #D5D9E3
+ *   · #DFE3EA (table header line) · -100 #B8BFD1 · -200 #939DB8 · -300 #646E87
+ *   · -400 #4E576E · -500 #3B4254 · -700 #293040 · -850 #1F2433 · -900 #121826
+ *   · #363D4E (secondary text) · --sp-page #0B0C14 · --sp-panel #13141F
+ *   · --sk-text (dark) #C9D3EE · brand-primary-90 #98A4F7 · -100 #7C87F7
+ *   · -200 #5B63D3 · -300 #4449A9 · status green #00AF79 · degraded #D57B16
+ *   · down #C03A5A.
+ *
+ * DELIBERATE DEVIATIONS (accessibility): Better Stack's dark tertiary
+ *   #646E87 is 3.8:1 on #0B0C14, so tertiary text here is #8A93AD (6.4:1,
+ *   their --sk-side). Their light code comments #939DB8 (2.7:1) are #646E87
+ *   here (5.1:1) and light strings #4E576E (7.2:1). Status chip text in light
+ *   mode uses darker shades (#007A55, #9A5A10) for 5.3:1+.
+ *   Checked: light body #293040 13.2:1, secondary #363D4E, tertiary #646E87
+ *   5.1:1 on white / 4.7:1 on #F4F5F8; dark body #C9D3EE 13.0:1, secondary
+ *   #939DB8 7.2:1, tertiary #8A93AD 6.4:1 (6.0:1 on #13141F).
+ */
+
+:root {
+  --sl-font: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --sl-font-mono: "Geist Mono Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --bs-font-display: "Geist Variable", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+
+  /* Dark (Starlight's default theme). */
+  --sl-color-white: #ffffff;
+  --sl-color-gray-1: #e1e5f0;
+  --sl-color-gray-2: #c9d3ee;
+  --sl-color-gray-3: #8a93ad;
+  --sl-color-gray-4: #646e87;
+  --sl-color-gray-5: #293040;
+  --sl-color-gray-6: #13141f;
+  --sl-color-black: #0b0c14;
+  --sl-color-accent-low: #23265c;
+  --sl-color-accent: #7c87f7;
+  --sl-color-accent-high: #beccfb;
+  --sl-color-text: #c9d3ee;
+  --sl-color-text-accent: #ffffff;
+  --sl-color-bg-nav: #0b0c14;
+  --sl-color-bg-sidebar: #0b0c14;
+  --sl-color-hairline-light: rgba(147, 157, 184, 0.1);
+  --sl-color-hairline: rgba(147, 157, 184, 0.1);
+  --sl-color-hairline-shade: rgba(147, 157, 184, 0.1);
+  --sl-color-bg-inline-code: rgba(147, 157, 184, 0.09);
+
+  --bs-page: #0b0c14;
+  --bs-panel: #13141f;
+  --bs-primary: #ffffff;
+  --bs-body: #c9d3ee;
+  --bs-secondary: #939db8;
+  --bs-tertiary: #8a93ad;
+  --bs-line: rgba(147, 157, 184, 0.1);
+  --bs-line-soft: rgba(147, 157, 184, 0.06);
+  --bs-line-strong: rgba(147, 157, 184, 0.16);
+  --bs-fill: rgba(147, 157, 184, 0.06);
+  --bs-fill-hover: rgba(147, 157, 184, 0.05);
+  --bs-fill-active: rgba(147, 157, 184, 0.08);
+  --bs-code-frame: #13141f;
+  --bs-code-bg: #0b0c14;
+  --bs-inline-code-bg: rgba(147, 157, 184, 0.09);
+  --bs-inline-code-fg: #eaecf1;
+  --bs-underline: rgba(147, 157, 184, 0.45);
+  --bs-brand: #7c87f7;
+  --bs-brand-text: #98a4f7;
+  --bs-brand-strong: #5b63d3;
+  --bs-up: #00af79;
+  --bs-up-text: #00af79;
+  --bs-degraded: #e56a4e;
+  --bs-degraded-text: #e5925a;
+  --bs-down: #c03a5a;
+  --bs-down-text: #ef7d97;
+
+  /* Aliases kept for components written against the first theme. */
+  --bs-bg-elev-1: var(--bs-fill);
+  --bs-bg-elev-2: var(--bs-panel);
+  --bs-hairline: var(--bs-line);
+  --bs-hairline-2: var(--bs-line-strong);
+  --bs-hairline-3: rgba(147, 157, 184, 0.3);
+  --bs-fg-1: var(--bs-primary);
+  --bs-fg-2: var(--bs-body);
+  --bs-fg-3: var(--bs-tertiary);
+  --bs-accent: var(--bs-brand);
+  --bs-accent-soft: rgba(124, 135, 247, 0.12);
+  --bs-link: var(--bs-primary);
+  --bs-radius: 10px;
+
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  --sl-color-white: #121826;
+  --sl-color-gray-1: #1f2433;
+  --sl-color-gray-2: #293040;
+  --sl-color-gray-3: #646e87;
+  --sl-color-gray-4: #939db8;
+  --sl-color-gray-5: #dfe3ea;
+  --sl-color-gray-6: #f4f5f8;
+  --sl-color-gray-7: #f9fafb;
+  --sl-color-black: #ffffff;
+  --sl-color-accent-low: #f4f5fb;
+  --sl-color-accent: #5b63d3;
+  --sl-color-accent-high: #313579;
+  --sl-color-text: #293040;
+  --sl-color-text-accent: #121826;
+  --sl-color-bg-nav: #ffffff;
+  --sl-color-bg-sidebar: #ffffff;
+  --sl-color-hairline-light: rgba(18, 24, 38, 0.08);
+  --sl-color-hairline: rgba(18, 24, 38, 0.08);
+  --sl-color-hairline-shade: rgba(18, 24, 38, 0.08);
+  --sl-color-bg-inline-code: #f4f5f8;
+
+  --bs-page: #ffffff;
+  --bs-panel: #f9fafb;
+  --bs-primary: #121826;
+  --bs-body: #293040;
+  --bs-secondary: #363d4e;
+  --bs-tertiary: #646e87;
+  --bs-line: rgba(18, 24, 38, 0.08);
+  --bs-line-soft: #eaecf1;
+  --bs-line-strong: #dfe3ea;
+  --bs-fill: #f9fafb;
+  --bs-fill-hover: rgba(18, 24, 38, 0.04);
+  --bs-fill-active: rgba(18, 24, 38, 0.06);
+  --bs-code-frame: #f4f5f8;
+  --bs-code-bg: #ffffff;
+  --bs-inline-code-bg: #f4f5f8;
+  --bs-inline-code-fg: #293040;
+  --bs-underline: rgba(18, 24, 38, 0.3);
+  --bs-brand: #5b63d3;
+  --bs-brand-text: #4449a9;
+  --bs-brand-strong: #5b63d3;
+  --bs-up-text: #007a55;
+  --bs-degraded-text: #9a5a10;
+  --bs-down-text: #a3304c;
+  --bs-hairline-3: #b8bfd1;
+  --bs-accent-soft: #f4f5fb;
+
+  color-scheme: light;
+}

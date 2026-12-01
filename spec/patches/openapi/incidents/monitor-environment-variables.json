@@ -1,0 +1,15 @@
+{
+  "description": "Monitor.environment_variables (response) types its values as `null` only (additionalProperties: {type: null}), which rejects any value; the API answers names with null values today but the map is a string map (the request schemas say so). Make the values string-or-null; the map's x-sensitive then redacts them.",
+  "patches": [
+    {
+      "op": "replace",
+      "path": "/components/schemas/Monitor/properties/attributes/properties/environment_variables/additionalProperties",
+      "value": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,116 @@
+---
+title: "Part 2: Deploy a Service"
+description: Bundle an Effect HTTP server, deploy it to your server as a systemd unit, and serve requests on a public URL.
+sidebar:
+  order: 2
+---
+
+import PackageManagers from "../../../components/PackageManagers.astro";
+import Snippet from "../../../components/Snippet.astro";
+
+In [Part 1](/tutorial/part-1/) you deployed a server. Now you put code on it: a `Cloud.Service`, an Effect program that Alchemy bundles, copies over SSH and runs as a systemd unit. You write no unit file, no Dockerfile and no deploy script.
+
+## Move the server to a module
+
+To let other files use the server, declare it at **module scope**. Create `src/server.ts` and move the key, the firewall and the server into it:
+
+<Snippet file="tutorial/part-2/step-1/src/server.ts" />
+
+A module-scope declaration is an Effect you can import and `yield*` anywhere. The server's props are an Effect too, so they can read the key's slug and the firewall's id. The ids `Laptop`, `Wall` and `Box` are unchanged, so Alchemy sees the same resources you deployed in Part 1: moving a declaration to another file recreates nothing.
+
+## Update the Stack
+
+Import the server and yield it from the Stack:
+
+<Snippet
+  file="tutorial/part-2/step-1/alchemy.run.ts"
+  diffFrom="tutorial/part-1/step-5/alchemy.run.ts"
+/>
+
+The key and the firewall are still part of the Stack: yielding `Box` resolves them first.
+
+## Create the Service file
+
+A Service is a class with two halves: the infrastructure it needs and the program it runs. Create `src/api.ts` with the smallest one:
+
+<Snippet file="tutorial/part-2/step-2/src/api.ts" />
+
+`server: Box` is the machine it runs on, and changing it later moves the Service to the new server. `main: import.meta.url` makes this file the bundle's entry: on deploy, Alchemy bundles it with Rolldown and ships it to the server.
+
+## Serve HTTP with `fetch`
+
+Return a `fetch` handler from the program:
+
+<Snippet file="tutorial/part-2/step-3/src/api.ts" diffFrom="tutorial/part-2/step-2/src/api.ts" />
+
+Returning `fetch` boots an HTTP server. The outer `Effect.gen` runs at deploy and when the process starts; `fetch` runs for each request. `HttpServerResponse` is Effect's HTTP module, the same one Alchemy's other runtimes use.
+
+## Set the port
+
+Give the Service a port:
+
+<Snippet file="tutorial/part-2/step-4/src/api.ts" diffFrom="tutorial/part-2/step-3/src/api.ts" />
+
+The port is written to the `PORT` environment variable and builds the Service's `url` attribute, `http://<server ipv4>:3000`.
+
+## Open the port in the firewall
+
+The firewall from Part 1 only lets SSH in. Add a rule for port 3000:
+
+<Snippet
+  file="tutorial/part-2/step-5/src/server.ts"
+  diffFrom="tutorial/part-2/step-4/src/server.ts"
+/>
+
+The rule reaches every server using the firewall within seconds of the deploy.
+
+## Add a health route
+
+A Service with a `port` must answer `/health`. The deploy polls `http://127.0.0.1:3000/health` on the server and fails, printing the unit's last journal lines, if it never answers 2xx. Add the route:
+
+<Snippet file="tutorial/part-2/step-6/src/api.ts" diffFrom="tutorial/part-2/step-5/src/api.ts" />
+
+## Wire the Service into the Stack
+
+Yield the Service in the Stack and return its URL:
+
+<Snippet
+  file="tutorial/part-2/step-7/alchemy.run.ts"
+  diffFrom="tutorial/part-2/step-6/alchemy.run.ts"
+/>
+
+The `Api` class is a typed handle. Yielding it registers the Service and returns its attributes: `url`, `port`, `unitName` and the bundle's hash.
+
+## Deploy
+
+<PackageManagers run="alchemy deploy" />
+
+The plan updates the firewall and creates `Api`. Over one SSH session with the server's deploy key, Alchemy waits for the server's first-boot setup (which installs Node.js), copies the bundle to `/opt/<unitName>/` with an env file, installs a systemd unit with `Restart=always`, starts it, and waits for `/health`. The deploy prints `url`.
+
+## Try it out
+
+```sh
+curl http://<ipv4>:3000
+# → Hello from Better Stack Cloud!
+curl http://<ipv4>:3000/health
+# → {"ok":true}
+```
+
+## Ship a change
+
+Edit the greeting in `src/api.ts` and run `alchemy deploy` again. Alchemy compares the bundle's hash with the deployed one: unchanged code is a no-op with no SSH at all, and changed code is copied up and the unit restarted, in a few seconds. The unit's logs are in the systemd journal:
+
+```sh
+ssh root@<ipv4> journalctl -u <unitName> -f
+```
+
+## Recap
+
+You now have:
+
+- An HTTP Service running on your server as a systemd unit that restarts when it exits
+- A public URL, checked healthy before the deploy finished
+- A firewall that admits SSH and port 3000 only
+- An update loop that only touches the server when the code changes
+
+Next, [Part 3](/tutorial/part-3/) attaches a volume and keeps files across deploys.

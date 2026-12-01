@@ -1,0 +1,92 @@
+---
+title: Object cache
+description: Put a Better Stack Cloud object cache — an S3-compatible cache on local disks — in front of buckets you keep at another storage provider.
+---
+
+import Snippet from "../../../components/Snippet.astro";
+import Tree from "../../../components/diagrams/Tree.astro";
+
+An [`ObjectCache`](/reference/cloud/objectcache/) is an S3-compatible cache
+in front of buckets at another storage provider, such as AWS S3 or R2. It
+serves reads from fast local disks and passes writes on to the original
+buckets. S3 clients connect to its `endpoints`, with path-style addressing
+and SigV4 signing: an HTTP endpoint in each attached network, and a public
+HTTPS endpoint with `publicAccess: true`. The buckets, and the data, stay at
+the origin.
+
+:::note
+An object cache bills, so it is tested against the offline mock only. See
+[Compatibility](/compatibility/).
+:::
+
+<Tree
+  nodes={[
+    { id: "app", label: "your app", type: "S3 client · SigV4", icon: "service" },
+    {
+      id: "cache",
+      label: "assets",
+      type: "object cache · OP100",
+      tone: "accent",
+      icon: "database",
+      areas: ["b1 b2"],
+      phoneAreas: ["b1", "b2"],
+    },
+    { id: "b1", label: "my-assets", type: "bucket", parent: "cache", icon: "hard-drive" },
+    { id: "b2", label: "media", type: "bucket", parent: "cache", icon: "hard-drive" },
+    { id: "origin", label: "AWS S3", type: "origin buckets", dashed: true, icon: "cloud" },
+  ]}
+  links={[
+    { from: "app", to: "cache", label: "reads, writes" },
+    { from: "cache", to: "origin", label: "writes through" },
+  ]}
+  caption="Clients talk to the cache's endpoints. Each bucket it serves is backed by a bucket at the origin, which keeps the data."
+/>
+
+## Cache a bucket
+
+Name the origin bucket and the keys the cache uses to reach it:
+
+<Snippet file="data/object-cache.ts" region="cache" />
+
+The origin keys are write-only: the API stores them encrypted and never
+returns them, so they are compared with the previous deploy. Pass them as
+`Redacted`, here read through `Config`. Creating a cache waits until it is
+`running`, for up to 30 minutes. `type` rescales in place; `cacheTtlSeconds`,
+`evictionPolicy`, `maxCapacityGb` and the other settings update in place
+and are applied in the background.
+
+## Add buckets
+
+`buckets` is sent on create only. Add buckets to an existing cache as
+[`ObjectCacheBucket`](/reference/cloud/objectcachebucket/)s:
+
+<Snippet file="data/object-cache.ts" region="bucket" />
+
+Clients address a bucket by `name`, which defaults to `originBucket`.
+`originPrefix` serves one folder of a bucket under its own name.
+
+## Private access
+
+Attach the cache to a private network and turn off its public endpoint:
+
+<Snippet file="data/object-cache.ts" region="private" />
+
+## It is not a CDN
+
+The object cache is read by S3 clients that sign with SigV4. It doesn't
+front an HTTP origin such as a server, so it can't serve a website's
+assets to browsers. [Websites](/frontend/websites/) serve their own assets.
+
+## Ownership
+
+Every object cache this stack creates carries an `alchemy` entry in its
+`metadata`, which takes one of its 10 metadata slots, so a deploy that lost
+track of one finds it again and `alchemy nuke` lists only Alchemy-created
+caches. Buckets have no metadata, so nothing marks them as this stack's. See
+the [`ObjectCache` reference](/reference/cloud/objectcache/).
+
+## Where next
+
+- [`ObjectCache` reference](/reference/cloud/objectcache/),
+  [`ObjectCacheBucket` reference](/reference/cloud/objectcachebucket/).
+- Better Stack's [Object cache docs](https://betterstack.com/docs/cloud/volumes/object-cache/).

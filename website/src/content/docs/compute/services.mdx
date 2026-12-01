@@ -1,0 +1,202 @@
+---
+title: Services
+description: Deploy Effect programs to Better Stack Cloud servers as supervised systemd units — HTTP handlers, background workers, env and Config, containers, plain handlers, and logs.
+---
+
+import Snippet from "../../../components/Snippet.astro";
+import Tree from "../../../components/diagrams/Tree.astro";
+
+A [`Service`](/reference/cloud/service/) is your code on a
+[Server](/compute/servers/): an Effect program that Alchemy bundles with
+Rolldown, copies over SSH, and runs under systemd with `Restart=always`.
+You write no unit file, no Dockerfile and no deploy script, and several
+Services can share one server. It is the same `Service` as
+`@alchemy.run/hetzner`'s: moving between the two is changing the import
+and the server.
+
+<Tree
+  nodes={[
+    { id: "srv", label: "Box", type: "Cloud.Server · AM1 · ubuntu-26-04" },
+    {
+      id: "api",
+      label: "Api",
+      type: "systemd unit · :3000 + /health",
+      parent: "srv",
+      tone: "accent",
+      icon: "service",
+      specs: [["restart", "always"]],
+    },
+    {
+      id: "worker",
+      label: "Worker",
+      type: "systemd unit · no port",
+      parent: "srv",
+      icon: "service",
+      specs: [["restart", "always"]],
+    },
+  ]}
+  caption="Several Services share one server, each its own systemd unit that restarts when it exits. A Service with a port must answer /health before the deploy succeeds."
+/>
+
+:::note[What was verified live]
+An HTTP Service with `/health` and a background worker were deployed, updated and removed on a real server once; the container form was not run live. See [Live verification](/compatibility/#live-verification) for exactly what the first live run (2026-12-01) covered and what is offline only.
+:::
+
+## Declare a Service
+
+A Service is a class with its infrastructure props and its program. The
+server is a module-scope declaration:
+
+<Snippet file="compute/services/server.ts" />
+
+The Service points at it:
+
+<Snippet file="compute/services/api.ts" />
+
+`server` is the machine to run on; changing it replaces the Service.
+`main: import.meta.url` makes this file the bundle's entry. `port` is
+written to `PORT`, defaults to `3000`, and builds the `url` attribute,
+`http://<server ipv4>:<port>`. Returning `fetch` boots an HTTP server on
+that port. Leave it out for a [background Service](#background-services).
+
+The Stack deploys it:
+
+<Snippet file="compute/services/alchemy.run.ts" />
+
+The resolved Service exposes `url`, `port`, `unitName`, `serverId`,
+`ipv4`, `ipv6` and the bundle's `code.hash`.
+
+## What a deploy does
+
+One SSH session as `root`, with the server's Alchemy-managed deploy key:
+
+1. Bundle `main` with Rolldown into one ESM file, `index.mjs`. A generated
+   entry wires up the Node HTTP server, logging, and `Config` from the
+   environment.
+2. Wait for SSH and for cloud-init, then install Node.js 26 from
+   NodeSource if it is missing or older.
+3. Attach and mount any [bound volumes](/data/volumes/#mount-a-volume-in-a-service).
+4. Copy the bundle, the env file and the unit into `/opt/<unitName>/`,
+   then `systemctl enable --now` and restart. The unit:
+
+   ```ini
+   [Service]
+   Type=simple
+   WorkingDirectory=/opt/<unitName>
+   EnvironmentFile=-/opt/<unitName>/env
+   Environment=HOST=0.0.0.0
+   ExecStart=/usr/bin/env node /opt/<unitName>/index.mjs
+   Restart=always
+   RestartSec=5
+   ```
+
+5. Wait until the unit is active and, when `port` is set, until
+   `http://127.0.0.1:<port>/health` answers 2xx. Otherwise the deploy
+   fails with `ServiceNotHealthy`, with `systemctl status` and the unit's
+   last 80 journal lines in its message.
+
+On later deploys Alchemy compares the bundle's content hash with the
+deployed one. Unchanged code, env and bindings are a no-op with no SSH at
+all; changed code or env re-copies and restarts the unit. Deleting a
+Service stops and disables its unit and removes its files.
+
+:::caution[The `/health` route is load-bearing]
+A Service with a `port` **must serve `/health`**: the deploy polls it for
+60 seconds and fails if it never answers. Keep it trivial:
+
+<Snippet file="compute/services/api.ts" region="health" />
+:::
+
+## Reachability
+
+`url` is the server's public IP and the Service's port, with no proxy in
+between. A server with a [`Firewall`](/networking/#firewalls) admits only
+what its rules allow, so open the Service's port, and keep `tcp/22` open
+to the deploying machine, which the deploy needs:
+
+<Snippet file="compute/services/firewall.ts" />
+
+For a stable front door with health checks and TLS, put a
+[load balancer](/networking/#load-balancers) in front and allow the port
+from the private network only.
+
+## Environment and Config
+
+Pass values with `env` and read them through Effect's `Config`:
+
+<Snippet file="compute/services/greeting.ts" />
+
+Alchemy also sets `PORT` (with `port`), `HOST`, `ALCHEMY_STACK_NAME`,
+`ALCHEMY_STAGE` and `ALCHEMY_PHASE`. Your `env` is merged last, so it wins.
+`Redacted` values, like a source token or an error-tracking DSN, are
+written in clear text only to the unit's env file on the server
+(`/opt/<unitName>/env`, mode 0600), never to the deploy's logs or the
+Service's attributes. See [Secrets &
+Config](https://alchemy.run/environments/secrets) for where secret values
+come from.
+
+## Background services
+
+Leave out `port` and `fetch`, and register a long-running loop with
+`ServerHost.run`: a worker, a queue consumer, a scheduler.
+
+<Snippet file="compute/services/worker.ts" />
+
+systemd supervises the process: when the loop exits or crashes, the unit
+restarts after 5 seconds.
+
+## Several Services on one server
+
+Each Service is its own unit with its own bundle, env file and lifecycle.
+Point several at the same `server`, as `Api` and `Worker` do above. Two
+Services mounting the same volume at the same path share one attach and
+one mount.
+
+## Plain handlers, without Effect
+
+Call `Service` with `main` pointing at a file and no implementation. The
+file is bundled with a small `node:http` adapter and no Effect runtime:
+
+<Snippet file="compute/services/ping-service.ts" />
+
+A `default` export with `fetch(request, env)` is served on `PORT`, and
+`InferEnv` types its `env`:
+
+<Snippet file="compute/services/ping.ts" />
+
+Any other module simply runs, as a plain Node program.
+
+## Your own container image
+
+Set `context` instead of `main` to run a Dockerfile build:
+
+<Snippet file="compute/services/container.ts" region="container" />
+
+The image is built with your local Docker CLI for `platform` (default
+`linux/amd64`), copied over SSH, loaded into Docker on the server
+(installed if missing), and run under systemd with `--network host`, the
+`env`, and any bound volumes.
+
+## Logs
+
+A Service logs to the systemd journal. Read it over SSH, with the
+Service's `unitName`:
+
+```sh
+ssh root@<sshHost> journalctl -u <unitName> -f
+```
+
+A failed deploy already prints the last 80 journal lines. To keep logs in
+Better Stack, send them to a Telemetry source; see [Watching your
+services](/observability/services/).
+
+## Where next
+
+- [Tutorial part 2](/tutorial/part-2/): build up a Service step by step.
+- [Volumes](/data/volumes/): persistent storage through `MountVolume`.
+- [Networking](/networking/): firewalls and load balancers in front of a
+  Service.
+- [Watching your services](/observability/services/): logs, errors,
+  heartbeats and uptime monitors for the Service.
+- [`Service` reference](/reference/cloud/service/): every prop and
+  attribute.

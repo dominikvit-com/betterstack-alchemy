@@ -1,0 +1,37 @@
+{
+  "description": "list_team / get_team answer organization_id as a number (the spec says string) and an undocumented logo_url (null); list_team_member answers an undocumented phone_numbers array (live read-only sweep of a test team, 2026-12-01). Type organization_id as an integer and add the two members.",
+  "patches": [
+    {
+      "op": "replace",
+      "path": "/components/schemas/Team/properties/attributes/properties/organization_id/type",
+      "value": "integer"
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/Team/properties/attributes/properties/organization_id/format",
+      "value": "int64"
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/Team/properties/attributes/properties/logo_url",
+      "value": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "readOnly": true,
+        "description": "URL of the team's logo, or `null` when it has none."
+      }
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/TeamMember/properties/attributes/properties/phone_numbers",
+      "value": {
+        "type": "array",
+        "items": {},
+        "readOnly": true,
+        "description": "The member's phone numbers. Always empty on the accounts observed, so the item shape is unverified."
+      }
+    }
+  ]
+}

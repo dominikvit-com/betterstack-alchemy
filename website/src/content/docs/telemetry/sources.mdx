@@ -1,0 +1,201 @@
+---
+title: Sources & ingest
+description: Create Better Stack telemetry sources, send logs and metrics into them from running code, export OpenTelemetry, extract metrics from logs, connect AWS and GCP, and query the data.
+---
+
+import Snippet from "../../../components/Snippet.astro";
+import Tree from "../../../components/diagrams/Tree.astro";
+
+A [`Source`](/reference/telemetry/source/) is a stream of logs, metrics or
+traces ingested into Better Stack Telemetry. You create one per application or
+platform, then hand its `token` and `ingestingHost` to whatever sends the data.
+Everything is sent to `https://<ingestingHost>` with
+`Authorization: Bearer <token>`. A source token can only write into that one
+source: it reads nothing and manages nothing.
+
+<Tree
+  nodes={[
+    { id: "box", label: "Box", type: "Cloud.Server", icon: "server", areas: ["api"] },
+    {
+      id: "api",
+      label: "Api",
+      type: "Cloud.Service",
+      parent: "box",
+      tone: "accent",
+      icon: "service",
+      specs: [["env", "source token"]],
+    },
+    {
+      id: "team",
+      label: "my-team",
+      type: "Better Stack team",
+      icon: "team",
+      areas: ["src", "dash"],
+    },
+    {
+      id: "src",
+      label: "api-logs",
+      type: "source · http",
+      parent: "team",
+      icon: "logs",
+      specs: [["retention", "30 days"]],
+    },
+    { id: "dash", label: "Production app", type: "dashboard", parent: "team", icon: "dashboard" },
+  ]}
+  areas={["box team"]}
+  phoneAreas={["box", "team"]}
+  links={[
+    { from: "api", to: "src", label: "writes" },
+    { from: "dash", to: "src", label: "queries" },
+  ]}
+  caption="The Service holds only the source's ingest token, which can write into that source and nothing else. Dashboards and alerts read the source inside Better Stack."
+/>
+
+## Create a source
+
+<Snippet file="telemetry/sources.ts" region="source" />
+
+`platform` decides which integration the source is set up for: its default
+transformation, Live tail format and setup guide. `http`, `open_telemetry`,
+`prometheus`, `aws`, `gcp`, `cloudflare_worker` and `vector` are some of them;
+the [`Source` reference](/reference/telemetry/source/) lists every value.
+
+`platform`, `dataRegion` and `teamId` can't change: changing one replaces the
+source, which **deletes its data** and issues a new token. Destroying a source
+deletes it with its data too. Keep one with Alchemy's
+[removal policy](https://alchemy.run/infrastructure-as-code/resource-lifecycle/)
+where the data matters.
+
+## Hand the token to your code
+
+The token is `Redacted`. Pass it as a secret environment value, never inside a
+string that ends up in state:
+
+<Snippet file="telemetry/sources.ts" region="env" />
+
+That record works as a `Cloud.Service`'s `env`, a Worker's environment, or a
+Vector or OpenTelemetry Collector configuration.
+
+## Export OpenTelemetry from a Service
+
+The default path: instrument with Effect itself (named spans with `Effect.fn`,
+span attributes, `Effect.logInfo` with annotations, `Metric`s) and provide one
+export layer, `Telemetry.Export({ source })`, on the host's implementation. It
+sends traces, logs and metrics to an `open_telemetry` source at
+`https://<ingestingHost>/v1/{traces,logs,metrics}` with
+`Authorization: Bearer <token>`, the endpoints
+[Better Stack's OpenTelemetry guide](https://betterstack.com/docs/logs/open-telemetry/)
+gives. [Watching your services](/observability/services/) and
+[Part 4 of the tutorial](/tutorial/part-4/) show it end to end.
+
+For an exporter that isn't Effect's, such as the Node OpenTelemetry SDK or a
+Collector, `Telemetry.otlpEnv` builds the standard `OTEL_EXPORTER_OTLP_*`
+variables for a source.
+
+## When you are not using OpenTelemetry
+
+These bindings send data without OTLP: JSON log events, metric points, or the
+host's Effect log lines.
+
+### Send logs from a Service
+
+`Telemetry.IngestLogs` binds a source to a host and gives running code a typed
+sender. The host receives the source's token and ingesting host as
+`BETTERSTACK_SOURCE_<SOURCE>_TOKEN` and `…_INGESTING_HOST`, and no API token.
+Provide `IngestLogsHttp` on the Service's implementation:
+
+<Snippet file="telemetry/ingest-logs.ts" />
+
+Pass a list rather than one request per line: every event counts against the
+team's log ingestion. The same binding works on a Cloudflare Worker or a
+Lambda Function, where the token becomes that host's secret.
+
+### Push metrics
+
+`Telemetry.IngestMetrics` does the same for metrics. The source must be a
+`prometheus` source; any other answers `Forbidden`:
+
+<Snippet file="telemetry/ingest-metrics.ts" />
+
+Metrics are billed by distinct series, and every new combination of `name` and
+`tags` is a new one. Keep tags low-cardinality.
+
+### Ship Effect's logs as JSON events
+
+`Telemetry.ShipLogs` sends the host's own `Effect.log` lines to an `http` source
+in bounded batches, as `{ dt, level, message, ...annotations }` events:
+
+<Snippet file="telemetry/ship-logs.ts" />
+
+`ShipLogs` takes `minimumLevel`, `batchSize`, `maxBuffer` and `window`; raise
+`minimumLevel` for chatty services. Pick one log path per host: as `ShipLogs`'s
+documentation in the package states, with `alchemy@2.0.0-beta.87`, `ShipLogs`
+and the export layer's OTLP logs on the same host do not combine (each installs
+the host's logger set, and the later one replaces the other's).
+
+## Query the data from running code
+
+`Telemetry.Query` runs SQL against a source through Better Stack's Query API.
+Reading needs an API token: there is no read-only per-source credential. You
+pass the token explicitly; use a team-scoped Telemetry token:
+
+<Snippet file="telemetry/query.ts" />
+
+These runtime bindings (`IngestLogs`, `IngestMetrics`, `ShipLogs`,
+`Export`, `Query`) are tested against the offline mock only; see
+[Compatibility](/compatibility/).
+
+## Group sources
+
+A [`SourceGroup`](/reference/telemetry/sourcegroup/) keeps related sources
+together. Deleting the group keeps its sources:
+
+<Snippet file="telemetry/sources.ts" region="group" />
+
+## Extract metrics from logs
+
+An [`ExtractedMetric`](/reference/telemetry/extractedmetric/) evaluates an SQL
+expression for each log line and precomputes `aggregations`, so dashboards
+chart it cheaply. Leave `aggregations` empty for a label to filter and group
+by:
+
+<Snippet file="telemetry/sources.ts" region="metric" />
+
+## Collect from AWS
+
+An `aws` source is connected to an AWS account by
+[`SourceAwsAccount`](/reference/telemetry/sourceawsaccount/), through the IAM
+role from Better Stack's CloudFormation stack.
+[`AwsLogGroupSubscription`](/reference/telemetry/awsloggroupsubscription/)
+subscribes one CloudWatch log group, or keeps one out:
+
+<Snippet file="telemetry/sources.ts" region="aws" />
+
+`SourceAwsAccount` has no create or delete: it takes over the source named by
+`sourceId`, and destroying it only forgets it.
+
+## Collect from GCP
+
+[`SourceGcpProject`](/reference/telemetry/sourcegcpproject/) connects a `gcp`
+source to a Google Cloud project through Workload Identity Federation:
+
+<Snippet file="telemetry/sources.ts" region="gcp" />
+
+## Query from outside: connections
+
+A [`Connection`](/reference/telemetry/connection/) issues credentials for
+querying ingested data with ClickHouse over HTTP, or as a Grafana data source:
+
+<Snippet file="telemetry/sources.ts" region="connection" />
+
+Every change replaces the connection and issues new credentials. Without
+`validUntil` the credential expires one hour after it's created; `null` never
+expires. Creating connections needs a global API token.
+
+## Where next
+
+- [Collectors](/telemetry/collectors/): an agent on your hosts that creates its own source.
+- [Dashboards](/telemetry/dashboards/) and [Alerts](/telemetry/alerts/): what reads a source.
+- [Watching your services](/observability/services/): a source next to a monitor, heartbeat and error tracking.
+- Reference: [`Source`](/reference/telemetry/source/), [`SourceGroup`](/reference/telemetry/sourcegroup/), [`ExtractedMetric`](/reference/telemetry/extractedmetric/), [`Connection`](/reference/telemetry/connection/), [lookups](/reference/telemetry/reference/).
+- Better Stack: [Sources (API)](https://betterstack.com/docs/logs/api/list-all-existing-sources/), [HTTP ingestion](https://betterstack.com/docs/logs/ingesting-data/http/logs/), [OpenTelemetry](https://betterstack.com/docs/logs/open-telemetry/).

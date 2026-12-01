@@ -1,0 +1,89 @@
+{
+  "description": "Lists of resources with JSON:API relationships answer an `included` array next to `data` (observed on list_on_call_schedule and list_incidents_outgoing_webhook_integration, live read-only sweep of a test team, 2026-12-01); the list schemas omit it. Add it to every list whose items carry relationships.",
+  "patches": [
+    {
+      "op": "add",
+      "path": "/components/schemas/HeartbeatList/properties/included",
+      "value": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "description": "JSON:API compound document: the related objects the items' `relationships` point to, when the API includes them."
+      }
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/IncidentList/properties/included",
+      "value": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "description": "JSON:API compound document: the related objects the items' `relationships` point to, when the API includes them."
+      }
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/IncidentsOutgoingWebhookIntegrationList/properties/included",
+      "value": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "description": "JSON:API compound document: the related objects the items' `relationships` point to, when the API includes them."
+      }
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/MetadataList/properties/included",
+      "value": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "description": "JSON:API compound document: the related objects the items' `relationships` point to, when the API includes them."
+      }
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/MonitorList/properties/included",
+      "value": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "description": "JSON:API compound document: the related objects the items' `relationships` point to, when the API includes them."
+      }
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/OnCallScheduleList/properties/included",
+      "value": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "description": "JSON:API compound document: the related objects the items' `relationships` point to, when the API includes them."
+      }
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/StatusReportList/properties/included",
+      "value": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "description": "JSON:API compound document: the related objects the items' `relationships` point to, when the API includes them."
+      }
+    }
+  ]
+}

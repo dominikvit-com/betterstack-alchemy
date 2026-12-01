@@ -1,0 +1,795 @@
+/*
+ * The page furniture in Better Stack's documentation style (see the design
+ * notes in theme.css). Starlight's own CSS sits in cascade layers, so these
+ * unlayered rules win without !important.
+ */
+
+:root {
+  --bs-gutter: 1rem;
+  --bs-header-row: 4rem; /* 64px: one header row */
+  --sl-nav-height: var(--bs-header-row);
+  --sl-nav-pad-x: var(--bs-gutter);
+  --sl-content-width: 42.5rem; /* 680px */
+  --sl-content-pad-x: 1rem;
+  --sl-sidebar-pad-x: 1rem;
+  --sl-text-h1: 2rem;
+  --sl-text-h2: 1.5rem;
+  --sl-text-h3: 1.25rem;
+  --sl-text-h4: 1.0625rem;
+  --sl-line-height: 1.6;
+  --sl-line-height-headings: 1.1;
+  --sl-text-code: 0.875rem;
+  --sl-menu-button-size: 2rem;
+}
+
+@media (min-width: 50rem) {
+  :root {
+    --bs-gutter: 2rem;
+    --sl-sidebar-width: 17rem;
+    --sl-text-h1: 2.25rem;
+  }
+}
+
+/* 1280px page column, 80px gutters at 1440: sidebar 224 · 96 · article 680 · 96 · rail 184. */
+@media (min-width: 72rem) {
+  :root {
+    --bs-gutter: max(2rem, calc((100vw - 80rem) / 2));
+    --sl-sidebar-width: calc(var(--bs-gutter) + 14rem + 6rem);
+    --sl-content-pad-x: 0rem;
+  }
+}
+
+html {
+  background: var(--bs-page);
+  /* Keep anchors clear of the sticky header. */
+  scroll-padding-top: calc(var(--sl-nav-height) + 1.5rem);
+}
+
+body {
+  background: var(--bs-page);
+  color: var(--bs-body);
+  font-size: 1rem;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ------------------------------------------------------------------ header */
+
+.page > .header {
+  height: var(--sl-nav-height);
+  padding: 0;
+  background: var(--bs-page);
+  border-bottom: 1px solid var(--bs-line);
+}
+
+/* ----------------------------------------------------------------- sidebar */
+
+.sidebar-pane {
+  background: var(--bs-page);
+  scrollbar-width: thin;
+}
+
+@media (min-width: 50rem) {
+  .sidebar-pane {
+    border-inline-end: 0;
+    background: var(--bs-page);
+  }
+  .sidebar-content {
+    padding: 2.5rem 2rem 2rem var(--bs-gutter);
+  }
+}
+@media (min-width: 72rem) {
+  .sidebar-content {
+    padding-inline-end: 6rem;
+  }
+}
+
+.sidebar-content ul {
+  --sl-sidebar-item-padding-inline: 0.5rem;
+}
+.sidebar-content .top-level > li + li {
+  margin-top: 0;
+}
+.sidebar-content a {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2rem;
+  padding: 0.375rem 0.5rem;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 400;
+  color: var(--bs-secondary);
+  transition:
+    background-color 150ms,
+    color 150ms;
+}
+.sidebar-content a.large {
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: var(--bs-secondary);
+}
+.sidebar-content a:hover,
+.sidebar-content a:focus-visible {
+  background: var(--bs-fill-hover);
+  color: var(--bs-primary);
+}
+.sidebar-content a[aria-current="page"],
+.sidebar-content a[aria-current="page"]:hover,
+.sidebar-content a[aria-current="page"]:focus {
+  background: var(--bs-fill-active);
+  color: var(--bs-primary);
+  font-weight: 400;
+}
+
+/* Each section has its own sidebar (src/routeData.ts). Its top-level groups
+   read like Better Stack's group labels (13px/500, tertiary, space above),
+   open by default and sticky while their pages scroll past (the API
+   reference holds ~150 pages); a small chevron still folds them. Deeper
+   groups are rows with a chevron on the right. */
+.sidebar-content .top-level > li + li {
+  margin-top: 1.25rem;
+}
+.sidebar-content .top-level > li > details > summary {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  min-height: 1.75rem;
+  padding: 0.25rem 0.5rem;
+  margin-bottom: 0.125rem;
+  background: var(--bs-page);
+  cursor: pointer;
+}
+.sidebar-content .top-level > li > details > summary .group-label > .large {
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+  color: var(--bs-tertiary);
+  letter-spacing: 0;
+  text-transform: none;
+  font-family: var(--sl-font);
+}
+.sidebar-content .top-level > li > details > summary:hover .group-label > .large {
+  color: var(--bs-primary);
+}
+.sidebar-content .top-level > li > details > summary .caret {
+  width: 0.875rem;
+  height: 0.875rem;
+  color: var(--bs-tertiary);
+  opacity: 0.7;
+}
+/* The API reference is long: slightly denser rows there. */
+.sidebar-content a[href^="/reference/"] {
+  min-height: 1.75rem;
+  padding-block: 0.25rem;
+}
+/* Nested groups: a row with a chevron on the right. */
+.sidebar-content ul ul details > summary {
+  min-height: 2rem;
+  padding: 0.375rem 0.5rem;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  color: var(--bs-secondary);
+  cursor: pointer;
+}
+.sidebar-content ul ul details > summary:hover {
+  background: var(--bs-fill-hover);
+  color: var(--bs-primary);
+}
+.sidebar-content ul ul details > summary .large {
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: inherit;
+}
+.sidebar-content ul ul details[open] > summary .large {
+  color: var(--bs-primary);
+}
+.sidebar-content ul ul details > summary .caret {
+  width: 1rem;
+  height: 1rem;
+  color: var(--bs-tertiary);
+}
+.sidebar-content details > summary:focus-visible {
+  outline: 2px solid var(--bs-brand);
+  outline-offset: -2px;
+}
+.sidebar-content ul ul li {
+  border-inline-start: 0;
+  margin-inline-start: 0;
+  padding-inline-start: 0;
+}
+.sidebar-content ul ul ul {
+  padding-inline-start: 0.75rem;
+}
+
+/* ------------------------------------------------------------- page frame */
+
+@media (min-width: 72rem) {
+  [data-has-sidebar][data-has-toc] .main-pane {
+    width: calc(var(--sl-content-width) + 6rem);
+  }
+  /* Article flush at x=400 (sidebar column + 96px gap); the other 96px sit
+     between the article and the rail. Starlight would centre or right-align it. */
+  .main-pane {
+    --sl-content-margin-inline: 0 auto;
+  }
+  .right-sidebar-container {
+    width: auto;
+    flex: 1;
+  }
+  .right-sidebar {
+    border-inline-start: 0;
+    width: calc(11.5rem + var(--bs-gutter));
+  }
+  .right-sidebar-panel {
+    padding: 2.5rem var(--bs-gutter) 2rem 0;
+  }
+  .right-sidebar-panel .sl-container {
+    width: 11.5rem;
+    max-width: 11.5rem;
+  }
+}
+
+.content-panel {
+  padding: 2.5rem var(--sl-content-pad-x);
+}
+.content-panel + .content-panel {
+  border-top: 0;
+  padding-top: 0;
+}
+@media (max-width: 49.99rem) {
+  .content-panel {
+    padding-inline: 1rem;
+  }
+}
+
+/* --------------------------------------------------------------- headings */
+
+h1#_top {
+  font-family: var(--bs-font-display);
+  font-size: var(--sl-text-h1);
+  font-weight: 450;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--bs-primary);
+  text-wrap: balance;
+}
+
+.sl-markdown-content {
+  font-size: 0.9375rem;
+  line-height: 1.5rem;
+  letter-spacing: -0.011em;
+  color: var(--bs-body);
+}
+.sl-markdown-content :is(h2, h3, h4) {
+  font-family: var(--bs-font-display);
+  color: var(--bs-primary);
+  font-weight: 400;
+}
+.sl-markdown-content h2 {
+  font-size: 1.5rem;
+  line-height: 2rem;
+  letter-spacing: -0.01em;
+  margin-top: 3.5rem;
+}
+.sl-markdown-content h3 {
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+  letter-spacing: -0.005em;
+  margin-top: 2.5rem;
+}
+.sl-markdown-content h4 {
+  font-family: var(--sl-font);
+  font-size: 0.9375rem;
+  line-height: 1.5rem;
+  font-weight: 600;
+  margin-top: 2rem;
+}
+.sl-markdown-content :is(h2, h3, h4) + * {
+  margin-top: 0.75rem;
+}
+.sl-markdown-content .sl-heading-wrapper {
+  margin-top: 3.5rem;
+}
+.sl-markdown-content .sl-heading-wrapper.level-h3 {
+  margin-top: 2.5rem;
+}
+.sl-markdown-content .sl-heading-wrapper :is(h2, h3) {
+  margin-top: 0;
+}
+.sl-anchor-link {
+  color: var(--bs-tertiary);
+}
+.sl-markdown-content strong {
+  color: var(--bs-primary);
+  font-weight: 600;
+}
+
+/* ------------------------------------------------------------------ links */
+
+.sl-markdown-content a:not(:where(.not-content *)) {
+  color: var(--bs-primary);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--bs-underline);
+  text-underline-offset: 3px;
+  transition: text-decoration-color 150ms;
+}
+.sl-markdown-content a:not(:where(.not-content *)):hover {
+  text-decoration-color: currentColor;
+}
+
+/* ------------------------------------------------------------ inline code */
+
+.sl-markdown-content :not(pre) > code,
+.ref-param code,
+.bs-status code {
+  font-family: var(--sl-font-mono);
+  font-size: 0.875em;
+  background: var(--bs-inline-code-bg);
+  color: var(--bs-inline-code-fg);
+  border-radius: 4px;
+  padding: 0.0625rem 0.25rem;
+  overflow-wrap: anywhere;
+}
+
+/* ----------------------------------------------------------- code blocks */
+
+.expressive-code {
+  margin-block: 1.25rem;
+}
+.expressive-code .frame {
+  background: var(--bs-code-frame);
+  border: 1px solid var(--bs-line);
+  border-radius: 12px;
+  padding: 2px;
+  box-shadow: none;
+}
+.expressive-code .frame .header {
+  background: transparent;
+  border: 0;
+  height: 2.5rem;
+  min-height: 2.5rem;
+  align-items: center;
+  padding-inline: 0.75rem calc(var(--bs-copy-size) + 0.75rem);
+}
+.expressive-code .frame .header::before,
+.expressive-code .frame .header::after,
+.expressive-code .frame.is-terminal .header::before {
+  display: none;
+  border: 0;
+  background: none;
+}
+.expressive-code .frame .header .title,
+.expressive-code .frame.has-title .header .title {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font-family: var(--sl-font);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--bs-tertiary);
+}
+.expressive-code .frame .header .title::after {
+  display: none;
+}
+.expressive-code .frame pre {
+  background: var(--bs-code-bg);
+  border: 1px solid var(--bs-line-soft);
+  border-radius: 10px;
+  font-size: 0.875rem;
+  line-height: 1.5rem;
+  /* Long lines scroll inside the block, as Better Stack's do. */
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.expressive-code .frame pre > code {
+  padding-block: 0.875rem;
+}
+/* The copy button sits in the title bar, vertically centred at the right, as
+   on Better Stack (the tabbed PackageManagers block uses the same position). */
+:root {
+  --bs-copy-size: 1.75rem;
+}
+.expressive-code .frame.has-title .copy,
+.expressive-code .frame.is-terminal .copy {
+  top: calc(2px + (2.5rem - var(--bs-copy-size)) / 2);
+  inset-inline-end: 0.375rem;
+}
+.expressive-code .copy button {
+  width: var(--bs-copy-size);
+  height: var(--bs-copy-size);
+  border-radius: 8px;
+  background: transparent;
+  border: 0;
+  opacity: 1;
+  color: var(--bs-tertiary);
+}
+.expressive-code .copy button::before {
+  display: none;
+}
+.expressive-code .copy button div {
+  background-color: var(--bs-tertiary);
+}
+.expressive-code .copy button:hover {
+  background: var(--bs-fill-active);
+}
+.expressive-code .copy button:hover div {
+  background-color: var(--bs-primary);
+}
+
+/* ------------------------------------------------------------------- tabs */
+
+/* Starlight's <Tabs> (not used by the hub today; PackageManagers has its own
+   tablist) get the same pills as the tabbed code block, so there is one tab
+   style on the site. */
+starlight-tabs .tablist-wrapper {
+  border-bottom: 0;
+}
+starlight-tabs [role="tablist"] {
+  gap: 0.125rem;
+  border: 0;
+}
+starlight-tabs .tab > [role="tab"] {
+  height: 1.75rem;
+  padding: 0 0.625rem;
+  border: 1px solid transparent;
+  border-radius: 9999px;
+  box-shadow: none; /* Starlight's underline */
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--bs-tertiary);
+  margin: 0;
+}
+starlight-tabs .tab > [role="tab"][aria-selected="true"] {
+  background: var(--bs-code-bg);
+  border-color: var(--bs-line);
+  color: var(--bs-primary);
+  font-weight: 500;
+  box-shadow: 0 1px 2px rgba(18, 24, 38, 0.06);
+}
+
+/* ---------------------------------------------------------------- callouts */
+
+.starlight-aside {
+  display: grid;
+  /* minmax(0, …): a code block in a callout scrolls instead of widening the page. */
+  grid-template-columns: 1rem minmax(0, 1fr);
+  column-gap: 0.75rem;
+  border: 1px solid var(--bs-line-soft);
+  border-radius: 8px;
+  background: var(--bs-fill);
+  padding: 0.75rem 1rem;
+  color: var(--bs-body);
+}
+:root:not([data-theme="light"]) .starlight-aside {
+  border-color: rgba(147, 157, 184, 0.14);
+}
+.starlight-aside__title {
+  display: contents;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--bs-primary);
+}
+.starlight-aside__title svg {
+  grid-column: 1;
+  width: 1rem;
+  height: 1rem;
+  margin-top: 0.25rem;
+  color: var(--bs-tertiary);
+}
+.starlight-aside__content {
+  grid-column: 2;
+  margin-top: 0.25rem;
+}
+.starlight-aside__title + .starlight-aside__content {
+  margin-top: 0.25rem;
+}
+.starlight-aside--tip .starlight-aside__title svg {
+  color: var(--bs-brand-text);
+}
+.starlight-aside--caution {
+  border-color: color-mix(in srgb, var(--bs-degraded) 45%, transparent);
+}
+.starlight-aside--caution .starlight-aside__title svg {
+  color: var(--bs-degraded-text);
+}
+.starlight-aside--danger {
+  border-color: color-mix(in srgb, var(--bs-down) 45%, transparent);
+}
+.starlight-aside--danger .starlight-aside__title svg {
+  color: var(--bs-down-text);
+}
+.starlight-aside a {
+  color: var(--bs-primary);
+}
+
+/* ------------------------------------------------------------------ tables */
+
+.sl-markdown-content table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  line-height: 1.3125rem;
+  margin-block: 1.5rem;
+}
+.sl-markdown-content :is(th, td) {
+  border: 0;
+  background: transparent;
+  padding: 0.75rem 1.5rem 0.75rem 0;
+  vertical-align: top;
+  text-align: start;
+}
+.sl-markdown-content th {
+  padding-block: 0.5rem;
+  font-weight: 600;
+  color: var(--bs-primary);
+  border-bottom: 1px solid var(--bs-line-strong);
+}
+.sl-markdown-content td {
+  border-bottom: 1px solid var(--bs-line-soft);
+}
+:root:not([data-theme="light"]) .sl-markdown-content td {
+  border-bottom-color: rgba(147, 157, 184, 0.08);
+}
+.sl-markdown-content tr:nth-child(2n) {
+  background: transparent;
+}
+
+/* ------------------------------------------------ reference: API parameters */
+
+.ref-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin: 0 0 1.5rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--bs-line);
+  border-radius: 10px;
+  background: var(--bs-fill);
+  font-size: 0.875rem;
+  color: var(--bs-tertiary);
+}
+.ref-meta strong {
+  font-weight: 500;
+  color: var(--bs-secondary);
+}
+.ref-params {
+  margin-top: 0.5rem;
+  border-top: 1px solid var(--bs-line);
+}
+.sl-markdown-content .ref-param {
+  margin: 0;
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--bs-line);
+}
+.ref-param__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+}
+.sl-markdown-content .ref-param__name {
+  background: none;
+  padding: 0;
+  font-family: var(--sl-font-mono);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--bs-primary);
+}
+.ref-param .ref-param__type {
+  font-size: 0.75rem;
+  color: var(--bs-tertiary);
+  overflow-wrap: anywhere;
+}
+.ref-param__flag {
+  font-size: 0.75rem;
+  color: var(--bs-degraded-text);
+}
+.ref-param__desc {
+  margin: 0.375rem 0 0;
+  font-size: 0.9375rem;
+  line-height: 1.5rem;
+}
+
+/* Method-style chips (Better Stack's GET/POST badges), reused for status. */
+.bs-chip {
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--sl-font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  padding: 0 0.375rem;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+.bs-chip--up {
+  color: var(--bs-up-text);
+  background: color-mix(in srgb, var(--bs-up) 12%, transparent);
+}
+.bs-chip--degraded {
+  color: var(--bs-degraded-text);
+  background: color-mix(in srgb, var(--bs-degraded) 12%, transparent);
+}
+.bs-chip--neutral {
+  color: var(--bs-secondary);
+  background: var(--bs-inline-code-bg);
+}
+.bs-chip--brand {
+  color: var(--bs-brand-text);
+  background: color-mix(in srgb, var(--bs-brand) 12%, transparent);
+}
+
+/* ------------------------------------------------ on this page (right rail) */
+
+starlight-toc h2,
+mobile-starlight-toc .toggle {
+  font-family: var(--sl-font);
+}
+.right-sidebar-panel h2 {
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+  color: var(--bs-tertiary);
+  margin-bottom: 0.75rem;
+}
+starlight-toc nav > ul {
+  border-inline-start: 1px solid var(--bs-line);
+}
+starlight-toc ul ul {
+  padding-inline-start: 0.75rem;
+}
+starlight-toc a {
+  padding: 0.25rem 0 0.25rem 0.875rem;
+  margin-inline-start: -1px;
+  border-inline-start: 2px solid transparent;
+  font-size: 0.8125rem;
+  line-height: 1.21875rem;
+  color: var(--bs-tertiary);
+}
+starlight-toc ul ul a {
+  padding-inline-start: 0.875rem;
+  border-inline-start: 0;
+}
+starlight-toc a:hover {
+  color: var(--bs-primary);
+}
+starlight-toc a[aria-current="true"] {
+  color: var(--bs-primary);
+  border-inline-start-color: var(--bs-primary);
+}
+starlight-toc a[aria-current="true"] span {
+  font-weight: 400;
+}
+mobile-starlight-toc nav {
+  background: var(--bs-page);
+  border-bottom: 1px solid var(--bs-line);
+}
+
+/* ------------------------------------------------------------ prev / next */
+
+.pagination-links {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+}
+@media (min-width: 40rem) {
+  .pagination-links {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.pagination-links a[rel="next"] {
+  grid-column: -2;
+}
+.pagination-links a {
+  border: 1px solid var(--bs-line);
+  border-radius: 10px;
+  padding: 0.875rem 1rem;
+  box-shadow: none;
+  color: var(--bs-primary);
+  font-size: 0.8125rem;
+  transition: border-color 150ms;
+}
+.pagination-links a:hover {
+  border-color: var(--bs-line-strong);
+}
+.pagination-links a .link-title {
+  font-size: 1rem;
+  line-height: 1.5rem;
+  color: var(--bs-primary);
+}
+.pagination-links a > span {
+  color: var(--bs-tertiary);
+}
+.pagination-links svg {
+  color: var(--bs-tertiary);
+}
+
+/* ---------------------------------------------------------- search dialog */
+
+site-search dialog {
+  border-radius: 12px;
+  border: 1px solid var(--bs-line);
+}
+
+/* ------------------------------------------------------------------ misc */
+
+:focus-visible {
+  outline: 2px solid var(--bs-brand);
+  outline-offset: 2px;
+}
+.sl-markdown-content :is(ul, ol) > li + li {
+  margin-top: 0.25rem;
+}
+.sl-markdown-content hr {
+  border-color: var(--bs-line);
+}
+
+/* ------------------------------------------- mobile menu button (phones) */
+
+@media (max-width: 49.99rem) {
+  /* The menu button sits at the right end of the single header row. */
+  .sidebar .sl-menu-button {
+    top: calc((var(--bs-header-row) - 2rem) / 2);
+    inset-inline-end: 1rem;
+    inset-inline-start: auto;
+    background: transparent;
+    color: var(--bs-primary);
+    box-shadow: none;
+    border-radius: 8px;
+  }
+  :root[data-theme="light"] .sidebar .sl-menu-button {
+    background: transparent;
+    color: var(--bs-primary);
+  }
+  .sidebar .sl-menu-button:has(~ :popover-open),
+  :root[data-theme="light"] .sidebar .sl-menu-button:has(~ :popover-open) {
+    background: var(--bs-fill-active);
+  }
+  .sidebar-content {
+    padding: 1.5rem 1rem 2rem;
+  }
+}
+.ref-meta code {
+  font-size: 0.8125rem;
+}
+.ref-meta__status {
+  flex-basis: 100%;
+  color: var(--bs-body);
+}
+
+/* API reference entries are single CamelCase words; the three longest
+   (OutgoingPagerDutyIntegration, …ScheduledSnapshot) are ~10px wider than a
+   224px column. Truncate rather than break a word mid-letter. */
+.sidebar-content a[href^="/reference/"] span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Identifiers in tables stay whole (Cloud.MySQLScheduledSnapshot); a table
+   wider than the column scrolls inside its own box instead. */
+.sl-markdown-content td code {
+  overflow-wrap: normal;
+  word-break: normal;
+  white-space: nowrap;
+}
+
+/* Phones: a prose column never shrinks to one word per line; the table
+   scrolls inside its box instead (as Better Stack's do). */
+@media (max-width: 49.99rem) {
+  .sl-markdown-content :is(th, td) {
+    min-width: 9rem;
+  }
+}

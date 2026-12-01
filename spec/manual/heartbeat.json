@@ -1,0 +1,118 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Heartbeat API",
+    "version": "1.0.0",
+    "description": "Pinging a heartbeat monitor: requests to the heartbeat's own secret URL, no API token. Hand-written from the docs; see `x-source`."
+  },
+  "x-source": [
+    "https://betterstack.com/docs/uptime/cron-and-heartbeat-monitor/"
+  ],
+  "servers": [
+    {
+      "url": "https://uptime.betterstack.com/api/v1/heartbeat/HEARTBEAT_TOKEN",
+      "description": "Placeholder: every call goes to the heartbeat's own `url`, given as input."
+    }
+  ],
+  "paths": {
+    "/": {
+      "get": {
+        "operationId": "send_heartbeat",
+        "summary": "Report that the job ran.",
+        "description": "A request to the heartbeat URL. The heartbeat stays `pending` until the first one; after that, a heartbeat missing for the expected period plus the grace period opens an incident.",
+        "x-source": "https://betterstack.com/docs/uptime/cron-and-heartbeat-monitor/",
+        "parameters": [
+          {
+            "name": "url",
+            "in": "query",
+            "required": true,
+            "x-sensitive": true,
+            "schema": {
+              "type": "string",
+              "x-sensitive": true
+            },
+            "description": "The heartbeat's own URL, as the API returns it in a heartbeat's `url` (`https://uptime.betterstack.com/api/v1/heartbeat/<HEARTBEAT_TOKEN>`). It holds the heartbeat's secret token. The call goes to this URL; it is never sent as a parameter."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Recorded."
+          }
+        }
+      }
+    },
+    "/fail": {
+      "get": {
+        "operationId": "fail_heartbeat",
+        "summary": "Report that the job failed.",
+        "description": "`<heartbeat URL>/fail` reports a failure explicitly.",
+        "x-source": "https://betterstack.com/docs/uptime/cron-and-heartbeat-monitor/",
+        "parameters": [
+          {
+            "name": "url",
+            "in": "query",
+            "required": true,
+            "x-sensitive": true,
+            "schema": {
+              "type": "string",
+              "x-sensitive": true
+            },
+            "description": "The heartbeat's own URL, as the API returns it in a heartbeat's `url` (`https://uptime.betterstack.com/api/v1/heartbeat/<HEARTBEAT_TOKEN>`). It holds the heartbeat's secret token. The call goes to this URL; it is never sent as a parameter."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Recorded."
+          }
+        }
+      }
+    },
+    "/{exit_code}": {
+      "post": {
+        "operationId": "report_heartbeat",
+        "summary": "Report the job's exit code and output.",
+        "description": "`<heartbeat URL>/<exit code>` with the job's output as the request body (`curl -d \"$output\" .../$?`). The docs show it for reporting a failure with its exit code and output.",
+        "x-source": "https://betterstack.com/docs/uptime/cron-and-heartbeat-monitor/",
+        "parameters": [
+          {
+            "name": "url",
+            "in": "query",
+            "required": true,
+            "x-sensitive": true,
+            "schema": {
+              "type": "string",
+              "x-sensitive": true
+            },
+            "description": "The heartbeat's own URL, as the API returns it in a heartbeat's `url` (`https://uptime.betterstack.com/api/v1/heartbeat/<HEARTBEAT_TOKEN>`). It holds the heartbeat's secret token. The call goes to this URL; it is never sent as a parameter."
+          },
+          {
+            "name": "exit_code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "description": "The job's exit code (`$?`)."
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "string",
+                "description": "The job's output, to help diagnose the failure. Sent as the raw request body."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Recorded."
+          }
+        }
+      }
+    }
+  }
+}

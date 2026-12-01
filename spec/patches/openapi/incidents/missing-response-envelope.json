@@ -1,0 +1,152 @@
+{
+  "description": "These operations answer the standard JSON:API document ({ data: { id, type, attributes } }, lists in data with pagination) that their response schemas describe, but the spec omits their x-response-envelope; add the standard one so the SDK unwraps them like every other resource.",
+  "patches": [
+    {
+      "op": "add",
+      "path": "/paths/~1api~1v3~1heartbeats~1{id}~1availability/get/x-response-envelope",
+      "value": {
+        "item_path": [
+          "data"
+        ],
+        "list_path": [
+          "data"
+        ],
+        "attributes_path": [
+          "attributes"
+        ],
+        "id_path": [
+          "id"
+        ],
+        "type_path": [
+          "type"
+        ]
+      }
+    },
+    {
+      "op": "add",
+      "path": "/paths/~1api~1v3~1incoming-webhook-integrations/get/x-response-envelope",
+      "value": {
+        "item_path": [
+          "data"
+        ],
+        "list_path": [
+          "data"
+        ],
+        "attributes_path": [
+          "attributes"
+        ],
+        "id_path": [
+          "id"
+        ],
+        "type_path": [
+          "type"
+        ]
+      }
+    },
+    {
+      "op": "add",
+      "path": "/paths/~1api~1v3~1incoming-webhook-integrations/post/x-response-envelope",
+      "value": {
+        "item_path": [
+          "data"
+        ],
+        "list_path": [
+          "data"
+        ],
+        "attributes_path": [
+          "attributes"
+        ],
+        "id_path": [
+          "id"
+        ],
+        "type_path": [
+          "type"
+        ]
+      }
+    },
+    {
+      "op": "add",
+      "path": "/paths/~1api~1v3~1incoming-webhook-integrations~1{id}/get/x-response-envelope",
+      "value": {
+        "item_path": [
+          "data"
+        ],
+        "list_path": [
+          "data"
+        ],
+        "attributes_path": [
+          "attributes"
+        ],
+        "id_path": [
+          "id"
+        ],
+        "type_path": [
+          "type"
+        ]
+      }
+    },
+    {
+      "op": "add",
+      "path": "/paths/~1api~1v3~1incoming-webhook-integrations~1{id}/patch/x-response-envelope",
+      "value": {
+        "item_path": [
+          "data"
+        ],
+        "list_path": [
+          "data"
+        ],
+        "attributes_path": [
+          "attributes"
+        ],
+        "id_path": [
+          "id"
+        ],
+        "type_path": [
+          "type"
+        ]
+      }
+    },
+    {
+      "op": "add",
+      "path": "/paths/~1api~1v3~1monitors~1{id}~1response-times/get/x-response-envelope",
+      "value": {
+        "item_path": [
+          "data"
+        ],
+        "list_path": [
+          "data"
+        ],
+        "attributes_path": [
+          "attributes"
+        ],
+        "id_path": [
+          "id"
+        ],
+        "type_path": [
+          "type"
+        ]
+      }
+    },
+    {
+      "op": "add",
+      "path": "/paths/~1api~1v3~1monitors~1{id}~1sla/get/x-response-envelope",
+      "value": {
+        "item_path": [
+          "data"
+        ],
+        "list_path": [
+          "data"
+        ],
+        "attributes_path": [
+          "attributes"
+        ],
+        "id_path": [
+          "id"
+        ],
+        "type_path": [
+          "type"
+        ]
+      }
+    }
+  ]
+}

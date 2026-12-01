@@ -1,0 +1,68 @@
+{
+  "description": "These operations answer the standard JSON:API document ({ data: { id, type, attributes } }, lists in data with pagination) that their response schemas describe, but the spec omits their x-response-envelope; add the standard one so the SDK unwraps them like every other resource.",
+  "patches": [
+    {
+      "op": "add",
+      "path": "/paths/~1api~1v4~1applications~1{application_id}~1metrics/get/x-response-envelope",
+      "value": {
+        "item_path": [
+          "data"
+        ],
+        "list_path": [
+          "data"
+        ],
+        "attributes_path": [
+          "attributes"
+        ],
+        "id_path": [
+          "id"
+        ],
+        "type_path": [
+          "type"
+        ]
+      }
+    },
+    {
+      "op": "add",
+      "path": "/paths/~1api~1v4~1applications~1{application_id}~1metrics~1{id}/get/x-response-envelope",
+      "value": {
+        "item_path": [
+          "data"
+        ],
+        "list_path": [
+          "data"
+        ],
+        "attributes_path": [
+          "attributes"
+        ],
+        "id_path": [
+          "id"
+        ],
+        "type_path": [
+          "type"
+        ]
+      }
+    },
+    {
+      "op": "add",
+      "path": "/paths/~1api~1v4~1data-regions/get/x-response-envelope",
+      "value": {
+        "item_path": [
+          "data"
+        ],
+        "list_path": [
+          "data"
+        ],
+        "attributes_path": [
+          "attributes"
+        ],
+        "id_path": [
+          "id"
+        ],
+        "type_path": [
+          "type"
+        ]
+      }
+    }
+  ]
+}

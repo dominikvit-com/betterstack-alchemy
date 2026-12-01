@@ -1,0 +1,116 @@
+---
+title: Heartbeats
+description: Watch cron jobs and background workers with Better Stack heartbeats, ping them from a Cloud.Service, and report a job's failure right away.
+---
+
+import Snippet from "../../../components/Snippet.astro";
+import Tree from "../../../components/diagrams/Tree.astro";
+
+A [`Heartbeat`](/reference/incidents/heartbeat/) watches something that
+should happen on a schedule: a cron job, a backup, a queue worker. The job
+requests the heartbeat's secret `url` every `period` seconds. When a request
+doesn't arrive within `grace` seconds after that, Better Stack opens an
+incident. A monitor checks your service from outside; a heartbeat waits for
+your service to check in.
+
+<Tree
+  nodes={[
+    { id: "box", label: "Box", type: "Cloud.Server", icon: "server", areas: ["worker"] },
+    {
+      id: "worker",
+      label: "Worker",
+      type: "Cloud.Service",
+      parent: "box",
+      tone: "accent",
+      icon: "service",
+    },
+    { id: "team", label: "my-team", type: "Better Stack team", icon: "team", areas: ["hb"] },
+    {
+      id: "hb",
+      label: "WorkerAlive",
+      type: "heartbeat",
+      parent: "team",
+      icon: "heartbeat",
+      specs: [
+        ["period", "60 s"],
+        ["grace", "60 s"],
+      ],
+    },
+  ]}
+  areas={["box team"]}
+  phoneAreas={["box", "team"]}
+  links={[{ from: "worker", to: "hb", label: "pings url" }]}
+  caption="The worker requests the heartbeat's URL every minute. If a request is more than period plus grace late, Better Stack opens an incident."
+/>
+
+## Create a heartbeat
+
+A nightly backup that must report once a day, with two hours of slack:
+
+<Snippet file="monitoring/heartbeats.ts" region="create" />
+
+The heartbeat stays `pending` until its first ping.
+
+## Give the job its URL
+
+The ping `url` is the whole credential: anyone who has it can ping the
+heartbeat. It comes back `Redacted`. Export it from the stack, or pass it into
+the job's environment:
+
+<Snippet file="monitoring/heartbeats.ts" region="output" />
+
+## Ping from a background Service
+
+A background [`Cloud.Service`](/compute/services/) gets the URL through `env`
+and requests it every minute. When the worker stops, the heartbeat goes silent
+and Better Stack opens an incident:
+
+<Snippet file="monitoring/heartbeat-worker.ts" />
+
+## Ping through a binding
+
+`Incidents.SendHeartbeat` gives running code a typed ping. The host receives
+only the heartbeat's URL, as `BETTERSTACK_HEARTBEAT_<HEARTBEAT>_URL`, and no API
+token. Provide `SendHeartbeatHttp` on the Service's implementation:
+
+<Snippet file="monitoring/heartbeat-job.ts" region="bind" />
+
+Then call it where the work finishes:
+
+<Snippet file="monitoring/heartbeat-job.ts" region="ping" />
+
+`Incidents.FailHeartbeat` reports an explicit failure, so the incident opens at
+once instead of after the missed period. `Incidents.ReportHeartbeat` sends an
+exit code and output: `0` counts as a ping, anything else opens an incident with
+the output attached.
+
+## Wrap a whole job
+
+`Incidents.heartbeatJob` runs a job, pings on success, and reports a failure
+with exit code `1` and the failure's cause as the output. It needs both
+`SendHeartbeatHttp` and `ReportHeartbeatHttp`, as the full file above provides:
+
+<Snippet file="monitoring/heartbeat-job.ts" region="job" />
+
+A ping that fails or times out is logged and never changes the job's result.
+These bindings are tested against the offline mock only; see
+[Compatibility](/compatibility/).
+
+## Group heartbeats and set quiet hours
+
+A [`HeartbeatGroup`](/reference/incidents/heartbeatgroup/) holds related
+heartbeats and pauses them all with `paused: true`. A maintenance window keeps
+a heartbeat quiet on the days and hours you name:
+
+<Snippet file="monitoring/heartbeats.ts" region="group" />
+
+Removing `heartbeatGroupId` from the config sends `null`, but the live API
+ignores it: the heartbeat stays in its group. Move it to another group, or
+delete the group.
+
+## Where next
+
+- [Monitors](/monitoring/monitors/): checks Better Stack runs against your service.
+- [Watching your services](/observability/services/): a heartbeat next to logs, errors and a monitor.
+- Reference: [`Heartbeat`](/reference/incidents/heartbeat/), [`HeartbeatGroup`](/reference/incidents/heartbeatgroup/).
+- Better Stack: [Cron and heartbeat monitors](https://betterstack.com/docs/uptime/cron-and-heartbeat-monitor/).

@@ -1,0 +1,15 @@
+{
+  "description": "The converter names a bare-array request body `body`; name it for what it holds (`events`, `metrics`). Only the TypeScript member changes: it is the whole request body on the wire.",
+  "patches": [
+    {
+      "op": "move",
+      "from": "/shapes/com.betterstack#IngestLogsRequest/members/body",
+      "path": "/shapes/com.betterstack#IngestLogsRequest/members/events"
+    },
+    {
+      "op": "move",
+      "from": "/shapes/com.betterstack#IngestMetricsRequest/members/body",
+      "path": "/shapes/com.betterstack#IngestMetricsRequest/members/metrics"
+    }
+  ]
+}

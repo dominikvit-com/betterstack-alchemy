@@ -1,0 +1,15 @@
+---
+// Rendered on demand, per request: proves the SSR handler runs on the unit.
+export const prerender = false;
+const greeting = process.env.GREETING ?? "unset";
+const path = Astro.url.pathname;
+---
+<html>
+  <head><title>Astro SSR fixture</title><link rel="stylesheet" href="/style.css" /></head>
+  <body>
+    <h1>Astro SSR fixture</h1>
+    <p id="greeting">{greeting}</p>
+    <p id="path">{path}</p>
+    <p id="rendered">rendered-at-request</p>
+  </body>
+</html>
