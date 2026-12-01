@@ -10,7 +10,7 @@ src/generated/           GENERATED sidebar, status table data, symbol manifest
 ../examples/docs-snippets/   every TypeScript snippet the hub shows, type-checked against ../src
 src/components/          Snippet, PackageManagers, HubMap, StatusTable, diagrams/Tree, header/footer overrides
 src/styles/theme.css     the palette, with the source of every hex value
-alchemy.run.ts           the Cloudflare deploy stack
+vercel.json              build settings for the Vercel deploy
 ```
 
 ## Develop
@@ -24,47 +24,20 @@ npm run build                # static site in dist/
 From the repository root: `bun run docs:gen` regenerates the reference, `bun run docs:check`
 runs every freshness check and the build (see "Docs" in `../AGENTS.md`).
 
-## Deploy to Cloudflare (owner only)
+## Deploy to Vercel (owner only)
 
-The stack deploys the built site as a static-assets Worker with
-`@alchemy.run/cloudflare`'s `Website.StaticSite`, and keeps its state in Cloudflare
-(`Cloudflare.state()`), so a laptop and CI share it.
+The site is a static Astro build, deployed by Vercel's Git integration: no secrets in this
+repository and no deploy workflow. `vercel.json` holds the build settings.
 
-1. Connect Cloudflare to an Alchemy profile once (interactive; it asks for an API token or an
-   OAuth login and the account):
+1. On [vercel.com/new](https://vercel.com/new), import this repository.
+2. Set **Root Directory** to `website`. Leave everything else as detected (framework Astro,
+   install `npm ci`, build `npm run build`, output `dist`, all from `vercel.json`). Keep
+   "Include files outside the root directory in the Build Step" on, which is the default: the
+   pages read `../examples/docs-snippets`.
+3. Deploy. From then on every push to `main` deploys production and every pull request gets a
+   preview URL.
 
-   ```sh
-   npx alchemy profile edit --add Cloudflare
-   ```
-
-2. Deploy. `dev` is the default stage (a workers.dev preview); `prod` is the site:
-
-   ```sh
-   npx alchemy deploy                 # stage dev
-   npx alchemy deploy --stage prod    # production
-   ```
-
-   With bun: `bun alchemy deploy --stage prod`.
-
-3. Optional custom domain: set `DOCS_DOMAIN` when deploying prod. The domain's zone must be in
-   the same Cloudflare account; Alchemy creates the Worker's custom domain and DNS record.
-
-   ```sh
-   DOCS_DOMAIN=docs.example.com npx alchemy deploy --stage prod
-   ```
-
-4. Tear a stage down:
-
-   ```sh
-   npx alchemy destroy --stage dev
-   ```
-
-### From CI
-
-`.github/workflows/deploy-docs.yml` deploys `prod` on every push to `main`. Before it can run,
-set these repository secrets: `CLOUDFLARE_API_TOKEN` (a token that can edit Workers, and DNS if
-you use a domain) and `CLOUDFLARE_ACCOUNT_ID`; optionally the repository variable `DOCS_DOMAIN`.
-These are the names `@alchemy.run/cloudflare` reads when `CI=true` (a global key also works:
-`CLOUDFLARE_API_KEY` + `CLOUDFLARE_EMAIL` instead of the token). The job runs
-`alchemy deploy --stage prod --yes`: without `--yes` a non-interactive deploy applies nothing, and
-the first run needs it to create the Cloudflare state store.
+Canonical links and the sitemap use the project's production domain
+(`VERCEL_PROJECT_PRODUCTION_URL`, which Vercel sets at build time). Add a custom domain in the
+project's **Domains** settings; to force a different canonical origin, set the `SITE_URL`
+environment variable on the project (`https://docs.example.com`).

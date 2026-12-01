@@ -4,12 +4,6 @@
   // the website's TypeScript and DOM lib. Snippets under examples/docs-snippets
   // are checked from the root (`bun run typecheck`, `docs:check`).
   "extends": "astro/tsconfigs/strict",
-  "include": [
-    ".astro/types.d.ts",
-    "src/**/*",
-    "alchemy.run.ts",
-    "astro.config.ts",
-    "ec-themes.mjs"
-  ],
+  "include": [".astro/types.d.ts", "src/**/*", "astro.config.ts", "ec-themes.mjs"],
   "exclude": ["dist", "node_modules"]
 }

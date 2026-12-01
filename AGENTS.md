@@ -656,8 +656,10 @@ from JSDoc and types by `scripts/docs/` — never edit it by hand.
   test existing is not a live run: dated live runs are recorded by hand in the "Live
   verification" section of `website/src/content/docs/compatibility.mdx` (what was proven and
   what was not); add a dated entry when you run one, and never imply more than it proved.
-- **Deploy**: `website/alchemy.run.ts` (Cloudflare, see `website/README.md`); CI deploys `main`
-  through `.github/workflows/deploy-docs.yml`. Agents never deploy.
+- **Deploy**: Vercel's Git integration, project root `website/`, settings in
+  `website/vercel.json` (see `website/README.md`): a push to `main` deploys production, a pull
+  request gets a preview. No deploy workflow and no deploy secrets in this repository. Agents
+  never deploy.
 
 - **Design.** The structure follows Alchemy's provider hubs (alchemy.run's Hetzner/AWS docs: what
   is X, setup, a four-part tutorial, concept chapters, a generated API reference, sidebar ordered

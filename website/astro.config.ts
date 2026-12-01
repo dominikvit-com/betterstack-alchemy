@@ -4,9 +4,13 @@ import { betterStackDark, betterStackLight } from "./ec-themes.mjs";
 import { sidebar } from "./src/sidebar.ts";
 
 export default defineConfig({
-  // The deployed URL (canonical links, sitemap); `alchemy.run.ts` passes
-  // SITE_URL when a custom domain is configured.
-  site: process.env.SITE_URL || undefined,
+  // The deployed URL (canonical links, sitemap): SITE_URL if set, else the
+  // production domain Vercel gives the build (a host name, no scheme).
+  site:
+    process.env.SITE_URL ||
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : undefined),
   trailingSlash: "ignore",
   devToolbar: { enabled: false },
   // <Snippet> reads ../examples/docs-snippets; let the dev server serve it.

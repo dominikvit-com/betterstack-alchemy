@@ -1,6 +1,6 @@
 # Builds and checks the docs site on every push to a branch other than main
-# (main and pull requests run the same `docs` job in ci.yml; main also deploys
-# through deploy-docs.yml).
+# (main and pull requests run the same `docs` job in ci.yml; Vercel deploys the
+# site itself, see website/README.md).
 name: Docs
 
 on:
