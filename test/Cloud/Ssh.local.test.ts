@@ -37,7 +37,7 @@ done
 if [ "\${#args[@]}" -eq 2 ] && [[ "\${args[1]}" == *:* ]]; then
   # scp <local> <user@host:remote>: record the mode the copy would be created with.
   src="\${args[0]}"; dest="\${args[1]}"
-  perm="$(stat -f %Lp "$src" 2>/dev/null || stat -c %a "$src")"
+  perm="$(stat -c %a "$src" 2>/dev/null || stat -f %Lp "$src")"
   mode="scp perm=$perm preserve=$preserve to=\${dest#*:}"
 else
   dest="\${args[0]}"; mode=""
