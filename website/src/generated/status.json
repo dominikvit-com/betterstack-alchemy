@@ -27,7 +27,7 @@
     "flag": null,
     "testFile": "test/Cloud/Certificate.test.ts",
     "catalog": null,
-    "ranLive": "2026-12-01"
+    "ranLive": "2026-12-16"
   },
   {
     "symbol": "Cloud.ClickHouse",
@@ -67,7 +67,7 @@
     "flag": null,
     "testFile": "test/Cloud/Firewall.test.ts",
     "catalog": null,
-    "ranLive": "2026-12-01"
+    "ranLive": "2026-12-16"
   },
   {
     "symbol": "Cloud.FirewallRule",
@@ -77,7 +77,7 @@
     "flag": null,
     "testFile": "test/Cloud/FirewallRule.test.ts",
     "catalog": null,
-    "ranLive": "2026-12-01"
+    "ranLive": "2026-12-16"
   },
   {
     "symbol": "Cloud.Kafka",
@@ -117,7 +117,7 @@
     "flag": "BETTERSTACK_TEST_CLOUD_BILLABLE",
     "testFile": "test/Cloud/KubernetesCluster.test.ts",
     "catalog": null,
-    "ranLive": "2026-12-01"
+    "ranLive": "2026-12-16"
   },
   {
     "symbol": "Cloud.KubernetesNodePool",
@@ -127,7 +127,7 @@
     "flag": "BETTERSTACK_TEST_CLOUD_BILLABLE",
     "testFile": "test/Cloud/KubernetesNodePool.test.ts",
     "catalog": null,
-    "ranLive": "2026-12-01"
+    "ranLive": "2026-12-16"
   },
   {
     "symbol": "Cloud.KubernetesScheduledSnapshot",
@@ -137,7 +137,7 @@
     "flag": "BETTERSTACK_TEST_CLOUD_BILLABLE",
     "testFile": "test/Cloud/KubernetesScheduledSnapshot.test.ts",
     "catalog": null,
-    "ranLive": "2026-12-01"
+    "ranLive": "2026-12-16"
   },
   {
     "symbol": "Cloud.LoadBalancer",
@@ -177,7 +177,7 @@
     "flag": "BETTERSTACK_TEST_CLOUD_BILLABLE",
     "testFile": "test/Cloud/MySQL.test.ts",
     "catalog": null,
-    "ranLive": "2026-12-01"
+    "ranLive": "2026-12-16"
   },
   {
     "symbol": "Cloud.MySQLScheduledSnapshot",
@@ -187,7 +187,7 @@
     "flag": "BETTERSTACK_TEST_CLOUD_BILLABLE",
     "testFile": "test/Cloud/MySQLScheduledSnapshot.test.ts",
     "catalog": null,
-    "ranLive": "2026-12-01"
+    "ranLive": "2026-12-16"
   },
   {
     "symbol": "Cloud.MySQLSnapshot",
@@ -207,7 +207,7 @@
     "flag": null,
     "testFile": "test/Cloud/Network.test.ts",
     "catalog": null,
-    "ranLive": "2026-12-01"
+    "ranLive": "2026-12-16"
   },
   {
     "symbol": "Cloud.ObjectCache",
@@ -247,7 +247,7 @@
     "flag": null,
     "testFile": "test/Cloud/PlacementGroup.test.ts",
     "catalog": null,
-    "ranLive": "2026-12-01"
+    "ranLive": "2026-12-16"
   },
   {
     "symbol": "Cloud.Postgres",
@@ -387,7 +387,7 @@
     "flag": null,
     "testFile": "test/Cloud/SshKey.test.ts",
     "catalog": null,
-    "ranLive": "2026-12-01"
+    "ranLive": "2026-12-16"
   },
   {
     "symbol": "Cloud.Valkey",
@@ -447,7 +447,7 @@
     "flag": null,
     "testFile": "test/Cloud/Webhook.test.ts",
     "catalog": null,
-    "ranLive": "2026-12-01"
+    "ranLive": "2026-12-16"
   },
   {
     "symbol": "Cloud.Website.StaticSite",

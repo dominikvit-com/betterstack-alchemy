@@ -42,7 +42,6 @@ import {
   type ListCall,
   type Tagged,
 } from "./crud.ts";
-import { wrapOp } from "./ops.ts";
 import { waitFor, type WaitPolicy } from "./wait.ts";
 
 // ---------------------------------------------------------------------------
@@ -199,82 +198,21 @@ export const settledAction = <Attrs extends Addressed, Res extends HasStatus>(sp
  * everything. Detaches run before attaches (`syncAttachments`), so swapping
  * the single allowed firewall never asks for two; a detach of something
  * already gone (`NotFound`) is done.
- *
- * `needsWorkers` (a Kubernetes cluster): the API applies an attachment only
- * to an object that has workers. Without workers it answers the attach `202`
- * and drops it (a create drops the lists too), and reads the lists back
- * empty (observed live, 2026-12-01). So: while `ready(attrs)` is false, an
- * attachment that isn't already in place fails with the typed error
- * `refuse` builds, never a silent drop (a detach is still sent; the previous
- * config stands for what is attached); once it is ready, the live lists are
- * the truth, and after a change the sync waits (bounded, `limits`) until the
- * live list equals the config: the API applies it some seconds after the
- * `202`.
  */
 export const attachments = <Attrs>(spec: {
   readonly field: keyof Attrs & string;
   readonly add: (attrs: Attrs, item: string) => Op;
   readonly remove: (attrs: Attrs, item: string) => Op;
-  readonly needsWorkers?: AttachmentsNeedWorkers<Attrs> & {
-    /** Read the object (to wait for the change), `NotFound` failing typed. */
-    readonly read: (attrs: Attrs) => Op<Record<string, unknown>>;
-    readonly limits: WaitBudget;
-    readonly resourceType: string;
-  };
 }): InPlace<Attrs> => ({
-  // In the create body; with `needsWorkers`, the wrapped create refuses a non-empty list.
   onCreate: true,
-  set: (attrs, value: ReadonlyArray<string> | undefined, previous: unknown) => {
-    const live = attrs[spec.field] as ReadonlyArray<string> | undefined;
-    const before = previous as ReadonlyArray<string> | undefined;
-    const desired = (value ?? []).map(String);
-    const sync = (current: ReadonlyArray<string> | undefined) =>
-      syncAttachments<Tagged>({
-        current,
-        desired,
-        attach: (item) => spec.add(attrs, item),
-        detach: (item) => spec.remove(attrs, item),
-      });
-    const gate = spec.needsWorkers;
-    if (gate === undefined) return sync(live ?? before);
-    if (!gate.ready(attrs)) {
-      const kept = (before ?? []).map(String);
-      const missing = desired.filter((id) => !kept.includes(id));
-      return missing.length > 0
-        ? Effect.fail(gate.refuse(attrs as Attrs | undefined, spec.field, missing))
-        : sync(kept);
-    }
-    const sameSet = (list: unknown) =>
-      Array.isArray(list) &&
-      list.length === desired.length &&
-      list.every((id) => desired.includes(String(id)));
-    return Effect.andThen(
-      sync(live ?? before),
-      waitFor(
-        gate.read(attrs),
-        policy<Record<string, unknown>>(
-          { until: (state) => state !== undefined && sameSet(state[spec.field]) },
-          gate.limits,
-        ),
-        { resourceType: gate.resourceType, phase: spec.field },
-      ),
-    );
-  },
+  set: (attrs, value: ReadonlyArray<string> | undefined, previous: unknown) =>
+    syncAttachments<Tagged>({
+      current: (attrs[spec.field] ?? previous) as ReadonlyArray<string> | undefined,
+      desired: (value ?? []).map(String),
+      attach: (item) => spec.add(attrs, item),
+      detach: (item) => spec.remove(attrs, item),
+    }),
 });
-
-/**
- * An object that applies networks and firewalls only while it has workers (a
- * Kubernetes cluster): see {@link attachments}.
- */
-export interface AttachmentsNeedWorkers<Attrs> {
-  /** Whether the object applies an attachment now (a cluster with a ready worker). */
-  readonly ready: (attrs: Attrs) => boolean;
-  /**
-   * The typed error for attachments asked for while it doesn't: on create
-   * (`attrs` `undefined`, nothing is created) or on an update.
-   */
-  readonly refuse: (attrs: Attrs | undefined, field: string, ids: ReadonlyArray<string>) => Tagged;
-}
 
 // ---------------------------------------------------------------------------
 // Lists
@@ -358,13 +296,6 @@ export interface EngineSpec<
     readonly add: (attrs: Attrs, firewallId: string) => Op;
     readonly remove: (attrs: Attrs, firewallId: string) => Op;
   };
-  /**
-   * Networks and firewalls apply only while the object has workers (a
-   * Kubernetes cluster): refuse them, typed, while it has none, and wait for
-   * them once it has (see {@link attachments}). A create with either list
-   * non-empty fails with `refuse` before anything is created.
-   */
-  readonly attachmentsNeedWorkers?: AttachmentsNeedWorkers<Attrs>;
   /** Budgets: until ready after create, for each action, until gone after delete. */
   readonly limits: {
     readonly create: WaitBudget;
@@ -400,29 +331,15 @@ const engineCrud = <R extends ResourceLike, Res extends EngineObject, E extends 
   budgetOf: BudgetOf,
 ): Layer.Layer<Provider<R>, never, CrudRequirements> => {
   type Attrs = R["Attributes"] & Addressed;
-  const gate = (field: string) =>
-    spec.attachmentsNeedWorkers === undefined
-      ? undefined
-      : {
-          ...spec.attachmentsNeedWorkers,
-          read: (attrs: Attrs) =>
-            spec.ops.read({ id: attrs.id, availabilityZone: attrs.availabilityZone }) as Op<
-              Record<string, unknown>
-            >,
-          limits: budgetOf(field, ATTACH_WAIT),
-          resourceType: resource.Type,
-        };
   const inPlace: Record<string, InPlace<Attrs>> = {
     networkIds: attachments<Attrs>({
       ...spec.networks,
       field: "networkIds" as keyof Attrs & string,
-      needsWorkers: gate("networkIds"),
     }),
     // At most one firewall: the sync detaches the old one before attaching the new one.
     firewallIds: attachments<Attrs>({
       ...spec.firewalls,
       field: "firewallIds" as keyof Attrs & string,
-      needsWorkers: gate("firewallIds"),
     }),
   };
   for (const [field, run] of Object.entries(spec.actions)) {
@@ -434,29 +351,8 @@ const engineCrud = <R extends ResourceLike, Res extends EngineObject, E extends 
       limits: budgetOf(field, spec.limits.action),
     });
   }
-  const needsWorkers = spec.attachmentsNeedWorkers;
-  // A new object has no workers: the API would drop the lists, so refuse them before creating.
-  const create =
-    needsWorkers === undefined
-      ? spec.ops.create
-      : wrapOp(spec.ops.create, (input: Record<string, unknown>) => {
-          for (const field of ["networkIds", "firewallIds"]) {
-            const ids = input[field];
-            if (Array.isArray(ids) && ids.length > 0) {
-              return Effect.fail(needsWorkers.refuse(undefined, field, ids.map(String)));
-            }
-          }
-          return spec.ops.create(input);
-        });
-  return withCredentials(
-    resource,
-    engineInstance(resource, { ...spec, ops: { ...spec.ops, create } }, inPlace),
-    spec.credentials,
-  );
+  return withCredentials(resource, engineInstance(resource, spec, inPlace), spec.credentials);
 };
-
-/** How long an attachment may take to show once a worker can take it (observed: seconds). */
-const ATTACH_WAIT = budget("10 minutes", "5 seconds");
 
 /** The object itself, without its credentials. */
 const engineInstance = <R extends ResourceLike, Res extends EngineObject, E extends Tagged>(

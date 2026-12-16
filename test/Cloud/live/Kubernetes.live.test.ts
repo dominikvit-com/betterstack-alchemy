@@ -8,22 +8,19 @@
  *
  * Phases, in order, always with the SAME `ALCHEMY_TEST_STAGE`:
  *
- * - `cluster`: a cluster (metadata, `apiAllowedCidrs`) and a daily scheduled
- *   snapshot. Records the statuses seen while it provisions, checks the
+ * - `cluster`: a cluster (metadata, `apiAllowedCidrs`), created on a private
+ *   network before it has any worker, and a daily scheduled snapshot. Records the statuses seen while it provisions, checks the
  *   attributes against the API, calls the Kubernetes API server with the
  *   kubeconfig's credentials (`/version`, `/api/v1/nodes`), an unchanged
  *   redeploy plans no change, drift detection finds none, lookup by id and
  *   by name.
- * - `updated`: rename, new metadata and `apiAllowedCidrs`, a private network
- *   created (not attached), the schedule set to `weekly`; then a rename out of
- *   band that `Drift.repair` reverts. Attaching the network now (no workers:
- *   the API would answer `202` and drop it) fails with the typed
- *   `KubernetesClusterHasNoWorkers`, and nothing is attached.
- * - `pool`: a node pool of ONE worker; the worker joins the cluster (seen by
- *   the API server).
- * - `networks`: the network attached through `networkIds` now that a worker
- *   is ready: the deploy returns once the API lists it, and the worker has an
- *   address on it; an unchanged redeploy plans no change. Later phases keep it.
+ * - `updated`: rename, new metadata and `apiAllowedCidrs`, a firewall attached
+ *   (still no worker), the schedule set to `weekly`; then a rename out of band
+ *   that `Drift.repair` reverts.
+ * - `pool`: the firewall detached, and a node pool of ONE worker; the worker
+ *   joins the cluster (seen by the API server).
+ * - `networks`: the worker, added after the network, has an address on it; an
+ *   unchanged redeploy plans no change.
  * - `scale-up`: the pool scaled to 2 in place (+ a label); both workers join.
  * - `scale-down`: back to 1; the API server sees one worker.
  * - `pool-removed`: the pool and the snapshot schedule deleted; no worker left.
@@ -35,7 +32,7 @@
  * ```sh
  * export BETTERSTACK_API_TOKEN=… BETTERSTACK_AVAILABILITY_ZONE=us-west-2a \
  *   BETTERSTACK_TEST_CLOUD=1 BETTERSTACK_TEST_CLOUD_BILLABLE=1 ALCHEMY_TEST_STAGE=k8s
- * for phase in cluster updated pool scale-up scale-down pool-removed rotated destroy; do
+ * for phase in cluster updated pool networks scale-up scale-down pool-removed rotated destroy; do
  *   BETTERSTACK_TEST_K8S_PHASE=$phase bun run test:live test/Cloud/live/Kubernetes.live.test.ts || break
  * done
  * ```
@@ -104,34 +101,25 @@ const NODES: Partial<Record<Phase, number>> = {
   "scale-down": 1,
 };
 
-/** Phases whose cluster has the network attached (only once a worker can take it). */
-const ATTACHED: ReadonlyArray<Phase> = [
-  "networks",
-  "scale-up",
-  "scale-down",
-  "pool-removed",
-  "rotated",
-];
-
 const ALLOWED = ["0.0.0.0/0", "::/0"];
 // Adds a documentation range: the in-place change keeps the API server reachable from here.
 const ALLOWED_UPDATED = ["0.0.0.0/0", "::/0", "203.0.113.0/24"];
 
-const k8sStack = (p: Phase, attach = ATTACHED.includes(p)) =>
+const k8sStack = (p: Phase) =>
   Effect.gen(function* () {
     const updated = p !== "cluster";
-    const network = updated
-      ? yield* BetterStack.Cloud.Network("Net", {
-          name: name("k8s-net"),
-          ipPrefix: "10.95.0.0",
-          ipPrefixLength: 24,
-        })
-      : undefined;
+    const network = yield* BetterStack.Cloud.Network("Net", {
+      name: name("k8s-net"),
+      ipPrefix: "10.95.0.0",
+      ipPrefixLength: 24,
+    });
+    const firewall = yield* BetterStack.Cloud.Firewall("Fw", { name: name("k8s-fw") });
     const cluster = yield* BetterStack.Cloud.KubernetesCluster("Cluster", {
       name: updated ? name("k8s-renamed") : name("k8s"),
       metadata: updated ? { suite: "k8s", phase: "updated" } : { suite: "k8s" },
       apiAllowedCidrs: updated ? ALLOWED_UPDATED : ALLOWED,
-      ...(network === undefined || !attach ? {} : { networkIds: [network.id] }),
+      networkIds: [network.id],
+      firewallIds: p === "updated" ? [firewall.id] : [],
       ...(p === "rotated" ? { rotateCredentials: "rotation-2" } : {}),
     });
     // `pool-removed` also removes the schedule: its delete is checked while the cluster lives.
@@ -153,7 +141,7 @@ const k8sStack = (p: Phase, attach = ATTACHED.includes(p)) =>
             nodeCount,
             labels: p === "scale-up" ? { suite: "k8s", scaled: "yes" } : { suite: "k8s" },
           });
-    return { network, cluster, snapshot, pool };
+    return { network, firewall, cluster, snapshot, pool };
   });
 
 // ---------------------------------------------------------------------------
@@ -460,6 +448,8 @@ const runPhase = (p: Phase) =>
           nodes.map((n) => n.metadata.name),
         );
         expect(cluster.metadata).toEqual({ suite: "k8s" });
+        expect(live.networkIds).toEqual([deployed.network.id]);
+        expect(cluster.networkIds).toEqual([deployed.network.id]);
         expect(cluster.apiEndpoint?.apiAllowedCidrs).toEqual(ALLOWED);
         expect(snapshot?.frequency).toEqual("daily");
         const schedules = yield* sdk(
@@ -498,7 +488,7 @@ const runPhase = (p: Phase) =>
       case "updated": {
         const facts = yield* resume(p);
         const deployed = yield* deploy(p);
-        const { cluster, snapshot, network } = deployed;
+        const { cluster, snapshot, network, firewall } = deployed;
         expect(cluster.id).toEqual(facts.clusterId);
         const { live } = yield* checkCommon(deployed);
         expect(live.name).toEqual(name("k8s-renamed"));
@@ -512,11 +502,14 @@ const runPhase = (p: Phase) =>
           "weekly",
         );
         const f = readFacts(file);
-        f.networkId = network?.id;
+        f.networkId = network.id;
         f.clusterName = cluster.name;
         writeFacts(file, f);
         yield* observe(file, "updated.apiAllowedCidrs", live.endpoint?.apiAllowedCidrs);
-        yield* observe(file, "updated.networkIds(no workers)", live.networkIds);
+        // No worker yet: the network stays and the firewall is attached.
+        expect(live.networkIds).toEqual([network.id]);
+        expect(live.firewallIds).toEqual([firewall.id]);
+        expect(cluster.firewallIds).toEqual([firewall.id]);
         // Renamed out of band: an unchanged deploy leaves it, drift repair reverts it.
         yield* sdk(Cloud.updateKubernetesCluster({ id: cluster.id, name: name("k8s-by-hand") }));
         const drift = { name: scratch.name, stage: scratch.stage };
@@ -535,33 +528,6 @@ const runPhase = (p: Phase) =>
         const repaired = yield* Drift.repair(drift).pipe(Effect.provide(scratch.state));
         expect(repaired.resources.Cluster?.action).toEqual("repaired");
         expect((yield* getCluster(cluster.id))?.name).toEqual(name("k8s-renamed"));
-        // No worker yet: attaching the network is refused, typed, before the API drops it.
-        const refused = yield* Effect.flip(scratch.deploy(k8sStack(p, true)));
-        yield* observe(file, "updated.attachWithoutWorkers", {
-          tag: (refused as { _tag?: string })._tag,
-          message: (refused as { message?: string }).message,
-        });
-        expect((refused as { _tag?: string })._tag).toEqual("KubernetesClusterHasNoWorkers");
-        expect((yield* getCluster(cluster.id))?.networkIds).toEqual([]);
-        // The refused update leaves the cluster's state unsettled: the next plan updates it
-        // (and plans its schedule as a replace while the cluster's output is unresolved). A
-        // deploy without the network converges, keeping the cluster and its schedule.
-        const after = planNodes((yield* scratch.plan(k8sStack(p))) as Plan.Plan);
-        yield* observe(file, "updated.planAfterRefusal", after);
-        const converged = yield* scratch.deploy(k8sStack(p));
-        expect(converged.cluster.id).toEqual(cluster.id);
-        yield* observe(file, "updated.snapshotAfterRefusal", {
-          before: snapshot?.id,
-          after: converged.snapshot?.id,
-        });
-        const settled = readFacts(file);
-        settled.snapshotId = converged.snapshot?.id;
-        writeFacts(file, settled);
-        expect(
-          planNodes((yield* scratch.plan(k8sStack(p))) as Plan.Plan).filter(
-            (n) => n.action !== "noop",
-          ),
-        ).toEqual([]);
         return;
       }
       case "networks": {
@@ -574,10 +540,9 @@ const runPhase = (p: Phase) =>
         const live = (yield* getCluster(cluster.id))!;
         yield* observe(file, "networks.deploySeconds", seconds);
         yield* observe(file, "networks.cluster.api", live);
-        // The deploy returned once the API listed the network.
-        expect(live.networkIds).toEqual([network!.id]);
-        expect(cluster.networkIds).toEqual([network!.id]);
-        // ... and the worker has an address on it (bounded: the server's list may lag).
+        expect(live.networkIds).toEqual([network.id]);
+        expect(live.firewallIds).toEqual([]);
+        // The worker has an address on it (bounded: the server's list may lag).
         const livePool = yield* sdk(
           Cloud.getKubernetesNodePool({ kubernetesClusterId: cluster.id, id: pool!.id }),
         );
@@ -585,7 +550,7 @@ const runPhase = (p: Phase) =>
         let onNet: ReadonlyArray<string> = [];
         for (let i = 0; i < 24 && onNet.length === 0; i++) {
           const ips = yield* all(Cloud.listServerPrivateIp.items({ serverId }));
-          onNet = ips.filter((ip) => ip.networkId === network!.id).map((ip) => ip.ipAddress ?? "");
+          onNet = ips.filter((ip) => ip.networkId === network.id).map((ip) => ip.ipAddress ?? "");
           if (onNet.length === 0) yield* Effect.sleep("5 seconds");
         }
         yield* observe(file, "networks.workerAddress", onNet);
@@ -669,8 +634,8 @@ const runPhase = (p: Phase) =>
         const { connection, live } = yield* checkCommon(deployed);
         const gone = yield* waitForNodes(connection, (nodes) => nodes.length === 0, 15);
         yield* observe(file, "pool-removed.kube.nodes", { seconds: gone.seconds });
-        // No worker left: the lists read back empty; the kept network plans no change.
-        yield* observe(file, "pool-removed.networkIds", live.networkIds);
+        // No worker left: the network stays attached.
+        expect(live.networkIds).toEqual([deployed.network.id]);
         const again = yield* scratch.plan(k8sStack(p));
         expect(planNodes(again as Plan.Plan).filter((n) => n.action !== "noop")).toEqual([]);
         return;

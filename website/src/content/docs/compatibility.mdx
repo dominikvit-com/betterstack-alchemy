@@ -26,7 +26,7 @@ Every resource has its own lifecycle test (create, update, replace, adopt, delet
 
 ## Live verification
 
-66 of the 102 resources have been run against the real Better Stack API, most recently on 2026-12-01. The tables under [Status per namespace](#status-per-namespace) and every reference page show the date for each resource.
+66 of the 102 resources have been run against the real Better Stack API, most recently on 2026-12-16. The tables under [Status per namespace](#status-per-namespace) and every reference page show the date for each resource.
 
 | Area                   | Run against the real API                                                                                                                                        |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -45,7 +45,6 @@ The full dated record, including what each run found, is [`spec/LIVE-RUNS.md`](h
 
 - **A failed update can lead to replaced children.** If an update of a parent resource fails and you then set its configuration back to the previous values, the next deploy plans a replacement of the resources that reference it (a cluster's node pools, a database's users). Read the plan before applying it, or fix the configuration forward instead of reverting.
 - **SvelteKit under Bun.** `Cloud.Website.SvelteKit` does not build when the deploy runs under Bun; run it with Node.
-- **MySQL's first credential rotation.** The first rotation of a new instance returns a password the server stops accepting after a few seconds. Rotate once more.
 
 ## Where the API descriptions come from
 

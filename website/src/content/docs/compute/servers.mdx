@@ -99,13 +99,10 @@ server created with the key in `sshKeys`. So deleting an
 [`SshKey`](/reference/cloud/sshkey/) first detaches it from every server,
 then deletes it, retrying for up to 2 minutes.
 
-One case can't be fixed from the stack: a server **destroyed outside it**
-(in the console or through the API) keeps listing its keys until Better
-Stack purges its record, and it can't be detached from. The delete then
-fails with the typed `SshKeyHeld` error, which names that server, and the
-key stays in the state. Run `alchemy destroy` again later: it succeeds once
-the record is gone. Both behaviours were observed against the real API on
-2026-12-01.
+Better Stack can't detach a key from a server that isn't running, is locked,
+or is a Kubernetes worker. The delete then fails with the typed `SshKeyHeld`
+error, which names that server, and the key stays in the state. Start, unlock
+or delete the server, then run `alchemy destroy` again.
 
 ## Run commands over SSH
 

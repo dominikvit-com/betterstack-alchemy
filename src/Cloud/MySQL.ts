@@ -182,13 +182,7 @@ export type MySQL = Resource<
  * `rotateCredentials` to a new value to rotate the admin password once (the
  * previous one keeps working for 24 hours, `rotatingUntil`); a rotation done
  * in the console or CLI is read on the next deploy, without a replace. A
- * new password is accepted about ten seconds after the rotation. Known API
- * fault (observed live, 2026-12-01, three of three instances): an
- * instance's FIRST rotation hands out a password that works for a few
- * seconds and then never again, while the credentials endpoint keeps
- * serving it and the previous password keeps working; every later rotation
- * (six of six) worked. If a first rotation leaves you locked out, rotate
- * once more (a new `rotateCredentials` value).
+ * new password is accepted about ten seconds after the rotation.
  *
  * After delete the API keeps answering the instance with `status:
  * "destroyed"` for a while; that reads as gone. Its snapshot schedules go

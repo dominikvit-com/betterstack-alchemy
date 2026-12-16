@@ -538,6 +538,8 @@ run(
       const first = yield* stack.deploy(
         BetterStack.Cloud.Server("web", { ...props, metadata: { v: "1" } }),
       );
+      // As the API behaved until December 2026: a destroyed server's record keeps holding its keys.
+      mock.configure({ destroyedHolderPurge: Number.POSITIVE_INFINITY });
       // Out of band: delete the server (still holding its deploy key); it keeps answering `destroyed`.
       yield* sdk(Cloud.deleteServer({ id: first.id }));
       // The delete is asynchronous: let the API finish it.
@@ -565,7 +567,7 @@ run(
       expect(JSON.stringify(held)).toContain("ServerDeployKeysHeld");
       expect(yield* isGone(again.id)).toBe(true);
       // ...and once the API releases the destroyed server, the next destroy deletes the key.
-      mock.remove("cloud", "server", first.id);
+      mock.configure({ destroyedHolderPurge: 0 });
       yield* stack.destroy();
       const deleted = mock
         .requests()

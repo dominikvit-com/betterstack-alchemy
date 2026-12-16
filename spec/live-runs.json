@@ -60,6 +60,24 @@
         "Cloud.Website.TanStackStart",
         "Telemetry.Export"
       ]
+    },
+    {
+      "date": "2026-12-16",
+      "liveRowsOf": [],
+      "symbols": [
+        "Cloud.Certificate",
+        "Cloud.Firewall",
+        "Cloud.FirewallRule",
+        "Cloud.Network",
+        "Cloud.PlacementGroup",
+        "Cloud.SshKey",
+        "Cloud.Webhook",
+        "Cloud.MySQL",
+        "Cloud.MySQLScheduledSnapshot",
+        "Cloud.KubernetesCluster",
+        "Cloud.KubernetesNodePool",
+        "Cloud.KubernetesScheduledSnapshot"
+      ]
     }
   ]
 }

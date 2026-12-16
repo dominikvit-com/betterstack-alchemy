@@ -254,7 +254,7 @@ CRUD subset. `spec/catalog.json` is the order book; nothing is "a later phase" w
   come from it. Resources bill per started hour up to a monthly cap, as Better Stack's docs
   say, but while a monthly-term resource RUNS the billing page shows a full month for it, and
   settles to the hours used only some minutes after the delete: mid-run the page read $150 for
-  a round that cost a few dollars. The API reports no prices, balance or usage. The pricing
+  a round that cost a few dollars. Prices are public at `https://betterstack.com/api/v2/pricing?category=cloud`; usage (`/api/v2/usage`) needs a global token, so the Cloud token can't read it. The pricing
   page shows annual-term prices by default; monthly-term prices are 20% higher. So: tell the
   owner beforehand what the billing page will look like during a run; before a first billable
   run on an account, create and delete ONE cheap resource and have the owner read the page

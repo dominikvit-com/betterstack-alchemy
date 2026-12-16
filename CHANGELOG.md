@@ -21,6 +21,8 @@ The SDK is now generated from Better Stack's own OpenAPI documents for Cloud and
   itself, so an unknown one is refused by the API.
 - `Cloud.Server` with `bootstrap: false`: list at least one key in `sshKeys`, as the API now
   requires.
+- `Cloud.KubernetesCluster`: the typed error `KubernetesClusterHasNoWorkers` is gone, because the case
+  it reported works now (see Changed).
 - SDK (`betterstack-alchemy/sdk`): Cloud's action operations follow the official names. `addXNetwork` /
   `removeXNetwork` (and `Firewall`) are `attachXNetwork` / `detachXNetwork`, `rotateCredentialsX` is
   `rotateXCredentials`, `resetPasswordXUser` is `resetXUserPassword`, `enterRescueServer` /
@@ -36,6 +38,11 @@ The SDK is now generated from Better Stack's own OpenAPI documents for Cloud and
 
 ### Changed
 
+- `Cloud.KubernetesCluster`: `networkIds` and `firewallIds` can be set from the first deploy, before
+  the cluster has any worker. Better Stack fixed the API, which used to drop them.
+- `Cloud.SshKey`: a server destroyed outside the stack no longer blocks deleting its key, also
+  fixed by Better Stack. `SshKeyHeld` now names only servers the key can't be detached from:
+  stopped, locked, or a Kubernetes worker.
 - `Cloud.Server`: `aiEngineerAccess` changes in place instead of replacing the server.
 - `Telemetry.Exploration`: `sourceId` and `sourceType` change in place instead of replacing the
   exploration.

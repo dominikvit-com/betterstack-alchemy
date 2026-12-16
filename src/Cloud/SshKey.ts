@@ -41,12 +41,10 @@ export interface SshKeyLookup {
 }
 
 /**
- * The key can't be deleted yet: a server still lists it, and detaching it
- * there isn't possible — typically a server destroyed OUTSIDE the stack
- * (console, API): its record keeps the key until Better Stack purges it, and
- * a detach of a destroyed server answers 404 (live, 2026-12-01). `holders`
- * names the servers that still list the key. The state row stays: run
- * `destroy` again later and it succeeds once the record is purged.
+ * The key can't be deleted: a server still has it, and Better Stack skipped
+ * that server when detaching, because it isn't running, is locked, or is a
+ * Kubernetes worker. `holders` names the servers. The state row stays: start,
+ * unlock or delete the server, then run `destroy` again.
  */
 export class SshKeyHeld extends Data.TaggedError("SshKeyHeld")<{
   readonly message: string;
@@ -58,10 +56,13 @@ export class SshKeyHeld extends Data.TaggedError("SshKeyHeld")<{
   }>;
 }> {}
 
-/** The servers (destroyed ones included, as the API lists them) that still list `slug`. */
+/** The servers that have `slug` (a destroyed one still lists its keys, but no longer holds them). */
 const holdersOf = (slug: string, availabilityZone: string | undefined) =>
   Cloud.listServer.items({ availabilityZone }).pipe(
-    Stream.filter((server) => (server.sshKeys ?? []).map(String).includes(slug)),
+    Stream.filter(
+      (server) =>
+        server.status !== "destroyed" && (server.sshKeys ?? []).map(String).includes(slug),
+    ),
     Stream.map((server) => ({ id: String(server.id), name: server.name, status: server.status })),
     Stream.runCollect,
     Effect.map((items) => Array.from(items)),
@@ -90,7 +91,7 @@ const deleteSshKey = wrapOp(Cloud.deleteSshKey, (input: Cloud.DeleteSshKeyReques
                     )
                     .join("; ")
                 : "a server the API no longer lists"
-            }. A destroyed server keeps its keys until Better Stack purges its record and can't be detached from; destroy will succeed once Better Stack purges that record, so run it again later.`,
+            }. Better Stack can't detach a key from a server that isn't running, is locked or is a Kubernetes worker: start, unlock or delete it, then run destroy again.`,
           }),
         ),
       ),
@@ -121,11 +122,10 @@ export type SshKey = Resource<
  *
  * **Deleting.** The API refuses to delete a key any server still has, so
  * the delete first detaches it from every server (`detach` with `all:
- * true`), then deletes, retrying for up to 2 minutes. A server destroyed
- * outside the stack keeps listing its keys until Better Stack purges its
- * record and can't be detached from: then the delete fails with
- * {@link SshKeyHeld} naming that server, the state row stays, and a later
- * `destroy` succeeds once the record is gone (observed live, 2026-12-01).
+ * true`), then deletes, retrying for up to 2 minutes. A server that isn't
+ * running, is locked or is a Kubernetes worker can't be detached from: then
+ * the delete fails with {@link SshKeyHeld} naming that server, and the state
+ * row stays.
  *
  * **Ownership.** Every object the stack creates carries an `alchemy` entry in its
  * `metadata` (`<stack>/<stage>/<resource id>#<instance>`), added on every write and left out of
@@ -223,8 +223,8 @@ export const SshKeyProvider = () =>
     adoptBy: { key: (props) => (props.slug === undefined ? undefined : { slug: props.slug }) },
     // The API refuses to delete a key ANY server still has — this stack's attachments, a server
     // created with the key in `sshKeys`, anyone's: detach it everywhere first (`all: true`, the
-    // documented way; live 2026-12-01: 202 with `servers: { queued, skipped }`). A destroyed
-    // server can't be detached from (it is skipped): the delete then retries, bounded.
+    // documented way; live 2026-12-01: 202 with `servers: { queued, skipped }`). The detach
+    // finishes after the response, so the delete retries, bounded.
     beforeDelete: (key) =>
       Cloud.detachSshKey({
         slug: key.slug,

@@ -395,7 +395,7 @@ it.live(
 );
 
 it.live(
-  "SSH keys: attach/detach with all, and a destroyed server holds its keys until purged",
+  "SSH keys: attach/detach with all, and a destroyed server no longer holds its keys",
   () =>
     Effect.gen(function* () {
       const { run, tenant } = freshTenant("ssh-all");
@@ -436,16 +436,19 @@ it.live(
       expect((detached as any).servers.queued).toEqual([s1]);
       expect((yield* run(Cloud.getServer({ id: s1 }))).sshKeys).toEqual(["k0"]);
 
-      // Destroyed while holding the key: detach 404s, delete is ssh_key_in_use until purged.
+      // Held by a running server: refused. Destroyed with the key: still listed, detach 404s,
+      // and the key can go (live, 2026-12-16; `destroyedHolderPurge` brings the old refusal back).
       yield* run(Cloud.attachSshKey({ slug: "k", serverIds: [s1] }));
+      const [running] = yield* failureOf(run(Cloud.deleteSshKey({ slug: "k" })));
+      expect(running.body.error.code).toEqual("ssh_key_in_use");
       yield* run(Cloud.deleteServer({ id: s1 }));
       tenant.settle();
       expect((yield* run(Cloud.getServer({ id: s1 }))).sshKeys).toEqual(["k0", "k"]);
       const [gone] = yield* failureOf(run(Cloud.detachSshKey({ slug: "k", serverIds: [s1] })));
       expect(gone._tag).toEqual("NotFound");
+      tenant.configure({ destroyedHolderPurge: 1 });
       const [inUse] = yield* failureOf(run(Cloud.deleteSshKey({ slug: "k" })));
       expect(inUse.body.error.code).toEqual("ssh_key_in_use");
-      tenant.configure({ destroyedHolderPurge: 1 });
       yield* run(Cloud.deleteSshKey({ slug: "k" }));
     }),
   options,

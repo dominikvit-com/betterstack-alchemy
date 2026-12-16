@@ -92,3 +92,15 @@ When an update of a parent resource fails and the next deploy has the parent's c
 - Reading from a database replica; adding a replica with the new wait; ClickHouse restores; rescaling ClickHouse, Kafka or a load balancer; a second Kafka broker; reserved IPv4 addresses; a Kubernetes version upgrade.
 - The container form of `Cloud.Service`, and the website frameworks `SvelteKit`, `SolidStart`, `Vocs`, `Waku`, `Vinext`, `Octane` and `Foldkit`: checked for their wiring only.
 - Incidents, Telemetry and Errors cases gated behind a paid plan (escalation policies, extra on-call schedules, the catalog, paid integrations), and anything that would notify a person. Account resources are offline only.
+
+## 2026-12-16: the bugs Better Stack reported fixed
+
+After Better Stack fixed most of the bugs found on 2026-12-01, each one that can be provoked was tried again, against the package generated from the official API descriptions. Two `MY1` instances, three Kubernetes clusters with one `AM1` worker in two of them, and one `AM1` server were created and deleted within 20 minutes.
+
+- **MySQL's first credential rotation: fixed.** On an instance that had never rotated, the new password and the previous one were both tried every few seconds for five minutes and never refused (phase `first-rotation`). On a second instance, four rotations in a row each returned a password that worked.
+- **Networks and firewalls on a Kubernetes cluster without workers: fixed.** A network attached while the cluster has no worker stays, a worker added afterwards gets an address on it, and the network stays when the last worker goes. A cluster created with a network and a firewall keeps both, and a firewall detaches and attaches with no worker. `Cloud.KubernetesCluster` no longer refuses this, and the suite's phases `cluster`, `updated`, `pool`, `networks` and `pool-removed` passed again with that change.
+- **`kubeconfig_rotated_at` after a rotation: fixed.** The cluster shows the new time at once.
+- **SSH keys held by a destroyed server: fixed.** A key is refused while a running server has it and can be deleted one second after that server is deleted. Two keys left from 2026-12-01 were deleted too, one of them by destroying the stack that beta.1 had saved.
+- **Deleting a volume whose create failed: not tried.** A failed create can't be provoked.
+
+The live tests of the free Cloud resources passed as well (31 passed, 13 offline-only cases skipped). Servers with their Services and websites, Postgres, Valkey, ClickHouse, Kafka and load balancers were not run again.

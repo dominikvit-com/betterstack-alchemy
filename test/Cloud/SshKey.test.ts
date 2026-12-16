@@ -277,7 +277,7 @@ const heldTest =
       }).test;
 
 heldTest?.provider.skipIf(mode !== "offline")(
-  "delete detaches the key from every server first, and a destroyed server's hold is a typed SshKeyHeld that a later destroy gets past (finding Y18.a/b)",
+  "delete detaches the key from every server first; a server destroyed outside the stack doesn't hold it, a stopped one does (typed SshKeyHeld)",
   (stack) =>
     Effect.gen(function* () {
       const h = held!;
@@ -299,6 +299,15 @@ heldTest?.provider.skipIf(mode !== "offline")(
           }),
         )).id,
       );
+      const until = (id: string, status: string) =>
+        Effect.gen(function* () {
+          let seen: string | undefined;
+          for (let i = 0; i < 50 && seen !== status; i++) {
+            seen = (yield* h.sdk(Cloud.getServer({ id }))).status;
+          }
+          expect(seen).toEqual(status);
+        });
+      yield* until(web, "running");
       // Delete: detached from every server (`all: true`), then deleted.
       const mark = h.mock.mark();
       yield* stack.destroy();
@@ -313,7 +322,7 @@ heldTest?.provider.skipIf(mode !== "offline")(
           .pipe(Effect.catchTag("NotFound", () => Effect.undefined)),
       ).toBeUndefined();
 
-      // A server destroyed OUTSIDE the stack still lists the key, and can't be detached from.
+      // A server destroyed OUTSIDE the stack still lists the key, and no longer holds it.
       const slug2 = name("ssh-key-held-2");
       yield* stack.deploy(
         BetterStack.Cloud.SshKey("Key", { ...team, slug: slug2, publicKey: KEY_2 }),
@@ -331,27 +340,46 @@ heldTest?.provider.skipIf(mode !== "offline")(
       );
       yield* h.sdk(Cloud.deleteServer({ id: gone }));
       h.mock.settle();
-      // Until the API answers it `destroyed` (the delete has finished; it still lists the key).
-      for (let i = 0; i < 50; i++) {
-        const s = yield* h.sdk(Cloud.getServer({ id: gone }));
-        if (s.status === "destroyed") break;
-      }
-      expect((yield* h.sdk(Cloud.getServer({ id: gone }))).status).toEqual("destroyed");
+      // The delete has finished; the server still lists the key.
+      yield* until(gone, "destroyed");
       expect((yield* h.sdk(Cloud.getServer({ id: gone }))).sshKeys).toEqual([slug2]);
+      yield* stack.destroy();
+      const keyOf = (s: string) =>
+        h
+          .sdk(Cloud.getSshKey({ slug: s }))
+          .pipe(Effect.catchTag("NotFound", () => Effect.undefined));
+      expect(yield* keyOf(slug2)).toBeUndefined();
+
+      // A STOPPED server is skipped by the detach, so it keeps the key: typed, naming it.
+      const slug3 = name("ssh-key-held-3");
+      yield* stack.deploy(
+        BetterStack.Cloud.SshKey("Key", { ...team, slug: slug3, publicKey: KEY_1 }),
+      );
+      const stopped = String(
+        (yield* h.sdk(
+          Cloud.createServer({
+            ...team,
+            name: name("ssh-held-stopped"),
+            serverType: "AM1",
+            image: "ubuntu-26-04",
+            sshKeys: [slug3],
+          }),
+        )).id,
+      );
+      yield* until(stopped, "running");
+      yield* h.sdk(Cloud.stopServer({ id: stopped }));
+      yield* until(stopped, "stopped");
       const error = yield* Effect.flip(stack.destroy());
       const text = JSON.stringify(error) + String((error as { message?: string }).message ?? "");
       expect(text).toContain("SshKeyHeld");
-      expect(text).toContain(`server ${gone}`);
-      expect(text).toContain("destroy will succeed once Better Stack purges that record");
-      // The state row stays (the key exists), and once Better Stack purges the record, destroy succeeds.
-      expect((yield* h.sdk(Cloud.getSshKey({ slug: slug2 }))).slug).toEqual(slug2);
-      h.mock.remove("cloud", "server", gone);
+      expect(text).toContain(`server ${stopped}`);
+      expect(text).not.toContain(`server ${gone}`);
+      // The state row stays (the key exists); once the server is gone, destroy succeeds.
+      expect((yield* keyOf(slug3))?.slug).toEqual(slug3);
+      yield* h.sdk(Cloud.deleteServer({ id: stopped }));
+      yield* until(stopped, "destroyed");
       yield* stack.destroy();
-      expect(
-        yield* h
-          .sdk(Cloud.getSshKey({ slug: slug2 }))
-          .pipe(Effect.catchTag("NotFound", () => Effect.undefined)),
-      ).toBeUndefined();
+      expect(yield* keyOf(slug3)).toBeUndefined();
       h.mock.remove("cloud", "server", web);
     }),
   { ...options, timeout: 60_000 },

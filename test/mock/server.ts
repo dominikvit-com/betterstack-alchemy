@@ -25,11 +25,9 @@ import {
   type OtlpProtobufRecord,
 } from "./dataplane.ts";
 import {
-  APPLIED_TO_WORKERS,
   BLANK_NAME_REFUSED,
   coerce,
   FREE_PLAN_REFUSALS,
-  hasReadyWorker,
   IGNORED_NULLS,
   preCoercionIssues,
   SECOND_SCHEDULE_REFUSAL,
@@ -95,9 +93,9 @@ export interface MockOptions {
    */
   listLag: number;
   /**
-   * Refused deletes of an item (an SSH key) a DESTROYED holder (a server) still
-   * lists before Better Stack purges that record. Default Infinity (live: "until
-   * the destroyed record is purged", no time given).
+   * Refused deletes of an item (an SSH key) that only a DESTROYED holder (a server)
+   * still lists. Default 0, as the API answers since 2026-12-16; it used to refuse until
+   * the destroyed record was purged (`Infinity`).
    */
   destroyedHolderPurge: number;
   /**
@@ -130,7 +128,7 @@ export const DEFAULT_OPTIONS: MockOptions = {
   semanticValidation: true,
   coerce: true,
   listLag: 0,
-  destroyedHolderPurge: Number.POSITIVE_INFINITY,
+  destroyedHolderPurge: 0,
   listDestroyed: false,
   plan: "paid",
   ingestWarmup: 0,
@@ -1232,12 +1230,10 @@ export class Tenant {
     }
     const now = this.now();
     const rec = this.newRecord(model, id, attrs, scope, zone, teamId);
-    // A new cluster has no workers (live: `nodes_total: 0`), so the lists it would apply to
-    // them are dropped.
-    if (APPLIED_TO_WORKERS[model.name] !== undefined) {
+    // A new cluster has no workers (live: `nodes_total: 0`).
+    if (model.name === "kubernetes_cluster") {
       rec.attrs.nodes_ready = 0;
       rec.attrs.nodes_total = 0;
-      for (const field of APPLIED_TO_WORKERS[model.name]!) rec.attrs[field] = [];
     }
     rec.attrs.created_at ??= now;
     rec.attrs.updated_at ??= now;
@@ -2090,20 +2086,18 @@ export class Tenant {
       for (const change of other.binding?.InPlace ?? []) {
         if (!change.Items || !releases.includes(change.Field)) continue;
         if (this.itemResourceOf(api, change) !== model) continue;
-        const holder = [...this.store(other, zone).values()].find(
+        const holders = [...this.store(other, zone).values()].filter(
           (h) =>
             Array.isArray(h.attrs[change.Field]) &&
             (h.attrs[change.Field] as unknown[]).map(String).includes(rec.id),
         );
-        // A DESTROYED holder keeps the item listed until Better Stack purges its record
-        // (live, SSH keys): knob `destroyedHolderPurge` refusals, then the record is gone.
-        if (holder?.deleted) {
-          holder.purgeRefusals = (holder.purgeRefusals ?? 0) + 1;
-          if (holder.purgeRefusals > this.options.destroyedHolderPurge) {
-            this.store(other, zone).delete(holder.id);
-            continue;
-          }
-        }
+        // A DESTROYED holder still lists the item, but holds it only for as many refused
+        // deletes as the knob `destroyedHolderPurge` says.
+        const holder = holders.find((h) => {
+          if (!h.deleted) return true;
+          h.purgeRefusals = (h.purgeRefusals ?? 0) + 1;
+          return h.purgeRefusals <= this.options.destroyedHolderPurge;
+        });
         if (holder !== undefined) {
           throw new HttpError(
             409,
@@ -2850,8 +2844,14 @@ export class Tenant {
       ids = Array.isArray(value) ? value.map(String) : value === undefined ? [] : [String(value)];
       if (change.SelfVar && vars[change.SelfVar]) ids = [vars[change.SelfVar]!];
     }
-    // An unassign that does not name the holder: whichever record holds the item.
-    if (change.Items && change.SelfParam && ids.length === 0) {
+    // An unassign that does not name the holder: whichever record holds the item (an empty
+    // list names none: `all` when every server was skipped).
+    if (
+      change.Items &&
+      change.SelfParam &&
+      ids.length === 0 &&
+      !Array.isArray(body[change.SelfParam])
+    ) {
       ids = this.live(model, zone)
         .filter(
           (r) =>
@@ -2877,12 +2877,7 @@ export class Tenant {
           code: "ip_is_primary",
         });
       }
-      // Without a ready worker the API accepts the change (`202`) and drops it.
-      const dropped =
-        (APPLIED_TO_WORKERS[model.name] ?? []).includes(change.Field) && !hasReadyWorker(rec.attrs);
-      if (dropped) {
-        // Nothing changes.
-      } else if (change.Items) {
+      if (change.Items) {
         const current = Array.isArray(rec.attrs[change.Field])
           ? (rec.attrs[change.Field] as unknown[]).map(String)
           : [];

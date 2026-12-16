@@ -49,21 +49,6 @@ const unit = { tags: ["provider:betterstack:cloud", "unit"], timeout: 60_000 };
 
 const team = mode === "offline" ? { teamId: "t1" } : {};
 
-/**
- * Offline: give a mock cluster a ready worker (the mock has none of its own),
- * so it applies networks and firewalls as the API does once a node pool has one.
- */
-const withWorker = (id: string, ready = true) => {
-  if (mode === "offline") {
-    mock.update("cloud", "kubernetes_cluster", id, {
-      nodes_ready: ready ? 1 : 0,
-      nodes_total: ready ? 1 : 0,
-    });
-  }
-};
-/** Attachments need a worker: offline seeds one; live (no node pool here) leaves them out. */
-const attachable = mode === "offline";
-
 /** The cluster as the API answers it, `undefined` once it is gone (404 or `destroyed`). */
 const getCluster = (id: string) =>
   sdk(Cloud.getKubernetesCluster({ id })).pipe(
@@ -119,8 +104,7 @@ run(
           });
         });
 
-      // Create: blocks until running; the API server URL is ready to use. No network yet: a
-      // new cluster has no worker (see the refusal test below).
+      // Create: blocks until running; the API server URL is ready to use.
       const created = yield* stack.deploy(
         stackOf({
           version: "1.35",
@@ -155,23 +139,19 @@ run(
       );
       expect(writes(created.id, clusterName)).toEqual(before);
 
-      // Update in place: the write-only API ranges and metadata, and (now that a node pool
-      // has a worker) the network, waited for until the API lists it.
-      withWorker(created.id);
+      // Update in place: the write-only API ranges, metadata and the network.
       const updated = yield* stack.deploy(
         stackOf({
           version: "1.35",
           apiAllowedCidrs: ["203.0.113.0/24", "198.51.100.0/24"],
           metadata: { env: "test" },
-          network: attachable,
+          network: true,
           firewall: false,
         }),
       );
       expect(updated.id).toEqual(created.id);
-      if (attachable) {
-        expect(updated.networkIds?.length).toEqual(1);
-        expect((yield* getCluster(created.id))?.networkIds).toEqual(updated.networkIds);
-      }
+      expect(updated.networkIds?.length).toEqual(1);
+      expect((yield* getCluster(created.id))?.networkIds).toEqual(updated.networkIds);
       expect(withoutOwner((yield* getCluster(created.id))?.metadata)).toEqual({ env: "test" });
       if (mode === "offline") {
         const patch = mock
@@ -195,7 +175,7 @@ run(
           apiAllowedCidrs: ["203.0.113.0/24", "198.51.100.0/24"],
           metadata: { env: "test" },
           network: false,
-          firewall: attachable,
+          firewall: true,
         }),
       );
       expect(upgraded.id).toEqual(created.id);
@@ -204,7 +184,7 @@ run(
       expect((yield* getCluster(created.id))?.version).toEqual("1.36");
       // The end state: the network is detached, the firewall attached.
       expect((yield* getCluster(created.id))?.networkIds ?? []).toEqual([]);
-      expect((yield* getCluster(created.id))?.firewallIds?.length).toEqual(attachable ? 1 : 0);
+      expect((yield* getCluster(created.id))?.firewallIds?.length).toEqual(1);
       if (mode === "offline") {
         expect(calls("upgrade_kubernetes_cluster", created.id)).toEqual(1);
         expect(calls("attach_kubernetes_cluster_firewall", created.id)).toEqual(1);
@@ -740,7 +720,7 @@ credsBusyTest.provider.skipIf(mode !== "offline")(
 );
 
 offline(
-  "networks and firewalls need a ready worker: refused, typed, without one; waited for with one",
+  "a cluster without workers takes networks and a firewall from its first deploy",
   (stack) =>
     Effect.gen(function* () {
       yield* stack.destroy();
@@ -749,98 +729,44 @@ offline(
           Effect.map((f) => String(f.id)),
         );
       const [fwA, fwB] = [yield* firewall("a"), yield* firewall("b")];
-      const props = { ...team, name: name("k8s-empty") };
+      const network = String(
+        (yield* sdk(
+          Cloud.createNetwork({
+            ...team,
+            name: name("k8s-empty-net"),
+            ipPrefix: "10.85.0.0",
+            ipPrefixLength: 24,
+          }),
+        )).id,
+      );
+      const props = { ...team, name: name("k8s-empty"), networkIds: [network] };
       const actions = (since: number) =>
         mock
           .requests({ since, writes: true })
-          .filter((r) => (r.operationId ?? "").endsWith("_kubernetes_cluster_firewall"))
+          .filter((r) => /_kubernetes_cluster_(firewall|network)$/.test(r.operationId ?? ""))
           .map((r) => [r.method, r.path]);
 
-      // A create with a firewall (no worker can exist yet) is refused before anything is created.
+      // In the create body, not as attach calls after it.
       const creating = mock.mark();
-      const refused = yield* Effect.flip(
-        stack.deploy(
-          BetterStack.Cloud.KubernetesCluster("Empty", { ...props, firewallIds: [fwA] }),
-        ),
-      );
-      expect(refused._tag).toEqual("KubernetesClusterHasNoWorkers");
-      expect((refused as BetterStack.Cloud.KubernetesClusterHasNoWorkers).ids).toEqual([fwA]);
-      expect(
-        (refused as BetterStack.Cloud.KubernetesClusterHasNoWorkers).clusterId,
-      ).toBeUndefined();
-      expect(
-        mock
-          .requests({ since: creating, writes: true })
-          .filter((r) => (r.operationId ?? "").includes("kubernetes_cluster")),
-      ).toEqual([]);
-
-      // Created without it; still no worker: attaching it is refused, nothing is sent.
-      const created = yield* stack.deploy(BetterStack.Cloud.KubernetesCluster("Empty", props));
-      const early = mock.mark();
-      const noWorker = yield* Effect.flip(
-        stack.deploy(
-          BetterStack.Cloud.KubernetesCluster("Empty", { ...props, firewallIds: [fwA] }),
-        ),
-      );
-      expect(noWorker._tag).toEqual("KubernetesClusterHasNoWorkers");
-      expect((noWorker as BetterStack.Cloud.KubernetesClusterHasNoWorkers).clusterId).toEqual(
-        created.id,
-      );
-      expect(actions(early)).toEqual([]);
-      // What the API does with such a request: `202`, and nothing attached.
-      yield* sdk(Cloud.attachKubernetesClusterFirewall({ id: created.id, firewallId: fwA }));
-      expect((yield* getCluster(created.id))?.firewallIds).toEqual([]);
-
-      // With a ready worker: attached, and the deploy returns once the API lists it.
-      withWorker(created.id);
-      const attached = yield* stack.deploy(
+      const created = yield* stack.deploy(
         BetterStack.Cloud.KubernetesCluster("Empty", { ...props, firewallIds: [fwA] }),
       );
-      expect(attached.firewallIds).toEqual([fwA]);
-      expect((yield* getCluster(created.id))?.firewallIds).toEqual([fwA]);
+      expect(created.nodesReady).toEqual(0);
+      expect(created.networkIds).toEqual([network]);
+      expect(created.firewallIds).toEqual([fwA]);
+      expect(actions(creating)).toEqual([]);
 
-      // The workers go (the lists read back empty): the kept firewall plans and sends nothing.
-      withWorker(created.id, false);
-      mock.update("cloud", "kubernetes_cluster", created.id, { firewall_ids: [] });
-      const kept = mock.mark();
-      yield* stack.deploy(
-        BetterStack.Cloud.KubernetesCluster("Empty", {
-          ...props,
-          firewallIds: [fwA],
-          metadata: { round: "2" },
-        }),
-      );
-      expect(actions(kept)).toEqual([]);
-      // A swap without a worker is refused before the detach (nothing half-done).
-      const swapEarly = mock.mark();
-      const swapRefused = yield* Effect.flip(
-        stack.deploy(
-          BetterStack.Cloud.KubernetesCluster("Empty", {
-            ...props,
-            firewallIds: [fwB],
-            metadata: { round: "2" },
-          }),
-        ),
-      );
-      expect(swapRefused._tag).toEqual("KubernetesClusterHasNoWorkers");
-      expect(actions(swapEarly)).toEqual([]);
-
-      // With a worker again, a swap detaches the previous firewall before attaching the new one.
-      withWorker(created.id);
-      mock.update("cloud", "kubernetes_cluster", created.id, { firewall_ids: [fwA] });
+      // A swap detaches the previous firewall before attaching the new one.
       const swap = mock.mark();
       const swapped = yield* stack.deploy(
-        BetterStack.Cloud.KubernetesCluster("Empty", {
-          ...props,
-          firewallIds: [fwB],
-          metadata: { round: "2" },
-        }),
+        BetterStack.Cloud.KubernetesCluster("Empty", { ...props, firewallIds: [fwB] }),
       );
       expect(actions(swap)).toEqual([
         ["DELETE", `/v1/kubernetes-clusters/${created.id}/firewalls/${fwA}`],
         ["POST", `/v1/kubernetes-clusters/${created.id}/firewalls`],
       ]);
       expect(swapped.firewallIds).toEqual([fwB]);
+      expect((yield* getCluster(created.id))?.firewallIds).toEqual([fwB]);
       yield* stack.destroy();
     }),
   unit,

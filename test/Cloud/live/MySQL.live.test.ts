@@ -62,6 +62,7 @@ const PHASES = [
   "drift",
   "snapshot",
   "rotate",
+  "first-rotation",
   "rotate-settings",
   "update-then-rotate",
   "restore",
@@ -614,6 +615,47 @@ const runPhase = (current: Phase) =>
         expect(records.slice(1).map((r) => r.newPassword.accepted)).toEqual([true, true, true]);
         return;
       }
+      case "first-rotation": {
+        // Run right after `base`, on an instance that has never rotated. On 2026-12-01 the first
+        // rotation's password worked for seconds and then never again, so one success proves
+        // nothing: both passwords are tried for five minutes.
+        const facts = requireFacts();
+        const before = (yield* stateAttrs("My")) as BetterStack.Cloud.MySQLAttributes;
+        expect(before.rotatingUntil).toBeUndefined();
+        writeJson(factsFile, { ...facts, rotation: "r1" });
+        const { db } = yield* deploy("first-rotation", { version: "v2" }, false);
+        expect(Redacted.value(db.password!)).not.toEqual(Redacted.value(before.password!));
+        const started = Date.now();
+        const since = () => Math.round((Date.now() - started) / 1000);
+        const attempt = (of: BetterStack.Cloud.MySQLAttributes) =>
+          Effect.result(
+            withMy(
+              of.publicConnectionUri,
+              of.caCertificate,
+              (c) => rows(c, "SELECT 1 AS one"),
+              db.endpoint,
+            ),
+          ).pipe(Effect.map((r) => (r._tag === "Success" ? "ok" : errorCodeOf(r.failure))));
+        const attempts: Array<{ t: number; fresh: string; old: string; same: boolean }> = [];
+        while (since() < 300) {
+          const answered = yield* sdk(Cloud.credentialsMysql({ id: facts.mysqlId }));
+          attempts.push({
+            t: since(),
+            fresh: yield* attempt(db),
+            old: yield* attempt(before),
+            same: fingerprint(answered.password) === fingerprint(db.password),
+          });
+          yield* Effect.sleep("5 seconds");
+        }
+        yield* log("first-rotation", { rotatingUntil: db.rotatingUntil, attempts });
+        // Allowed to take a few seconds to start working, never to stop again.
+        const firstOk = attempts.findIndex((a) => a.fresh === "ok");
+        expect(firstOk).toBeGreaterThanOrEqual(0);
+        expect(attempts[firstOk]!.t).toBeLessThan(60);
+        expect(attempts.slice(firstOk).filter((a) => a.fresh !== "ok")).toEqual([]);
+        expect(attempts.filter((a) => a.old !== "ok" || !a.same)).toEqual([]);
+        return;
+      }
       case "rotate-settings": {
         // A (non-first) rotation and a settings change in one deploy.
         const facts = requireFacts();
@@ -1008,6 +1050,7 @@ const TIMEOUT: Record<Phase, number> = {
   drift: 15 * 60_000,
   snapshot: 40 * 60_000,
   rotate: 40 * 60_000,
+  "first-rotation": 15 * 60_000,
   "rotate-settings": 15 * 60_000,
   "update-then-rotate": 15 * 60_000,
   restore: 60 * 60_000,

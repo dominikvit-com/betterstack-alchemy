@@ -519,7 +519,7 @@ it.live(
 );
 
 it.live(
-  "refuses an SSH key's delete while a server holds it, even after the server is gone",
+  "refuses an SSH key's delete while a server holds it, until the server is gone",
   () =>
     Effect.gen(function* () {
       const { run, tenant } = freshTenant("ssh-hold");
@@ -529,8 +529,7 @@ it.live(
       const [held] = yield* failureOf(run(Cloud.deleteSshKey({ slug: "held" })));
       expect(held._tag).toEqual("SshKeyInUse");
       yield* run(Cloud.deleteServer({ id: web }));
-      const [still] = yield* failureOf(run(Cloud.deleteSshKey({ slug: "held" })));
-      expect(still._tag).toEqual("SshKeyInUse");
+      yield* run(Cloud.deleteSshKey({ slug: "held" }));
 
       // Released first, the key goes.
       yield* run(sshKey("free"));

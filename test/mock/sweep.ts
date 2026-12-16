@@ -20,7 +20,6 @@ import * as Ingest from "../../src/sdk/services/ingest.ts";
 import * as Telemetry from "../../src/sdk/services/telemetry.ts";
 import { loadSources, type CatalogResource } from "./bindings.ts";
 import { freshTenant } from "./harness.ts";
-import { APPLIED_TO_WORKERS } from "./live-rules.ts";
 import { loadModels } from "./model.ts";
 import { objectView, repairSample, sample, validate } from "./schema.ts";
 import { camel, resolve, schemaAt, type ApiName, type Json, type OperationSpec } from "./spec.ts";
@@ -358,14 +357,12 @@ const sweepPass = (
           read,
           createBody,
           got,
-          // Not echoed by a read: write-only fields, and what a create drops by the rules of
-          // the live API (a cluster's networks and firewalls, which only its workers take).
+          // Not echoed by a read: write-only fields.
           new Set([
             ...resource.writeOnlyFields,
             ...INLINE_CHILDREN,
             // Answered as the DNS records made from them.
             "cloudflare_records",
-            ...(APPLIED_TO_WORKERS[create?.operationId.replace(/^create_/, "") ?? ""] ?? []),
           ]),
         );
         if (mismatches.length > 0) {
