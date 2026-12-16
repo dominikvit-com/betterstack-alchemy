@@ -215,6 +215,10 @@ it.live(
       expect(ticks).toBeGreaterThanOrEqual(3);
       // Still alive: the loop holds the process like systemd expects.
       expect(child.exitCode).toBeNull();
+      // The pipe is read after the file is written, later still on a busy machine (bounded).
+      for (let attempt = 0; attempt < 50 && !output.join("").includes("worker tick"); attempt++) {
+        yield* Effect.sleep("100 millis");
+      }
       expect(output.join("")).toContain("worker tick");
       rmSync(program.appDir, { recursive: true, force: true });
     }),
