@@ -234,15 +234,15 @@ const byName = BetterStack.Cloud.Postgres.lookup({ name: "app-db" });
 </div>
 <div class="ref-param" id="prop-idleintransactionsessiontimeout">
 <p class="ref-param__head"><code class="ref-param__name">idleInTransactionSessionTimeout</code> <code class="ref-param__type">number</code></p>
-<p class="ref-param__desc">How long a session can stay idle inside a transaction before PostgreSQL ends it, in milliseconds, from 0 to 86400000. Set it to <code>0</code> for no limit.</p>
+<p class="ref-param__desc">How long a session can stay idle inside a transaction before PostgreSQL ends it, in milliseconds, from <code>0</code> to <code>86400000</code>. Set it to <code>0</code> for no limit.</p>
 </div>
 <div class="ref-param" id="prop-logmindurationstatement">
 <p class="ref-param__head"><code class="ref-param__name">logMinDurationStatement</code> <code class="ref-param__type">number</code></p>
-<p class="ref-param__desc">How long a statement must run before we log it, in milliseconds, from -1 to 600000. Set it to <code>-1</code> to log none.</p>
+<p class="ref-param__desc">How long a statement must run before PostgreSQL logs it, in milliseconds, from <code>-1</code> to <code>600000</code>. Set it to <code>-1</code> to log none.</p>
 </div>
 <div class="ref-param" id="prop-metadata">
 <p class="ref-param__head"><code class="ref-param__name">metadata</code> <code class="ref-param__type">CreatePostgresRequestMetadataMap</code></p>
-<p class="ref-param__desc">Your own tags, as string keys and values. An update replaces all tags.</p>
+<p class="ref-param__desc">Your own tags, as string keys and values. At most 10.</p>
 </div>
 <div class="ref-param" id="prop-migrations">
 <p class="ref-param__head"><code class="ref-param__name">migrations</code> <code class="ref-param__type">string | { dir: string; table?: string | undefined; } | { out: string; }</code></p>
@@ -258,11 +258,11 @@ const byName = BetterStack.Cloud.Postgres.lookup({ name: "app-db" });
 </div>
 <div class="ref-param" id="prop-publicaccess">
 <p class="ref-param__head"><code class="ref-param__name">publicAccess</code> <code class="ref-param__type">boolean</code></p>
-<p class="ref-param__desc">Whether the direct and pooled endpoints are also reachable from the internet. Connections use TLS.</p>
+<p class="ref-param__desc">Whether clients can also connect to the instance from the internet. Connections use TLS.</p>
 </div>
 <div class="ref-param" id="prop-replicacount">
 <p class="ref-param__head"><code class="ref-param__name">replicaCount</code> <code class="ref-param__type">number</code></p>
-<p class="ref-param__desc">How many read replicas the instance has, from 0 to 2.</p>
+<p class="ref-param__desc">How many read replicas the instance has, from <code>0</code> to <code>2</code>.</p>
 </div>
 <div class="ref-param" id="prop-rotatecredentials">
 <p class="ref-param__head"><code class="ref-param__name">rotateCredentials</code> <code class="ref-param__type">string</code></p>
@@ -270,7 +270,7 @@ const byName = BetterStack.Cloud.Postgres.lookup({ name: "app-db" });
 </div>
 <div class="ref-param" id="prop-statementtimeout">
 <p class="ref-param__head"><code class="ref-param__name">statementTimeout</code> <code class="ref-param__type">number</code></p>
-<p class="ref-param__desc">How long a statement can run before PostgreSQL cancels it, in milliseconds, from 0 to 3600000. Set it to <code>0</code> for no limit.</p>
+<p class="ref-param__desc">How long a statement can run before PostgreSQL cancels it, in milliseconds, from <code>0</code> to <code>3600000</code>. Set it to <code>0</code> for no limit.</p>
 </div>
 <div class="ref-param" id="prop-teamid">
 <p class="ref-param__head"><code class="ref-param__name">teamId</code> <code class="ref-param__type">string</code></p>
@@ -282,7 +282,7 @@ const byName = BetterStack.Cloud.Postgres.lookup({ name: "app-db" });
 </div>
 <div class="ref-param" id="prop-workmemmb">
 <p class="ref-param__head"><code class="ref-param__name">workMemMb</code> <code class="ref-param__type">number</code></p>
-<p class="ref-param__desc">The memory each sort or hash operation can use, in MiB, from 1 to 256.</p>
+<p class="ref-param__desc">The memory each sort or hash operation can use, in MiB, from <code>1</code> to <code>256</code>.</p>
 </div>
 </div>
 
@@ -367,11 +367,11 @@ const byName = BetterStack.Cloud.Postgres.lookup({ name: "app-db" });
 </div>
 <div class="ref-param" id="attr-databases">
 <p class="ref-param__head"><code class="ref-param__name">databases</code> <code class="ref-param__type">string[]</code></p>
-<p class="ref-param__desc">The names of the instance's databases, sorted. Add and remove them with <code>betterstack postgres-database</code>.</p>
+<p class="ref-param__desc">The names of the instance's databases. Add databases via <a href="https://betterstack.com/docs/cloud/api/postgres-databases/create-postgres-database/">Create a PostgreSQL database</a>.</p>
 </div>
 <div class="ref-param" id="attr-endpoint">
 <p class="ref-param__head"><code class="ref-param__name">endpoint</code> <code class="ref-param__type">PostgresEndpoint</code></p>
-<p class="ref-param__desc">Where to connect to the instance. Connect directly on <code>port</code>, or through PgBouncer on <code>pooled_port</code>.</p>
+<p class="ref-param__desc">Where to connect to the instance. Connect straight to PostgreSQL on <code>port</code>, or through PgBouncer on <code>pooled_port</code>.</p>
 </div>
 <div class="ref-param" id="attr-enginepatchversion">
 <p class="ref-param__head"><code class="ref-param__name">enginePatchVersion</code> <code class="ref-param__type">string | null</code></p>
@@ -379,15 +379,15 @@ const byName = BetterStack.Cloud.Postgres.lookup({ name: "app-db" });
 </div>
 <div class="ref-param" id="attr-engineversion">
 <p class="ref-param__head"><code class="ref-param__name">engineVersion</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The PostgreSQL major version, such as <code>19</code>. List the versions with <code>betterstack postgres-version list</code>. Defaults to the newest version we offer.</p>
+<p class="ref-param__desc">The PostgreSQL major version, such as <code>19</code>. Get the versions via <a href="https://betterstack.com/docs/cloud/api/postgres-versions/list-postgres-versions/">List PostgreSQL versions</a>.</p>
 </div>
 <div class="ref-param" id="attr-firewallids">
 <p class="ref-param__head"><code class="ref-param__name">firewallIds</code> <code class="ref-param__type">string[]</code></p>
-<p class="ref-param__desc">The ID of the firewall attached to every member, at most one.</p>
+<p class="ref-param__desc">The ID of the firewall attached to every node. An instance can have at most one firewall. Order doesn't matter.</p>
 </div>
 <div class="ref-param" id="attr-idleintransactionsessiontimeout">
 <p class="ref-param__head"><code class="ref-param__name">idleInTransactionSessionTimeout</code> <code class="ref-param__type">number</code></p>
-<p class="ref-param__desc">How long a session can stay idle inside a transaction before PostgreSQL ends it, in milliseconds, from 0 to 86400000. Set it to <code>0</code> for no limit.</p>
+<p class="ref-param__desc">How long a session can stay idle inside a transaction before PostgreSQL ends it, in milliseconds, from <code>0</code> to <code>86400000</code>. Set it to <code>0</code> for no limit.</p>
 </div>
 <div class="ref-param" id="attr-latestsnapshotat">
 <p class="ref-param__head"><code class="ref-param__name">latestSnapshotAt</code> <code class="ref-param__type">string | null</code></p>
@@ -395,71 +395,67 @@ const byName = BetterStack.Cloud.Postgres.lookup({ name: "app-db" });
 </div>
 <div class="ref-param" id="attr-logmindurationstatement">
 <p class="ref-param__head"><code class="ref-param__name">logMinDurationStatement</code> <code class="ref-param__type">number</code></p>
-<p class="ref-param__desc">How long a statement must run before we log it, in milliseconds, from -1 to 600000. Set it to <code>-1</code> to log none.</p>
+<p class="ref-param__desc">How long a statement must run before PostgreSQL logs it, in milliseconds, from <code>-1</code> to <code>600000</code>. Set it to <code>-1</code> to log none.</p>
 </div>
 <div class="ref-param" id="attr-maxconnections">
 <p class="ref-param__head"><code class="ref-param__name">maxConnections</code> <code class="ref-param__type">number</code></p>
-<p class="ref-param__desc">The most direct connections to PostgreSQL at once.</p>
+<p class="ref-param__desc">How many clients can connect straight to PostgreSQL at once, without going through PgBouncer.</p>
 </div>
 <div class="ref-param" id="attr-maxpooledconnections">
 <p class="ref-param__head"><code class="ref-param__name">maxPooledConnections</code> <code class="ref-param__type">number</code></p>
-<p class="ref-param__desc">The most client connections to PgBouncer at once.</p>
+<p class="ref-param__desc">How many clients can connect through PgBouncer at once.</p>
 </div>
 <div class="ref-param" id="attr-members">
 <p class="ref-param__head"><code class="ref-param__name">members</code> <code class="ref-param__type">PostgresMembersItem[]</code></p>
-<p class="ref-param__desc">The primary and the replicas that run the instance.</p>
+<p class="ref-param__desc">The instance's nodes, the primary and its replicas.</p>
 </div>
 <div class="ref-param" id="attr-metadata">
 <p class="ref-param__head"><code class="ref-param__name">metadata</code> <code class="ref-param__type">PostgresMetadataMap</code></p>
-<p class="ref-param__desc">Your own tags, as string keys and values. An update replaces all tags.</p>
+<p class="ref-param__desc">Your own tags, as string keys and values. At most 10.</p>
 </div>
 <div class="ref-param" id="attr-name">
 <p class="ref-param__head"><code class="ref-param__name">name</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The instance's name, at most 255 characters. Must be unique among the organization's PostgreSQL instances that aren't destroyed or failed.</p>
+<p class="ref-param__desc">The instance's name, at most 255 characters.</p>
 </div>
 <div class="ref-param" id="attr-networkids">
 <p class="ref-param__head"><code class="ref-param__name">networkIds</code> <code class="ref-param__type">string[]</code></p>
-<p class="ref-param__desc">The IDs of your networks attached to every member. Must belong to the instance's team.</p>
-</div>
-<div class="ref-param" id="attr-preupgradesnapshotid">
-<p class="ref-param__head"><code class="ref-param__name">preUpgradeSnapshotId</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The ID of the snapshot we created before the upgrade.</p>
+<p class="ref-param__desc">The IDs of the private networks attached to every node. Order doesn't matter.</p>
 </div>
 <div class="ref-param" id="attr-publicaccess">
 <p class="ref-param__head"><code class="ref-param__name">publicAccess</code> <code class="ref-param__type">boolean</code></p>
-<p class="ref-param__desc">Whether the direct and pooled endpoints are also reachable from the internet. Connections use TLS.</p>
+<p class="ref-param__desc">Whether clients can also connect to the instance from the internet. Connections use TLS.</p>
 </div>
 <div class="ref-param" id="attr-readonly">
 <p class="ref-param__head"><code class="ref-param__name">readOnly</code> <code class="ref-param__type">boolean</code></p>
-<p class="ref-param__desc">Whether we've made PostgreSQL read-only because its disk is nearly full.</p>
+<p class="ref-param__desc">Whether the instance accepts only reads because its disk is nearly full.</p>
 </div>
 <div class="ref-param" id="attr-replicacount">
 <p class="ref-param__head"><code class="ref-param__name">replicaCount</code> <code class="ref-param__type">number</code></p>
-<p class="ref-param__desc">How many read replicas the instance has, from 0 to 2.</p>
+<p class="ref-param__desc">How many read replicas the instance has, from <code>0</code> to <code>2</code>.</p>
 </div>
 <div class="ref-param" id="attr-statementtimeout">
 <p class="ref-param__head"><code class="ref-param__name">statementTimeout</code> <code class="ref-param__type">number</code></p>
-<p class="ref-param__desc">How long a statement can run before PostgreSQL cancels it, in milliseconds, from 0 to 3600000. Set it to <code>0</code> for no limit.</p>
+<p class="ref-param__desc">How long a statement can run before PostgreSQL cancels it, in milliseconds, from <code>0</code> to <code>3600000</code>. Set it to <code>0</code> for no limit.</p>
 </div>
 <div class="ref-param" id="attr-status">
-<p class="ref-param__head"><code class="ref-param__name">status</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The instance's status. After you create or restore an instance, get it until its <code>status</code> is <code>running</code>. A failed or destroyed instance stays that way. - <code>provisioning</code>: We're setting up the instance. - <code>running</code>: The instance is ready. - <code>degraded</code>: A member is down, replication is broken or the disk is nearly full. <code>status_message</code> says which. - <code>rescaling</code>: We're changing the instance's type. - <code>upgrading</code>: We're upgrading PostgreSQL to a new major version. - <code>restoring</code>: We're restoring the instance from a snapshot. - <code>failed</code>: Setting up the instance failed. <code>status_message</code> says why. - <code>destroyed</code>: The instance is destroyed.</p>
+<p class="ref-param__head"><code class="ref-param__name">status</code> <code class="ref-param__type">&quot;failed&quot; | &quot;provisioning&quot; | &quot;running&quot; | &quot;degraded&quot; | &quot;rescaling&quot; | &quot;upgrading&quot; | &quot;restoring&quot; | &quot;destroyed&quot;</code></p>
+<p class="ref-param__desc">The instance's status. After you create or restore an instance, get it until its status is <code>running</code>. A failed or destroyed instance stays that way.</p>
 </div>
 <div class="ref-param" id="attr-statusmessage">
 <p class="ref-param__head"><code class="ref-param__name">statusMessage</code> <code class="ref-param__type">string | null</code></p>
-<p class="ref-param__desc">More about the status, such as why the instance failed or is degraded, a replica being rebuilt or an action that didn't finish.</p>
+<p class="ref-param__desc">More about the status, such as why the instance failed or is degraded, that a replica is being rebuilt, or that an action didn't finish.</p>
 </div>
 <div class="ref-param" id="attr-teamid">
 <p class="ref-param__head"><code class="ref-param__name">teamId</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The ID of the team that owns the instance. <code>betterstack team list</code> shows it. Can't be changed after the instance is created.</p>
+<p class="ref-param__desc">The ID of the team that owns the instance. Get the team ID via <a href="https://betterstack.com/docs/uptime/api/teams/list/">List teams</a>.</p>
 </div>
 <div class="ref-param" id="attr-term">
 <p class="ref-param__head"><code class="ref-param__name">term</code> <code class="ref-param__type">&quot;monthly&quot; | &quot;annual&quot;</code></p>
-<p class="ref-param__desc">The billing term. Defaults to <code>monthly</code>. A change applies at once, from <code>monthly</code> to <code>annual</code> or back. Billing ends the current term and starts the new one. Sending the current term changes nothing. - <code>monthly</code>: The instance is billed each month. - <code>annual</code>: The instance is paid for a year at a time.</p>
+<p class="ref-param__desc">The billing term.</p>
 </div>
 <div class="ref-param" id="attr-type">
 <p class="ref-param__head"><code class="ref-param__name">type</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The PostgreSQL type, which sets the instance's size. List the types with <code>betterstack postgres-type list</code>.</p>
+<p class="ref-param__desc">The instance's type, such as <code>PG1</code>, which sets its size. Get the types via <a href="https://betterstack.com/docs/cloud/api/postgres-types/list-postgres-types/">List PostgreSQL types</a>.</p>
 </div>
 <div class="ref-param" id="attr-updatedat">
 <p class="ref-param__head"><code class="ref-param__name">updatedAt</code> <code class="ref-param__type">string</code></p>
@@ -471,11 +467,11 @@ const byName = BetterStack.Cloud.Postgres.lookup({ name: "app-db" });
 </div>
 <div class="ref-param" id="attr-users">
 <p class="ref-param__head"><code class="ref-param__name">users</code> <code class="ref-param__type">PostgresUsersItem[]</code></p>
-<p class="ref-param__desc">The instance's SQL users. Add and remove users and get their passwords with <code>betterstack postgres-user</code>.</p>
+<p class="ref-param__desc">The instance's users. Add users via <a href="https://betterstack.com/docs/cloud/api/postgres-users/create-postgres-user/">Create a PostgreSQL user</a>, and get a user's password via <a href="https://betterstack.com/docs/cloud/api/postgres-users/credentials-postgres-user/">Get a PostgreSQL user's credentials</a>.</p>
 </div>
 <div class="ref-param" id="attr-workmemmb">
 <p class="ref-param__head"><code class="ref-param__name">workMemMb</code> <code class="ref-param__type">number</code></p>
-<p class="ref-param__desc">The memory each sort or hash operation can use, in MiB, from 1 to 256.</p>
+<p class="ref-param__desc">The memory each sort or hash operation can use, in MiB, from <code>1</code> to <code>256</code>.</p>
 </div>
 </div>
 

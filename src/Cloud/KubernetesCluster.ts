@@ -10,7 +10,11 @@ import * as Cloud from "../sdk/services/cloud.ts";
 /** Props of {@link KubernetesCluster}. */
 export interface KubernetesClusterProps
   extends
-    Omit<Cloud.CreateKubernetesClusterRequest, "teamId" | "availabilityZone" | "name">,
+    Omit<
+      Cloud.CreateKubernetesClusterRequest,
+      // `nodePools`: `Cloud.KubernetesNodePool`.
+      "teamId" | "availabilityZone" | "name" | "nodePools"
+    >,
     TeamProp,
     ZoneProp,
     RotateCredentialsProp {
@@ -315,15 +319,15 @@ export const KubernetesClusterProvider = () =>
     },
     networks: {
       add: ({ id, availabilityZone }, networkId) =>
-        Cloud.addKubernetesClusterNetwork({ id, availabilityZone, networkId }),
+        Cloud.attachKubernetesClusterNetwork({ id, availabilityZone, networkId }),
       remove: ({ id, availabilityZone }, networkId) =>
-        Cloud.removeKubernetesClusterNetwork({ id, availabilityZone, networkId }),
+        Cloud.detachKubernetesClusterNetwork({ id, availabilityZone, networkId }),
     },
     firewalls: {
       add: ({ id, availabilityZone }, firewallId) =>
-        Cloud.addKubernetesClusterFirewall({ id, availabilityZone, firewallId }),
+        Cloud.attachKubernetesClusterFirewall({ id, availabilityZone, firewallId }),
       remove: ({ id, availabilityZone }, firewallId) =>
-        Cloud.removeKubernetesClusterFirewall({ id, availabilityZone, firewallId }),
+        Cloud.detachKubernetesClusterFirewall({ id, availabilityZone, firewallId }),
     },
     // The API applies networks and firewalls only to a cluster with workers (else `202`, dropped).
     attachmentsNeedWorkers: {
@@ -352,7 +356,7 @@ export const KubernetesClusterProvider = () =>
       fetch: ({ id, availabilityZone }) =>
         Cloud.kubeconfigKubernetesCluster({ id, availabilityZone }),
       rotate: ({ id, availabilityZone }) =>
-        Cloud.rotateKubeconfigKubernetesCluster({ id, availabilityZone }),
+        Cloud.rotateKubernetesClusterKubeconfig({ id, availabilityZone }),
       keys: ["kubeconfig", "certificateAuthorityData", "connection", "kubeconfigRotatedAt"],
       toAttributes: (response: Cloud.KubeconfigKubernetesClusterResponse, attrs) => {
         const kubeconfig = redacted(response.kubeconfig);

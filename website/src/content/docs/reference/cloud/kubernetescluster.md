@@ -138,8 +138,8 @@ const byName = BetterStack.Cloud.KubernetesCluster.lookup({ name: "production" }
 
 <div class="ref-params">
 <div class="ref-param" id="prop-apiallowedcidrs">
-<p class="ref-param__head"><code class="ref-param__name">apiAllowedCidrs</code> <code class="ref-param__type">string[]</code></p>
-<p class="ref-param__desc">The IP ranges allowed to reach the cluster's Kubernetes API, as 1 to 50 IPv4 or IPv6 CIDRs. Responses show the current ranges under <code>endpoint</code>.</p>
+<p class="ref-param__head"><code class="ref-param__name">apiAllowedCidrs</code> <code class="ref-param__type">string[] | null</code></p>
+<p class="ref-param__desc">The IP ranges allowed to reach the cluster's Kubernetes API, as 1 to 50 IPv4 or IPv6 CIDRs. Leave it out, or send <code>null</code>, to allow every address.</p>
 </div>
 <div class="ref-param" id="prop-availabilityzone">
 <p class="ref-param__head"><code class="ref-param__name">availabilityZone</code> <code class="ref-param__type">string</code></p>
@@ -147,11 +147,11 @@ const byName = BetterStack.Cloud.KubernetesCluster.lookup({ name: "production" }
 </div>
 <div class="ref-param" id="prop-firewallids">
 <p class="ref-param__head"><code class="ref-param__name">firewallIds</code> <code class="ref-param__type">string[]</code></p>
-<p class="ref-param__desc">The IDs of the firewalls attached to the workers. The list is empty while the cluster has no workers.</p>
+<p class="ref-param__desc">The IDs of the firewalls to attach to the workers. Get them via <a href="https://betterstack.com/docs/cloud/api/firewalls/list-firewalls/">List firewalls</a>.</p>
 </div>
 <div class="ref-param" id="prop-metadata">
-<p class="ref-param__head"><code class="ref-param__name">metadata</code> <code class="ref-param__type">CreateKubernetesClusterRequestMetadataMap</code></p>
-<p class="ref-param__desc">Your own tags, up to 10 string pairs. An update replaces all tags. The keys <code>kubernetes-cluster</code>, <code>kubernetes-node-pool</code> and <code>kubernetes-service-uid</code> are reserved for Better Stack and can't be set.</p>
+<p class="ref-param__head"><code class="ref-param__name">metadata</code> <code class="ref-param__type">CreateKubernetesClusterRequestMetadataMap | null</code></p>
+<p class="ref-param__desc">Your own tags, as string keys and values. At most 10. The keys <code>kubernetes-cluster</code>, <code>kubernetes-node-pool</code> and <code>kubernetes-service-uid</code> are reserved for Better Stack and can't be set.</p>
 </div>
 <div class="ref-param" id="prop-name">
 <p class="ref-param__head"><code class="ref-param__name">name</code> <code class="ref-param__type">string</code></p>
@@ -159,11 +159,11 @@ const byName = BetterStack.Cloud.KubernetesCluster.lookup({ name: "production" }
 </div>
 <div class="ref-param" id="prop-networkids">
 <p class="ref-param__head"><code class="ref-param__name">networkIds</code> <code class="ref-param__type">string[]</code></p>
-<p class="ref-param__desc">The IDs of the private networks attached to the cluster. The list is empty while the cluster has no workers. Must be networks of the cluster's team.</p>
+<p class="ref-param__desc">The IDs of your private networks to attach to the cluster. The networks must be in the cluster's team. Get them via <a href="https://betterstack.com/docs/cloud/api/networks/list-networks/">List networks</a>.</p>
 </div>
 <div class="ref-param" id="prop-podcidr">
 <p class="ref-param__head"><code class="ref-param__name">podCidr</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The IPv4 range for pods. Can't overlap <code>service_cidr</code>, the range we use for the cluster, or a network you attach. Can't be changed after the cluster is created.</p>
+<p class="ref-param__desc">The IPv4 range for pods. Can't overlap <code>service_cidr</code>, a network you attach, or <code>100.89.94.0/24</code>, which we use for the cluster. Can't be changed after the cluster is created.</p>
 </div>
 <div class="ref-param" id="prop-rotatecredentials">
 <p class="ref-param__head"><code class="ref-param__name">rotateCredentials</code> <code class="ref-param__type">string</code></p>
@@ -171,7 +171,7 @@ const byName = BetterStack.Cloud.KubernetesCluster.lookup({ name: "production" }
 </div>
 <div class="ref-param" id="prop-servicecidr">
 <p class="ref-param__head"><code class="ref-param__name">serviceCidr</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The IPv4 range for Kubernetes services. Can't overlap <code>pod_cidr</code>, the range we use for the cluster, or a network you attach. Can't be changed after the cluster is created.</p>
+<p class="ref-param__desc">The IPv4 range for Kubernetes services. Can't overlap <code>pod_cidr</code>, a network you attach, or <code>100.89.94.0/24</code>, which we use for the cluster. Can't be changed after the cluster is created.</p>
 </div>
 <div class="ref-param" id="prop-teamid">
 <p class="ref-param__head"><code class="ref-param__name">teamId</code> <code class="ref-param__type">string</code></p>
@@ -179,7 +179,7 @@ const byName = BetterStack.Cloud.KubernetesCluster.lookup({ name: "production" }
 </div>
 <div class="ref-param" id="prop-version">
 <p class="ref-param__head"><code class="ref-param__name">version</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The Kubernetes version as major and minor number, such as <code>1.36</code>. Defaults to the newest version. List the versions with <code>betterstack kubernetes-version list</code>.</p>
+<p class="ref-param__desc">The Kubernetes version as major and minor number, such as <code>1.36</code>. Defaults to the newest version. Get the versions via <a href="https://betterstack.com/docs/cloud/api/kubernetes-versions/list-kubernetes-versions/">List Kubernetes versions</a>.</p>
 </div>
 </div>
 
@@ -224,7 +224,7 @@ const byName = BetterStack.Cloud.KubernetesCluster.lookup({ name: "production" }
 </div>
 <div class="ref-param" id="attr-firewallids">
 <p class="ref-param__head"><code class="ref-param__name">firewallIds</code> <code class="ref-param__type">string[]</code></p>
-<p class="ref-param__desc">The IDs of the firewalls attached to the workers. The list is empty while the cluster has no workers.</p>
+<p class="ref-param__desc">The IDs of the firewalls attached to the workers. The list is empty while the cluster has no workers. Order doesn't matter.</p>
 </div>
 <div class="ref-param" id="attr-kubeconfigrotatedat">
 <p class="ref-param__head"><code class="ref-param__name">kubeconfigRotatedAt</code> <code class="ref-param__type">string | null</code></p>
@@ -236,19 +236,19 @@ const byName = BetterStack.Cloud.KubernetesCluster.lookup({ name: "production" }
 </div>
 <div class="ref-param" id="attr-metadata">
 <p class="ref-param__head"><code class="ref-param__name">metadata</code> <code class="ref-param__type">KubernetesClusterMetadataMap</code></p>
-<p class="ref-param__desc">Your own tags, up to 10 string pairs. An update replaces all tags. The keys <code>kubernetes-cluster</code>, <code>kubernetes-node-pool</code> and <code>kubernetes-service-uid</code> are reserved for Better Stack and can't be set.</p>
+<p class="ref-param__desc">Your own tags, as string keys and values. At most 10.</p>
 </div>
 <div class="ref-param" id="attr-name">
 <p class="ref-param__head"><code class="ref-param__name">name</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The cluster's name, up to 255 characters. Must be unique among the organization's clusters that aren't <code>failed</code> or <code>destroyed</code>.</p>
+<p class="ref-param__desc">The cluster's name, up to 255 characters.</p>
 </div>
 <div class="ref-param" id="attr-networkids">
 <p class="ref-param__head"><code class="ref-param__name">networkIds</code> <code class="ref-param__type">string[]</code></p>
-<p class="ref-param__desc">The IDs of the private networks attached to the cluster. The list is empty while the cluster has no workers. Must be networks of the cluster's team.</p>
+<p class="ref-param__desc">The IDs of the private networks attached to the cluster. The list is empty while the cluster has no workers. Order doesn't matter.</p>
 </div>
 <div class="ref-param" id="attr-nodepools">
 <p class="ref-param__head"><code class="ref-param__name">nodePools</code> <code class="ref-param__type">KubernetesClusterNodePoolsItem[]</code></p>
-<p class="ref-param__desc">The cluster's node pools, sorted by <code>name</code>, each with its workers. Deleted node pools aren't listed.</p>
+<p class="ref-param__desc">The cluster's node pools, each with its workers. Deleted node pools aren't listed.</p>
 </div>
 <div class="ref-param" id="attr-nodesready">
 <p class="ref-param__head"><code class="ref-param__name">nodesReady</code> <code class="ref-param__type">number</code></p>
@@ -264,19 +264,15 @@ const byName = BetterStack.Cloud.KubernetesCluster.lookup({ name: "production" }
 </div>
 <div class="ref-param" id="attr-podcidr">
 <p class="ref-param__head"><code class="ref-param__name">podCidr</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The IPv4 range for pods. Can't overlap <code>service_cidr</code>, the range we use for the cluster, or a network you attach. Can't be changed after the cluster is created.</p>
-</div>
-<div class="ref-param" id="attr-preupgradesnapshotid">
-<p class="ref-param__head"><code class="ref-param__name">preUpgradeSnapshotId</code> <code class="ref-param__type">string | null</code></p>
-<p class="ref-param__desc">The ID of the snapshot we create before the upgrade. Restore it to roll the upgrade back.</p>
+<p class="ref-param__desc">The IPv4 range for pods.</p>
 </div>
 <div class="ref-param" id="attr-servicecidr">
 <p class="ref-param__head"><code class="ref-param__name">serviceCidr</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The IPv4 range for Kubernetes services. Can't overlap <code>pod_cidr</code>, the range we use for the cluster, or a network you attach. Can't be changed after the cluster is created.</p>
+<p class="ref-param__desc">The IPv4 range for Kubernetes services.</p>
 </div>
 <div class="ref-param" id="attr-status">
-<p class="ref-param__head"><code class="ref-param__name">status</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The state of the cluster's control plane. The cluster is ready when it's <code>running</code> and every node pool has <code>node_count</code> workers that are all <code>ready</code>. - <code>provisioning</code>: We're creating the control plane and the workers. - <code>running</code>: The control plane works. Check <code>node_pools</code> to see whether the workers are ready. - <code>degraded</code>: The control plane or some workers aren't healthy. <code>status_message</code> says which. - <code>upgrading</code>: We're upgrading the control plane and then the workers. - <code>restoring</code>: We're restoring the control plane from a snapshot. - <code>failed</code>: We couldn't create the cluster. <code>status_message</code> says why. - <code>destroyed</code>: The cluster is deleted.</p>
+<p class="ref-param__head"><code class="ref-param__name">status</code> <code class="ref-param__type">&quot;failed&quot; | &quot;provisioning&quot; | &quot;running&quot; | &quot;degraded&quot; | &quot;upgrading&quot; | &quot;restoring&quot; | &quot;destroyed&quot;</code></p>
+<p class="ref-param__desc">The state of the cluster's control plane. The cluster is ready when it's <code>running</code> and every node pool has <code>node_count</code> workers that are all <code>ready</code>.</p>
 </div>
 <div class="ref-param" id="attr-statusmessage">
 <p class="ref-param__head"><code class="ref-param__name">statusMessage</code> <code class="ref-param__type">string | null</code></p>
@@ -284,7 +280,7 @@ const byName = BetterStack.Cloud.KubernetesCluster.lookup({ name: "production" }
 </div>
 <div class="ref-param" id="attr-teamid">
 <p class="ref-param__head"><code class="ref-param__name">teamId</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The ID of the team that owns the cluster. <code>betterstack team list</code> shows it.</p>
+<p class="ref-param__desc">The ID of the team that owns the cluster. Get the team ID via <a href="https://betterstack.com/docs/uptime/api/teams/list/">List teams</a>.</p>
 </div>
 <div class="ref-param" id="attr-updatedat">
 <p class="ref-param__head"><code class="ref-param__name">updatedAt</code> <code class="ref-param__type">string</code></p>
@@ -292,7 +288,7 @@ const byName = BetterStack.Cloud.KubernetesCluster.lookup({ name: "production" }
 </div>
 <div class="ref-param" id="attr-version">
 <p class="ref-param__head"><code class="ref-param__name">version</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The Kubernetes version as major and minor number, such as <code>1.36</code>. Defaults to the newest version. List the versions with <code>betterstack kubernetes-version list</code>.</p>
+<p class="ref-param__desc">The Kubernetes version as major and minor number, such as <code>1.36</code>. Defaults to the newest version.</p>
 </div>
 </div>
 

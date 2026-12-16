@@ -60,11 +60,11 @@ const existing = BetterStack.Cloud.Network.lookup({ id: "42" });
 </div>
 <div class="ref-param" id="prop-ipprefixlength">
 <p class="ref-param__head"><code class="ref-param__name">ipPrefixLength</code> <code class="ref-param__type">number</code> <span class="ref-param__flag">required</span></p>
-<p class="ref-param__desc">The prefix length of the network's range, such as <code>24</code> for an IPv4 range of 256 addresses. Accepts 0 to 128, and must fit the address family of <code>ip_prefix</code>.</p>
+<p class="ref-param__desc">The prefix length of the network's range, such as <code>24</code> for an IPv4 range of 256 addresses. Accepts <code>0</code> to <code>128</code>. Use at most <code>32</code> for an IPv4 range.</p>
 </div>
 <div class="ref-param" id="prop-availabilityzone">
 <p class="ref-param__head"><code class="ref-param__name">availabilityZone</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">Picks the host the call goes to (the <code>{availability_zone}</code> of https://&#123;availability_zone&#125;.betterstackcloud.com); never sent as a parameter. Defaults to the credentials' value. The zone the resources are in, such as <code>us-west-2a</code> (the Terraform provider's <code>availability_zone</code> setting, or <code>BETTERSTACK_AVAILABILITY_ZONE</code>). Each zone is separate. The sources list no enumeration of zones; the default is the example the Terraform provider and the Cloud API docs use.</p>
+<p class="ref-param__desc">Picks the host the call goes to (the <code>{availability_zone}</code> of https://&#123;availability_zone&#125;.betterstackcloud.com); never sent as a parameter. Defaults to the credentials' value. Use the zone your resources are in, such as <code>us-west-2a</code>. Each zone is separate. Required: the API has no default, every caller must supply one.</p>
 </div>
 <div class="ref-param" id="prop-name">
 <p class="ref-param__head"><code class="ref-param__name">name</code> <code class="ref-param__type">string</code></p>
@@ -97,7 +97,7 @@ const existing = BetterStack.Cloud.Network.lookup({ id: "42" });
 </div>
 <div class="ref-param" id="attr-ipprefixlength">
 <p class="ref-param__head"><code class="ref-param__name">ipPrefixLength</code> <code class="ref-param__type">number</code></p>
-<p class="ref-param__desc">The prefix length of the network's range, such as <code>24</code> for an IPv4 range of 256 addresses. Accepts 0 to 128, and must fit the address family of <code>ip_prefix</code>.</p>
+<p class="ref-param__desc">The prefix length of the network's range, such as <code>24</code> for an IPv4 range of 256 addresses. Accepts <code>0</code> to <code>128</code>. Use at most <code>32</code> for an IPv4 range.</p>
 </div>
 <div class="ref-param" id="attr-name">
 <p class="ref-param__head"><code class="ref-param__name">name</code> <code class="ref-param__type">string</code></p>
@@ -105,7 +105,7 @@ const existing = BetterStack.Cloud.Network.lookup({ id: "42" });
 </div>
 <div class="ref-param" id="attr-teamid">
 <p class="ref-param__head"><code class="ref-param__name">teamId</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The ID of the team that owns the network. <code>betterstack team list</code> shows it.</p>
+<p class="ref-param__desc">The ID of the team that owns the network. Get the team ID via <a href="https://betterstack.com/docs/uptime/api/teams/list/">List teams</a>.</p>
 </div>
 <div class="ref-param" id="attr-updatedat">
 <p class="ref-param__head"><code class="ref-param__name">updatedAt</code> <code class="ref-param__type">string</code></p>

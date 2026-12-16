@@ -181,7 +181,7 @@ export const SECOND_SCHEDULE_REFUSAL =
 /**
  * A Kubernetes cluster applies networks and firewalls to its workers only
  * (observed live, 2026-12-01): while it has no ready worker,
- * `add_`/`remove_kubernetes_cluster_network` and `_firewall` answer `202` and
+ * `attach_`/`detach_kubernetes_cluster_network` and `_firewall` answer `202` and
  * change nothing, and a create drops `network_ids` / `firewall_ids`; with a
  * worker the change shows on the next read. The mock has no workers of its
  * own: a test gives a cluster some by setting its `nodes_ready`.

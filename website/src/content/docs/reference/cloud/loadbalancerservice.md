@@ -114,7 +114,7 @@ const existing = BetterStack.Cloud.LoadBalancerService.lookup({ loadBalancerId: 
 </div>
 <div class="ref-param" id="prop-protocol">
 <p class="ref-param__head"><code class="ref-param__name">protocol</code> <code class="ref-param__type">&quot;tcp&quot; | &quot;udp&quot; | &quot;http&quot; | &quot;https&quot; | string</code> <span class="ref-param__flag">required</span></p>
-<p class="ref-param__desc">The protocol the service listens for. - <code>tcp</code>: Forwards TCP connections. - <code>http</code>: Forwards HTTP requests. - <code>https</code>: Ends TLS with the service's certificates and forwards HTTP requests. An <code>https</code> service requires at least one certificate in <code>certificate_ids</code>. - <code>udp</code>: Forwards UDP traffic. A <code>udp</code> service can't use certificates, <code>sticky_sessions</code>, <code>redirect_http</code> or <code>proxy_protocol</code>.</p>
+<p class="ref-param__desc">The protocol the service listens for.</p>
 </div>
 <div class="ref-param" id="prop-availabilityzone">
 <p class="ref-param__head"><code class="ref-param__name">availabilityZone</code> <code class="ref-param__type">string</code></p>
@@ -122,15 +122,15 @@ const existing = BetterStack.Cloud.LoadBalancerService.lookup({ loadBalancerId: 
 </div>
 <div class="ref-param" id="prop-certificateids">
 <p class="ref-param__head"><code class="ref-param__name">certificateIds</code> <code class="ref-param__type">string[]</code></p>
-<p class="ref-param__desc">The IDs of the certificates the service presents. Each certificate must be in the load balancer's team. An <code>https</code> service requires at least one certificate. An update replaces the whole list.</p>
+<p class="ref-param__desc">The IDs of the certificates the service presents. Get them via <a href="https://betterstack.com/docs/cloud/api/certificates/list-certificates/">List certificates</a>. Each certificate must be in the load balancer's team. An <code>https</code> service requires at least one certificate. An update replaces the whole list.</p>
 </div>
 <div class="ref-param" id="prop-healthcheck">
 <p class="ref-param__head"><code class="ref-param__name">healthCheck</code> <code class="ref-param__type">CreateLoadBalancerServiceRequestHealthCheck</code></p>
-<p class="ref-param__desc">The health check of the service's targets. An update changes only the health check fields you send.</p>
+<p class="ref-param__desc">How the service checks that its targets are healthy. An update changes only the health check fields you send.</p>
 </div>
 <div class="ref-param" id="prop-httptimeoutseconds">
 <p class="ref-param__head"><code class="ref-param__name">httpTimeoutSeconds</code> <code class="ref-param__type">number</code></p>
-<p class="ref-param__desc">The HTTP timeout in seconds, 5-600.</p>
+<p class="ref-param__desc">How long the service waits for a client or a target to send data during an HTTP request, in seconds, 5-600. Only <code>http</code> and <code>https</code> services use it.</p>
 </div>
 <div class="ref-param" id="prop-proxyprotocol">
 <p class="ref-param__head"><code class="ref-param__name">proxyProtocol</code> <code class="ref-param__type">&quot;disabled&quot; | &quot;v1&quot; | &quot;v2&quot; | string</code></p>
@@ -171,7 +171,7 @@ const existing = BetterStack.Cloud.LoadBalancerService.lookup({ loadBalancerId: 
 </div>
 <div class="ref-param" id="attr-certificateids">
 <p class="ref-param__head"><code class="ref-param__name">certificateIds</code> <code class="ref-param__type">string[]</code></p>
-<p class="ref-param__desc">The IDs of the certificates the service presents. Each certificate must be in the load balancer's team. An <code>https</code> service requires at least one certificate. An update replaces the whole list.</p>
+<p class="ref-param__desc">The IDs of the certificates the service presents. Get them via <a href="https://betterstack.com/docs/cloud/api/certificates/list-certificates/">List certificates</a>.</p>
 </div>
 <div class="ref-param" id="attr-createdat">
 <p class="ref-param__head"><code class="ref-param__name">createdAt</code> <code class="ref-param__type">string</code></p>
@@ -183,11 +183,11 @@ const existing = BetterStack.Cloud.LoadBalancerService.lookup({ loadBalancerId: 
 </div>
 <div class="ref-param" id="attr-healthcheck">
 <p class="ref-param__head"><code class="ref-param__name">healthCheck</code> <code class="ref-param__type">LoadBalancerServiceHealthCheck</code></p>
-<p class="ref-param__desc">The health check of the service's targets. An update changes only the health check fields you send.</p>
+<p class="ref-param__desc">How the service checks that its targets are healthy.</p>
 </div>
 <div class="ref-param" id="attr-httptimeoutseconds">
 <p class="ref-param__head"><code class="ref-param__name">httpTimeoutSeconds</code> <code class="ref-param__type">number</code></p>
-<p class="ref-param__desc">The HTTP timeout in seconds, 5-600.</p>
+<p class="ref-param__desc">How long the service waits for a client or a target to send data during an HTTP request, in seconds, 5-600. Only <code>http</code> and <code>https</code> services use it.</p>
 </div>
 <div class="ref-param" id="attr-listenport">
 <p class="ref-param__head"><code class="ref-param__name">listenPort</code> <code class="ref-param__type">number</code></p>
@@ -195,7 +195,7 @@ const existing = BetterStack.Cloud.LoadBalancerService.lookup({ loadBalancerId: 
 </div>
 <div class="ref-param" id="attr-protocol">
 <p class="ref-param__head"><code class="ref-param__name">protocol</code> <code class="ref-param__type">&quot;tcp&quot; | &quot;udp&quot; | &quot;http&quot; | &quot;https&quot;</code></p>
-<p class="ref-param__desc">The protocol the service listens for. - <code>tcp</code>: Forwards TCP connections. - <code>http</code>: Forwards HTTP requests. - <code>https</code>: Ends TLS with the service's certificates and forwards HTTP requests. An <code>https</code> service requires at least one certificate in <code>certificate_ids</code>. - <code>udp</code>: Forwards UDP traffic. A <code>udp</code> service can't use certificates, <code>sticky_sessions</code>, <code>redirect_http</code> or <code>proxy_protocol</code>.</p>
+<p class="ref-param__desc">The protocol the service listens for.</p>
 </div>
 <div class="ref-param" id="attr-proxyprotocol">
 <p class="ref-param__head"><code class="ref-param__name">proxyProtocol</code> <code class="ref-param__type">&quot;disabled&quot; | &quot;v1&quot; | &quot;v2&quot;</code></p>
@@ -211,7 +211,7 @@ const existing = BetterStack.Cloud.LoadBalancerService.lookup({ loadBalancerId: 
 </div>
 <div class="ref-param" id="attr-stickycookiename">
 <p class="ref-param__head"><code class="ref-param__name">stickyCookieName</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The name of the sticky session cookie, 1-64 letters, digits, underscores, dots or hyphens. Defaults to <code>BSLBSTICKY</code>.</p>
+<p class="ref-param__desc">The name of the sticky session cookie, 1-64 letters, digits, underscores, dots or hyphens.</p>
 </div>
 <div class="ref-param" id="attr-stickysessions">
 <p class="ref-param__head"><code class="ref-param__name">stickySessions</code> <code class="ref-param__type">boolean</code></p>
@@ -219,7 +219,7 @@ const existing = BetterStack.Cloud.LoadBalancerService.lookup({ loadBalancerId: 
 </div>
 <div class="ref-param" id="attr-targethealth">
 <p class="ref-param__head"><code class="ref-param__name">targetHealth</code> <code class="ref-param__type">LoadBalancerServiceTargetHealthItem[]</code></p>
-<p class="ref-param__desc">The latest health of each target, updated about every 30 seconds.</p>
+<p class="ref-param__desc">The latest health of each target.</p>
 </div>
 <div class="ref-param" id="attr-updatedat">
 <p class="ref-param__head"><code class="ref-param__name">updatedAt</code> <code class="ref-param__type">string</code></p>

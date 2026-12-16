@@ -59,11 +59,11 @@ const existing = BetterStack.Cloud.PostgresDatabase.lookup({ postgresId: "42", i
 <div class="ref-params">
 <div class="ref-param" id="prop-name">
 <p class="ref-param__head"><code class="ref-param__name">name</code> <code class="ref-param__type">string</code> <span class="ref-param__flag">required</span></p>
-<p class="ref-param__desc">The database name, up to 63 lowercase letters, digits and underscores, starting with a letter or underscore. Can't be <code>postgres</code>, <code>template0</code> or <code>template1</code>.</p>
+<p class="ref-param__desc">The database's name. Accepts up to 63 lowercase letters, digits and underscores, and must start with a letter or an underscore. Can't be <code>postgres</code>, <code>template0</code> or <code>template1</code>.</p>
 </div>
 <div class="ref-param" id="prop-postgresid">
 <p class="ref-param__head"><code class="ref-param__name">postgresId</code> <code class="ref-param__type">string</code> <span class="ref-param__flag">required</span></p>
-<p class="ref-param__desc">The ID of the parent this postgres belongs to.</p>
+<p class="ref-param__desc">The ID of the PostgreSQL instance. Get it via <a href="https://betterstack.com/docs/cloud/api/postgreses/list-postgreses/">List PostgreSQL instances</a>.</p>
 </div>
 <div class="ref-param" id="prop-availabilityzone">
 <p class="ref-param__head"><code class="ref-param__name">availabilityZone</code> <code class="ref-param__type">string</code></p>

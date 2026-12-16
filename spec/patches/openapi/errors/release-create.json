@@ -5,15 +5,15 @@
       "op": "add",
       "path": "/components/schemas/ReleaseCreateAttributes/properties/application_id",
       "value": {
-        "type": "integer",
-        "format": "int64",
+        "type": "string",
+        "pattern": "^[1-9][0-9]*$",
         "writeOnly": true,
         "description": "The ID of the one Errors application to register the release on, as the Terraform provider sends it (its required `application_id`). Use it or `applications`."
       }
     },
     {
       "op": "add",
-      "path": "/paths/~1api~1v1~1releases/post/responses/201/content/application~1json/schema/required",
+      "path": "/paths/~1api~1v4~1releases/post/responses/201/content/application~1json/schema/required",
       "value": [
         "releases"
       ]

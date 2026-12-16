@@ -9,12 +9,11 @@ import * as Test from "@alchemy.run/test/Alchemy";
 import * as Drift from "alchemy/Drift";
 import * as Provider from "alchemy/Provider";
 import * as Effect from "effect/Effect";
-import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as BetterStack from "../../src/index.ts";
 import { WaitBudgets } from "../../src/internal/budget.ts";
 import * as Cloud from "../../src/sdk/services/cloud.ts";
-import { enabled, forFile, isolated, mock, mode, name, providers, sdk } from "../support/index.ts";
+import { enabled, isolated, mock, mode, name, providers, sdk } from "../support/index.ts";
 
 const waits = Layer.succeed(WaitBudgets, { "*": { timeout: "2 seconds", interval: "10 millis" } });
 const { test } = Test.make({ providers: providers().pipe(Layer.provide(waits)) });
@@ -28,34 +27,6 @@ const slowTest = Test.make({ providers: slow.providers().pipe(Layer.provide(wait
 const options = { tags: ["provider:betterstack:cloud", "unit"], timeout: 60_000 };
 // Offline only (seeded volumes); live it would also need BETTERSTACK_TEST_CLOUD_BILLABLE=1.
 const run = test.provider.skipIf(mode !== "offline" || !enabled.cloudBillable);
-
-const here = forFile(import.meta.path);
-
-/**
- * Run `effect` while the mock's pending snapshots (of `account`) turn `available`.
- *
- * FIXME(spec): `spec/manual/cloud.json` has no `x-wait` on `create_volume_snapshot` (the
- * reference says "A new snapshot is ready when it's `available`"), so the mock answers it without a status forever. With the wait in
- * the spec the mock settles it by itself and this goes away.
- */
-const settling = <A, E, R>(effect: Effect.Effect<A, E, R>, account = here.mock) =>
-  Effect.gen(function* () {
-    const settle = Effect.sync(() => {
-      for (const record of account.all("cloud", "Cloud.VolumeSnapshot")) {
-        if (!record.deleted && [undefined, "pending"].includes(record.attributes.status as never)) {
-          account.update("cloud", "Cloud.VolumeSnapshot", record.id, {
-            status: "available",
-            size_bytes: 10_737_418_240,
-            size_gb: 10,
-          });
-        }
-      }
-    });
-    const fiber = yield* Effect.forkChild(
-      Effect.forever(Effect.andThen(settle, Effect.sleep("5 millis"))),
-    );
-    return yield* Effect.ensuring(effect, Fiber.interrupt(fiber));
-  });
 
 const seedVolume = (label: string, account = mock) =>
   account.seed("cloud", "volume", {
@@ -80,174 +51,162 @@ const snapshotOf = (props: BetterStack.Cloud.VolumeSnapshotProps) =>
 run(
   "create (waited until available), no-op, rename and retag in place, replace, list, lookup and delete",
   (stack) =>
-    settling(
-      Effect.gen(function* () {
-        yield* stack.destroy();
-        const volume = seedVolume("volume-snapshot-src-a");
-        const other = seedVolume("volume-snapshot-src-b");
-        const snapName = name("volume-snapshot-main");
-        const props = { volumeId: volume, name: snapName, metadata: { role: "web" } };
+    Effect.gen(function* () {
+      yield* stack.destroy();
+      const volume = seedVolume("volume-snapshot-src-a");
+      const other = seedVolume("volume-snapshot-src-b");
+      const snapName = name("volume-snapshot-main");
+      const props = { volumeId: volume, name: snapName, metadata: { role: "web" } };
 
-        const created = yield* stack.deploy(snapshotOf(props));
-        expect(created.id).toEqual(expect.any(String));
-        expect(created.volumeId).toEqual(volume);
-        expect(created.status).toEqual("available");
-        expect(created.metadata).toEqual({ role: "web" });
-        expect((yield* getSnapshot(created.id))?.name).toEqual(snapName);
-        const [create] = mock.requests({ operationId: "create_volume_snapshot" });
-        const body = create!.body as { volume_id: string; metadata: Record<string, string> };
-        expect(body.volume_id).toEqual(volume);
-        expect(body.metadata.alchemy).toContain("/Snapshot#");
+      const created = yield* stack.deploy(snapshotOf(props));
+      expect(created.id).toEqual(expect.any(String));
+      expect(created.volumeId).toEqual(volume);
+      expect(created.status).toEqual("available");
+      expect(created.metadata).toEqual({ role: "web" });
+      expect((yield* getSnapshot(created.id))?.name).toEqual(snapName);
+      const [create] = mock.requests({ operationId: "create_volume_snapshot" });
+      const body = create!.body as { volume_id: string; metadata: Record<string, string> };
+      expect(body.volume_id).toEqual(volume);
+      expect(body.metadata.alchemy).toContain("/Snapshot#");
 
-        // No-op redeploy: no write reaches the API
-        const before = writes();
-        yield* stack.deploy(snapshotOf(props));
-        expect(writes()).toEqual(before);
+      // No-op redeploy: no write reaches the API
+      const before = writes();
+      yield* stack.deploy(snapshotOf(props));
+      expect(writes()).toEqual(before);
 
-        // Rename and retag in place (the marker stays)
-        const mark = mock.mark();
-        const renamed = yield* stack.deploy(
-          snapshotOf({ ...props, name: `${snapName}-2`, metadata: { role: "api" } }),
-        );
-        expect(renamed.id).toEqual(created.id);
-        expect(mock.requests({ since: mark, writes: true }).map((r) => r.operationId)).toEqual([
-          "update_volume_snapshot",
-        ]);
-        const live = yield* getSnapshot(created.id);
-        expect(live?.name).toEqual(`${snapName}-2`);
-        expect((live?.metadata as Record<string, string> | undefined)?.role).toEqual("api");
-        expect((live?.metadata as Record<string, string> | undefined)?.alchemy).toContain(
-          "/Snapshot#",
-        );
-        expect(renamed.metadata).toEqual({ role: "api" });
+      // Rename and retag in place (the marker stays)
+      const mark = mock.mark();
+      const renamed = yield* stack.deploy(
+        snapshotOf({ ...props, name: `${snapName}-2`, metadata: { role: "api" } }),
+      );
+      expect(renamed.id).toEqual(created.id);
+      expect(mock.requests({ since: mark, writes: true }).map((r) => r.operationId)).toEqual([
+        "update_volume_snapshot",
+      ]);
+      const live = yield* getSnapshot(created.id);
+      expect(live?.name).toEqual(`${snapName}-2`);
+      expect((live?.metadata as Record<string, string> | undefined)?.role).toEqual("api");
+      expect((live?.metadata as Record<string, string> | undefined)?.alchemy).toContain(
+        "/Snapshot#",
+      );
+      expect(renamed.metadata).toEqual({ role: "api" });
 
-        // Another volume: a new snapshot, the old one deleted
-        const moved = yield* stack.deploy(
-          snapshotOf({
-            ...props,
-            volumeId: other,
-            name: `${snapName}-2`,
-            metadata: { role: "api" },
-          }),
-        );
-        expect(moved.id).not.toEqual(created.id);
-        expect(moved.volumeId).toEqual(other);
-        expect(yield* getSnapshot(created.id)).toBeUndefined();
+      // Another volume: a new snapshot, the old one deleted
+      const moved = yield* stack.deploy(
+        snapshotOf({
+          ...props,
+          volumeId: other,
+          name: `${snapName}-2`,
+          metadata: { role: "api" },
+        }),
+      );
+      expect(moved.id).not.toEqual(created.id);
+      expect(moved.volumeId).toEqual(other);
+      expect(yield* getSnapshot(created.id)).toBeUndefined();
 
-        // list (Alchemy-created only: a scheduled snapshot without the marker isn't listed)
-        const scheduled = mock.seed("cloud", "Cloud.VolumeSnapshot", {
-          name: name("volume-snapshot-scheduled"),
-          volume_id: other,
-          snapshot_type: "scheduled",
-          status: "available",
-        }).id;
-        const provider = yield* Provider.findProvider(BetterStack.Cloud.VolumeSnapshot);
-        const listed = (yield* provider.list()).map((item) => item.id);
-        expect(listed).toContain(moved.id);
-        expect(listed).not.toContain(scheduled);
+      // list (Alchemy-created only: a scheduled snapshot without the marker isn't listed)
+      const scheduled = mock.seed("cloud", "Cloud.VolumeSnapshot", {
+        name: name("volume-snapshot-scheduled"),
+        volume_id: other,
+        snapshot_type: "scheduled",
+        status: "available",
+      }).id;
+      const provider = yield* Provider.findProvider(BetterStack.Cloud.VolumeSnapshot);
+      const listed = (yield* provider.list()).map((item) => item.id);
+      expect(listed).toContain(moved.id);
+      expect(listed).not.toContain(scheduled);
 
-        // lookup by id, by name, by name of one volume
-        expect((yield* provider.lookup!({ id: moved.id }))?.name).toEqual(`${snapName}-2`);
-        expect((yield* provider.lookup!({ name: `${snapName}-2` }))?.id).toEqual(moved.id);
-        expect((yield* provider.lookup!({ name: `${snapName}-2`, volumeId: other }))?.id).toEqual(
-          moved.id,
-        );
-        expect(
-          yield* provider.lookup!({ name: `${snapName}-2`, volumeId: volume }),
-        ).toBeUndefined();
+      // lookup by id, by name, by name of one volume
+      expect((yield* provider.lookup!({ id: moved.id }))?.name).toEqual(`${snapName}-2`);
+      expect((yield* provider.lookup!({ name: `${snapName}-2` }))?.id).toEqual(moved.id);
+      expect((yield* provider.lookup!({ name: `${snapName}-2`, volumeId: other }))?.id).toEqual(
+        moved.id,
+      );
+      expect(yield* provider.lookup!({ name: `${snapName}-2`, volumeId: volume })).toBeUndefined();
 
-        // Delete
-        yield* stack.destroy();
-        expect(yield* getSnapshot(moved.id)).toBeUndefined();
-      }),
-    ),
+      // Delete
+      yield* stack.destroy();
+      expect(yield* getSnapshot(moved.id)).toBeUndefined();
+    }),
   options,
 );
 
 run(
   "edited or deleted out of band: an unchanged deploy doesn't notice, drift repair converges",
   (stack) =>
-    settling(
-      Effect.gen(function* () {
-        yield* stack.destroy();
-        const props = {
-          volumeId: seedVolume("volume-snapshot-src-oob"),
-          name: name("volume-snapshot-oob"),
-        };
-        const first = yield* stack.deploy(snapshotOf(props));
-        const drift = { name: stack.name, stage: stack.stage };
+    Effect.gen(function* () {
+      yield* stack.destroy();
+      const props = {
+        volumeId: seedVolume("volume-snapshot-src-oob"),
+        name: name("volume-snapshot-oob"),
+      };
+      const first = yield* stack.deploy(snapshotOf(props));
+      const drift = { name: stack.name, stage: stack.stage };
 
-        yield* sdk(Cloud.updateVolumeSnapshot({ id: first.id, name: `${props.name}-by-hand` }));
-        yield* stack.deploy(snapshotOf(props));
-        expect((yield* getSnapshot(first.id))?.name).toEqual(`${props.name}-by-hand`);
-        const detected = yield* Drift.detect(drift).pipe(Effect.provide(stack.state));
-        expect(detected.resources.Snapshot?.action).toEqual("drifted");
-        const repaired = yield* Drift.repair(drift).pipe(Effect.provide(stack.state));
-        expect(repaired.resources.Snapshot?.action).toEqual("repaired");
-        expect((yield* getSnapshot(first.id))?.name).toEqual(props.name);
+      yield* sdk(Cloud.updateVolumeSnapshot({ id: first.id, name: `${props.name}-by-hand` }));
+      yield* stack.deploy(snapshotOf(props));
+      expect((yield* getSnapshot(first.id))?.name).toEqual(`${props.name}-by-hand`);
+      const detected = yield* Drift.detect(drift).pipe(Effect.provide(stack.state));
+      expect(detected.resources.Snapshot?.action).toEqual("drifted");
+      const repaired = yield* Drift.repair(drift).pipe(Effect.provide(stack.state));
+      expect(repaired.resources.Snapshot?.action).toEqual("repaired");
+      expect((yield* getSnapshot(first.id))?.name).toEqual(props.name);
 
-        yield* sdk(Cloud.deleteVolumeSnapshot({ id: first.id }));
-        yield* stack.deploy(snapshotOf(props));
-        expect(yield* getSnapshot(first.id)).toBeUndefined();
-        const recreated = yield* Drift.repair(drift).pipe(Effect.provide(stack.state));
-        expect(recreated.resources.Snapshot?.action).toEqual("recreated");
-        const again = recreated.resources.Snapshot?.attr as { id: string };
-        expect(again.id).not.toEqual(first.id);
-        expect((yield* getSnapshot(again.id))?.status).toEqual("available");
-        yield* stack.destroy();
-        expect(yield* getSnapshot(again.id)).toBeUndefined();
-      }),
-    ),
+      yield* sdk(Cloud.deleteVolumeSnapshot({ id: first.id }));
+      yield* stack.deploy(snapshotOf(props));
+      expect(yield* getSnapshot(first.id)).toBeUndefined();
+      const recreated = yield* Drift.repair(drift).pipe(Effect.provide(stack.state));
+      expect(recreated.resources.Snapshot?.action).toEqual("recreated");
+      const again = recreated.resources.Snapshot?.attr as { id: string };
+      expect(again.id).not.toEqual(first.id);
+      expect((yield* getSnapshot(again.id))?.status).toEqual("available");
+      yield* stack.destroy();
+      expect(yield* getSnapshot(again.id)).toBeUndefined();
+    }),
   options,
 );
 
 run(
   "the snapshot outlives its volume; the attributes keep the volume it was taken from",
   (stack) =>
-    settling(
-      Effect.gen(function* () {
-        yield* stack.destroy();
-        const volume = seedVolume("volume-snapshot-src-gone");
-        const props = { volumeId: volume, name: name("volume-snapshot-orphan") };
-        const created = yield* stack.deploy(snapshotOf(props));
-        yield* sdk(Cloud.deleteVolume({ id: volume }));
-        // "The ID of the volume the snapshot was taken from, or `null` once that volume is deleted."
-        mock.update("cloud", "Cloud.VolumeSnapshot", created.id, { volume_id: null });
-        expect((yield* getSnapshot(created.id))?.status).toEqual("available");
-        const drift = { name: stack.name, stage: stack.stage };
-        const detected = yield* Drift.detect(drift).pipe(Effect.provide(stack.state));
-        expect(detected.resources.Snapshot?.action).toEqual("unchanged");
-        yield* stack.destroy();
-        expect(yield* getSnapshot(created.id)).toBeUndefined();
-      }),
-    ),
+    Effect.gen(function* () {
+      yield* stack.destroy();
+      const volume = seedVolume("volume-snapshot-src-gone");
+      const props = { volumeId: volume, name: name("volume-snapshot-orphan") };
+      const created = yield* stack.deploy(snapshotOf(props));
+      yield* sdk(Cloud.deleteVolume({ id: volume }));
+      // "The ID of the volume the snapshot was taken from, or `null` once that volume is deleted."
+      mock.update("cloud", "Cloud.VolumeSnapshot", created.id, { volume_id: null });
+      expect((yield* getSnapshot(created.id))?.status).toEqual("available");
+      const drift = { name: stack.name, stage: stack.stage };
+      const detected = yield* Drift.detect(drift).pipe(Effect.provide(stack.state));
+      expect(detected.resources.Snapshot?.action).toEqual("unchanged");
+      yield* stack.destroy();
+      expect(yield* getSnapshot(created.id)).toBeUndefined();
+    }),
   options,
 );
 
 adopting.test.provider.skipIf(mode !== "offline")(
   "an existing snapshot with the same name of the volume is adopted and converged",
   (stack) =>
-    settling(
-      Effect.gen(function* () {
-        yield* stack.destroy();
-        const volume = seedVolume("volume-snapshot-src-adopt");
-        const snapName = name("volume-snapshot-adopt");
-        const outside = yield* sdk(
-          Cloud.createVolumeSnapshot({ volumeId: volume, name: snapName }),
-        );
-        const mark = mock.mark();
-        const adopted = yield* stack.deploy(
-          snapshotOf({ volumeId: volume, name: snapName, metadata: { role: "adopted" } }),
-        );
-        expect(adopted.id).toEqual(String(outside.id));
-        expect(mock.requests({ operationId: "create_volume_snapshot", since: mark })).toEqual([]);
-        // Converged: the tags (and this stack's marker) are written to it.
-        const live = yield* getSnapshot(adopted.id);
-        expect((live?.metadata as Record<string, string> | undefined)?.role).toEqual("adopted");
-        yield* stack.destroy();
-        expect(yield* getSnapshot(adopted.id)).toBeUndefined();
-      }),
-    ),
+    Effect.gen(function* () {
+      yield* stack.destroy();
+      const volume = seedVolume("volume-snapshot-src-adopt");
+      const snapName = name("volume-snapshot-adopt");
+      const outside = yield* sdk(Cloud.createVolumeSnapshot({ volumeId: volume, name: snapName }));
+      const mark = mock.mark();
+      const adopted = yield* stack.deploy(
+        snapshotOf({ volumeId: volume, name: snapName, metadata: { role: "adopted" } }),
+      );
+      expect(adopted.id).toEqual(String(outside.id));
+      expect(mock.requests({ operationId: "create_volume_snapshot", since: mark })).toEqual([]);
+      // Converged: the tags (and this stack's marker) are written to it.
+      const live = yield* getSnapshot(adopted.id);
+      expect((live?.metadata as Record<string, string> | undefined)?.role).toEqual("adopted");
+      yield* stack.destroy();
+      expect(yield* getSnapshot(adopted.id)).toBeUndefined();
+    }),
   options,
 );
 
@@ -291,46 +250,42 @@ run(
 run(
   "a volume busy with another change is retried; a snapshot still being taken delays its delete",
   (stack) =>
-    settling(
-      Effect.gen(function* () {
-        yield* stack.destroy();
-        const volume = seedVolume("volume-snapshot-src-busy");
-        mock.failNext(
-          { operationId: "create_volume_snapshot" },
-          {
-            status: 409,
-            body: { error: { code: "volume_busy", message: "Another change is in progress." } },
-            times: 2,
-          },
-        );
-        const mark = mock.mark();
-        const created = yield* stack.deploy(
-          snapshotOf({ volumeId: volume, name: name("volume-snapshot-busy") }),
-        );
-        expect(
-          mock
-            .requests({ operationId: "create_volume_snapshot", since: mark })
-            .map((r) => r.status),
-        ).toEqual([409, 409, 202]);
+    Effect.gen(function* () {
+      yield* stack.destroy();
+      const volume = seedVolume("volume-snapshot-src-busy");
+      mock.failNext(
+        { operationId: "create_volume_snapshot" },
+        {
+          status: 409,
+          body: { error: { code: "volume_busy", message: "Another change is in progress." } },
+          times: 2,
+        },
+      );
+      const mark = mock.mark();
+      const created = yield* stack.deploy(
+        snapshotOf({ volumeId: volume, name: name("volume-snapshot-busy") }),
+      );
+      expect(
+        mock.requests({ operationId: "create_volume_snapshot", since: mark }).map((r) => r.status),
+      ).toEqual([409, 409, 202]);
 
-        const path = `/v1/volumes/snapshots/${created.id}`;
-        mock.failNext(
-          { operationId: "delete_volume_snapshot", path },
-          {
-            status: 409,
-            body: { error: { code: "volume_snapshot_busy", message: "The snapshot is busy." } },
-            times: 2,
-          },
-        );
-        const deleteMark = mock.mark();
-        yield* stack.destroy();
-        const deletes = mock
-          .requests({ operationId: "delete_volume_snapshot", since: deleteMark })
-          .filter((r) => r.path === path);
-        expect(deletes.map((r) => r.status)).toEqual([409, 409, 202]);
-        expect(yield* getSnapshot(created.id)).toBeUndefined();
-      }),
-    ),
+      const path = `/v1/volumes/snapshots/${created.id}`;
+      mock.failNext(
+        { operationId: "delete_volume_snapshot", path },
+        {
+          status: 409,
+          body: { error: { code: "volume_snapshot_busy", message: "The snapshot is busy." } },
+          times: 2,
+        },
+      );
+      const deleteMark = mock.mark();
+      yield* stack.destroy();
+      const deletes = mock
+        .requests({ operationId: "delete_volume_snapshot", since: deleteMark })
+        .filter((r) => r.path === path);
+      expect(deletes.map((r) => r.status)).toEqual([409, 409, 202]);
+      expect(yield* getSnapshot(created.id)).toBeUndefined();
+    }),
   options,
 );
 

@@ -24,12 +24,12 @@ mean that.
 
 **What replaces, what changes in place.** `image`, `userData`,
 `bootstrap`, `publicIpv4`, `placementGroupId`, `ddosProtection`,
-`observability`, `aiEngineerAccess`, `teamId` and `availabilityZone`
+`observability`, `nestedVirtualization`, `teamId` and `availabilityZone`
 replace the server (a new server is created, dependents move to it, the
 old one is deleted; with an explicit `name` or shared `reservedIpIds` the
 old one is deleted first). Everything else changes in place: `name`,
-`metadata`, `subdomain`, `term` and `vulnerabilityMonitoring` through an
-update; `serverType` through a rescale (the server reboots, and the deploy
+`metadata`, `subdomain`, `term`, `aiEngineerAccess` and
+`vulnerabilityMonitoring` through an update; `serverType` through a rescale (the server reboots, and the deploy
 waits until it runs again with the new type); `networkIds`,
 `firewallIds` and `sshKeys` through attach/detach actions; reserved IPs
 ADDED to `reservedIpIds` after the create through assign/unassign. The
@@ -194,15 +194,15 @@ const existing = BetterStack.Cloud.Server.lookup({ name: "web-1" });
 <div class="ref-params">
 <div class="ref-param" id="prop-image">
 <p class="ref-param__head"><code class="ref-param__name">image</code> <code class="ref-param__type">string</code> <span class="ref-param__flag">required</span></p>
-<p class="ref-param__desc">The slug of the server's image, such as <code>ubuntu-26-04</code>, or <code>null</code> when the image was removed after the server was created. List the images with <code>betterstack image list</code>.</p>
+<p class="ref-param__desc">The <code>slug</code> of an available image, such as <code>ubuntu-26-04</code>. Get the images via <a href="https://betterstack.com/docs/cloud/api/images/list-images/">List images</a>. Can't be changed after the server is created.</p>
 </div>
 <div class="ref-param" id="prop-servertype">
 <p class="ref-param__head"><code class="ref-param__name">serverType</code> <code class="ref-param__type">string</code> <span class="ref-param__flag">required</span></p>
-<p class="ref-param__desc">The name of the server type, such as <code>AM4</code>, which sets the server's size. List the types with <code>betterstack server-type list</code>.</p>
+<p class="ref-param__desc">The name of the server type, such as <code>AM4</code>. Get the types via <a href="https://betterstack.com/docs/cloud/api/server-types/list-server-types/">List server types</a>.</p>
 </div>
 <div class="ref-param" id="prop-aiengineeraccess">
 <p class="ref-param__head"><code class="ref-param__name">aiEngineerAccess</code> <code class="ref-param__type">boolean</code></p>
-<p class="ref-param__desc">Whether the Better Stack AI Engineer can SSH into the server. Can't be changed after the server is created.</p>
+<p class="ref-param__desc">Whether the Better Stack AI Engineer can run commands on the server.</p>
 </div>
 <div class="ref-param" id="prop-availabilityzone">
 <p class="ref-param__head"><code class="ref-param__name">availabilityZone</code> <code class="ref-param__type">string</code></p>
@@ -210,43 +210,47 @@ const existing = BetterStack.Cloud.Server.lookup({ name: "web-1" });
 </div>
 <div class="ref-param" id="prop-bootstrap">
 <p class="ref-param__head"><code class="ref-param__name">bootstrap</code> <code class="ref-param__type">boolean</code></p>
-<p class="ref-param__desc">Whether Alchemy manages a deploy key for the server and proves it answers SSH before the deploy continues. <code>false</code> makes a plain server: no deploy key, no bootstrap script, no SSH check, and so no <code>Cloud.Ssh</code> / <code>Cloud.Service</code> without your own key. Changing it replaces the server. Default: <code>true</code>.</p>
+<p class="ref-param__desc">Whether Alchemy manages a deploy key for the server and proves it answers SSH before the deploy continues. <code>false</code> makes a plain server: no deploy key, no bootstrap script, no SSH check, and so no <code>Cloud.Ssh</code> / <code>Cloud.Service</code> without your own key. The API creates no server without a key, so list at least one in <code>sshKeys</code>. Changing it replaces the server. Default: <code>true</code>.</p>
 </div>
 <div class="ref-param" id="prop-ddosprotection">
 <p class="ref-param__head"><code class="ref-param__name">ddosProtection</code> <code class="ref-param__type">boolean</code></p>
-<p class="ref-param__desc">Whether DDoS protection is on. Can't be changed after the server is created.</p>
+<p class="ref-param__desc">Whether to turn on DDoS protection. Can't be changed after the server is created.</p>
 </div>
 <div class="ref-param" id="prop-firewallids">
 <p class="ref-param__head"><code class="ref-param__name">firewallIds</code> <code class="ref-param__type">string[]</code></p>
-<p class="ref-param__desc">The ID of the firewall attached to the server, at most one. Must belong to the server's team.</p>
+<p class="ref-param__desc">The firewall to attach, as a list with at most one ID. The firewall must belong to the server's team. To change it later, use <a href="https://betterstack.com/docs/cloud/api/firewalls/attach-firewall/">Attach a firewall</a> or <a href="https://betterstack.com/docs/cloud/api/firewalls/detach-firewall/">Detach a firewall</a>.</p>
 </div>
 <div class="ref-param" id="prop-metadata">
 <p class="ref-param__head"><code class="ref-param__name">metadata</code> <code class="ref-param__type">CreateServerRequestMetadataMap</code></p>
-<p class="ref-param__desc">Your own tags, as string keys and values, at most 10. An update replaces all tags, so an empty object removes every tag.</p>
+<p class="ref-param__desc">Your own tags, as string keys and values. At most 10.</p>
 </div>
 <div class="ref-param" id="prop-name">
 <p class="ref-param__head"><code class="ref-param__name">name</code> <code class="ref-param__type">string</code></p>
 <p class="ref-param__desc">The server's name, unique among the organization's servers that aren't destroyed or terminated. Defaults to a unique lowercase name generated from the stack, stage and logical id. Changes in place (a rename); a replacement that keeps an explicit name deletes the old server first.</p>
 </div>
+<div class="ref-param" id="prop-nestedvirtualization">
+<p class="ref-param__head"><code class="ref-param__name">nestedVirtualization</code> <code class="ref-param__type">boolean</code></p>
+<p class="ref-param__desc">Whether the server can run its own virtual machines. Requires a server type with dedicated AMD CPUs, and a <code>nested_virtualization</code> limit of <code>1</code> in <a href="https://betterstack.com/docs/cloud/api/quotas/get-quota/">Get your quotas</a>. Can't be changed after the server is created.</p>
+</div>
 <div class="ref-param" id="prop-networkids">
 <p class="ref-param__head"><code class="ref-param__name">networkIds</code> <code class="ref-param__type">string[]</code></p>
-<p class="ref-param__desc">The IDs of the private networks attached to the server.</p>
+<p class="ref-param__desc">The IDs of private networks to attach. Each network must belong to the server's team. To change them later, use <a href="https://betterstack.com/docs/cloud/api/networks/attach-network/">Attach a network</a> or <a href="https://betterstack.com/docs/cloud/api/networks/detach-network/">Detach a network</a>.</p>
 </div>
 <div class="ref-param" id="prop-observability">
 <p class="ref-param__head"><code class="ref-param__name">observability</code> <code class="ref-param__type">boolean</code></p>
-<p class="ref-param__desc">Whether we installed the Better Stack collector when the server was created. Can't be changed after the server is created.</p>
+<p class="ref-param__desc">Whether to install the Better Stack collector. Can't be changed after the server is created.</p>
 </div>
 <div class="ref-param" id="prop-placementgroupid">
-<p class="ref-param__head"><code class="ref-param__name">placementGroupId</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The ID of the placement group the server is in. Can't be changed after the server is created.</p>
+<p class="ref-param__head"><code class="ref-param__name">placementGroupId</code> <code class="ref-param__type">string | null</code></p>
+<p class="ref-param__desc">The ID of a placement group to add the server to. The placement group must belong to the server's team. Can't be changed after the server is created.</p>
 </div>
 <div class="ref-param" id="prop-publicipv4">
 <p class="ref-param__head"><code class="ref-param__name">publicIpv4</code> <code class="ref-param__type">boolean</code></p>
-<p class="ref-param__desc">Whether the server gets a public IPv4 address. A server without a public IPv4 address has only IPv6 and can't have a reserved IPv4 address. Can't be changed after the server is created.</p>
+<p class="ref-param__desc">Whether to give the server a new public IPv4 address. A reserved IPv4 address in <code>reserved_ip_ids</code> replaces it. Send <code>false</code> for a server with only IPv6. A server with only IPv6 can't boot with a reserved IPv4 address and can't have <code>cloudflare_records</code>.</p>
 </div>
 <div class="ref-param" id="prop-reservedipids">
 <p class="ref-param__head"><code class="ref-param__name">reservedIpIds</code> <code class="ref-param__type">string[]</code></p>
-<p class="ref-param__desc">The IDs of the reserved IPs to attach at boot, instead of new addresses. Each reserved address must belong to the server's team and not be assigned. An address attached at boot stays until the server is destroyed. <code>ip_addresses</code> lists the addresses, not these IDs.</p>
+<p class="ref-param__desc">The IDs of reserved IPs the server boots with, instead of new addresses. Each one must belong to the server's team and not be assigned to a server.</p>
 </div>
 <div class="ref-param" id="prop-sshkeys">
 <p class="ref-param__head"><code class="ref-param__name">sshKeys</code> <code class="ref-param__type">string[]</code></p>
@@ -254,7 +258,7 @@ const existing = BetterStack.Cloud.Server.lookup({ name: "web-1" });
 </div>
 <div class="ref-param" id="prop-subdomain">
 <p class="ref-param__head"><code class="ref-param__name">subdomain</code> <code class="ref-param__type">boolean</code></p>
-<p class="ref-param__desc">Whether the server has a generic subdomain, a free name in <code>onbetterstack.com</code>. The subdomain's records are in <code>cloudflare_records</code>. An update adds or removes the subdomain.</p>
+<p class="ref-param__desc">Whether to give the server a free subdomain, <code>&lt;server-name&gt;.onbetterstack.com</code>.</p>
 </div>
 <div class="ref-param" id="prop-teamid">
 <p class="ref-param__head"><code class="ref-param__name">teamId</code> <code class="ref-param__type">string</code></p>
@@ -270,7 +274,7 @@ const existing = BetterStack.Cloud.Server.lookup({ name: "web-1" });
 </div>
 <div class="ref-param" id="prop-vulnerabilitymonitoring">
 <p class="ref-param__head"><code class="ref-param__name">vulnerabilityMonitoring</code> <code class="ref-param__type">boolean</code></p>
-<p class="ref-param__desc">Whether we scan the server daily for open ports and vulnerable versions. Get the latest findings with <code>betterstack server security-scan</code>.</p>
+<p class="ref-param__desc">Whether to scan the server daily for open ports and vulnerable software versions.</p>
 </div>
 </div>
 
@@ -331,7 +335,7 @@ const existing = BetterStack.Cloud.Server.lookup({ name: "web-1" });
 </div>
 <div class="ref-param" id="attr-aiengineeraccess">
 <p class="ref-param__head"><code class="ref-param__name">aiEngineerAccess</code> <code class="ref-param__type">boolean</code></p>
-<p class="ref-param__desc">Whether the Better Stack AI Engineer can SSH into the server. Can't be changed after the server is created.</p>
+<p class="ref-param__desc">Whether the Better Stack AI Engineer can run commands on the server. The AI Engineer runs commands as the user <code>betterstack-ai-engineer</code> without SSH, so the commands also run when a firewall closes port 22.</p>
 </div>
 <div class="ref-param" id="attr-bootreservedipids">
 <p class="ref-param__head"><code class="ref-param__name">bootReservedIpIds</code> <code class="ref-param__type">string[]</code></p>
@@ -339,23 +343,23 @@ const existing = BetterStack.Cloud.Server.lookup({ name: "web-1" });
 </div>
 <div class="ref-param" id="attr-claimedat">
 <p class="ref-param__head"><code class="ref-param__name">claimedAt</code> <code class="ref-param__type">string | null</code></p>
-<p class="ref-param__desc">When a claim handed the server over from its pool, or <code>null</code> for a warm server that's still in its pool and for a server you created directly.</p>
+<p class="ref-param__desc">When the server was claimed from its server pool. <code>null</code> for a server that's still in its pool, and for a server you created directly.</p>
 </div>
 <div class="ref-param" id="attr-cloudflarerecords">
-<p class="ref-param__head"><code class="ref-param__name">cloudflareRecords</code> <code class="ref-param__type">ServerCloudflareRecordsItem[]</code></p>
-<p class="ref-param__desc">The Cloudflare DNS records that point to the server. The list holds the A and AAAA records requested on create, and the CNAME, A and AAAA records of the generic subdomain in <code>onbetterstack.com</code>.</p>
+<p class="ref-param__head"><code class="ref-param__name">cloudflareRecords</code> <code class="ref-param__type">ClaimServerPoolResponseCloudflareRecordsItem[]</code></p>
+<p class="ref-param__desc">The Cloudflare DNS records that point to the server. The list holds the A and AAAA records you asked for on create, and the CNAME, A and AAAA records of the server's subdomain in <code>onbetterstack.com</code>.</p>
 </div>
 <div class="ref-param" id="attr-connectiontracking">
-<p class="ref-param__head"><code class="ref-param__name">connectionTracking</code> <code class="ref-param__type">ServerConnectionTracking</code></p>
+<p class="ref-param__head"><code class="ref-param__name">connectionTracking</code> <code class="ref-param__type">ClaimServerPoolResponseConnectionTracking</code></p>
 <p class="ref-param__desc">How many connections the server has, and the most it can have. When the server goes over its <code>budget</code>, new connections are dropped.</p>
 </div>
 <div class="ref-param" id="attr-createdat">
 <p class="ref-param__head"><code class="ref-param__name">createdAt</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">When the server was created. For a server claimed from a server pool by another team, the time of the claim.</p>
+<p class="ref-param__desc">When the server was created.</p>
 </div>
 <div class="ref-param" id="attr-ddosprotection">
 <p class="ref-param__head"><code class="ref-param__name">ddosProtection</code> <code class="ref-param__type">boolean</code></p>
-<p class="ref-param__desc">Whether DDoS protection is on. Can't be changed after the server is created.</p>
+<p class="ref-param__desc">Whether DDoS protection is on.</p>
 </div>
 <div class="ref-param" id="attr-deploykeyslug">
 <p class="ref-param__head"><code class="ref-param__name">deployKeySlug</code> <code class="ref-param__type">string</code></p>
@@ -367,7 +371,7 @@ const existing = BetterStack.Cloud.Server.lookup({ name: "web-1" });
 </div>
 <div class="ref-param" id="attr-disksizegb">
 <p class="ref-param__head"><code class="ref-param__name">diskSizeGb</code> <code class="ref-param__type">number</code></p>
-<p class="ref-param__desc">The size of the root disk, in GiB. After a rescale that kept the disk size, the root disk size can differ from the type's <code>storage_gb</code>. Disks never shrink, so a later rescale needs a type with at least this much storage.</p>
+<p class="ref-param__desc">The size of the root disk, in GiB. Can differ from the type's <code>storage_gb</code> after a rescale that kept the disk size. A later rescale needs a type with at least this much storage, because disks never shrink.</p>
 </div>
 <div class="ref-param" id="attr-hostkeytrust">
 <p class="ref-param__head"><code class="ref-param__name">hostKeyTrust</code> <code class="ref-param__type">&quot;pinned&quot; | &quot;first-use&quot;</code></p>
@@ -379,38 +383,38 @@ const existing = BetterStack.Cloud.Server.lookup({ name: "web-1" });
 </div>
 <div class="ref-param" id="attr-image">
 <p class="ref-param__head"><code class="ref-param__name">image</code> <code class="ref-param__type">string | null</code></p>
-<p class="ref-param__desc">The slug of the server's image, such as <code>ubuntu-26-04</code>, or <code>null</code> when the image was removed after the server was created. List the images with <code>betterstack image list</code>.</p>
+<p class="ref-param__desc">The <code>slug</code> of the server's image, such as <code>ubuntu-26-04</code>. <code>null</code> when the image was removed after the server was created. Get the images via <a href="https://betterstack.com/docs/cloud/api/images/list-images/">List images</a>.</p>
 </div>
 <div class="ref-param" id="attr-ipaddresses">
-<p class="ref-param__head"><code class="ref-param__name">ipAddresses</code> <code class="ref-param__type">ServerIpAddressesItem[]</code></p>
-<p class="ref-param__desc">The server's public addresses. <code>betterstack server-public-ip list</code> also shows the network interface of each.</p>
+<p class="ref-param__head"><code class="ref-param__name">ipAddresses</code> <code class="ref-param__type">ClaimServerPoolResponseIpAddressesItem[]</code></p>
+<p class="ref-param__desc">The server's public addresses. Get the network interface of each via <a href="https://betterstack.com/docs/cloud/api/server-public-ips/list-server-public-ips/">List server public IPs</a>.</p>
 </div>
 <div class="ref-param" id="attr-lock">
 <p class="ref-param__head"><code class="ref-param__name">lock</code> <code class="ref-param__type">ServerLock | null</code></p>
-<p class="ref-param__desc">Our lock on the server, or <code>null</code>. A locked server keeps running, but its network is cut and you can't change it.</p>
+<p class="ref-param__desc">Why and when we locked the server. <code>null</code> when the server isn't locked. A locked server keeps running, but its network is cut and you can't change it.</p>
 </div>
 <div class="ref-param" id="attr-metadata">
 <p class="ref-param__head"><code class="ref-param__name">metadata</code> <code class="ref-param__type">ServerMetadataMap</code></p>
-<p class="ref-param__desc">Your own tags, as string keys and values, at most 10. An update replaces all tags, so an empty object removes every tag.</p>
+<p class="ref-param__desc">Your own tags, as string keys and values. At most 10.</p>
 </div>
 <div class="ref-param" id="attr-nestedvirtualization">
 <p class="ref-param__head"><code class="ref-param__name">nestedVirtualization</code> <code class="ref-param__type">boolean</code></p>
-<p class="ref-param__desc">Whether the server can run its own virtual machines. Always <code>false</code> for a server you create.</p>
+<p class="ref-param__desc">Whether nested virtualization is on. A server with nested virtualization can run its own virtual machines.</p>
 </div>
 <div class="ref-param" id="attr-observability">
 <p class="ref-param__head"><code class="ref-param__name">observability</code> <code class="ref-param__type">boolean</code></p>
-<p class="ref-param__desc">Whether we installed the Better Stack collector when the server was created. Can't be changed after the server is created.</p>
+<p class="ref-param__desc">Whether we installed the Better Stack collector when the server was created.</p>
 </div>
 <div class="ref-param" id="attr-placementgroupid">
 <p class="ref-param__head"><code class="ref-param__name">placementGroupId</code> <code class="ref-param__type">string | null</code></p>
-<p class="ref-param__desc">The ID of the placement group the server is in. Can't be changed after the server is created.</p>
+<p class="ref-param__desc">The ID of the placement group the server is in.</p>
 </div>
 <div class="ref-param" id="attr-poolid">
 <p class="ref-param__head"><code class="ref-param__name">poolId</code> <code class="ref-param__type">string | null</code></p>
-<p class="ref-param__desc">The ID of the server pool that booted the server, or <code>null</code> for a server you created directly.</p>
+<p class="ref-param__desc">The ID of the server pool the server came from. <code>null</code> for a server you created directly.</p>
 </div>
 <div class="ref-param" id="attr-privateips">
-<p class="ref-param__head"><code class="ref-param__name">privateIps</code> <code class="ref-param__type">ServerPrivateIpsItem[]</code></p>
+<p class="ref-param__head"><code class="ref-param__name">privateIps</code> <code class="ref-param__type">ClaimServerPoolResponsePrivateIpsItem[]</code></p>
 <p class="ref-param__desc">The server's addresses in private networks.</p>
 </div>
 <div class="ref-param" id="attr-privatekey">
@@ -422,8 +426,8 @@ const existing = BetterStack.Cloud.Server.lookup({ name: "web-1" });
 <p class="ref-param__desc">Whether the server was created with a public IPv4 address (the API never returns it).</p>
 </div>
 <div class="ref-param" id="attr-rescuestate">
-<p class="ref-param__head"><code class="ref-param__name">rescueState</code> <code class="ref-param__type">string | null</code></p>
-<p class="ref-param__desc">Whether the rescue system is ready, or <code>null</code> when the server isn't in rescue mode. After you start rescue mode, get the server again until it's <code>active</code> or <code>null</code>. - <code>activating</code>: The server is booting the rescue system. You can sign in when it's up. - <code>active</code>: The rescue system is up, and you can sign in.</p>
+<p class="ref-param__head"><code class="ref-param__name">rescueState</code> <code class="ref-param__type">&quot;active&quot; | &quot;activating&quot; | null</code></p>
+<p class="ref-param__desc">Whether the rescue system is ready. <code>null</code> when the server isn't in rescue mode. After you start rescue mode, get the server again until <code>rescue_state</code> is <code>active</code> or <code>null</code>.</p>
 </div>
 <div class="ref-param" id="attr-reservedipids">
 <p class="ref-param__head"><code class="ref-param__name">reservedIpIds</code> <code class="ref-param__type">string[]</code></p>
@@ -435,15 +439,15 @@ const existing = BetterStack.Cloud.Server.lookup({ name: "web-1" });
 </div>
 <div class="ref-param" id="attr-subdomain">
 <p class="ref-param__head"><code class="ref-param__name">subdomain</code> <code class="ref-param__type">boolean</code></p>
-<p class="ref-param__desc">Whether the server has a generic subdomain, a free name in <code>onbetterstack.com</code>. The subdomain's records are in <code>cloudflare_records</code>. An update adds or removes the subdomain.</p>
+<p class="ref-param__desc">Whether the server has a free subdomain in <code>onbetterstack.com</code>, made from its name. The subdomain's records are in <code>cloudflare_records</code>.</p>
 </div>
 <div class="ref-param" id="attr-teamid">
 <p class="ref-param__head"><code class="ref-param__name">teamId</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The ID of the team that owns the server. <code>betterstack team list</code> shows it.</p>
+<p class="ref-param__desc">The ID of the team that owns the server. Get the team ID via <a href="https://betterstack.com/docs/uptime/api/teams/list/">List teams</a>.</p>
 </div>
 <div class="ref-param" id="attr-term">
 <p class="ref-param__head"><code class="ref-param__name">term</code> <code class="ref-param__type">&quot;monthly&quot; | &quot;annual&quot;</code></p>
-<p class="ref-param__desc">The billing term. Defaults to <code>monthly</code>. The server's public IPs and add-ons are billed on the same term. A change applies at once, from <code>monthly</code> to <code>annual</code> or back. Sending the current term changes nothing. - <code>monthly</code>: Billed each month. - <code>annual</code>: Paid for a year.</p>
+<p class="ref-param__desc">The billing term. The server's public IPs and add-ons are billed on the same term.</p>
 </div>
 <div class="ref-param" id="attr-updatedat">
 <p class="ref-param__head"><code class="ref-param__name">updatedAt</code> <code class="ref-param__type">string</code></p>
@@ -451,7 +455,7 @@ const existing = BetterStack.Cloud.Server.lookup({ name: "web-1" });
 </div>
 <div class="ref-param" id="attr-vulnerabilitymonitoring">
 <p class="ref-param__head"><code class="ref-param__name">vulnerabilityMonitoring</code> <code class="ref-param__type">boolean</code></p>
-<p class="ref-param__desc">Whether we scan the server daily for open ports and vulnerable versions. Get the latest findings with <code>betterstack server security-scan</code>.</p>
+<p class="ref-param__desc">Whether we scan the server daily for open ports and vulnerable software versions. Get the latest findings via <a href="https://betterstack.com/docs/cloud/api/servers/security-scan-server/">Get a server's security scan</a>.</p>
 </div>
 </div>
 

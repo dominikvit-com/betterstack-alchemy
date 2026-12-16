@@ -3,7 +3,7 @@ import * as Effect from "effect/Effect";
 import * as Stream from "effect/Stream";
 import { crud } from "../internal/crud.ts";
 import { same } from "../internal/fields.ts";
-import { listWithParent } from "../internal/ops.ts";
+import { listWithParent, parentIdOf } from "../internal/ops.ts";
 import type { ZoneAttribute, ZoneProp } from "../internal/scope.ts";
 import { unpaged } from "../internal/unpaged.ts";
 import type { Providers } from "../Providers.ts";
@@ -165,7 +165,7 @@ export const LoadBalancerTargetProvider = () =>
     toAttributes: (target, props) => ({
       ...target,
       id: String(target.id),
-      loadBalancerId: target.loadBalancerId ?? props?.loadBalancerId,
+      loadBalancerId: parentIdOf("loadBalancerId", target, props),
       selector: parseSelector(target.selector),
     }),
     // No get endpoint: read lists the load balancer's targets. A missing load

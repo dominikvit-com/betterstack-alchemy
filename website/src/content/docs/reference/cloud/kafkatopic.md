@@ -66,7 +66,7 @@ const existing = BetterStack.Cloud.KafkaTopic.lookup({ kafkaId: "42", id: "7" })
 <div class="ref-params">
 <div class="ref-param" id="prop-kafkaid">
 <p class="ref-param__head"><code class="ref-param__name">kafkaId</code> <code class="ref-param__type">string</code> <span class="ref-param__flag">required</span></p>
-<p class="ref-param__desc">The ID of the parent this kafka belongs to.</p>
+<p class="ref-param__desc">The ID of the Kafka cluster. Get it via <a href="https://betterstack.com/docs/cloud/api/kafkas/list-kafkas/">List Kafka clusters</a>.</p>
 </div>
 <div class="ref-param" id="prop-availabilityzone">
 <p class="ref-param__head"><code class="ref-param__name">availabilityZone</code> <code class="ref-param__type">string</code></p>
@@ -74,11 +74,11 @@ const existing = BetterStack.Cloud.KafkaTopic.lookup({ kafkaId: "42", id: "7" })
 </div>
 <div class="ref-param" id="prop-cleanuppolicy">
 <p class="ref-param__head"><code class="ref-param__name">cleanupPolicy</code> <code class="ref-param__type">&quot;delete&quot; | &quot;compact&quot; | &quot;compact_delete&quot; | string</code></p>
-<p class="ref-param__desc">How Kafka removes old messages. - <code>delete</code>: Deletes messages older than the retention time or past the retention size. - <code>compact</code>: Keeps only the latest message for each key. - <code>compact_delete</code>: Keeps only the latest message for each key, and also deletes messages past retention. Kafka calls it <code>compact,delete</code>.</p>
+<p class="ref-param__desc">How Kafka removes old messages. Defaults to <code>delete</code>.</p>
 </div>
 <div class="ref-param" id="prop-maxmessagebytes">
 <p class="ref-param__head"><code class="ref-param__name">maxMessageBytes</code> <code class="ref-param__type">number</code></p>
-<p class="ref-param__desc">The largest message the topic accepts, in bytes, from 1024 to 8388608.</p>
+<p class="ref-param__desc">The largest message the topic accepts, in bytes, from 1024 to 8388608. Defaults to <code>1048576</code>, 1 MiB.</p>
 </div>
 <div class="ref-param" id="prop-name">
 <p class="ref-param__head"><code class="ref-param__name">name</code> <code class="ref-param__type">string</code></p>
@@ -86,15 +86,15 @@ const existing = BetterStack.Cloud.KafkaTopic.lookup({ kafkaId: "42", id: "7" })
 </div>
 <div class="ref-param" id="prop-partitions">
 <p class="ref-param__head"><code class="ref-param__name">partitions</code> <code class="ref-param__type">number</code></p>
-<p class="ref-param__desc">The number of partitions, at least 1. All topics together must fit within the cluster type's <code>max_partitions</code>. On update, you can only increase it.</p>
+<p class="ref-param__desc">The number of partitions, at least 1. Defaults to <code>3</code>. All topics together must fit within the cluster type's <code>max_partitions</code>.</p>
 </div>
 <div class="ref-param" id="prop-retentionbytes">
 <p class="ref-param__head"><code class="ref-param__name">retentionBytes</code> <code class="ref-param__type">number</code></p>
-<p class="ref-param__desc">The most data to keep in each partition, in bytes, at least 1048576. All topics together, plus one segment for each partition, must fit in the cluster's storage budget.</p>
+<p class="ref-param__desc">The most data to keep in each partition, in bytes, at least 1048576. Defaults to <code>1073741824</code>, 1 GiB. All topics together, plus one segment for each partition, must fit in the cluster's storage budget.</p>
 </div>
 <div class="ref-param" id="prop-retentionms">
 <p class="ref-param__head"><code class="ref-param__name">retentionMs</code> <code class="ref-param__type">number</code></p>
-<p class="ref-param__desc">How long to keep messages, in milliseconds, at least 60000. <code>-1</code> keeps them with no time limit, and <code>retention_bytes</code> still limits their size.</p>
+<p class="ref-param__desc">How long to keep messages, in milliseconds, at least 60000. Defaults to <code>604800000</code>, 7 days. <code>-1</code> keeps them with no time limit, and <code>retention_bytes</code> still limits their size.</p>
 </div>
 </div>
 
@@ -119,11 +119,11 @@ const existing = BetterStack.Cloud.KafkaTopic.lookup({ kafkaId: "42", id: "7" })
 </div>
 <div class="ref-param" id="attr-budgetbytes">
 <p class="ref-param__head"><code class="ref-param__name">budgetBytes</code> <code class="ref-param__type">number</code></p>
-<p class="ref-param__desc">The most disk space the topic can use on each broker, in bytes. The budget is <code>partitions</code> times <code>retention_bytes</code>, plus one segment for each partition.</p>
+<p class="ref-param__desc">The most disk space the topic can use on each broker, in bytes.</p>
 </div>
 <div class="ref-param" id="attr-cleanuppolicy">
 <p class="ref-param__head"><code class="ref-param__name">cleanupPolicy</code> <code class="ref-param__type">&quot;delete&quot; | &quot;compact&quot; | &quot;compact_delete&quot;</code></p>
-<p class="ref-param__desc">How Kafka removes old messages. - <code>delete</code>: Deletes messages older than the retention time or past the retention size. - <code>compact</code>: Keeps only the latest message for each key. - <code>compact_delete</code>: Keeps only the latest message for each key, and also deletes messages past retention. Kafka calls it <code>compact,delete</code>.</p>
+<p class="ref-param__desc">How Kafka removes old messages.</p>
 </div>
 <div class="ref-param" id="attr-createdat">
 <p class="ref-param__head"><code class="ref-param__name">createdAt</code> <code class="ref-param__type">string | null</code></p>
@@ -135,7 +135,7 @@ const existing = BetterStack.Cloud.KafkaTopic.lookup({ kafkaId: "42", id: "7" })
 </div>
 <div class="ref-param" id="attr-partitions">
 <p class="ref-param__head"><code class="ref-param__name">partitions</code> <code class="ref-param__type">number</code></p>
-<p class="ref-param__desc">The number of partitions, at least 1. All topics together must fit within the cluster type's <code>max_partitions</code>. On update, you can only increase it.</p>
+<p class="ref-param__desc">The number of partitions, at least 1. All topics together must fit within the cluster type's <code>max_partitions</code>.</p>
 </div>
 <div class="ref-param" id="attr-replicationfactor">
 <p class="ref-param__head"><code class="ref-param__name">replicationFactor</code> <code class="ref-param__type">number</code></p>
@@ -143,7 +143,7 @@ const existing = BetterStack.Cloud.KafkaTopic.lookup({ kafkaId: "42", id: "7" })
 </div>
 <div class="ref-param" id="attr-retentionbytes">
 <p class="ref-param__head"><code class="ref-param__name">retentionBytes</code> <code class="ref-param__type">number</code></p>
-<p class="ref-param__desc">The most data to keep in each partition, in bytes, at least 1048576. All topics together, plus one segment for each partition, must fit in the cluster's storage budget.</p>
+<p class="ref-param__desc">The most data to keep in each partition, in bytes, at least 1048576.</p>
 </div>
 <div class="ref-param" id="attr-retentionms">
 <p class="ref-param__head"><code class="ref-param__name">retentionMs</code> <code class="ref-param__type">number</code></p>

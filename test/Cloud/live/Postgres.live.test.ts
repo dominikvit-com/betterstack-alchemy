@@ -861,9 +861,11 @@ const runPhase = (current: Phase) =>
         }
         if (!(live.firewallIds ?? []).includes(facts.firewallId)) {
           for (const fw of live.firewallIds ?? []) {
-            yield* sdk(Cloud.removePostgresFirewall({ id: restoredId, firewallId: fw }));
+            yield* sdk(Cloud.detachPostgresFirewall({ id: restoredId, firewallId: fw }));
           }
-          yield* sdk(Cloud.addPostgresFirewall({ id: restoredId, firewallId: facts.firewallId }));
+          yield* sdk(
+            Cloud.attachPostgresFirewall({ id: restoredId, firewallId: facts.firewallId }),
+          );
         }
         const reachable = yield* pollUntil(
           getPostgres(restoredId),

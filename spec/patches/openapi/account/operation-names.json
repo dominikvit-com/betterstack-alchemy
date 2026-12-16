@@ -1,0 +1,15 @@
+{
+  "description": "`pricing` and `documentation` are named like the objects they answer, so the SDK would call them `pricing2` and `documentation2`; name them as verbs, like every other operation.",
+  "patches": [
+    {
+      "op": "replace",
+      "path": "/paths/~1api~1v2~1documentation/get/operationId",
+      "value": "search_documentation"
+    },
+    {
+      "op": "replace",
+      "path": "/paths/~1api~1v2~1pricing/get/operationId",
+      "value": "get_pricing"
+    }
+  ]
+}

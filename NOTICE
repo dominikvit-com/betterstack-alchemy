@@ -118,30 +118,28 @@ distilled's NOTICE file reads, in full:
     https://betterstack.com/openapi/latest/incidents.json
     https://betterstack.com/openapi/latest/telemetry.json
     https://betterstack.com/openapi/latest/errors.json
+    https://betterstack.com/openapi/latest/cloud.json
+    https://betterstack.com/openapi/latest/betterstack.json
     Published by Better Stack, Inc.
 
   These documents carry no license statement (no `info.license` field and
-  no accompanying license file). Pinned copies (version 1.5.4) are kept in
+  no accompanying license file). Pinned copies (version 3.1.5) are kept in
   spec/openapi/ (repository only), with this project's corrections as
   separate patches in spec/patches/ (repository only). Derived from them:
   the generated operations and types in src/sdk/services/incidents.ts,
-  telemetry.ts and errors.ts (in the package), including their doc comments.
+  telemetry.ts, errors.ts, cloud.ts and account.ts (in the package),
+  including their doc comments.
 
 3b. Better Stack Terraform provider
     https://github.com/BetterStackHQ/terraform-provider-betterstack
-    (reference commit c5389144)
+    (reference commit b933f395)
     Better Stack Pulumi provider
     https://github.com/BetterStackHQ/pulumi-betterstack
-    (reference commit 9845bf33)
+    (reference commit 0548807c)
     Licensed under the Apache License, Version 2.0 (neither repository has a
     NOTICE file)
 
-  Derived from them (together with Better Stack's API documentation, 3c):
-  - the API descriptions of the Better Stack Cloud and team-management APIs,
-    which have no published OpenAPI document: spec/manual/cloud.json and
-    spec/manual/account.json (repository only), and the SDK modules
-    generated from them, src/sdk/services/cloud.ts and account.ts (in the
-    package);
+  Derived from them:
   - the resource catalog spec/catalog.json and spec/CATALOG.md (repository
     only): which resources exist, create-only and replace-on-change fields,
     wait policies, and the resources' documented semantics in src/ (in the
@@ -156,21 +154,15 @@ distilled's NOTICE file reads, in full:
   were read for examples only; nothing is copied from them.
 
 3c. Better Stack API documentation pages
-    https://betterstack.com/docs/ (Cloud API reference and team-management
-    API reference pages)
+    https://betterstack.com/docs/
     Published by Better Stack, Inc.; no license statement.
 
   The pages themselves are NOT included in this repository or in the published
-  package. scripts/spec/fetch-docs.ts fetches them into
-  spec/manual/source/docs/ (git-ignored) as reference inputs for generating
-  spec/manual/*.json; only spec/manual/source/docs/manifest.json (their URLs,
-  fetch times and hashes) and official-index.json (URLs by endpoint) are kept.
-  spec/manual/cloud.json and spec/manual/account.json restate facts from those
-  pages (endpoints, fields, constraints, error codes) and quote short field
-  descriptions, with the page URL recorded per operation. The hand-written data-plane descriptions spec/manual/heartbeat.json
-  and spec/manual/ingest.json (repository only; generated SDK modules
-  src/sdk/services/heartbeat.ts and ingest.ts in the package) cite the pages
-  they describe.
+  package; spec/manual/source/docs-urls.json (repository only) lists their
+  URLs by operation. The hand-written data-plane descriptions
+  spec/manual/heartbeat.json and spec/manual/ingest.json (repository only;
+  generated SDK modules src/sdk/services/heartbeat.ts and ingest.ts in the
+  package) restate facts from the pages they cite.
 
 ================================================================================
 4. Trademarks

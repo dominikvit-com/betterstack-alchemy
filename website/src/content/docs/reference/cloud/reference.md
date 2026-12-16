@@ -200,7 +200,7 @@ const am1 = yield* BetterStack.Cloud.serverType("AM1");
 ## serverTypeAvailability
 
 ```ts
-const serverTypeAvailability = ( options?: ServerTypeAvailabilityOptions, ): Effect.Effect< Array<Cloud.ServerTypeAvailability>, Cloud.ListServerTypeAvailabilityError, BetterStackOpContext >
+const serverTypeAvailability = ( options?: ServerTypeAvailabilityOptions, ): Effect.Effect< Array<Cloud.ServerTypeAvailability2>, Cloud.ListServerTypeAvailabilityError, BetterStackOpContext >
 ```
 
 For every server type, whether your organization can start `count` more

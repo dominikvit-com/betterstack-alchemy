@@ -69,7 +69,7 @@ yield* BetterStack.Telemetry.Connection("grafana", {
 </div>
 <div class="ref-param" id="prop-teamids">
 <p class="ref-param__head"><code class="ref-param__name">teamIds</code> <code class="ref-param__type">string[]</code> <span class="ref-param__flag">required</span></p>
-<p class="ref-param__desc">Teams whose data this connection reaches, as <code>t</code>-prefixed team IDs such as <code>t123</code>. Get the IDs via <a href="https://betterstack.com/docs/uptime/api/teams/list/">List teams</a>.</p>
+<p class="ref-param__desc">Teams whose data this connection reaches, as <code>t</code>-prefixed team IDs such as <code>t123</code>. Get the IDs via <a href="https://betterstack.com/docs/uptime/api/teams/list/">List teams</a>. A team API token can name only its own team. Use a global API token to create a connection for other teams.</p>
 </div>
 <div class="ref-param" id="prop-cluster">
 <p class="ref-param__head"><code class="ref-param__name">cluster</code> <code class="ref-param__type">string | null</code></p>

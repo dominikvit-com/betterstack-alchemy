@@ -207,14 +207,14 @@ run(
       expect((yield* getCluster(created.id))?.firewallIds?.length).toEqual(attachable ? 1 : 0);
       if (mode === "offline") {
         expect(calls("upgrade_kubernetes_cluster", created.id)).toEqual(1);
-        expect(calls("add_kubernetes_cluster_firewall", created.id)).toEqual(1);
+        expect(calls("attach_kubernetes_cluster_firewall", created.id)).toEqual(1);
         // Addressed by the network's id in the path.
         expect(
           mock
             .requests()
             .filter(
               (r) =>
-                r.operationId === "remove_kubernetes_cluster_network" &&
+                r.operationId === "detach_kubernetes_cluster_network" &&
                 r.path ===
                   `/v1/kubernetes-clusters/${created.id}/networks/${updated.networkIds![0]}`,
             ).length,
@@ -355,7 +355,7 @@ rejected.test.provider.skipIf(!enabled.cloudBillable)(
           }),
         ),
       );
-      expect(error._tag).toEqual("UnprocessableEntity");
+      expect(error._tag).toEqual("ValidationFailed");
       yield* stack.destroy();
     }),
   options,
@@ -591,7 +591,7 @@ run(
       const created = yield* stack.deploy(credsStack("elsewhere"));
       const before = credsReveal(credsSecrets(created, {})[0]![1]);
       // Rotated in the console / CLI: the props didn't change.
-      yield* sdk(Cloud.rotateKubeconfigKubernetesCluster({ id: created.id }));
+      yield* sdk(Cloud.rotateKubernetesClusterKubeconfig({ id: created.id }));
       const plan = yield* stack.plan(credsStack("elsewhere"));
       expect((plan.resources as Record<string, { action?: string }>).Creds?.action).toEqual(
         "update",
@@ -631,7 +631,7 @@ run(
       const rotations = () =>
         mode === "offline"
           ? credsCalls({ mock }, path, mark).filter(
-              (op) => op === "rotate_kubeconfig_kubernetes_cluster",
+              (op) => op === "rotate_kubernetes_cluster_kubeconfig",
             ).length
           : undefined;
       if (mode === "offline") expect(rotations()).toEqual(0);
@@ -788,7 +788,7 @@ offline(
       );
       expect(actions(early)).toEqual([]);
       // What the API does with such a request: `202`, and nothing attached.
-      yield* sdk(Cloud.addKubernetesClusterFirewall({ id: created.id, firewallId: fwA }));
+      yield* sdk(Cloud.attachKubernetesClusterFirewall({ id: created.id, firewallId: fwA }));
       expect((yield* getCluster(created.id))?.firewallIds).toEqual([]);
 
       // With a ready worker: attached, and the deploy returns once the API lists it.

@@ -57,7 +57,7 @@ yield* BetterStack.Errors.LinearIntegration("linear", {
 </div>
 <div class="ref-param" id="prop-applications">
 <p class="ref-param__head"><code class="ref-param__name">applications</code> <code class="ref-param__type">UpdateErrorsLinearIntegrationRequestApplicationsItem[]</code></p>
-<p class="ref-param__desc">Applications this integration files issues for, each with its environments. Empty means any application. An update replaces the whole list.</p>
+<p class="ref-param__desc">Applications this integration files issues for, each with its environments. Empty means any application. An update replaces the whole list. Order doesn't matter.</p>
 </div>
 <div class="ref-param" id="prop-autoreopen">
 <p class="ref-param__head"><code class="ref-param__name">autoReopen</code> <code class="ref-param__type">boolean</code></p>

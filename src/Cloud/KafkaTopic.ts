@@ -1,7 +1,7 @@
 import { Resource } from "alchemy/Resource";
 import { crud } from "../internal/crud.ts";
 import { parentsOf } from "../internal/managedService.ts";
-import { listWithParent, withParent } from "../internal/ops.ts";
+import { listWithParent, parentIdOf, withParent } from "../internal/ops.ts";
 import type { ZoneAttribute, ZoneProp } from "../internal/scope.ts";
 import type { Providers } from "../Providers.ts";
 import * as Cloud from "../sdk/services/cloud.ts";
@@ -123,7 +123,7 @@ export const KafkaTopicProvider = () =>
     toAttributes: (topic, props) => ({
       ...topic,
       id: String(topic.id),
-      kafkaId: ("kafkaId" in topic ? String(topic.kafkaId) : undefined) ?? props?.kafkaId,
+      kafkaId: parentIdOf("kafkaId", topic, props),
     }),
     physicalName: { prop: "name" },
     list: { parents: parentsOf(Cloud.listKafka, "kafkaId") },

@@ -160,7 +160,7 @@ export const SPECIAL: Record<
   },
   "BetterStack.Cloud.Server": {
     why: "bootstrap (deploy key + SSH readiness probe) needs a reachable host: off for a plain server",
-    props: () => Effect.succeed({ bootstrap: false, sshKeys: [] }),
+    props: () => Effect.succeed({ bootstrap: false }),
   },
 };
 

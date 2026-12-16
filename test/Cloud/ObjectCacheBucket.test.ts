@@ -1,6 +1,7 @@
 import { expect } from "@alchemy.run/test";
 import * as Test from "@alchemy.run/test/Alchemy";
 import * as Provider from "alchemy/Provider";
+import * as State from "alchemy/State";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
@@ -39,8 +40,8 @@ const keys = {
 };
 
 /** The bucket as the API lists it, or `undefined` once it (or its cache) is gone. */
-const getBucket = (objectProxyId: string, id: string) =>
-  sdk(Cloud.listObjectCacheBucket({ objectProxyId })).pipe(
+const getBucket = (objectCacheId: string, id: string) =>
+  sdk(Cloud.listObjectCacheBucket({ objectCacheId })).pipe(
     Effect.map((list) => list.data?.find((b) => String(b.id) === id)),
     Effect.catchTag("NotFound", () => Effect.undefined),
   );
@@ -51,7 +52,7 @@ const writes = () =>
 /** An object cache and one extra bucket on it. */
 const withBucket = (
   suffix: string,
-  props: Omit<BetterStack.Cloud.ObjectCacheBucketProps, "objectProxyId">,
+  props: Omit<BetterStack.Cloud.ObjectCacheBucketProps, "objectCacheId">,
 ) =>
   Effect.gen(function* () {
     const cache = yield* BetterStack.Cloud.ObjectCache("Cache", {
@@ -61,7 +62,7 @@ const withBucket = (
       buckets: [{ originEndpoint: endpoint, originBucket: bucket, ...keys }],
     });
     const extra = yield* BetterStack.Cloud.ObjectCacheBucket("Bucket", {
-      objectProxyId: cache.id,
+      objectCacheId: cache.id,
       ...props,
     });
     return { cache, extra };
@@ -83,7 +84,7 @@ run(
       // Create, with the parent's id
       const created = yield* stack.deploy(withBucket("main", base));
       expect(created.extra.id).toEqual(expect.any(String));
-      expect(created.extra.objectProxyId).toEqual(created.cache.id);
+      expect(created.extra.objectCacheId).toEqual(created.cache.id);
       expect(created.extra.name).toEqual("media");
       expect(created.extra.originPrefix).toEqual("media/");
       // The keys are never returned
@@ -121,9 +122,9 @@ run(
       // list (per cache) and lookup
       const provider = yield* Provider.findProvider(BetterStack.Cloud.ObjectCacheBucket);
       const mine = (yield* provider.list()).find((b) => b.id === created.extra.id);
-      expect(mine?.objectProxyId).toEqual(created.cache.id);
+      expect(mine?.objectCacheId).toEqual(created.cache.id);
       const found = yield* provider.lookup!({
-        objectProxyId: created.cache.id,
+        objectCacheId: created.cache.id,
         id: created.extra.id,
       });
       expect(found?.originRegion).toEqual("eu-central-1");
@@ -151,7 +152,7 @@ run(
       const base = { name: "oob", originEndpoint: endpoint, originBucket: bucket, ...keys };
       const first = yield* stack.deploy(withBucket("oob", base));
       yield* sdk(
-        Cloud.deleteObjectCacheBucket({ objectProxyId: first.cache.id, id: first.extra.id }),
+        Cloud.deleteObjectCacheBucket({ objectCacheId: first.cache.id, id: first.extra.id }),
       );
       const again = yield* stack.deploy(withBucket("oob", { ...base, originRegion: "auto" }));
       expect(again.extra.id).not.toEqual(first.extra.id);
@@ -160,7 +161,7 @@ run(
       yield* sdk(Cloud.deleteObjectCache({ id: again.cache.id }));
       const provider = yield* Provider.findProvider(BetterStack.Cloud.ObjectCacheBucket);
       expect(
-        yield* provider.lookup!({ objectProxyId: again.cache.id, id: again.extra.id }),
+        yield* provider.lookup!({ objectCacheId: again.cache.id, id: again.extra.id }),
       ).toBeUndefined();
       yield* stack.destroy();
     }),
@@ -181,7 +182,7 @@ adopting.test.provider.skipIf(!enabled.cloudBillable)(
       const cache = yield* stack.deploy(cacheOnly);
       const outside = yield* sdk(
         Cloud.createObjectCacheBucket({
-          objectProxyId: cache.id,
+          objectCacheId: cache.id,
           name: "adopted",
           originEndpoint: endpoint,
           originBucket: bucket,
@@ -192,7 +193,7 @@ adopting.test.provider.skipIf(!enabled.cloudBillable)(
         Effect.gen(function* () {
           const parent = yield* cacheOnly;
           return yield* BetterStack.Cloud.ObjectCacheBucket("Bucket", {
-            objectProxyId: parent.id,
+            objectCacheId: parent.id,
             name: "adopted",
             originEndpoint: endpoint,
             originBucket: bucket,
@@ -228,7 +229,7 @@ run(
           }),
         ),
       );
-      expect(error._tag).toEqual("UnprocessableEntity");
+      expect(error._tag).toEqual("ValidationFailed");
       yield* stack.destroy();
     }),
   options,
@@ -252,7 +253,7 @@ const credsStack = (suffix: string, extra: Record<string, unknown> = {}) =>
       buckets: [{ originEndpoint: endpoint, originBucket: bucket, ...keys }],
     });
     return yield* BetterStack.Cloud.ObjectCacheBucket("Creds", {
-      objectProxyId: cache.id,
+      objectCacheId: cache.id,
       name: "creds",
       originEndpoint: endpoint,
       originBucket: bucket,
@@ -263,7 +264,7 @@ const credsStack = (suffix: string, extra: Record<string, unknown> = {}) =>
 
 /** The live credentials of `target`, through the SDK. */
 const credsOf = (target: any) =>
-  sdk(Cloud.credentialsObjectCacheBucket({ objectProxyId: target.objectProxyId, id: target.id }));
+  sdk(Cloud.credentialsObjectCacheBucket({ objectCacheId: target.objectCacheId, id: target.id }));
 
 /** The secret attributes and the credentials member each one carries. */
 const credsSecrets = (attrs: any, live: any): ReadonlyArray<[string, unknown, unknown]> => [
@@ -328,8 +329,8 @@ run(
       const before = credsReveal(credsSecrets(created, {})[0]![1]);
       // Rotated in the console / CLI: the props didn't change.
       yield* sdk(
-        Cloud.rotateCredentialsObjectCacheBucket({
-          objectProxyId: created.objectProxyId,
+        Cloud.rotateObjectCacheBucketCredentials({
+          objectCacheId: created.objectCacheId,
           id: created.id,
         }),
       );
@@ -368,11 +369,11 @@ run(
       yield* stack.destroy();
       const mark = mode === "offline" ? mock.mark() : 0;
       const created = yield* stack.deploy(credsStack("keeper", { rotateCredentials: "v1" }));
-      const path = `/v1/object-proxies/${created.objectProxyId}/buckets/${created.id}`;
+      const path = `/v1/object-proxies/${created.objectCacheId}/buckets/${created.id}`;
       const rotations = () =>
         mode === "offline"
           ? credsCalls({ mock }, path, mark).filter(
-              (op) => op === "rotate_credentials_object_cache_bucket",
+              (op) => op === "rotate_object_cache_bucket_credentials",
             ).length
           : undefined;
       if (mode === "offline") expect(rotations()).toEqual(0);
@@ -413,7 +414,7 @@ credsBusyTest.provider.skipIf(mode !== "offline")(
         },
       );
       const created = yield* stack.deploy(credsStack("busy"));
-      const path = `/v1/object-proxies/${created.objectProxyId}/buckets/${created.id}`;
+      const path = `/v1/object-proxies/${created.objectCacheId}/buckets/${created.id}`;
       const fetches = () =>
         credsBusy.mock
           .requests({ operationId: "credentials_object_cache_bucket" })
@@ -468,6 +469,55 @@ credsBusyTest.provider.skipIf(mode !== "offline")(
   options,
 );
 
+test.provider.skipIf(mode !== "offline")(
+  "state from 0.1.0-beta.1 (`objectProxyId`): upgraded by the next deploy, or destroyed as it is",
+  (stack) =>
+    Effect.gen(function* () {
+      yield* stack.destroy();
+      const props = { name: "upgraded", originEndpoint: endpoint, originBucket: bucket, ...keys };
+      const created = yield* stack.deploy(withBucket("upgrade", props));
+      const row = { stack: stack.name, stage: stack.stage, fqn: "Bucket" };
+      const saved = Effect.flatMap(State.State, (state) =>
+        Effect.flatMap(state, (store) => store.get(row)),
+      ).pipe(Effect.provide(stack.state));
+      /** Save the bucket's state the way beta.1 did. */
+      const downgrade = Effect.gen(function* () {
+        const store = yield* yield* State.State;
+        const { props: p, attr, ...rest } = (yield* store.get(row)) as any;
+        const old = ({ objectCacheId, ...members }: any) => ({
+          ...members,
+          objectProxyId: objectCacheId,
+        });
+        yield* store.set({ ...row, value: { ...rest, props: old(p), attr: old(attr) } });
+      }).pipe(Effect.provide(stack.state));
+
+      yield* downgrade;
+      expect(((yield* saved) as any).attr.objectCacheId).toBeUndefined();
+      const before = writes();
+      const plan = yield* stack.plan(withBucket("upgrade", props));
+      expect(plan.resources.Bucket?.action).toEqual("update");
+      const upgraded = yield* stack.deploy(withBucket("upgrade", props));
+      expect(upgraded.extra.id).toEqual(created.extra.id);
+      expect(upgraded.extra.objectCacheId).toEqual(created.cache.id);
+      // Nothing about the bucket changed, so nothing is written to it.
+      expect(writes()).toEqual(before);
+      const state = (yield* saved) as any;
+      expect(state.attr.objectCacheId).toEqual(created.cache.id);
+      expect("objectProxyId" in state.attr).toBe(false);
+      const again = yield* stack.plan(withBucket("upgrade", props));
+      expect(again.resources.Bucket?.action).toEqual("noop");
+
+      // A destroy straight after the upgrade finds the bucket too.
+      yield* downgrade;
+      yield* stack.destroy();
+      expect(yield* getBucket(created.cache.id, created.extra.id)).toBeUndefined();
+      expect(
+        mock.requests({ operationId: "delete_object_cache_bucket" }).map((r) => r.path),
+      ).toContain(`/v1/object-proxies/${created.cache.id}/buckets/${created.extra.id}`);
+    }),
+  options,
+);
+
 const credsNone = credsAccount("creds-none");
 const credsNoneTest = Test.make({
   providers: credsNone.providers().pipe(Layer.provide(waits)),
@@ -493,11 +543,11 @@ credsNoneTest.provider.skipIf(mode !== "offline")(
       // Asking for a rotation creates the bucket's keys; they become attributes.
       const keyed = yield* stack.deploy(credsStack("none", { rotateCredentials: "first" }));
       expect(
-        credsNone.mock.requests({ operationId: "rotate_credentials_object_cache_bucket" }).length,
+        credsNone.mock.requests({ operationId: "rotate_object_cache_bucket_credentials" }).length,
       ).toEqual(1);
       expect(CredsRedacted.isRedacted(keyed.secretAccessKey)).toEqual(true);
       const live = yield* credsNone.sdk(
-        Cloud.credentialsObjectCacheBucket({ objectProxyId: keyed.objectProxyId, id: keyed.id }),
+        Cloud.credentialsObjectCacheBucket({ objectCacheId: keyed.objectCacheId, id: keyed.id }),
       );
       expect(credsReveal(keyed.secretAccessKey)).toEqual(credsReveal(live.secretAccessKey));
       yield* stack.destroy();

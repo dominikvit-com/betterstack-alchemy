@@ -16,7 +16,7 @@ export interface MySQLSnapshotProps
 
 /** Attributes of {@link MySQLSnapshot}: the snapshot as the API returns it. */
 export interface MySQLSnapshotAttributes
-  extends Omit<Cloud.MysqlSnapshot, "id" | "mysqlId" | "availabilityZone">, ZoneAttribute {
+  extends Omit<Cloud.MySQLSnapshot, "id" | "mysqlId" | "availabilityZone">, ZoneAttribute {
   /** The snapshot's ID, a UUID. */
   id: string;
   /** The ID of the {@link MySQL} instance the snapshot was taken from. */

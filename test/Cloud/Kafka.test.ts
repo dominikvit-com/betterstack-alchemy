@@ -180,8 +180,8 @@ run(
       if (mode === "offline") {
         expect(calls("rescale_kafka", created.id)).toEqual(1);
         expect(calls("upgrade_kafka", created.id)).toEqual(1);
-        expect(calls("add_kafka_network", created.id)).toEqual(0);
-        expect(calls("add_kafka_firewall", created.id)).toEqual(1);
+        expect(calls("attach_kafka_network", created.id)).toEqual(0);
+        expect(calls("attach_kafka_firewall", created.id)).toEqual(1);
       }
 
       // Detach the network
@@ -205,7 +205,7 @@ run(
             .requests()
             .filter(
               (r) =>
-                r.operationId === "remove_kafka_network" &&
+                r.operationId === "detach_kafka_network" &&
                 r.path === `/v1/kafka/${created.id}/networks/${created.networkIds![0]}`,
             ).length,
         ).toEqual(1);
@@ -571,7 +571,7 @@ run(
       const created = yield* stack.deploy(credsStack("elsewhere"));
       const before = credsReveal(credsSecrets(created, {})[0]![1]);
       // Rotated in the console / CLI: the props didn't change.
-      yield* sdk(Cloud.rotateCredentialsKafka({ id: created.id }));
+      yield* sdk(Cloud.rotateKafkaCredentials({ id: created.id }));
       const plan = yield* stack.plan(credsStack("elsewhere"));
       expect((plan.resources as Record<string, { action?: string }>).Creds?.action).toEqual(
         "update",
@@ -610,7 +610,7 @@ run(
       const path = `/v1/kafka/${created.id}`;
       const rotations = () =>
         mode === "offline"
-          ? credsCalls({ mock }, path, mark).filter((op) => op === "rotate_credentials_kafka")
+          ? credsCalls({ mock }, path, mark).filter((op) => op === "rotate_kafka_credentials")
               .length
           : undefined;
       if (mode === "offline") expect(rotations()).toEqual(0);

@@ -1,8 +1,7 @@
 /**
- * The five Better Stack API documents, loaded and patched exactly the way
- * `scripts/sdk/convert.ts` loads them before generating the SDK (same file
- * list from `scripts/sdk/apis.ts`, same `spec/patches/openapi/<api>/*.json`
- * RFC 6902 patches in name order), plus the routing table the mock answers
+ * The Better Stack API documents, read through the same loader as the SDK
+ * converter (`scripts/spec/documents.ts`: the published document, our patches,
+ * the derived extensions), plus the routing table the mock answers
  * from: one {@link OperationSpec} per (method, path) of every document.
  *
  * Nothing here names a resource: semantics come from the operationId verb
@@ -14,6 +13,8 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { APIS, type ApiEntry } from "../../scripts/sdk/apis.ts";
+import { loadDocument } from "../../scripts/spec/documents.ts";
+import type { SpecEnvelope } from "../../scripts/spec/envelope.ts";
 
 export type ApiName = ApiEntry["name"];
 export type Json = any;
@@ -25,105 +26,12 @@ const HTTP_METHODS = ["get", "post", "put", "patch", "delete"] as const;
 const REF_PREFIX = "#/components/schemas/";
 
 // ---------------------------------------------------------------------------
-// RFC 6902
-// ---------------------------------------------------------------------------
-
-const unescapePointer = (segment: string) => segment.replace(/~1/g, "/").replace(/~0/g, "~");
-
-const pointer = (p: string): string[] =>
-  p === "" ? [] : p.replace(/^\//, "").split("/").map(unescapePointer);
-
-const parentOf = (doc: Json, segments: string[]): [Json, string] => {
-  let current = doc;
-  for (const segment of segments.slice(0, -1)) {
-    current = Array.isArray(current) ? current[Number(segment)] : current?.[segment];
-    if (current === undefined) throw new Error(`json-patch: no parent at /${segments.join("/")}`);
-  }
-  return [current, segments[segments.length - 1]!];
-};
-
-const getAt = (doc: Json, p: string): Json => {
-  let current = doc;
-  for (const segment of pointer(p)) {
-    current = Array.isArray(current) ? current[Number(segment)] : current?.[segment];
-  }
-  return current;
-};
-
-/** Apply RFC 6902 operations in place. */
-export const applyPatch = (doc: Json, operations: readonly Json[]): void => {
-  for (const op of operations) {
-    const segments = pointer(op.path);
-    switch (op.op) {
-      case "add": {
-        const [parent, key] = parentOf(doc, segments);
-        if (Array.isArray(parent)) {
-          if (key === "-") parent.push(structuredClone(op.value));
-          else parent.splice(Number(key), 0, structuredClone(op.value));
-        } else parent[key] = structuredClone(op.value);
-        break;
-      }
-      case "replace": {
-        const [parent, key] = parentOf(doc, segments);
-        if (!(key in parent)) throw new Error(`json-patch: replace of missing ${op.path}`);
-        parent[key] = structuredClone(op.value);
-        break;
-      }
-      case "remove": {
-        const [parent, key] = parentOf(doc, segments);
-        if (!(key in parent)) throw new Error(`json-patch: remove of missing ${op.path}`);
-        if (Array.isArray(parent)) parent.splice(Number(key), 1);
-        else delete parent[key];
-        break;
-      }
-      case "copy":
-      case "move": {
-        const value = structuredClone(getAt(doc, op.from));
-        if (op.op === "move") applyPatch(doc, [{ op: "remove", path: op.from }]);
-        applyPatch(doc, [{ op: "add", path: op.path, value }]);
-        break;
-      }
-      case "test": {
-        if (JSON.stringify(getAt(doc, op.path)) !== JSON.stringify(op.value)) {
-          throw new Error(`json-patch: test failed at ${op.path}`);
-        }
-        break;
-      }
-      default:
-        throw new Error(`json-patch: unknown op ${String(op.op)}`);
-    }
-  }
-};
-
-/** A document with `spec/patches/openapi/<api>/*.json` applied, as convert.ts does. */
-const loadDocument = (api: ApiEntry): Json => {
-  const doc = JSON.parse(fs.readFileSync(path.join(ROOT, api.spec), "utf8"));
-  const dir = path.join(ROOT, "spec/patches/openapi", api.name);
-  if (fs.existsSync(dir)) {
-    for (const file of fs
-      .readdirSync(dir)
-      .filter((f) => f.endsWith(".json"))
-      .sort()) {
-      const parsed = JSON.parse(fs.readFileSync(path.join(dir, file), "utf8"));
-      applyPatch(doc, parsed.patches);
-    }
-  }
-  return doc;
-};
-
-// ---------------------------------------------------------------------------
 // Operations
 // ---------------------------------------------------------------------------
 
 export type Verb = "list" | "create" | "get" | "update" | "delete" | "other";
 
-export interface Envelope {
-  readonly item_path?: readonly string[];
-  readonly list_path?: readonly string[];
-  readonly attributes_path?: readonly string[];
-  readonly id_path?: readonly string[];
-  readonly type_path?: readonly string[];
-}
+export type Envelope = SpecEnvelope;
 
 export interface Pagination {
   readonly style: "next-url" | "page-number" | "none";
@@ -145,7 +53,7 @@ export interface OperationSpec {
   readonly verb: Verb;
   /** The operationId without its verb: `firewall_rule` for `create_firewall_rule`. */
   readonly resource: string;
-  /** An alternate address of the resource (`flat_`, `_by_id`): never its primary slot. */
+  /** An alternate address of the resource (`flat_`, `by_email_`): never its primary slot. */
   readonly alias: boolean;
   readonly parameters: readonly Json[];
   readonly requestSchema: Json | undefined;
@@ -170,16 +78,18 @@ const VERBS: readonly Verb[] = ["list", "create", "get", "update", "delete"];
 /**
  * The verb and the resource (store) of an operationId. Alternate addresses of
  * one resource share its store: `create_flat_postgres_snapshot` (addressed
- * without its parent), `delete_team_member_by_id` (by id instead of
- * e-mail) and `delete_by_email_status_page_subscriber` (by e-mail instead of
- * id) are `postgres_snapshot`, `team_member` and `status_page_subscriber`;
- * `alias` marks them.
+ * without its parent) and `delete_by_email_status_page_subscriber` (by
+ * e-mail instead of id) are `postgres_snapshot` and
+ * `status_page_subscriber`; `alias` marks them.
  */
 const verbOf = (operationId: string): [Verb, string, boolean] => {
+  // A role changes through its own endpoint: an update of the member.
+  const role = /^change_(.+)_role$/.exec(operationId);
+  if (role !== null) return ["update", role[1]!, true];
   const [head, ...rest] = operationId.split("_");
   if ((VERBS as readonly string[]).includes(head!) && rest.length > 0) {
     const raw = rest.join("_");
-    const resource = raw.replace(/^(flat|by_email)_/, "").replace(/_by_id$/, "");
+    const resource = raw.replace(/^(flat|by_email)_/, "");
     return [head as Verb, resource, resource !== raw];
   }
   return ["other", operationId, false];
@@ -210,7 +120,7 @@ const paginationOf = (op: Json, params: readonly Json[], verb: Verb): Pagination
 };
 
 const buildDocument = (api: ApiEntry): ApiDocument => {
-  const doc = loadDocument(api);
+  const { doc } = loadDocument(api);
   const schemas: Record<string, Json> = doc.components?.schemas ?? {};
   const operations: OperationSpec[] = [];
   for (const [route, item] of Object.entries<Json>(doc.paths ?? {})) {

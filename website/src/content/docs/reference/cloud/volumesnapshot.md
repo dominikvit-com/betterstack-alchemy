@@ -59,7 +59,7 @@ yield* BetterStack.Cloud.VolumeSnapshot("pre-upgrade", {
 <div class="ref-params">
 <div class="ref-param" id="prop-volumeid">
 <p class="ref-param__head"><code class="ref-param__name">volumeId</code> <code class="ref-param__type">string</code> <span class="ref-param__flag">required</span></p>
-<p class="ref-param__desc">The ID of the volume to back up.</p>
+<p class="ref-param__desc">The ID of the volume to back up. Get it via <a href="https://betterstack.com/docs/cloud/api/volumes/list-volumes/">List volumes</a>.</p>
 </div>
 <div class="ref-param" id="prop-availabilityzone">
 <p class="ref-param__head"><code class="ref-param__name">availabilityZone</code> <code class="ref-param__type">string</code></p>
@@ -88,7 +88,7 @@ yield* BetterStack.Cloud.VolumeSnapshot("pre-upgrade", {
 </div>
 <div class="ref-param" id="attr-createdat">
 <p class="ref-param__head"><code class="ref-param__name">createdAt</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">When the snapshot was taken. In ISO 8601 format, such as <code>2026-07-01T12:00:00Z</code>.</p>
+<p class="ref-param__desc">When the snapshot was taken.</p>
 </div>
 <div class="ref-param" id="attr-failurereason">
 <p class="ref-param__head"><code class="ref-param__name">failureReason</code> <code class="ref-param__type">string | null</code></p>
@@ -99,8 +99,8 @@ yield* BetterStack.Cloud.VolumeSnapshot("pre-upgrade", {
 <p class="ref-param__desc">Our lock on the volume snapshot, or <code>null</code>. A locked volume snapshot can't be changed, deleted or restored.</p>
 </div>
 <div class="ref-param" id="attr-metadata">
-<p class="ref-param__head"><code class="ref-param__name">metadata</code> <code class="ref-param__type">unknown</code></p>
-<p class="ref-param__desc">Your own tags as string pairs.</p>
+<p class="ref-param__head"><code class="ref-param__name">metadata</code> <code class="ref-param__type">VolumeSnapshotMetadataMap</code></p>
+<p class="ref-param__desc">Your own tags, as string keys and values. At most 10.</p>
 </div>
 <div class="ref-param" id="attr-name">
 <p class="ref-param__head"><code class="ref-param__name">name</code> <code class="ref-param__type">string</code></p>
@@ -108,23 +108,23 @@ yield* BetterStack.Cloud.VolumeSnapshot("pre-upgrade", {
 </div>
 <div class="ref-param" id="attr-sizebytes">
 <p class="ref-param__head"><code class="ref-param__name">sizeBytes</code> <code class="ref-param__type">number | null</code></p>
-<p class="ref-param__desc">The volume's size when the snapshot was taken, in bytes, the same as <code>size_gb</code>. We bill by this size. <code>size_bytes</code> is <code>null</code> until the snapshot is ready.</p>
+<p class="ref-param__desc">The volume's size in bytes when the snapshot was taken, the same size as <code>size_gb</code>. We bill the snapshot by this size. <code>null</code> until the snapshot is ready.</p>
 </div>
 <div class="ref-param" id="attr-sizegb">
 <p class="ref-param__head"><code class="ref-param__name">sizeGb</code> <code class="ref-param__type">number | null</code></p>
 <p class="ref-param__desc">The volume's size in GB. A volume restored from the snapshot gets this size.</p>
 </div>
 <div class="ref-param" id="attr-snapshottype">
-<p class="ref-param__head"><code class="ref-param__name">snapshotType</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">How the snapshot was created.&lt;br/&gt;Valid values:&lt;br/&gt;<code>manual</code>: You created the snapshot.&lt;br/&gt;<code>scheduled</code>: A snapshot schedule created it.</p>
+<p class="ref-param__head"><code class="ref-param__name">snapshotType</code> <code class="ref-param__type">&quot;manual&quot; | &quot;scheduled&quot;</code></p>
+<p class="ref-param__desc">How the snapshot was created.</p>
 </div>
 <div class="ref-param" id="attr-status">
-<p class="ref-param__head"><code class="ref-param__name">status</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The snapshot's state. A new snapshot is ready when it's <code>available</code>.&lt;br/&gt;Valid values:&lt;br/&gt;<code>pending</code>: We're creating the snapshot.&lt;br/&gt;<code>available</code>: The snapshot is ready, and you can restore it.&lt;br/&gt;<code>failed</code>: We couldn't create the snapshot. <code>failure_reason</code> says why.&lt;br/&gt;<code>deleting</code>: We're deleting the snapshot.</p>
+<p class="ref-param__head"><code class="ref-param__name">status</code> <code class="ref-param__type">&quot;pending&quot; | &quot;failed&quot; | &quot;available&quot; | &quot;deleting&quot;</code></p>
+<p class="ref-param__desc">The snapshot's state. A new snapshot is ready when it's <code>available</code>.</p>
 </div>
 <div class="ref-param" id="attr-updatedat">
 <p class="ref-param__head"><code class="ref-param__name">updatedAt</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">When the snapshot was last updated. In ISO 8601 format, such as <code>2026-07-01T12:00:00Z</code>.</p>
+<p class="ref-param__desc">When the snapshot was last updated.</p>
 </div>
 <div class="ref-param" id="attr-volumeid">
 <p class="ref-param__head"><code class="ref-param__name">volumeId</code> <code class="ref-param__type">string</code></p>

@@ -482,7 +482,7 @@ run(
       const created = yield* stack.deploy(credsStack("elsewhere"));
       const before = credsReveal(credsSecrets(created, {})[0]![1]);
       // Rotated in the console / CLI: the props didn't change.
-      yield* sdk(Cloud.rotateCredentialsValkey({ id: created.id }));
+      yield* sdk(Cloud.rotateValkeyCredentials({ id: created.id }));
       const plan = yield* stack.plan(credsStack("elsewhere"));
       expect((plan.resources as Record<string, { action?: string }>).Creds?.action).toEqual(
         "update",
@@ -521,7 +521,7 @@ run(
       const path = `/v1/valkey/${created.id}`;
       const rotations = () =>
         mode === "offline"
-          ? credsCalls({ mock }, path, mark).filter((op) => op === "rotate_credentials_valkey")
+          ? credsCalls({ mock }, path, mark).filter((op) => op === "rotate_valkey_credentials")
               .length
           : undefined;
       if (mode === "offline") expect(rotations()).toEqual(0);

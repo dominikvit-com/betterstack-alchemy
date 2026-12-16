@@ -4,7 +4,8 @@ import type * as Redacted from "effect/Redacted";
 import * as Stream from "effect/Stream";
 import { type RotateCredentialsProp, withCredentials } from "../internal/connection.ts";
 import { crud } from "../internal/crud.ts";
-import { listWithParent } from "../internal/ops.ts";
+import { listWithParent, parentIdOf } from "../internal/ops.ts";
+import { withRenamed } from "../internal/renamed.ts";
 import type { ZoneAttribute, ZoneProp } from "../internal/scope.ts";
 import { unpaged } from "../internal/unpaged.ts";
 import type { Providers } from "../Providers.ts";
@@ -20,7 +21,7 @@ export interface ObjectCacheBucketProps
   extends
     Omit<
       Cloud.CreateObjectCacheBucketRequest,
-      "availabilityZone" | "objectProxyId" | "originAccessKeyId" | "originSecretAccessKey"
+      "availabilityZone" | "objectCacheId" | "originAccessKeyId" | "originSecretAccessKey"
     >,
     ZoneProp,
     RotateCredentialsProp {
@@ -28,7 +29,7 @@ export interface ObjectCacheBucketProps
    * The object cache that serves the bucket (`cache.id`; the API calls an
    * object cache an "object proxy"). Changing it replaces the bucket.
    */
-  objectProxyId: string;
+  objectCacheId: string;
   /**
    * The access key ID for the origin bucket. Stored encrypted and never
    * returned, so a change is detected against the previous deploy's value
@@ -42,19 +43,19 @@ export interface ObjectCacheBucketProps
 /** Attributes of {@link ObjectCacheBucket}: the bucket as the API returns it (never its keys). */
 export interface ObjectCacheBucketAttributes
   extends
-    Omit<Cloud.ObjectCacheBucket, "id" | "objectProxyId">,
+    Omit<Cloud.ObjectCacheBucket, "id" | "objectCacheId">,
     ZoneAttribute,
     ObjectCacheCredentials {
   /** The bucket's ID. */
   id: string;
   /** The object cache that serves the bucket. */
-  objectProxyId: string;
+  objectCacheId: string;
 }
 
 /** Props for {@link ObjectCacheBucket.lookup}. */
 export interface ObjectCacheBucketLookup {
   /** The object cache that serves the bucket. */
-  objectProxyId: string;
+  objectCacheId: string;
   /** The bucket's ID. */
   id: string;
   /** Zone the object cache lives in. Defaults to the credentials' zone. */
@@ -76,7 +77,7 @@ export type ObjectCacheBucket = Resource<
  * own S3-compatible storage.
  *
  * `name`, `originBucket`, `originEndpoint`, `originPrefix` and
- * `objectProxyId` replace the bucket. The origin keys, `originRegion` and
+ * `objectCacheId` replace the bucket. The origin keys, `originRegion` and
  * `originForcePathStyle` change in place. The keys are write-only: the API
  * stores them encrypted and never returns them, so they are compared with
  * the previous deploy, never with the API, and never cause a perpetual
@@ -108,7 +109,7 @@ export type ObjectCacheBucket = Resource<
  * **Example:** Serve a second bucket from an existing cache
  * ```typescript
  * yield* BetterStack.Cloud.ObjectCacheBucket("media", {
- *   objectProxyId: cache.id,
+ *   objectCacheId: cache.id,
  *   originEndpoint: "https://s3.us-west-2.amazonaws.com",
  *   originBucket: "my-media",
  *   originRegion: "us-west-2",
@@ -120,7 +121,7 @@ export type ObjectCacheBucket = Resource<
  * **Example:** Serve one folder of a bucket under its own name
  * ```typescript
  * yield* BetterStack.Cloud.ObjectCacheBucket("tenant-a", {
- *   objectProxyId: cache.id,
+ *   objectCacheId: cache.id,
  *   name: "tenant-a",
  *   originEndpoint: "https://s3.us-west-2.amazonaws.com",
  *   originBucket: "my-media",
@@ -133,7 +134,7 @@ export type ObjectCacheBucket = Resource<
  * ### Looking up an existing bucket
  * **Example:** By object cache and id
  * ```typescript
- * const existing = BetterStack.Cloud.ObjectCacheBucket.lookup({ objectProxyId: "42", id: "7" });
+ * const existing = BetterStack.Cloud.ObjectCacheBucket.lookup({ objectCacheId: "42", id: "7" });
  * ```
  *
  * @resource
@@ -142,17 +143,22 @@ export type ObjectCacheBucket = Resource<
 export const ObjectCacheBucket = Resource<ObjectCacheBucket>("BetterStack.Cloud.ObjectCacheBucket");
 
 export const ObjectCacheBucketProvider = () =>
-  withCredentials(ObjectCacheBucket, objectCacheBucketProvider(), {
-    fetch: ({ objectProxyId, id, availabilityZone }) =>
-      Cloud.credentialsObjectCacheBucket({ objectProxyId, id, availabilityZone }),
-    // A rotation also creates the bucket's first keys.
-    rotate: ({ objectProxyId, id, availabilityZone }) =>
-      Cloud.rotateCredentialsObjectCacheBucket({ objectProxyId, id, availabilityZone }),
-    keys: OBJECT_CACHE_CREDENTIAL_KEYS,
-    toAttributes: objectCacheCredentials,
-    // `NoCredentials` (404 `no_credentials`): the bucket has no keys of its own yet.
-    absentWhen: (error) => error._tag === "NoCredentials",
-  });
+  // Named `objectProxyId` up to 0.1.0-beta.1.
+  withRenamed(
+    ObjectCacheBucket,
+    { objectProxyId: "objectCacheId" },
+    withCredentials(ObjectCacheBucket, objectCacheBucketProvider(), {
+      fetch: ({ objectCacheId, id, availabilityZone }) =>
+        Cloud.credentialsObjectCacheBucket({ objectCacheId, id, availabilityZone }),
+      // A rotation also creates the bucket's first keys.
+      rotate: ({ objectCacheId, id, availabilityZone }) =>
+        Cloud.rotateObjectCacheBucketCredentials({ objectCacheId, id, availabilityZone }),
+      keys: OBJECT_CACHE_CREDENTIAL_KEYS,
+      toAttributes: objectCacheCredentials,
+      // `NoCredentials` (404 `no_credentials`): the bucket has no keys of its own yet.
+      absentWhen: (error) => error._tag === "NoCredentials",
+    }),
+  );
 
 /** The bucket itself, without its credentials. */
 const objectCacheBucketProvider = () =>
@@ -162,36 +168,36 @@ const objectCacheBucketProvider = () =>
       update: Cloud.updateObjectCacheBucket,
       delete: Cloud.deleteObjectCacheBucket,
       // Not paginated; items don't carry the parent id, so it is stamped from the request.
-      list: listWithParent(unpaged(Cloud.listObjectCacheBucket), ["objectProxyId"]),
+      list: listWithParent(unpaged(Cloud.listObjectCacheBucket), ["objectCacheId"]),
     },
-    key: (bucket) => ({ objectProxyId: bucket.objectProxyId, id: bucket.id }),
+    key: (bucket) => ({ objectCacheId: bucket.objectCacheId, id: bucket.id }),
     toAttributes: (bucket, props) => ({
       ...bucket,
       id: String(bucket.id),
-      objectProxyId: bucket.objectProxyId ?? props?.objectProxyId,
+      objectCacheId: parentIdOf("objectCacheId", bucket, props),
     }),
     // No get endpoint: read lists the cache's buckets. A missing cache answers
     // NotFound, so a bucket is gone with its parent. Without an id (adoption)
     // the bucket name matches: it is unique in its cache.
     readViaList: {
-      input: (bucket) => ({ objectProxyId: bucket.objectProxyId }),
+      input: (bucket) => ({ objectCacheId: bucket.objectCacheId }),
       match: (item, bucket) =>
         bucket.id !== undefined ? String(item.id) === String(bucket.id) : item.name === bucket.name,
     },
     adoptBy: {
       key: (props) => ({
-        objectProxyId: props.objectProxyId,
+        objectCacheId: props.objectCacheId,
         name: props.name ?? props.originBucket,
       }),
     },
     list: {
       parents: Cloud.listObjectCache.items({}).pipe(
         Stream.filter((cache) => cache.status !== "destroyed"),
-        Stream.map((cache) => ({ objectProxyId: String(cache.id) })),
+        Stream.map((cache) => ({ objectCacheId: String(cache.id) })),
         Stream.runCollect,
         Effect.map((parents) => Array.from(parents)),
       ),
     },
-    lookup: { key: ({ objectProxyId, id }) => ({ objectProxyId, id }) },
-    stables: ["id", "objectProxyId", "availabilityZone", "name", "createdAt"],
+    lookup: { key: ({ objectCacheId, id }) => ({ objectCacheId, id }) },
+    stables: ["id", "objectCacheId", "availabilityZone", "name", "createdAt"],
   });

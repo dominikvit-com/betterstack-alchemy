@@ -102,7 +102,7 @@ const isGone = (id: string) =>
 /** Create a key out of band; a retried test finds it already there. */
 const createKey = (slug: string) =>
   sdk(Cloud.createSshKey({ ...team, slug, publicKey: KEY })).pipe(
-    Effect.catchTag("UnprocessableEntity", () => Effect.void),
+    Effect.catchTag("ValidationFailed", () => Effect.void),
   );
 const getKey = (slug: string) =>
   sdk(Cloud.getSshKey({ slug })).pipe(Effect.catchTag("NotFound", () => Effect.undefined));
@@ -280,6 +280,12 @@ run(
       expect(withoutOwner((yield* getServer(id))?.metadata)).toEqual({ role: "web" });
       const named = { name: name("server-inplace-2"), metadata: { role: "web" } };
 
+      // The AI Engineer's access: one update, off and on.
+      const closed = yield* step({ ...named, aiEngineerAccess: false });
+      expect(closed.ops).toEqual(["update_server"]);
+      expect((yield* getServer(id))?.aiEngineerAccess).toEqual(false);
+      expect((yield* step({ ...named, aiEngineerAccess: true })).attrs.id).toEqual(id);
+
       // Rescale: rescale_server, then a wait until running with the new type; SSH proven again.
       const probesBefore = probes.length;
       const rescaled = yield* step({ ...named, serverType: "AM2" });
@@ -385,6 +391,27 @@ run(
       expect((yield* getServer(second.id))?.status).toEqual("running");
       yield* stack.destroy();
       expect(yield* isGone(second.id)).toBe(true);
+    }),
+  options,
+);
+
+run(
+  "nestedVirtualization replaces the server, but not when it spells out the default",
+  (stack) =>
+    Effect.gen(function* () {
+      yield* stack.destroy();
+      const props = { ...team, serverType: "AM1", image: "ubuntu-26-04" };
+      const first = yield* stack.deploy(BetterStack.Cloud.Server("web", props));
+      const same = yield* stack.deploy(
+        BetterStack.Cloud.Server("web", { ...props, nestedVirtualization: false }),
+      );
+      expect(same.id).toEqual(first.id);
+      const second = yield* stack.deploy(
+        BetterStack.Cloud.Server("web", { ...props, nestedVirtualization: true }),
+      );
+      expect(second.id).not.toEqual(first.id);
+      expect(second.nestedVirtualization).toEqual(true);
+      yield* stack.destroy();
     }),
   options,
 );
@@ -719,7 +746,7 @@ adopting.test.provider.skipIf(mode !== "offline")(
           name: serverName,
           serverType: "AM1",
           image: "ubuntu-26-04",
-          sshKeys: [],
+          sshKeys: ["their-key"],
         }),
       );
       mock.setPolls({ create_server: 3, rescale_server: 2 });
@@ -736,7 +763,7 @@ adopting.test.provider.skipIf(mode !== "offline")(
       expect(adopted.privateKey).toBeDefined();
       const live = yield* getServer(adopted.id);
       expect(withoutOwner(live?.metadata)).toEqual({ from: "stack" });
-      expect(live?.sshKeys).toEqual([adopted.deployKeySlug]);
+      expect(live?.sshKeys).toEqual(["their-key", adopted.deployKeySlug]);
       yield* stack.destroy();
       expect(yield* isGone(adopted.id)).toBe(true);
     }),
@@ -1037,6 +1064,7 @@ run(
           name: name("server-hostkey-plain"),
           serverType: "AM1",
           image: "ubuntu-26-04",
+          sshKeys: ["own-key"],
           bootstrap: false,
         }),
       );

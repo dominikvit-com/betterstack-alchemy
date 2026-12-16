@@ -4,7 +4,7 @@
  * Inputs:
  * - `spec/manual/source/terraform-dump.json` -- exact bindings + schemas of the Terraform provider
  *   (written by dump-terraform.ts, committed).
- * - `spec/openapi/{incidents,telemetry,errors}.json` -- Better Stack's official OpenAPI documents.
+ * - `spec/openapi/*.json` -- Better Stack's OpenAPI documents, as published.
  * - `$REFS_DIR` (default `../refs`): the Terraform README (namespace grouping), docs/resources, and the
  *   Pulumi schema (cross-check only).
  */
@@ -184,17 +184,16 @@ export const loadDump = (): Dump => {
 // ---------------------------------------------------------------------------
 
 export type ApiName = "incidents" | "telemetry" | "errors" | "cloud" | "account";
-export const OFFICIAL: readonly ApiName[] = ["incidents", "telemetry", "errors"];
+export const OFFICIAL: readonly ApiName[] = [
+  "incidents",
+  "telemetry",
+  "errors",
+  "cloud",
+  "account",
+];
 export const HTTP_METHODS = ["get", "post", "put", "patch", "delete"] as const;
 
 export const officialSpecPath = (api: ApiName) => `spec/openapi/${api}.json`;
-export const manualSpecPath = (api: ApiName) => `spec/manual/${api}.json`;
-
-export const loadOfficial = (): Record<string, any> => {
-  const out: Record<string, any> = {};
-  for (const api of OFFICIAL) out[api] = readJson(path.join(root, officialSpecPath(api)));
-  return out;
-};
 
 /** Path template with variable names erased: `/v1/servers/{id}` -> `/v1/servers/{}`. */
 export const normPath = (p: string) => p.replace(/\{[^}]+\}/g, "{}");
@@ -231,6 +230,37 @@ export const indexOfficial = (docs: Record<string, any>) => {
     }
   }
   return { byKey, byId };
+};
+
+// ---------------------------------------------------------------------------
+// Wire endpoints of a binding
+// ---------------------------------------------------------------------------
+
+export interface Wire {
+  slot: string; // create | read | list | update | delete | set:<field> | unset:<field> | read:<n> | dsread:<n>
+  ep: Endpoint;
+  change?: InPlaceChange;
+}
+
+export const wiresOf = (b: Binding): Wire[] => {
+  const out: Wire[] = [];
+  for (const slot of ["list", "create", "read", "update", "delete"] as const) {
+    const key = (slot[0]!.toUpperCase() + slot.slice(1)) as
+      | "List"
+      | "Create"
+      | "Read"
+      | "Update"
+      | "Delete";
+    const ep = b[key];
+    if (ep) out.push({ slot, ep });
+  }
+  for (const c of b.InPlace ?? []) {
+    if (c.Set) out.push({ slot: `set:${c.Field}`, ep: c.Set, change: c });
+    if (c.Unset) out.push({ slot: `unset:${c.Field}`, ep: c.Unset, change: c });
+  }
+  (b.Reads ?? []).forEach((r, i) => out.push({ slot: `read:${i}`, ep: r.Endpoint }));
+  (b.DataSourceReads ?? []).forEach((r, i) => out.push({ slot: `dsread:${i}`, ep: r.Endpoint }));
+  return out;
 };
 
 // ---------------------------------------------------------------------------

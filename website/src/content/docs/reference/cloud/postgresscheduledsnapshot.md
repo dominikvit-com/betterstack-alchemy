@@ -58,11 +58,11 @@ const existing = BetterStack.Cloud.PostgresScheduledSnapshot.lookup({ postgresId
 <div class="ref-params">
 <div class="ref-param" id="prop-frequency">
 <p class="ref-param__head"><code class="ref-param__name">frequency</code> <code class="ref-param__type">&quot;monthly&quot; | &quot;hourly&quot; | &quot;daily&quot; | &quot;weekly&quot; | string</code> <span class="ref-param__flag">required</span></p>
-<p class="ref-param__desc">How often we create a snapshot. A month is a calendar month, so its length varies.</p>
+<p class="ref-param__desc">How often we create a snapshot. A <code>monthly</code> schedule follows calendar months.</p>
 </div>
 <div class="ref-param" id="prop-postgresid">
 <p class="ref-param__head"><code class="ref-param__name">postgresId</code> <code class="ref-param__type">string</code> <span class="ref-param__flag">required</span></p>
-<p class="ref-param__desc">The ID of the PostgreSQL instance.</p>
+<p class="ref-param__desc">The ID of the PostgreSQL instance. Get it via <a href="https://betterstack.com/docs/cloud/api/postgreses/list-postgreses/">List PostgreSQL instances</a>.</p>
 </div>
 <div class="ref-param" id="prop-availabilityzone">
 <p class="ref-param__head"><code class="ref-param__name">availabilityZone</code> <code class="ref-param__type">string</code></p>
@@ -91,7 +91,7 @@ const existing = BetterStack.Cloud.PostgresScheduledSnapshot.lookup({ postgresId
 </div>
 <div class="ref-param" id="attr-frequency">
 <p class="ref-param__head"><code class="ref-param__name">frequency</code> <code class="ref-param__type">&quot;monthly&quot; | &quot;hourly&quot; | &quot;daily&quot; | &quot;weekly&quot;</code></p>
-<p class="ref-param__desc">How often we create a snapshot. A month is a calendar month, so its length varies.</p>
+<p class="ref-param__desc">How often we create a snapshot. A <code>monthly</code> schedule follows calendar months.</p>
 </div>
 <div class="ref-param" id="attr-lastrunat">
 <p class="ref-param__head"><code class="ref-param__name">lastRunAt</code> <code class="ref-param__type">string | null</code></p>
@@ -99,7 +99,7 @@ const existing = BetterStack.Cloud.PostgresScheduledSnapshot.lookup({ postgresId
 </div>
 <div class="ref-param" id="attr-serverid">
 <p class="ref-param__head"><code class="ref-param__name">serverId</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The ID of the server that runs the instance's current primary, which changes when the instance fails over.</p>
+<p class="ref-param__desc">The ID of the server the schedule's snapshots are taken from.</p>
 </div>
 <div class="ref-param" id="attr-updatedat">
 <p class="ref-param__head"><code class="ref-param__name">updatedAt</code> <code class="ref-param__type">string</code></p>

@@ -133,7 +133,8 @@ type Op<A = unknown> = Effect.Effect<A, Tagged, BetterStackOpContext>;
  * `field` equal to the requested value; failed when it is `failed`,
  * `destroyed` or `degraded`, or back to `running` on the previous value after
  * the change started (the API's way of saying "didn't complete", with a
- * `statusMessage`). The value also goes in the create body (`onCreate`).
+ * `statusMessage`), or `running` with a `statusMessage` that says so, whatever
+ * the value (as the Terraform provider checks a rescale). The value also goes in the create body (`onCreate`).
  */
 export const settledAction = <Attrs extends Addressed, Res extends HasStatus>(spec: {
   /** The member the action changes on the object, e.g. `type`. */
@@ -155,6 +156,11 @@ export const settledAction = <Attrs extends Addressed, Res extends HasStatus>(sp
       // Whether the object has left `running` since the action: before that,
       // `running` on the old value only means the change hasn't started.
       let started = false;
+      const told = (attrs as HasStatus).statusMessage;
+      const incomplete = (state: Res) =>
+        /did not complete|could not be completed/.test(state.statusMessage ?? "") &&
+        // The same words as before the action can be about an earlier one.
+        (started || state.statusMessage !== told);
       yield* waitFor(
         Effect.catchIf(
           spec.read(attrs),
@@ -163,10 +169,12 @@ export const settledAction = <Attrs extends Addressed, Res extends HasStatus>(sp
         ),
         policy<Res>(
           {
-            until: (state) => state?.status === "running" && state[spec.field] === value,
+            until: (state) =>
+              state?.status === "running" && state[spec.field] === value && !incomplete(state),
             failWhen: (state) => {
               if (state.status !== "running") started = true;
               if ((FAILED as ReadonlyArray<string>).includes(state.status ?? "")) return true;
+              if (state.status === "running" && incomplete(state)) return true;
               return (
                 state.status === "running" &&
                 (state[spec.field] as unknown) === before &&

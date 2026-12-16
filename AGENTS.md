@@ -23,9 +23,9 @@ below says so.
 | --- | --- | --- |
 | `../refs/alchemy` | alchemy-run/alchemy @ `eb7d0a2b` | Provider patterns. Read `AGENTS.md` (Reconciler doctrine, Typed Error Doctrine, Speed doctrine, Documentation Generation) and `.claude/skills/alchemy-provider/{SKILL,review,docs}.md`. Closest packages: `packages/axiom` (token auth, flat resources), `packages/hetzner` (cloud servers, labels, list, nuke ordering, waiters). Tests: `packages/integration-tests/test/{Axiom,Hetzner}`. |
 | `../refs/distilled` | alchemy-run/distilled @ `96f9f57c` | SDK patterns. `AGENTS.md`, `.agents/skills/distilled-sdk*/SKILL.md`, `packages/axiom` and `packages/hetzner` (single OpenAPI doc → SDK), `packages/dev/src/codegen` (the generator), `packages/core` (the runtime, published as `@distilled.cloud/core`). |
-| `../refs/betterstack-openapi` | Better Stack's official OpenAPI 3.1 documents (`incidents.json`, `telemetry.json`, `errors.json`) from `https://betterstack.com/openapi/latest/<name>.json` | The authoritative API description for those three APIs, including `x-response-envelope`, `x-access`, `x-team-token` extensions. |
-| `../refs/terraform-provider-betterstack` | BetterStackHQ/terraform-provider-betterstack @ `c5389144` (generated from Better Stack's API description; 93 resources, 113 data sources) | Resource semantics the OpenAPI does not carry: which resources exist, create-only vs updatable fields, replace rules, deletion protection, wait policies (`wait.go`, `Waits` in `bindings.go`), team selection, the **Cloud** API (no public OpenAPI), examples (`examples/`, `docs/`), a mock API (`mockapi.go`). |
-| `../refs/pulumi-betterstack` | BetterStackHQ/pulumi-betterstack @ `9845bf33` | `provider/cmd/pulumi-resource-betterstack/schema.json`: a JSON schema of every resource's inputs/outputs, enums, secrets and replace-on-change fields. |
+| `../refs/betterstack-openapi` | Better Stack's official OpenAPI 3.1 documents (`incidents.json`, `telemetry.json`, `errors.json`, `cloud.json`, and `betterstack.json` for teams and account) from `https://betterstack.com/openapi/latest/<name>.json` | The authoritative API description, including `x-response-envelope`, `x-access`, `x-team-token` extensions. |
+| `../refs/terraform-provider-betterstack` | BetterStackHQ/terraform-provider-betterstack @ `b933f395` (generated from Better Stack's API description; 93 resources, 114 data sources) | Resource semantics the OpenAPI does not carry: which resources exist, create-only vs updatable fields, replace rules, deletion protection, wait policies (`wait.go`, `Waits` in `bindings.go`), team selection, examples (`examples/`, `docs/`), a mock API (`mockapi.go`). |
+| `../refs/pulumi-betterstack` | BetterStackHQ/pulumi-betterstack @ `0548807c` | `provider/cmd/pulumi-resource-betterstack/schema.json`: a JSON schema of every resource's inputs/outputs, enums, secrets and replace-on-change fields. |
 | `../refs/npm-published/{hetzner,docker,frontend-frameworks,axiom}` | The **published** `@alchemy.run/*@2.0.0-beta.87` tarballs, unpacked | The model to copy when `../refs/alchemy` is ahead of what was published (e.g. `alchemy/Runtime/ServerHost` and `alchemy/Util/envFile` exist in the ref but not on npm). `hetzner/src/{Service,hosted,Bootstrap,Ssh,Server}.ts` and `hetzner/src/Website/` here compile against the same `alchemy` this repo installs. |
 | `../refs/terraform-provider-better-uptime`, `../refs/terraform-provider-logtail` | The older per-product providers | Extra examples only. The unified provider wins on any disagreement. |
 
@@ -37,11 +37,11 @@ version: when a pattern there does not type-check here, follow the installed typ
 
 ```
 spec/                      API descriptions the SDK is generated from
-  openapi/                 pinned copies of the official OpenAPI docs (incidents, telemetry, errors)
-  manual/                  hand-maintained descriptions for APIs with no published spec (cloud, account)
+  openapi/                 pinned copies of the official OpenAPI docs, exactly as published (account = `betterstack.json`)
+  manual/                  hand-written descriptions of the data plane (ingest, heartbeat), which has no published spec
   patches/openapi/<api>/   RFC 6902 patches applied to an OpenAPI document before conversion
   patches/smithy/<api>/    patches applied to the converted model (sensitive members, error tags)
-  manual/source/           exact dump of the Terraform provider's bindings and schemas (input to scripts/spec)
+  manual/source/           dump of the Terraform provider's bindings and schemas, and the docs page of each operation
   catalog.json             every resource: namespace, name, type id, operations, status
 scripts/                   repo tooling (spec fetch/extract, SDK convert+generate, build, docs)
 src/
@@ -90,8 +90,8 @@ Built like a distilled package (`../refs/distilled/packages/axiom` is the model)
 - `retry.ts` — `Retry` service; providers install `DeployRetry.policy`.
 - `services/*.ts` — generated operations, one module per API. Naming: the spec's `operationId`
   lowerCamelCased verbatim, as distilled does: `create_monitor` → `createMonitor`,
-  `list_monitor` → `listMonitor`, `get_monitor`, `update_monitor`, `delete_monitor`. Manual specs
-  (Cloud, Account) use the same `verb_resource` ids. TypeScript members are camelCase; the wire
+  `list_monitor` → `listMonitor`, `get_monitor`, `update_monitor`, `delete_monitor`. The manual
+  specs use the same `verb_resource` ids. TypeScript members are camelCase; the wire
   is snake_case and the generator owns the mapping. Secrets are `Redacted`. List operations
   paginate (`.pages` / `.items`).
 
@@ -99,6 +99,15 @@ Generation uses distilled's own codegen (`@distilled.cloud/dev`, not published) 
 `../refs/distilled` checkout at dev time; the generated output is committed, so building,
 testing and using this package never needs that checkout. `bun run sdk:generate` regenerates;
 CI only checks that the committed output type-checks.
+
+**Taking a newer API description.** Copy the five documents from `../refs/betterstack-openapi` into
+`spec/openapi/` unchanged (`betterstack.json` is `account.json`), then run `bun run sdk:generate` and
+`bun scripts/spec/generate.ts`. Both stop on what needs a decision: a patch that no longer applies, a
+Cloud error code without a class (`scripts/spec/cloud-errors.ts`), a Terraform binding that is in no
+document. Cloud's typed errors are read off the response descriptions ("with the code
+`volume_attached`"), because the document has no list of them. Then read the diff of the request
+types: a new request member becomes a prop by itself, so it needs a decision (replace, in place,
+or left out because a child resource covers it), a doc line and a test.
 
 ## The provider (`src/`)
 
@@ -527,6 +536,7 @@ a not-found-category error (`NotFound`, Cloud `*Destroyed`) on delete is success
 | `deleteFirst` | `(news, olds) => boolean`: replace by deleting first (a unique name the replacement reuses). |
 | `echo` | Props the API never returns that the attributes keep (`serverIds`). |
 | `nullOnRemove` | Props sent as `null` when removed from the config (catalog `nullableOnUpdateFields`). |
+| `sentWith` | `{ prop: other }`: the API takes `prop` only together with `other`, so an update that sends one sends both (`sourceType` with `sourceId`). |
 | `inPlace` | `{ prop: { items: true, add, remove, onCreate? } }` or `{ prop: { set, matches? } }`: sync through action endpoints (catalog `inPlaceOperations`), optional `wait`. `matches(desired, live, previous)` replaces the default comparison (subset against the live value, else the previous props) when the live value isn't comparable: `matchesPrevious` (the API extends the list: `connectedSourceIds`), `variablesMatch` (by name, ignoring built-ins) in `internal/fields.ts`. |
 | `goneWhen` | `(response) => boolean`: an object that still answers but is gone (`status: "destroyed"`). |
 | `wait` | `{ create?, update?, delete? }` `WaitPolicy` (`until`, `failWhen`, `timeout`, `interval`) from the catalog `waits`; fails with `WaitTimeout`/`WaitFailed`. |
@@ -541,6 +551,10 @@ a not-found-category error (`NotFound`, Cloud `*Destroyed`) on delete is success
 | `compare` | `{ prop: "subset" }`: settings the API merges on update or answers richer than it takes them (Errors `notifications`, `jsTagConfiguration`, escalation `steps`, catalog `attributes`, rule-based integrations' rules — `ruleBasedCompare`): only the declared members must match the live value, list items position by position, and members the API never returns (`customBucket.secretAccessKey`) compare against the previous props. |
 | `owner` | `{ metadata: "metadata" }` when the API keeps a `metadata` string map (stamps the `alchemy` marker, see `internal/ownership.ts`); otherwise **defaults to `"name"`** for every resource with a `physicalName` and a `list` op: an interrupted create is found again (and destroyed) by its generated name. Cloud resources document it with the "Ownership" JSDoc paragraph the exemplars use (`SshKey`, `Network`, `FirewallRule` for resources with neither). |
 | `stables`, `nuke` | Passed to the provider as-is. |
+
+**Renaming a prop or attribute** of a released resource: wrap its provider in `withRenamed`
+(`internal/renamed.ts`, e.g. `ObjectCacheBucket`) and test it with state under the old name. Without it
+the saved state no longer names the object, so an upgrade replaces it and can't delete the old one.
 
 Errors are only ever matched by typed `_tag` (`error._tag === "UnprocessableEntity"`). A missing
 tag is an SDK/spec patch, never a message match. Don't fit a resource into `crud` by bending it:
@@ -586,8 +600,8 @@ starting and ending with `stack.destroy()`:
    `sdk` (when `adoptBy` is set);
 7. `list` contains it and `lookup` finds it (`Provider.findProvider(X)`);
 8. destroy → `NotFound` through `sdk`;
-9. a failure path asserting the typed error (`expect(error._tag).toEqual("UnprocessableEntity")`
-   from `Effect.flip(stack.deploy(...))`).
+9. a failure path asserting the typed error (`expect(error._tag).toEqual("UnprocessableEntity")`,
+   in Cloud `"ValidationFailed"`, from `Effect.flip(stack.deploy(...))`).
 
 Names come from `name("<suffix>")` (deterministic per stage), never `Date.now()` or random values.
 Make every suffix unique across the suite (`name("monitor-group-adopt")`); tests in one file run
@@ -595,11 +609,10 @@ concurrently against one mock account.
 
 Details the exemplars settled:
 
-- Cloud creates need a team in the mock (`team_id` is required by the spec): spread
+- Cloud creates need a team in the mock (the account has no default one): spread
   `const team = mode === "offline" ? { teamId: "t1" } : {}` into Cloud props and out-of-band
   creates. The live API takes the token's team when `team_id` is omitted.
-- Failure path: use a value the API rejects. When the spec cannot express the constraint (the
-  manual Cloud spec has no ranges or formats), steer the mock offline with
+- Failure path: use a value the API rejects. When the spec states the constraint only in prose, steer the mock offline with
   `mock.failNext({ operationId: "create_network" }, { status: 422 })` and send the genuinely
   invalid value, which the live API rejects.
 - Assert "no writes" with `mock.requests().filter((r) => r.method !== "GET")` counts before/after.

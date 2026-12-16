@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * live-check -- read-only grounding of spec/manual/cloud.json against the real Cloud API.
+ * live-check -- read-only grounding of the Cloud document against the real Cloud API.
  *
  * Calls every Cloud GET operation that needs no path parameter (lists and reference data), with
  * BETTERSTACK_API_TOKEN, in one zone, and checks each answer against the document: the documented
@@ -11,13 +11,12 @@
  *
  * Prints one line per operation; never prints the token or response values, only key names.
  */
-import * as path from "node:path";
-import { readJson, root } from "./lib.ts";
+import { loadDocumentOf } from "./documents.ts";
 
 const token = process.env.BETTERSTACK_API_TOKEN;
 if (!token) throw new Error("BETTERSTACK_API_TOKEN is not set");
 const zone = process.env.BETTERSTACK_AVAILABILITY_ZONE ?? "us-west-2a";
-const doc = readJson(path.join(root, "spec/manual/cloud.json"));
+const doc = loadDocumentOf("cloud");
 const schemas: Record<string, any> = doc.components.schemas;
 
 const resolve = (s: any): any => {
@@ -65,9 +64,8 @@ for (const { id, path: p, op } of ops) {
   const ok = String(res.status) === expected && extra.length === 0;
   if (!ok) failures++;
   const size = Array.isArray(body?.data) ? ` items=${body.data.length}` : "";
-  const src = (op["x-source"] ?? []).join("+");
   console.log(
-    `${ok ? "ok  " : "FAIL"} ${id} GET ${p} -> ${res.status} (expected ${expected})${size} [${src}]${extra.length ? ` undeclared: ${extra.join(", ")}` : ""}${String(res.status) !== expected && body?.error ? ` error: ${JSON.stringify(body.error).slice(0, 160)}` : ""}`,
+    `${ok ? "ok  " : "FAIL"} ${id} GET ${p} -> ${res.status} (expected ${expected})${size}${extra.length ? ` undeclared: ${extra.join(", ")}` : ""}${String(res.status) !== expected && body?.error ? ` error: ${JSON.stringify(body.error).slice(0, 160)}` : ""}`,
   );
 }
 console.log(`${ops.length} operations, ${failures} failing`);

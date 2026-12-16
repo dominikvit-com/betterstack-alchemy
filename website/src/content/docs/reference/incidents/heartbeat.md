@@ -121,7 +121,7 @@ const nightly = BetterStack.Incidents.Heartbeat.lookup({ name: "nightly-backup" 
 </div>
 <div class="ref-param" id="prop-maintenancetimezone">
 <p class="ref-param__head"><code class="ref-param__name">maintenanceTimezone</code> <code class="ref-param__type">string | null</code></p>
-<p class="ref-param__desc">Time zone of the maintenance window, as a short name like <code>Amsterdam</code> or an IANA name like <code>Europe/Amsterdam</code>. Returned as the short name. <code>null</code> means UTC.</p>
+<p class="ref-param__desc">Time zone of the maintenance window, as an IANA name like <code>Europe/Amsterdam</code>. A short name like <code>Amsterdam</code> is also accepted. <code>null</code> means UTC.</p>
 </div>
 <div class="ref-param" id="prop-maintenanceto">
 <p class="ref-param__head"><code class="ref-param__name">maintenanceTo</code> <code class="ref-param__type">string | null</code></p>
@@ -153,7 +153,7 @@ const nightly = BetterStack.Incidents.Heartbeat.lookup({ name: "nightly-backup" 
 </div>
 <div class="ref-param" id="prop-sortindex">
 <p class="ref-param__head"><code class="ref-param__name">sortIndex</code> <code class="ref-param__type">number | null</code></p>
-<p class="ref-param__desc">A sort value you can set through the API. The dashboard doesn't use it to order heartbeats.</p>
+<p class="ref-param__desc">A sort value you can set through the API.</p>
 </div>
 <div class="ref-param" id="prop-teamid">
 <p class="ref-param__head"><code class="ref-param__name">teamId</code> <code class="ref-param__type">string</code></p>
@@ -210,7 +210,7 @@ const nightly = BetterStack.Incidents.Heartbeat.lookup({ name: "nightly-backup" 
 </div>
 <div class="ref-param" id="attr-maintenancetimezone">
 <p class="ref-param__head"><code class="ref-param__name">maintenanceTimezone</code> <code class="ref-param__type">string | null</code></p>
-<p class="ref-param__desc">Time zone of the maintenance window, as a short name like <code>Amsterdam</code> or an IANA name like <code>Europe/Amsterdam</code>. Returned as the short name. <code>null</code> means UTC.</p>
+<p class="ref-param__desc">Time zone of the maintenance window, as an IANA name like <code>Europe/Amsterdam</code>. A short name like <code>Amsterdam</code> is also accepted. <code>null</code> means UTC.</p>
 </div>
 <div class="ref-param" id="attr-maintenanceto">
 <p class="ref-param__head"><code class="ref-param__name">maintenanceTo</code> <code class="ref-param__type">string | null</code></p>
@@ -250,10 +250,10 @@ const nightly = BetterStack.Incidents.Heartbeat.lookup({ name: "nightly-backup" 
 </div>
 <div class="ref-param" id="attr-sortindex">
 <p class="ref-param__head"><code class="ref-param__name">sortIndex</code> <code class="ref-param__type">number | null</code></p>
-<p class="ref-param__desc">A sort value you can set through the API. The dashboard doesn't use it to order heartbeats.</p>
+<p class="ref-param__desc">A sort value you can set through the API.</p>
 </div>
 <div class="ref-param" id="attr-status">
-<p class="ref-param__head"><code class="ref-param__name">status</code> <code class="ref-param__type">&quot;paused&quot; | &quot;pending&quot; | &quot;maintenance&quot; | &quot;up&quot; | &quot;validating&quot; | &quot;down&quot;</code></p>
+<p class="ref-param__head"><code class="ref-param__name">status</code> <code class="ref-param__type">&quot;pending&quot; | &quot;paused&quot; | &quot;maintenance&quot; | &quot;up&quot; | &quot;validating&quot; | &quot;down&quot;</code></p>
 <p class="ref-param__desc">The heartbeat's current status.</p>
 </div>
 <div class="ref-param" id="attr-teamid">
@@ -275,6 +275,10 @@ const nightly = BetterStack.Incidents.Heartbeat.lookup({ name: "nightly-backup" 
 <div class="ref-param" id="attr-url">
 <p class="ref-param__head"><code class="ref-param__name">url</code> <code class="ref-param__type">string | Redacted&lt;string&gt;</code></p>
 <p class="ref-param__desc">The unique URL your service requests to report a heartbeat.</p>
+</div>
+<div class="ref-param" id="attr-weburl">
+<p class="ref-param__head"><code class="ref-param__name">webUrl</code> <code class="ref-param__type">string</code></p>
+<p class="ref-param__desc">Link to this heartbeat's page in the Better Stack web app.</p>
 </div>
 </div>
 

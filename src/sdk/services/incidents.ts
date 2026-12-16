@@ -32,22 +32,6 @@ const TELEMETRY = {
   propagate: "w3c",
 } as const;
 
-export class BadRequest
-  extends /*@__PURE__*/ T.applyErrorMatchers(
-    /*@__PURE__*/ S.TaggedError<BadRequest>()("BadRequest", {
-      code: S.Number,
-      message: S.String,
-      body: /*@__PURE__*/ S.optional(
-        /*@__PURE__*/ S.Union([/*@__PURE__*/ S.suspend(() => __S(0, __c0, 0)), S.String]),
-      ),
-      headers: /*@__PURE__*/ S.optional(/*@__PURE__*/ S.Record(S.String, S.String)),
-    }).pipe(C.withBadRequestError),
-    [{ status: 400 }],
-  )
-{
-  declare readonly body?: IncidentsError | string;
-}
-
 export class Conflict
   extends /*@__PURE__*/ T.applyErrorMatchers(
     /*@__PURE__*/ S.TaggedError<Conflict>()("Conflict", {
@@ -114,7 +98,7 @@ export class UnprocessableEntity
 
 export interface AcknowledgeIncidentRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** E-mail of a team member, or any text to credit. Defaults to the user the OAuth token belongs to, or to `API` for an API token. */
   acknowledgedBy?: string | undefined;
@@ -139,8 +123,23 @@ export interface IncidentResolvedBy {
   /** E-mail of the team member. `null` when no team member resolved it, such as for a free-text attribution, `API` or Slack. */
   email?: string | null | undefined;
 }
-/** Custom metadata. Each key holds a list of values. A value is a string, written as `{type: "String", value}`, or a catalog reference, written as `{type, item_id, name}`, plus `email` for a User. User references are returned as `u123` and team references as `t123`. Get a user's ID via [List team members](/docs/uptime/api/team-members/list/), and a team's ID via [List teams](/docs/uptime/api/teams/list/). To write metadata, give each key one value or a list of values. A value can be a plain string, `{value}`, or a reference as `{type, item_id}`, `{type, name}` or `{type, email}`. An update replaces all of the incident's metadata, including keys Better Stack added such as `Origin`, and `{}` removes it all. */
-export type IncidentMetadataMap = { [key: string]: unknown | undefined };
+export interface IncidentMetadataValueCase1ItemCase1 {
+  /** `String`, or the type of the referenced item, which is one of `User`, `Team`, `EscalationPolicy`, `OnCallSchedule`, `Monitor`, `SlackIntegration`, `LinearIntegration`, `JiraIntegration`, `MicrosoftTeamsIntegration`, `ZapierZap`, `OutgoingWebhook`, `PagerDutyIntegration` or `Source`. */
+  type?: string | undefined;
+  /** The text of a `String` value. */
+  value?: string | undefined;
+  /** ID of the referenced item. For a user it's `u123` or their e-mail. For a team it's `t123`, and for any other item it's the item's own ID. Responses return users and teams in this form. Get a user's ID via [List team members](/docs/uptime/api/team-members/list/), and a team's ID via [List teams](/docs/uptime/api/teams/list/). */
+  itemId?: string | undefined;
+  /** Referenced item's name, or `null` when the item has no name or no longer exists. An item can also be found by its name instead of `item_id`. */
+  name?: string | null | undefined;
+  /** Referenced user's e-mail, returned for a User. A user can also be found by e-mail. */
+  email?: string | undefined;
+}
+export type IncidentMetadataValueCase1Item = string | IncidentMetadataValueCase1ItemCase1;
+export type IncidentMetadataValueCase1List = Array<IncidentMetadataValueCase1Item>;
+export type IncidentMetadataValue = string | IncidentMetadataValueCase1List;
+/** Custom metadata. Each key holds a list of values. A value is a string, written as `{type: "String", value}`, or a catalog reference, written as `{type, item_id, name}`, plus `email` for a User. User references are returned as `u123` and team references as `t123`. Get a user's ID via [List team members](/docs/uptime/api/team-members/list/), and a team's ID via [List teams](/docs/uptime/api/teams/list/). To write metadata, give each key a plain string or a list of values. A value in the list can be a plain string, `{value}`, or a reference as `{type, item_id}`, `{type, name}` or `{type, email}`. An update replaces all of the incident's metadata, including keys Better Stack added such as `Origin`, and `{}` removes it all. */
+export type IncidentMetadataMap = { [key: string]: IncidentMetadataValue | undefined };
 export interface IncidentRelationshipsMonitorData {
   id: string;
   type: string;
@@ -215,7 +214,9 @@ export interface Incident {
   domainExpiresAt?: string | undefined;
   /** When the TLS certificate that opened this incident expires. Returned only for an incident about an expiring certificate. */
   sslCertificateExpiresAt?: string | undefined;
-  /** Custom metadata. Each key holds a list of values. A value is a string, written as `{type: "String", value}`, or a catalog reference, written as `{type, item_id, name}`, plus `email` for a User. User references are returned as `u123` and team references as `t123`. Get a user's ID via [List team members](/docs/uptime/api/team-members/list/), and a team's ID via [List teams](/docs/uptime/api/teams/list/). To write metadata, give each key one value or a list of values. A value can be a plain string, `{value}`, or a reference as `{type, item_id}`, `{type, name}` or `{type, email}`. An update replaces all of the incident's metadata, including keys Better Stack added such as `Origin`, and `{}` removes it all. */
+  /** Link to this incident's page in the Better Stack web app. */
+  webUrl?: string | undefined;
+  /** Custom metadata. Each key holds a list of values. A value is a string, written as `{type: "String", value}`, or a catalog reference, written as `{type, item_id, name}`, plus `email` for a User. User references are returned as `u123` and team references as `t123`. Get a user's ID via [List team members](/docs/uptime/api/team-members/list/), and a team's ID via [List teams](/docs/uptime/api/teams/list/). To write metadata, give each key a plain string or a list of values. A value in the list can be a plain string, `{value}`, or a reference as `{type, item_id}`, `{type, name}` or `{type, email}`. An update replaces all of the incident's metadata, including keys Better Stack added such as `Origin`, and `{}` removes it all. */
   metadata?: IncidentMetadataMap | undefined;
   /** Team that owns the incident, such as `t123`. */
   teamId?: string | undefined;
@@ -225,11 +226,11 @@ export interface Incident {
 }
 export interface AvailabilityHeartbeatRequest {
   id: string;
-  /** First day of the range, as a date like `2021-01-26`. The range starts at midnight UTC that day. Required when you send `to`. */
+  /** First day of the range. Accepts an ISO 8601 date like `2021-01-26`, `now`, or a time relative to now like `now-1h`, `now-2h45m` or `now-7d`. A time is read as its day in UTC, and the range starts at midnight UTC that day. Required when you send `to`. */
   from?: string | undefined;
-  /** Last day of the range, as a date like `2021-01-27`. The range ends at the end of that day in UTC. Defaults to now. */
+  /** Last day of the range, in the same forms as `from`. The range ends at the end of that day in UTC. Defaults to now. */
   to?: string | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface AvailabilityHeartbeatResponse {
@@ -248,11 +249,11 @@ export interface AvailabilityHeartbeatResponse {
 }
 export interface AvailabilityMonitorRequest {
   id: string;
-  /** First day of the range, as a date like `2021-01-26`. The range starts at midnight UTC that day. Required when you send `to`. */
+  /** First day of the range. Accepts an ISO 8601 date like `2021-01-26`, `now`, or a time relative to now like `now-1h`, `now-2h45m` or `now-7d`. A time is read as its day in UTC, and the range starts at midnight UTC that day. Required when you send `to`. */
   from?: string | undefined;
-  /** Last day of the range, as a date like `2021-01-27`. The range ends at the end of that day in UTC. Defaults to now. */
+  /** Last day of the range, in the same forms as `from`. The range ends at the end of that day in UTC. Defaults to now. */
   to?: string | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface AvailabilityMonitorResponse {
@@ -307,7 +308,7 @@ export interface CatalogRecordCreateAttributes {
 export type BatchCreateCatalogRecordRequestBodyList = Array<CatalogRecordCreateAttributes>;
 export interface BatchCreateCatalogRecordRequest {
   catalogRelationId: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   body: BatchCreateCatalogRecordRequestBodyList;
 }
@@ -348,7 +349,7 @@ export type BatchDeleteCatalogRecordRequestRecordsList =
   Array<BatchDeleteCatalogRecordRequestRecordsItem>;
 export interface BatchDeleteCatalogRecordRequest {
   catalogRelationId: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** Records to delete, up to 100. Give each record by its primary attribute values only. A record is deleted when its primary values match exactly. Send either `records` or `all`. */
   records?: BatchDeleteCatalogRecordRequestRecordsList | undefined;
@@ -383,7 +384,7 @@ export interface BatchDeleteCatalogRecordResponse {
 export type BatchReplaceCatalogRecordRequestBodyList = Array<CatalogRecordCreateAttributes>;
 export interface BatchReplaceCatalogRecordRequest {
   catalogRelationId: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   body: BatchReplaceCatalogRecordRequestBodyList;
 }
@@ -391,7 +392,7 @@ export interface BatchReplaceCatalogRecordResponse {}
 export type BatchUpsertCatalogRecordRequestBodyList = Array<CatalogRecordCreateAttributes>;
 export interface BatchUpsertCatalogRecordRequest {
   catalogRelationId: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   body: BatchUpsertCatalogRecordRequestBodyList;
 }
@@ -444,7 +445,7 @@ export interface BatchUpsertCatalogRecordResponse {
 }
 export interface CreateCatalogAttributeRequest {
   catalogRelationId: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** Attribute name. */
   name: string;
@@ -482,7 +483,7 @@ export type CreateCatalogRecordRequestAttributesList =
   Array<CreateCatalogRecordRequestAttributesItem>;
 export interface CreateCatalogRecordRequest {
   catalogRelationId: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** The record's values, one entry per attribute that has values. Each entry sets one catalog attribute, by ID or name, to one or more values. Required on create and update, and an update replaces all of them. */
   attributes: CreateCatalogRecordRequestAttributesList;
@@ -501,7 +502,7 @@ export interface CreateCatalogRelationRequestAttributesItem {
 export type CreateCatalogRelationRequestAttributesList =
   Array<CreateCatalogRelationRequestAttributesItem>;
 export interface CreateCatalogRelationRequest {
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
   /** Organization that owns this catalog relation, such as `123`. Defaults to the token's own organization. Required when you sign in with OAuth and can access more than one organization. */
   organizationId?: string | undefined;
@@ -523,7 +524,7 @@ export interface CatalogRelationAttributesItem {
   primary?: boolean | undefined;
   /** ID of an existing attribute to keep. Leave it out to keep the attribute with the same name, or to add a new one. */
   id?: string | undefined;
-  /** Display order, set by the order of the list. Primary attributes count from 0 and added attributes from 1000. */
+  /** Display order, set by the order of the list. */
   position?: number | undefined;
 }
 /** The relation's attributes, in the order the web app shows them as columns. List primary attributes first, since primary attributes always come before the others. Required on create, and at least one must be primary. An update that sends `attributes` replaces all of them, and any attribute you leave out is removed, along with its values in every record. Leave `attributes` out of an update to keep the attributes as they are. */
@@ -581,7 +582,7 @@ export interface CreateEscalationPolicyRequestStepsItemMetadataValuesItem {
 /** The metadata values that match, at least one. Required on `metadata_branching` steps. Each is `{type: "String", value}`, `{type: "no_value"}` or a catalog item reference. `no_value` matches when the key is missing or blank. */
 export type CreateEscalationPolicyRequestStepsItemMetadataValuesList =
   Array<CreateEscalationPolicyRequestStepsItemMetadataValuesItem>;
-/** What the step does. Required on `resolve_remove` steps, which accept only resolving or removing. On branching steps, the action applies when the incident matches. Defaults to running another policy when you set `escalation_policy_id` or `policy_metadata_key`, and to stopping otherwise. - `escalate_to_policy`: Runs the escalation policy in `escalation_policy_id` or `policy_metadata_key` and stops this policy. - `resolve_incident`: Resolves the incident and stops this policy. - `remove_incident`: Removes the incident for good and stops this policy. - `do_not_escalate`: Stops this policy. */
+/** What the step does. On `time_branching` and `metadata_branching` steps, the action applies when the incident matches. Required on `time_branching`, `metadata_branching` and `resolve_remove` steps. A `resolve_remove` step accepts only resolving or removing the incident. - `escalate_to_policy`: Runs the escalation policy in `escalation_policy_id` or `policy_metadata_key` and stops this policy. - `resolve_incident`: Resolves the incident and stops this policy. - `remove_incident`: Removes the incident for good and stops this policy. - `do_not_escalate`: Stops this policy. */
 export type CreateEscalationPolicyRequestStepsItemActionType =
   | "escalate_to_policy"
   | "resolve_incident"
@@ -594,7 +595,7 @@ export interface CreateEscalationPolicyRequestStepsItem {
   waitBefore?: number | undefined;
   /** The time of day the step runs, in `HH:MM` format, instead of waiting `wait_before`. Requires `wait_until_timezone`. Responses show it in place of `wait_before` on such steps. */
   waitUntilTime?: string | undefined;
-  /** The time zone of `wait_until_time`, as a time zone name such as `London` or `Eastern Time (US & Canada)`. */
+  /** The time zone of `wait_until_time`, as an IANA name such as `Europe/London` or `America/New_York`. A short name such as `London` is also accepted. */
   waitUntilTimezone?: string | undefined;
   /** The days on which `wait_until_time` applies, out of `mon`, `tue`, `wed`, `thu`, `fri`, `sat` and `sun`. Defaults to every day. */
   waitUntilDays?: CreateEscalationPolicyRequestStepsItemWaitUntilDaysList | undefined;
@@ -602,7 +603,7 @@ export interface CreateEscalationPolicyRequestStepsItem {
   severityId?: string | undefined;
   /** Who or what the step notifies, at least one member. Required on `escalation` steps. Each member has a `type`, plus an `id`, `email` or `metadata_key` depending on the type. */
   stepMembers?: CreateEscalationPolicyRequestStepsItemStepMembersList | undefined;
-  /** The time zone of the time window. Required on `time_branching` steps. */
+  /** The time zone of the time window, as an IANA name such as `Europe/Prague`. A short name such as `Prague` is also accepted. Required on `time_branching` steps. */
   timezone?: string | undefined;
   /** The days on which the time window applies, out of `mon`, `tue`, `wed`, `thu`, `fri`, `sat` and `sun`. Used on `time_branching` steps and defaults to every day. */
   days?: CreateEscalationPolicyRequestStepsItemDaysList | undefined;
@@ -614,9 +615,9 @@ export interface CreateEscalationPolicyRequestStepsItem {
   metadataKey?: string | undefined;
   /** The metadata values that match, at least one. Required on `metadata_branching` steps. Each is `{type: "String", value}`, `{type: "no_value"}` or a catalog item reference. `no_value` matches when the key is missing or blank. */
   metadataValues?: CreateEscalationPolicyRequestStepsItemMetadataValuesList | undefined;
-  /** What the step does. Required on `resolve_remove` steps, which accept only resolving or removing. On branching steps, the action applies when the incident matches. Defaults to running another policy when you set `escalation_policy_id` or `policy_metadata_key`, and to stopping otherwise. - `escalate_to_policy`: Runs the escalation policy in `escalation_policy_id` or `policy_metadata_key` and stops this policy. - `resolve_incident`: Resolves the incident and stops this policy. - `remove_incident`: Removes the incident for good and stops this policy. - `do_not_escalate`: Stops this policy. */
+  /** What the step does. On `time_branching` and `metadata_branching` steps, the action applies when the incident matches. Required on `time_branching`, `metadata_branching` and `resolve_remove` steps. A `resolve_remove` step accepts only resolving or removing the incident. - `escalate_to_policy`: Runs the escalation policy in `escalation_policy_id` or `policy_metadata_key` and stops this policy. - `resolve_incident`: Resolves the incident and stops this policy. - `remove_incident`: Removes the incident for good and stops this policy. - `do_not_escalate`: Stops this policy. */
   actionType?: CreateEscalationPolicyRequestStepsItemActionType | (string & {}) | undefined;
-  /** The ID of another escalation policy in your organization to run when the incident matches. Used on `time_branching` and `metadata_branching` steps. Can't be combined with `policy_metadata_key`. */
+  /** The ID of another escalation policy in your organization to run when the incident matches. Used on `time_branching` and `metadata_branching` steps. Can't be combined with `policy_metadata_key`. Required when `action_type` is `escalate_to_policy` and `policy_metadata_key` isn't set. */
   escalationPolicyId?: string | null | undefined;
   /** A key in the incident's metadata that holds the escalation policy to run when the incident matches, instead of `escalation_policy_id`. Used on `time_branching` and `metadata_branching` steps. If the key is missing or holds no policy, the policy stops. */
   policyMetadataKey?: string | null | undefined;
@@ -666,7 +667,7 @@ export type EscalationPolicyStepsItemMetadataValuesItem =
 /** The metadata values that match, at least one. Required on `metadata_branching` steps. Each is `{type: "String", value}`, `{type: "no_value"}` or a catalog item reference. `no_value` matches when the key is missing or blank. */
 export type EscalationPolicyStepsItemMetadataValuesList =
   Array<CreateEscalationPolicyRequestStepsItemMetadataValuesItem>;
-/** What the step does. Required on `resolve_remove` steps, which accept only resolving or removing. On branching steps, the action applies when the incident matches. Defaults to running another policy when you set `escalation_policy_id` or `policy_metadata_key`, and to stopping otherwise. - `escalate_to_policy`: Runs the escalation policy in `escalation_policy_id` or `policy_metadata_key` and stops this policy. - `resolve_incident`: Resolves the incident and stops this policy. - `remove_incident`: Removes the incident for good and stops this policy. - `do_not_escalate`: Stops this policy. */
+/** What the step does. On `time_branching` and `metadata_branching` steps, the action applies when the incident matches. - `escalate_to_policy`: Runs the escalation policy in `escalation_policy_id` or `policy_metadata_key` and stops this policy. - `resolve_incident`: Resolves the incident and stops this policy. - `remove_incident`: Removes the incident for good and stops this policy. - `do_not_escalate`: Stops this policy. */
 export type EscalationPolicyStepsItemActionType =
   | "escalate_to_policy"
   | "resolve_incident"
@@ -679,7 +680,7 @@ export interface EscalationPolicyStepsItem {
   waitBefore?: number | undefined;
   /** The time of day the step runs, in `HH:MM` format, instead of waiting `wait_before`. Requires `wait_until_timezone`. Responses show it in place of `wait_before` on such steps. */
   waitUntilTime?: string | undefined;
-  /** The time zone of `wait_until_time`, as a time zone name such as `London` or `Eastern Time (US & Canada)`. */
+  /** The time zone of `wait_until_time`, as an IANA name such as `Europe/London` or `America/New_York`. A short name such as `London` is also accepted. */
   waitUntilTimezone?: string | undefined;
   /** The days on which `wait_until_time` applies, out of `mon`, `tue`, `wed`, `thu`, `fri`, `sat` and `sun`. Defaults to every day. */
   waitUntilDays?: EscalationPolicyStepsItemWaitUntilDaysList | undefined;
@@ -687,7 +688,7 @@ export interface EscalationPolicyStepsItem {
   severityId?: string | undefined;
   /** Who or what the step notifies, at least one member. Required on `escalation` steps. Each member has a `type`, plus an `id`, `email` or `metadata_key` depending on the type. */
   stepMembers?: EscalationPolicyStepsItemStepMembersList | undefined;
-  /** The time zone of the time window. Required on `time_branching` steps. */
+  /** The time zone of the time window, as an IANA name such as `Europe/Prague`. A short name such as `Prague` is also accepted. Required on `time_branching` steps. */
   timezone?: string | undefined;
   /** The days on which the time window applies, out of `mon`, `tue`, `wed`, `thu`, `fri`, `sat` and `sun`. Used on `time_branching` steps and defaults to every day. */
   days?: EscalationPolicyStepsItemDaysList | undefined;
@@ -699,7 +700,7 @@ export interface EscalationPolicyStepsItem {
   metadataKey?: string | undefined;
   /** The metadata values that match, at least one. Required on `metadata_branching` steps. Each is `{type: "String", value}`, `{type: "no_value"}` or a catalog item reference. `no_value` matches when the key is missing or blank. */
   metadataValues?: EscalationPolicyStepsItemMetadataValuesList | undefined;
-  /** What the step does. Required on `resolve_remove` steps, which accept only resolving or removing. On branching steps, the action applies when the incident matches. Defaults to running another policy when you set `escalation_policy_id` or `policy_metadata_key`, and to stopping otherwise. - `escalate_to_policy`: Runs the escalation policy in `escalation_policy_id` or `policy_metadata_key` and stops this policy. - `resolve_incident`: Resolves the incident and stops this policy. - `remove_incident`: Removes the incident for good and stops this policy. - `do_not_escalate`: Stops this policy. */
+  /** What the step does. On `time_branching` and `metadata_branching` steps, the action applies when the incident matches. - `escalate_to_policy`: Runs the escalation policy in `escalation_policy_id` or `policy_metadata_key` and stops this policy. - `resolve_incident`: Resolves the incident and stops this policy. - `remove_incident`: Removes the incident for good and stops this policy. - `do_not_escalate`: Stops this policy. */
   actionType?: EscalationPolicyStepsItemActionType | undefined;
   /** The ID of another escalation policy in your organization to run when the incident matches. Used on `time_branching` and `metadata_branching` steps. Can't be combined with `policy_metadata_key`. */
   escalationPolicyId?: string | null | undefined;
@@ -741,7 +742,7 @@ export interface CreateEscalationPolicyGroupRequest {
   teamId?: string | undefined;
   /** Group name. */
   name: string;
-  /** The group's position in your list of escalation policy groups, lower values first. `null` when no position was set. Requests can also name it `position`. */
+  /** The group's position in your list of escalation policy groups, lower values first. `null` when no position was set. */
   sortIndex?: number | null | undefined;
 }
 export interface EscalationPolicyGroup {
@@ -761,13 +762,13 @@ export interface EscalationPolicyGroup {
   teamName?: string | undefined;
 }
 export interface CreateFileUploadRequest {
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
   /** Organization the upload belongs to, such as `123`. Required when you sign in with OAuth and can access more than one organization. Without it, the upload belongs to your token's organization. */
   organizationId?: string | undefined;
   /** The name the attachment gets, without a path, double quotes or control characters, up to 255 characters. */
   filename: string;
-  /** The file's MIME type, such as `text/plain`, `image/png` or `application/pdf`. When the file's contents are of a different type, the file is saved as the type of its contents. */
+  /** The file's MIME type, such as `text/plain`, `image/png` or `application/pdf`. */
   contentType: string;
 }
 export interface FileUpload {
@@ -777,7 +778,7 @@ export interface FileUpload {
   organizationId?: string | undefined;
   /** The name the attachment gets, without a path, double quotes or control characters, up to 255 characters. */
   filename?: string | undefined;
-  /** The file's MIME type, such as `text/plain`, `image/png` or `application/pdf`. When the file's contents are of a different type, the file is saved as the type of its contents. */
+  /** The file's MIME type, such as `text/plain`, `image/png` or `application/pdf`. */
   contentType?: string | undefined;
   /** `pending` until the file is sent to `upload_url`, then `uploaded`. */
   status?: string | undefined;
@@ -796,20 +797,8 @@ export interface FileUpload {
 }
 /** Days of the week the maintenance window applies to, any of `mon`, `tue`, `wed`, `thu`, `fri`, `sat` and `sun`. An overnight window counts for the day it starts. Order doesn't matter. */
 export type CreateHeartbeatRequestMaintenanceDaysList = Array<string>;
-export interface CreateHeartbeatRequestMetadataValueItem {
-  /** `String`, or the type of the referenced item, which is one of `User`, `Team`, `EscalationPolicy`, `OnCallSchedule`, `Monitor`, `SlackIntegration`, `LinearIntegration`, `JiraIntegration`, `MicrosoftTeamsIntegration`, `ZapierZap`, `OutgoingWebhook`, `PagerDutyIntegration` or `Source`. */
-  type?: string | undefined;
-  /** The text of a `String` value. */
-  value?: string | undefined;
-  /** ID of the referenced item. For a user it's `u123` or their e-mail. For a team it's `t123`, and for any other item it's the item's own ID. Responses return users and teams in this form. Get a user's ID via [List team members](/docs/uptime/api/team-members/list/), and a team's ID via [List teams](/docs/uptime/api/teams/list/). */
-  itemId?: string | undefined;
-  /** Referenced item's name, or `null` when the item has no name or no longer exists. An item can also be found by its name instead of `item_id`. */
-  name?: string | null | undefined;
-  /** Referenced user's e-mail, returned for a User. A user can also be found by e-mail. */
-  email?: string | undefined;
-}
-export type CreateHeartbeatRequestMetadataValueList =
-  Array<CreateHeartbeatRequestMetadataValueItem>;
+export type CreateHeartbeatRequestMetadataValueItem = IncidentMetadataValueCase1ItemCase1;
+export type CreateHeartbeatRequestMetadataValueList = Array<IncidentMetadataValueCase1ItemCase1>;
 /** Custom metadata. Each key holds a list of values. A value is a string, written as `{type: "String", value}`, or a catalog reference, written as `{type, item_id, name, email}`. User references are returned as `u123` and team references as `t123`. Get a user's ID via [List team members](/docs/uptime/api/team-members/list/), and a team's ID via [List teams](/docs/uptime/api/teams/list/). Values under one key must all be the same type and can't repeat. An update replaces all of the heartbeat's metadata with the object. `{}` removes it all. Leave `metadata` out to keep it. */
 export type CreateHeartbeatRequestMetadataMap = {
   [key: string]: CreateHeartbeatRequestMetadataValueList | undefined;
@@ -827,7 +816,7 @@ export interface CreateHeartbeatRequest {
   grace: number;
   /** ID of the heartbeat group this heartbeat belongs to. */
   heartbeatGroupId?: string | null | undefined;
-  /** A sort value you can set through the API. The dashboard doesn't use it to order heartbeats. */
+  /** A sort value you can set through the API. */
   sortIndex?: number | null | undefined;
   /** Whether to send an e-mail to the on-call person. Ignored while an escalation policy is set. */
   email?: boolean | undefined;
@@ -849,7 +838,7 @@ export interface CreateHeartbeatRequest {
   maintenanceFrom?: string | null | undefined;
   /** End time of the daily maintenance window, like `03:00`. Required with `maintenance_from`. A window that ends before it starts runs overnight. Returned as `HH:MM:SS`, or `null` when no window is set. */
   maintenanceTo?: string | null | undefined;
-  /** Time zone of the maintenance window, as a short name like `Amsterdam` or an IANA name like `Europe/Amsterdam`. Returned as the short name. `null` means UTC. */
+  /** Time zone of the maintenance window, as an IANA name like `Europe/Amsterdam`. A short name like `Amsterdam` is also accepted. `null` means UTC. */
   maintenanceTimezone?: string | null | undefined;
   /** Days of the week the maintenance window applies to, any of `mon`, `tue`, `wed`, `thu`, `fri`, `sat` and `sun`. An overnight window counts for the day it starts. Order doesn't matter. */
   maintenanceDays?: CreateHeartbeatRequestMaintenanceDaysList | undefined;
@@ -860,8 +849,8 @@ export interface CreateHeartbeatRequest {
 export type HeartbeatStatus = "paused" | "pending" | "maintenance" | "up" | "validating" | "down";
 /** Days of the week the maintenance window applies to, any of `mon`, `tue`, `wed`, `thu`, `fri`, `sat` and `sun`. An overnight window counts for the day it starts. Order doesn't matter. */
 export type HeartbeatMaintenanceDaysList = Array<string>;
-export type HeartbeatMetadataValueItem = CreateHeartbeatRequestMetadataValueItem;
-export type HeartbeatMetadataValueList = Array<CreateHeartbeatRequestMetadataValueItem>;
+export type HeartbeatMetadataValueItem = IncidentMetadataValueCase1ItemCase1;
+export type HeartbeatMetadataValueList = Array<IncidentMetadataValueCase1ItemCase1>;
 /** Custom metadata. Each key holds a list of values. A value is a string, written as `{type: "String", value}`, or a catalog reference, written as `{type, item_id, name, email}`. User references are returned as `u123` and team references as `t123`. Get a user's ID via [List team members](/docs/uptime/api/team-members/list/), and a team's ID via [List teams](/docs/uptime/api/teams/list/). Values under one key must all be the same type and can't repeat. */
 export type HeartbeatMetadataMap = { [key: string]: HeartbeatMetadataValueList | undefined };
 export type HeartbeatRelationshipsEscalationPolicyData = IncidentRelationshipsMonitorData;
@@ -888,7 +877,7 @@ export interface Heartbeat {
   grace?: number | undefined;
   /** ID of the heartbeat group this heartbeat belongs to. */
   heartbeatGroupId?: string | null | undefined;
-  /** A sort value you can set through the API. The dashboard doesn't use it to order heartbeats. */
+  /** A sort value you can set through the API. */
   sortIndex?: number | null | undefined;
   /** Whether to send an e-mail to the on-call person. Ignored while an escalation policy is set. */
   email?: boolean | undefined;
@@ -910,7 +899,7 @@ export interface Heartbeat {
   maintenanceFrom?: string | null | undefined;
   /** End time of the daily maintenance window, like `03:00`. Required with `maintenance_from`. A window that ends before it starts runs overnight. Returned as `HH:MM:SS`, or `null` when no window is set. */
   maintenanceTo?: string | null | undefined;
-  /** Time zone of the maintenance window, as a short name like `Amsterdam` or an IANA name like `Europe/Amsterdam`. Returned as the short name. `null` means UTC. */
+  /** Time zone of the maintenance window, as an IANA name like `Europe/Amsterdam`. A short name like `Amsterdam` is also accepted. `null` means UTC. */
   maintenanceTimezone?: string | null | undefined;
   /** Days of the week the maintenance window applies to, any of `mon`, `tue`, `wed`, `thu`, `fri`, `sat` and `sun`. An overnight window counts for the day it starts. Order doesn't matter. */
   maintenanceDays?: HeartbeatMaintenanceDaysList | undefined;
@@ -920,6 +909,8 @@ export interface Heartbeat {
   createdAt?: string | undefined;
   /** When the heartbeat was last updated. */
   updatedAt?: string | undefined;
+  /** Link to this heartbeat's page in the Better Stack web app. */
+  webUrl?: string | undefined;
   /** Team that owns this heartbeat, such as `t123`. */
   teamId?: string | undefined;
   /** Name of the team that owns this heartbeat. */
@@ -954,8 +945,19 @@ export interface HeartbeatGroup {
   /** Name of the team that owns this heartbeat group. */
   teamName?: string | undefined;
 }
-/** Custom metadata. Each key holds a list of values. A value is a string, written as `{type: "String", value}`, or a catalog reference, written as `{type, item_id, name}`, plus `email` for a User. User references are returned as `u123` and team references as `t123`. Get a user's ID via [List team members](/docs/uptime/api/team-members/list/), and a team's ID via [List teams](/docs/uptime/api/teams/list/). To write metadata, give each key one value or a list of values. A value can be a plain string, `{value}`, or a reference as `{type, item_id}`, `{type, name}` or `{type, email}`. An update replaces all of the incident's metadata, including keys Better Stack added such as `Origin`, and `{}` removes it all. */
-export type CreateIncidentRequestMetadataMap = { [key: string]: unknown | undefined };
+export type CreateIncidentRequestMetadataValueCase1ItemCase1 = IncidentMetadataValueCase1ItemCase1;
+export type CreateIncidentRequestMetadataValueCase1Item =
+  | string
+  | IncidentMetadataValueCase1ItemCase1;
+export type CreateIncidentRequestMetadataValueCase1List =
+  Array<CreateIncidentRequestMetadataValueCase1Item>;
+export type CreateIncidentRequestMetadataValue =
+  | string
+  | CreateIncidentRequestMetadataValueCase1List;
+/** Custom metadata. Each key holds a list of values. A value is a string, written as `{type: "String", value}`, or a catalog reference, written as `{type, item_id, name}`, plus `email` for a User. User references are returned as `u123` and team references as `t123`. Get a user's ID via [List team members](/docs/uptime/api/team-members/list/), and a team's ID via [List teams](/docs/uptime/api/teams/list/). To write metadata, give each key a plain string or a list of values. A value in the list can be a plain string, `{value}`, or a reference as `{type, item_id}`, `{type, name}` or `{type, email}`. An update replaces all of the incident's metadata, including keys Better Stack added such as `Origin`, and `{}` removes it all. */
+export type CreateIncidentRequestMetadataMap = {
+  [key: string]: CreateIncidentRequestMetadataValue | undefined;
+};
 export interface CreateIncidentRequest {
   /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
   teamId?: string | undefined;
@@ -981,7 +983,7 @@ export interface CreateIncidentRequest {
   criticalAlert?: boolean | undefined;
   /** The escalation policy for this incident. An escalation policy from another team returns a 404 error. Can only be set when you open the incident. */
   escalationPolicyId?: string | null | undefined;
-  /** Custom metadata. Each key holds a list of values. A value is a string, written as `{type: "String", value}`, or a catalog reference, written as `{type, item_id, name}`, plus `email` for a User. User references are returned as `u123` and team references as `t123`. Get a user's ID via [List team members](/docs/uptime/api/team-members/list/), and a team's ID via [List teams](/docs/uptime/api/teams/list/). To write metadata, give each key one value or a list of values. A value can be a plain string, `{value}`, or a reference as `{type, item_id}`, `{type, name}` or `{type, email}`. An update replaces all of the incident's metadata, including keys Better Stack added such as `Origin`, and `{}` removes it all. */
+  /** Custom metadata. Each key holds a list of values. A value is a string, written as `{type: "String", value}`, or a catalog reference, written as `{type, item_id, name}`, plus `email` for a User. User references are returned as `u123` and team references as `t123`. Get a user's ID via [List team members](/docs/uptime/api/team-members/list/), and a team's ID via [List teams](/docs/uptime/api/teams/list/). To write metadata, give each key a plain string or a list of values. A value in the list can be a plain string, `{value}`, or a reference as `{type, item_id}`, `{type, name}` or `{type, email}`. An update replaces all of the incident's metadata, including keys Better Stack added such as `Origin`, and `{}` removes it all. */
   metadata?: CreateIncidentRequestMetadataMap | undefined;
 }
 /** Files to attach, as upload IDs. Get one by creating a file upload and sending the file with its `upload_command`. Up to 10 files of up to 10 MB each per request, counting `attachment_urls`. An upload expires after a day. An upload can be attached only once, and only in the organization that created it. */
@@ -990,7 +992,7 @@ export type CreateIncidentCommentRequestAttachmentUploadIdsList = Array<string>;
 export type CreateIncidentCommentRequestAttachmentUrlsList = Array<string>;
 export interface CreateIncidentCommentRequest {
   incidentId: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** The comment text in Markdown, up to 100,000 characters. A user mention you send can name the user by `u123` or their e-mail. Responses name each mentioned user by `u123`. Get the user ID via [List team members](/docs/uptime/api/team-members/list/). */
   content: string;
@@ -1036,7 +1038,7 @@ export type CreateIncidentGroupRequestIncidentIdsList = Array<string>;
 /** IDs of existing groups to merge. Every incident in these groups, and the incidents in `incident_ids`, goes into the oldest group, which keeps its ID and name. The oldest group's acknowledgement is cleared, so new incidents that join it alert again. To merge groups only, send two or more IDs without `incident_ids`. */
 export type CreateIncidentGroupRequestIncidentGroupIdsList = Array<string>;
 export interface CreateIncidentGroupRequest {
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
   /** IDs of the incidents to group, as strings or numbers. A new group needs at least two. */
   incidentIds?: CreateIncidentGroupRequestIncidentIdsList | undefined;
@@ -1195,7 +1197,7 @@ export type CreateIncidentsAmazonSnsIntegrationRequestStartedAlertIdFieldMatchTy
   | "match_between"
   | "match_regex"
   | "match_everything";
-/** How to extract the alert ID from the notification that starts an incident, with the same keys as `cause_field`. Later notifications acknowledge or resolve the open incident with the same alert ID. Required when `acknowledged_rule_type` or `resolved_rule_type` isn't `unused`. */
+/** How to extract the alert ID from the notification that starts an incident, with the same keys as `cause_field`. Defaults to the whole message. Later notifications acknowledge or resolve the open incident with the same alert ID. Required when `acknowledged_rule_type` or `resolved_rule_type` isn't `unused`. */
 export interface CreateIncidentsAmazonSnsIntegrationRequestStartedAlertIdField {
   /** The metadata key a custom field's value is saved under. Custom fields require it, and it must be unique within its list. Not used by the cause, title and alert ID fields. */
   name?: string | null | undefined;
@@ -1553,9 +1555,9 @@ export interface CreateIncidentsAmazonSnsIntegrationRequestResolvedRulesItem {
 export type CreateIncidentsAmazonSnsIntegrationRequestResolvedRulesList =
   Array<CreateIncidentsAmazonSnsIntegrationRequestResolvedRulesItem>;
 export type CreateIncidentsAmazonSnsIntegrationRequestMetadataValueItem =
-  CreateHeartbeatRequestMetadataValueItem;
+  IncidentMetadataValueCase1ItemCase1;
 export type CreateIncidentsAmazonSnsIntegrationRequestMetadataValueList =
-  Array<CreateHeartbeatRequestMetadataValueItem>;
+  Array<IncidentMetadataValueCase1ItemCase1>;
 /** Custom metadata. Each key holds a list of values. A value is a string, written as `{type: "String", value}`, or a catalog reference, written as `{type, item_id, name, email}`. User references are returned as `u123` and team references as `t123`. Get a user's ID via [List team members](/docs/uptime/api/team-members/list/), and a team's ID via [List teams](/docs/uptime/api/teams/list/). A key accepts a single value or a list. Values under one key must all be the same type and can't repeat. An update replaces all of the integration's metadata with the object, `{}` removes it all, and leaving `metadata` out keeps it. */
 export type CreateIncidentsAmazonSnsIntegrationRequestMetadataMap = {
   [key: string]: CreateIncidentsAmazonSnsIntegrationRequestMetadataValueList | undefined;
@@ -1565,7 +1567,7 @@ export interface CreateIncidentsAmazonSnsIntegrationRequest {
   teamId?: string | undefined;
   /** The name of the Amazon SNS integration shown in the dashboard. */
   name?: string | null | undefined;
-  /** ID of the escalation policy for alerts, or `null` to alert the current on-call person directly. Returned as a string. */
+  /** ID of the escalation policy for alerts, or `null` to alert the current on-call person directly. */
   escalationPolicyId?: string | null | undefined;
   /** Whether the integration is paused. A paused integration opens no incidents. */
   paused?: boolean | undefined;
@@ -1605,7 +1607,7 @@ export interface CreateIncidentsAmazonSnsIntegrationRequest {
   causeField?: CreateIncidentsAmazonSnsIntegrationRequestCauseField | null | undefined;
   /** How to extract a custom incident title from the notification that starts an incident, with the same keys as `cause_field`. By default, the title is the whole SNS `Subject`, with `field_target` set to `sns_envelope`, `target_field` to `Subject` and `match_type` to `match_everything`. `null` extracts no title. */
   titleField?: CreateIncidentsAmazonSnsIntegrationRequestTitleField | null | undefined;
-  /** How to extract the alert ID from the notification that starts an incident, with the same keys as `cause_field`. Later notifications acknowledge or resolve the open incident with the same alert ID. Required when `acknowledged_rule_type` or `resolved_rule_type` isn't `unused`. */
+  /** How to extract the alert ID from the notification that starts an incident, with the same keys as `cause_field`. Defaults to the whole message. Later notifications acknowledge or resolve the open incident with the same alert ID. Required when `acknowledged_rule_type` or `resolved_rule_type` isn't `unused`. */
   startedAlertIdField?:
     | CreateIncidentsAmazonSnsIntegrationRequestStartedAlertIdField
     | null
@@ -1754,7 +1756,7 @@ export type IncidentsAmazonSnsIntegrationStartedAlertIdFieldMatchType =
   | "match_between"
   | "match_regex"
   | "match_everything";
-/** How to extract the alert ID from the notification that starts an incident, with the same keys as `cause_field`. Later notifications acknowledge or resolve the open incident with the same alert ID. Required when `acknowledged_rule_type` or `resolved_rule_type` isn't `unused`. */
+/** How to extract the alert ID from the notification that starts an incident, with the same keys as `cause_field`. Defaults to the whole message. Later notifications acknowledge or resolve the open incident with the same alert ID. Required when `acknowledged_rule_type` or `resolved_rule_type` isn't `unused`. */
 export interface IncidentsAmazonSnsIntegrationStartedAlertIdField {
   /** The metadata key a custom field's value is saved under. Custom fields require it, and it must be unique within its list. Not used by the cause, title and alert ID fields. */
   name?: string | null | undefined;
@@ -2076,10 +2078,9 @@ export interface IncidentsAmazonSnsIntegrationResolvedRulesItem {
 /** The conditions `resolved_rule_type` checks, with the same keys as `started_rules`. At least one is required when the type is `any` or `all`. */
 export type IncidentsAmazonSnsIntegrationResolvedRulesList =
   Array<IncidentsAmazonSnsIntegrationResolvedRulesItem>;
-export type IncidentsAmazonSnsIntegrationMetadataValueItem =
-  CreateHeartbeatRequestMetadataValueItem;
+export type IncidentsAmazonSnsIntegrationMetadataValueItem = IncidentMetadataValueCase1ItemCase1;
 export type IncidentsAmazonSnsIntegrationMetadataValueList =
-  Array<CreateHeartbeatRequestMetadataValueItem>;
+  Array<IncidentMetadataValueCase1ItemCase1>;
 /** Custom metadata. Each key holds a list of values. A value is a string, written as `{type: "String", value}`, or a catalog reference, written as `{type, item_id, name, email}`. User references are returned as `u123` and team references as `t123`. Get a user's ID via [List team members](/docs/uptime/api/team-members/list/), and a team's ID via [List teams](/docs/uptime/api/teams/list/). A key accepts a single value or a list. Values under one key must all be the same type and can't repeat. */
 export type IncidentsAmazonSnsIntegrationMetadataMap = {
   [key: string]: IncidentsAmazonSnsIntegrationMetadataValueList | undefined;
@@ -2093,7 +2094,7 @@ export interface IncidentsAmazonSnsIntegration {
   subscriptionState?: IncidentsAmazonSnsIntegrationSubscriptionState | undefined;
   /** The name of the Amazon SNS integration shown in the dashboard. */
   name?: string | null | undefined;
-  /** ID of the escalation policy for alerts, or `null` to alert the current on-call person directly. Returned as a string. */
+  /** ID of the escalation policy for alerts, or `null` to alert the current on-call person directly. */
   escalationPolicyId?: string | null | undefined;
   /** The endpoint to subscribe your Amazon SNS topic to. Leave **Enable raw message delivery** off on the subscription, or every notification is rejected with `400`. */
   url?: string | Redacted.Redacted<string> | undefined;
@@ -2123,7 +2124,7 @@ export interface IncidentsAmazonSnsIntegration {
   causeField?: IncidentsAmazonSnsIntegrationCauseField | null | undefined;
   /** How to extract a custom incident title from the notification that starts an incident, with the same keys as `cause_field`. By default, the title is the whole SNS `Subject`, with `field_target` set to `sns_envelope`, `target_field` to `Subject` and `match_type` to `match_everything`. `null` extracts no title. */
   titleField?: IncidentsAmazonSnsIntegrationTitleField | null | undefined;
-  /** How to extract the alert ID from the notification that starts an incident, with the same keys as `cause_field`. Later notifications acknowledge or resolve the open incident with the same alert ID. Required when `acknowledged_rule_type` or `resolved_rule_type` isn't `unused`. */
+  /** How to extract the alert ID from the notification that starts an incident, with the same keys as `cause_field`. Defaults to the whole message. Later notifications acknowledge or resolve the open incident with the same alert ID. Required when `acknowledged_rule_type` or `resolved_rule_type` isn't `unused`. */
   startedAlertIdField?: IncidentsAmazonSnsIntegrationStartedAlertIdField | null | undefined;
   /** How to extract the alert ID from a notification that acknowledges an incident, with the same keys as `cause_field`. Required when `acknowledged_rule_type` isn't `unused`. */
   acknowledgedAlertIdField?:
@@ -2940,9 +2941,9 @@ export interface CreateIncidentsIncomingEmailIntegrationRequestResolvedRulesItem
 export type CreateIncidentsIncomingEmailIntegrationRequestResolvedRulesList =
   Array<CreateIncidentsIncomingEmailIntegrationRequestResolvedRulesItem>;
 export type CreateIncidentsIncomingEmailIntegrationRequestMetadataValueItem =
-  CreateHeartbeatRequestMetadataValueItem;
+  IncidentMetadataValueCase1ItemCase1;
 export type CreateIncidentsIncomingEmailIntegrationRequestMetadataValueList =
-  Array<CreateHeartbeatRequestMetadataValueItem>;
+  Array<IncidentMetadataValueCase1ItemCase1>;
 /** Custom metadata. Each key holds a list of values. A value is a string, written as `{type: "String", value}`, or a catalog reference, written as `{type, item_id, name, email}`. User references are returned as `u123` and team references as `t123`. Get a user's ID via [List team members](/docs/uptime/api/team-members/list/), and a team's ID via [List teams](/docs/uptime/api/teams/list/). A key accepts a single value or a list. Values under one key must all be the same type and can't repeat. An update replaces all of the integration's metadata with the object, `{}` removes it all, and leaving `metadata` out keeps it. */
 export type CreateIncidentsIncomingEmailIntegrationRequestMetadataMap = {
   [key: string]: CreateIncidentsIncomingEmailIntegrationRequestMetadataValueList | undefined;
@@ -2952,7 +2953,7 @@ export interface CreateIncidentsIncomingEmailIntegrationRequest {
   teamId?: string | undefined;
   /** The name of the e-mail integration shown in the dashboard. */
   name?: string | null | undefined;
-  /** ID of the escalation policy for alerts, or `null` to alert the current on-call person directly. Returned as a string. */
+  /** ID of the escalation policy for alerts, or `null` to alert the current on-call person directly. */
   escalationPolicyId?: string | null | undefined;
   /** Whether the integration is paused. A paused integration opens no incidents. */
   paused?: boolean | undefined;
@@ -3418,9 +3419,9 @@ export interface IncidentsIncomingEmailIntegrationResolvedRulesItem {
 export type IncidentsIncomingEmailIntegrationResolvedRulesList =
   Array<IncidentsIncomingEmailIntegrationResolvedRulesItem>;
 export type IncidentsIncomingEmailIntegrationMetadataValueItem =
-  CreateHeartbeatRequestMetadataValueItem;
+  IncidentMetadataValueCase1ItemCase1;
 export type IncidentsIncomingEmailIntegrationMetadataValueList =
-  Array<CreateHeartbeatRequestMetadataValueItem>;
+  Array<IncidentMetadataValueCase1ItemCase1>;
 /** Custom metadata. Each key holds a list of values. A value is a string, written as `{type: "String", value}`, or a catalog reference, written as `{type, item_id, name, email}`. User references are returned as `u123` and team references as `t123`. Get a user's ID via [List team members](/docs/uptime/api/team-members/list/), and a team's ID via [List teams](/docs/uptime/api/teams/list/). A key accepts a single value or a list. Values under one key must all be the same type and can't repeat. */
 export type IncidentsIncomingEmailIntegrationMetadataMap = {
   [key: string]: IncidentsIncomingEmailIntegrationMetadataValueList | undefined;
@@ -3430,7 +3431,7 @@ export interface IncidentsIncomingEmailIntegration {
   id: string;
   /** The name of the e-mail integration shown in the dashboard. */
   name?: string | null | undefined;
-  /** ID of the escalation policy for alerts, or `null` to alert the current on-call person directly. Returned as a string. */
+  /** ID of the escalation policy for alerts, or `null` to alert the current on-call person directly. */
   escalationPolicyId?: string | null | undefined;
   /** The address to forward your e-mails to. E-mails sent to it open incidents. */
   emailAddress?: string | undefined;
@@ -3998,9 +3999,9 @@ export interface CreateIncidentsIncomingWebhookIntegrationRequestResolvedRulesIt
 export type CreateIncidentsIncomingWebhookIntegrationRequestResolvedRulesList =
   Array<CreateIncidentsIncomingWebhookIntegrationRequestResolvedRulesItem>;
 export type CreateIncidentsIncomingWebhookIntegrationRequestMetadataValueItem =
-  CreateHeartbeatRequestMetadataValueItem;
+  IncidentMetadataValueCase1ItemCase1;
 export type CreateIncidentsIncomingWebhookIntegrationRequestMetadataValueList =
-  Array<CreateHeartbeatRequestMetadataValueItem>;
+  Array<IncidentMetadataValueCase1ItemCase1>;
 /** Custom metadata. Each key holds a list of values. A value is a string, written as `{type: "String", value}`, or a catalog reference, written as `{type, item_id, name, email}`. User references are returned as `u123` and team references as `t123`. Get a user's ID via [List team members](/docs/uptime/api/team-members/list/), and a team's ID via [List teams](/docs/uptime/api/teams/list/). A key accepts a single value or a list. Values under one key must all be the same type and can't repeat. An update replaces all of the integration's metadata with the object, `{}` removes it all, and leaving `metadata` out keeps it. */
 export type CreateIncidentsIncomingWebhookIntegrationRequestMetadataMap = {
   [key: string]: CreateIncidentsIncomingWebhookIntegrationRequestMetadataValueList | undefined;
@@ -4010,7 +4011,7 @@ export interface CreateIncidentsIncomingWebhookIntegrationRequest {
   teamId?: string | undefined;
   /** The name of the incoming webhook shown in the dashboard. */
   name?: string | null | undefined;
-  /** ID of the escalation policy for alerts, or `null` to alert the current on-call person directly. Returned as a string. */
+  /** ID of the escalation policy for alerts, or `null` to alert the current on-call person directly. */
   escalationPolicyId?: string | null | undefined;
   /** Whether the integration is paused. A paused integration opens no incidents. */
   paused?: boolean | undefined;
@@ -4543,9 +4544,9 @@ export interface IncidentsIncomingWebhookIntegrationResolvedRulesItem {
 export type IncidentsIncomingWebhookIntegrationResolvedRulesList =
   Array<IncidentsIncomingWebhookIntegrationResolvedRulesItem>;
 export type IncidentsIncomingWebhookIntegrationMetadataValueItem =
-  CreateHeartbeatRequestMetadataValueItem;
+  IncidentMetadataValueCase1ItemCase1;
 export type IncidentsIncomingWebhookIntegrationMetadataValueList =
-  Array<CreateHeartbeatRequestMetadataValueItem>;
+  Array<IncidentMetadataValueCase1ItemCase1>;
 /** Custom metadata. Each key holds a list of values. A value is a string, written as `{type: "String", value}`, or a catalog reference, written as `{type, item_id, name, email}`. User references are returned as `u123` and team references as `t123`. Get a user's ID via [List team members](/docs/uptime/api/team-members/list/), and a team's ID via [List teams](/docs/uptime/api/teams/list/). A key accepts a single value or a list. Values under one key must all be the same type and can't repeat. */
 export type IncidentsIncomingWebhookIntegrationMetadataMap = {
   [key: string]: IncidentsIncomingWebhookIntegrationMetadataValueList | undefined;
@@ -4555,7 +4556,7 @@ export interface IncidentsIncomingWebhookIntegration {
   id: string;
   /** The name of the incoming webhook shown in the dashboard. */
   name?: string | null | undefined;
-  /** ID of the escalation policy for alerts, or `null` to alert the current on-call person directly. Returned as a string. */
+  /** ID of the escalation policy for alerts, or `null` to alert the current on-call person directly. */
   escalationPolicyId?: string | null | undefined;
   /** The URL that receives your webhooks. */
   url?: string | Redacted.Redacted<string> | undefined;
@@ -4875,8 +4876,8 @@ export type CreateIncidentsOutgoingWebhookIntegrationRequestTriggerType =
   | "incident_change"
   | "on_call_change"
   | "monitor_change";
-/** How the `$METADATA` variables in the URL and `body_template` render. */
-export type CreateIncidentsOutgoingWebhookIntegrationRequestMetadataApiVersion = "v2" | "v3";
+/** How metadata, and team and user IDs, render in the URL, in `body_template` and in the body sent without a template. Leave it out to start a new webhook on `v4`. */
+export type CreateIncidentsOutgoingWebhookIntegrationRequestMetadataApiVersion = "v2" | "v3" | "v4";
 /** The HTTP method of the request, `post` by default. A GET request is sent without a body. */
 export type CreateIncidentsOutgoingWebhookIntegrationRequestCustomWebhookTemplateAttributesHttpMethod =
   | "head"
@@ -4912,26 +4913,29 @@ export type CreateIncidentsOutgoingWebhookIntegrationRequestCustomWebhookTemplat
 /** Names of saved headers to remove, in any letter case. Can't be sent with `headers_template`. */
 export type CreateIncidentsOutgoingWebhookIntegrationRequestCustomWebhookTemplateAttributesRemoveHeadersList =
   Array<string>;
-/** Custom request method, headers, body and basic authentication. Without a custom template, an `incident_change` or `monitor_change` webhook sends the incident or monitor under `data`, with what happened in `event`, such as `started` or `created`. Without a custom template, an `on_call_change` webhook sends the on-call schedule's `message`, `emails`, `on_holiday_emails`, `change`, `calendar_id`, `calendar_name` and `primary_calendar` under `data`. Returned as `custom_webhook_template`. */
+/** Custom request method, headers, body and basic authentication. Without a custom template, an `incident_change` or `monitor_change` webhook sends the incident or monitor under `data`, with what happened in `event`, such as `started` or `created`. Without a custom template, an `on_call_change` webhook sends the on-call schedule's `message`, `emails`, `on_holiday_emails`, `change`, `calendar_id`, `calendar_name` and `primary_calendar` under `data`. Returned as `custom_webhook_template`. Change headers by name with `set_headers` and `remove_headers`. Send `null` in place of the object to remove the template, so the webhook sends its standard body. */
 export interface CreateIncidentsOutgoingWebhookIntegrationRequestCustomWebhookTemplateAttributes {
   /** The HTTP method of the request, `post` by default. A GET request is sent without a body. */
   httpMethod?:
     | CreateIncidentsOutgoingWebhookIntegrationRequestCustomWebhookTemplateAttributesHttpMethod
     | (string & {})
+    | null
     | undefined;
   /** Custom request headers, as a list of objects with `name` and `value`. Header values are sent as written, without template variables. */
   headersTemplate?:
     | CreateIncidentsOutgoingWebhookIntegrationRequestCustomWebhookTemplateAttributesHeadersTemplateList
+    | null
     | undefined;
   /** Request body template, as text or as a JSON object. Reads return it as text. An `incident_change` template can use `$INCIDENT_ID`, `$INCIDENT_URL`, `$NAME`, `$STATUS`, `$CAUSE`, `$URL`, `$HTTP_METHOD`, `$MONITOR_ID`, `$RESOURCE_ID`, `$RESOURCE_TYPE`, `$TEAM_ID`, `$TEAM_NAME`, `$INCIDENT_GROUP_ID`, `$REQUESTER`, `$STARTED_AT`, `$ACKNOWLEDGED_AT`, `$ACKNOWLEDGED_BY`, `$RESOLVED_AT`, `$RESOLVED_BY`, `$RESPONSE_URL`, `$RESPONSE_CONTENT`, `$RESPONSE_OPTIONS`, `$SCREENSHOT_URL`, `$INTEGRATION_IMAGE_URL`, `$REGIONS`, `$ESCALATION_POLICY_ID`, `$CALL`, `$SMS`, `$EMAIL`, `$PUSH`, `$CRITICAL_ALERT`, `$INTEGRATION_ALERT_ID`, `$PLAYWRIGHT_SUMMARY`, `$COMMENT_ID`, `$COMMENT_CONTENT`, `$COMMENT_CREATED_AT`, `$COMMENT_AUTHOR_NAME` and `$COMMENT_AUTHOR_EMAIL`. A `monitor_change` template can use `$MONITOR_ID`, `$PRONOUNCEABLE_NAME`, `$URL`, `$MONITOR_TYPE`, `$STATUS`, `$MONITOR_GROUP_ID`, `$ESCALATION_POLICY_ID`, `$EXPIRATION_ESCALATION_POLICY_ID`, `$LAST_CHECKED_AT`, `$REQUIRED_KEYWORD`, `$VERIFY_SSL`, `$CHECK_FREQUENCY`, `$CALL`, `$SMS`, `$EMAIL`, `$PUSH`, `$CRITICAL_ALERT`, `$TEAM_WAIT`, `$HTTP_METHOD`, `$REQUEST_TIMEOUT`, `$RECOVERY_PERIOD`, `$REQUEST_BODY`, `$PAUSED_AT`, `$SSL_EXPIRATION`, `$DOMAIN_EXPIRATION`, `$REGIONS` and `$PORT`. An `on_call_change` template can use `$MESSAGE`, `$EMAILS`, `$EMAILS_JSON_ARRAY`, `$ON_HOLIDAY_EMAILS`, `$ON_HOLIDAY_EMAILS_JSON_ARRAY`, `$CHANGE`, `$ON_CALL_CALENDAR_ID`, `$ON_CALL_CALENDAR_NAME` and `$DEFAULT_ON_CALL_CALENDAR`. Incident and monitor templates can also use the [metadata variables](/docs/uptime/webhooks/#metadata-variables). A time such as `$STARTED_AT` renders like `2026-07-01 12:00:00 UTC`, and the same name ending in `_ISO8601` renders it in ISO 8601. A variable that holds a list, such as `$REGIONS` or `$EMAILS_JSON_ARRAY`, renders as JSON, so put it in the template without quotes. */
   bodyTemplate?:
     | CreateIncidentsOutgoingWebhookIntegrationRequestCustomWebhookTemplateAttributesBodyTemplate
+    | null
     | undefined;
   /** The username for basic authentication. Set both username and password, or neither. */
-  authUsername?: string | Redacted.Redacted<string> | undefined;
+  authUsername?: string | Redacted.Redacted<string> | null | undefined;
   /** The password for basic authentication. Set both username and password, or neither. */
-  authPassword?: string | Redacted.Redacted<string> | undefined;
-  /** Send `true` with a new template that has no `body_template` to start from the default body for its `trigger_type`, as the form in the web app does. Has no effect on a saved template sent with its `id`, or when it's the only field you send. */
+  authPassword?: string | Redacted.Redacted<string> | null | undefined;
+  /** Whether to fill the body of a new template with the default body for the integration's `trigger_type`, as the form in the web app does. Applies only when the integration has no template yet, `body_template` is left out and you send at least one other template field. */
   defaultBody?: boolean | undefined;
   /** Headers to set by name. Each replaces a saved header of the same name, in any letter case, and the other saved headers stay. Can't be sent with `headers_template`. */
   setHeaders?:
@@ -4951,7 +4955,7 @@ export interface CreateIncidentsOutgoingWebhookIntegrationRequest {
   url: string;
   /** What triggers the webhook. Fixed once the integration is created. */
   triggerType: CreateIncidentsOutgoingWebhookIntegrationRequestTriggerType | (string & {});
-  /** How the `$METADATA` variables in the URL and `body_template` render. */
+  /** How metadata, and team and user IDs, render in the URL, in `body_template` and in the body sent without a template. Leave it out to start a new webhook on `v4`. */
   metadataApiVersion?:
     | CreateIncidentsOutgoingWebhookIntegrationRequestMetadataApiVersion
     | (string & {})
@@ -4968,7 +4972,9 @@ export interface CreateIncidentsOutgoingWebhookIntegrationRequest {
   onIncidentComment?: boolean | undefined;
   /** Whether to send the webhook when the on-call person is alerted about an incident without an escalation policy. Only for an `incident_change` webhook. */
   notifyAlongsidePrimaryResponder?: boolean | undefined;
-  /** Custom request method, headers, body and basic authentication. Without a custom template, an `incident_change` or `monitor_change` webhook sends the incident or monitor under `data`, with what happened in `event`, such as `started` or `created`. Without a custom template, an `on_call_change` webhook sends the on-call schedule's `message`, `emails`, `on_holiday_emails`, `change`, `calendar_id`, `calendar_name` and `primary_calendar` under `data`. Returned as `custom_webhook_template`. */
+  /** Whether the integration is paused. A paused integration sends no webhooks. The integration pauses itself when your URL keeps refusing webhooks or says it's gone. Send `true` to pause it. */
+  paused?: boolean | undefined;
+  /** Custom request method, headers, body and basic authentication. Without a custom template, an `incident_change` or `monitor_change` webhook sends the incident or monitor under `data`, with what happened in `event`, such as `started` or `created`. Without a custom template, an `on_call_change` webhook sends the on-call schedule's `message`, `emails`, `on_holiday_emails`, `change`, `calendar_id`, `calendar_name` and `primary_calendar` under `data`. Returned as `custom_webhook_template`. Change headers by name with `set_headers` and `remove_headers`. Send `null` in place of the object to remove the template, so the webhook sends its standard body. */
   customWebhookTemplateAttributes?:
     | CreateIncidentsOutgoingWebhookIntegrationRequestCustomWebhookTemplateAttributes
     | undefined;
@@ -4978,8 +4984,8 @@ export type IncidentsOutgoingWebhookIntegrationTriggerType =
   | "incident_change"
   | "on_call_change"
   | "monitor_change";
-/** How the `$METADATA` variables in the URL and `body_template` render. */
-export type IncidentsOutgoingWebhookIntegrationMetadataApiVersion = "v2" | "v3";
+/** How metadata, and team and user IDs, render in the URL, in `body_template` and in the body sent without a template. */
+export type IncidentsOutgoingWebhookIntegrationMetadataApiVersion = "v2" | "v3" | "v4";
 export type IncidentsOutgoingWebhookIntegrationRelationshipsCustomWebhookTemplateData =
   IncidentRelationshipsMonitorData;
 /** The saved request template, returned under `included`. `null` when the webhook has no custom template. */
@@ -4998,7 +5004,7 @@ export interface IncidentsOutgoingWebhookIntegration {
   url?: string | undefined;
   /** What triggers the webhook. Fixed once the integration is created. */
   triggerType?: IncidentsOutgoingWebhookIntegrationTriggerType | undefined;
-  /** How the `$METADATA` variables in the URL and `body_template` render. */
+  /** How metadata, and team and user IDs, render in the URL, in `body_template` and in the body sent without a template. */
   metadataApiVersion?: IncidentsOutgoingWebhookIntegrationMetadataApiVersion | undefined;
   /** Whether to send the webhook when an incident starts. Only for an `incident_change` webhook. */
   onIncidentStarted?: boolean | undefined;
@@ -5012,7 +5018,7 @@ export interface IncidentsOutgoingWebhookIntegration {
   onIncidentComment?: boolean | undefined;
   /** Whether to send the webhook when the on-call person is alerted about an incident without an escalation policy. Only for an `incident_change` webhook. */
   notifyAlongsidePrimaryResponder?: boolean | undefined;
-  /** Whether the integration is paused. A paused integration sends no webhooks. */
+  /** Whether the integration is paused. A paused integration sends no webhooks. The integration pauses itself when your URL keeps refusing webhooks or says it's gone. */
   paused?: boolean | undefined;
   /** Team that owns this integration, such as `t123`. */
   teamId?: string | undefined;
@@ -5104,15 +5110,15 @@ export interface IncidentsSplunkOnCallIntegration {
   /** Name of the team that owns this integration. */
   teamName?: string | undefined;
 }
-export type CreateMetadataRequestValuesItem = CreateHeartbeatRequestMetadataValueItem;
+export type CreateMetadataRequestValuesItem = IncidentMetadataValueCase1ItemCase1;
 /** Values attached to the key. Required on create. An update replaces all current values, and an empty list removes the key. */
-export type CreateMetadataRequestValuesList = Array<CreateHeartbeatRequestMetadataValueItem>;
+export type CreateMetadataRequestValuesList = Array<IncidentMetadataValueCase1ItemCase1>;
 /** What create does when the object already has this key. */
 export type CreateMetadataRequestMode = "replace" | "merge";
 export interface CreateMetadataRequest {
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
-  /** Type of object this metadata is attached to, one of `Monitor`, `Heartbeat`, `Incident`, `WebhookIntegration`, `EmailIntegration`, `IncomingWebhook`, `AmazonSnsIntegration` or `CallRouting`. Create and update accept every type except `CallRouting`. Changing it together with `owner_id` moves the key to another object. */
+  /** Type of object this metadata is attached to, one of `Monitor`, `Heartbeat`, `Incident`, `WebhookIntegration`, `EmailIntegration`, `IncomingWebhook`, `AmazonSnsIntegration` or `CallRouting`. Create and update accept every type except `CallRouting`. Changing it together with `owner_id` moves the key to another object. An update that sends it without `owner_id` is refused. */
   ownerType: string;
   /** ID of the object this metadata is attached to. */
   ownerId: string;
@@ -5123,9 +5129,9 @@ export interface CreateMetadataRequest {
   /** What create does when the object already has this key. */
   mode?: CreateMetadataRequestMode | (string & {}) | undefined;
 }
-export type MetadataValuesItem = CreateHeartbeatRequestMetadataValueItem;
+export type MetadataValuesItem = IncidentMetadataValueCase1ItemCase1;
 /** Values attached to the key. */
-export type MetadataValuesList = Array<CreateHeartbeatRequestMetadataValueItem>;
+export type MetadataValuesList = Array<IncidentMetadataValueCase1ItemCase1>;
 export type MetadataRelationshipsOwnerDataType =
   | "monitor"
   | "heartbeat"
@@ -5186,7 +5192,7 @@ export interface CreateMonitorRequestRequestHeadersItem {
   /** The header value, like `application/json`. */
   value?: string | Redacted.Redacted<string> | undefined;
 }
-/** Custom request headers, as a list of `{name, value}` objects. A list replaces all headers, and an empty list removes them all. */
+/** Custom request headers, as a list of `{name, value}` objects. A list replaces all headers, and an empty list removes them all. Leave a header out to remove it. Send a header back with its `id`, as a read returns it, to keep that header and update its `name` or `value`. An `id` that isn't one of the monitor's headers is refused. The same `id` sent twice is refused. A header with `_destroy` is refused. */
 export type CreateMonitorRequestRequestHeadersList = Array<CreateMonitorRequestRequestHeadersItem>;
 /** HTTP status codes from `100` to `599` that count as up. A `3xx` code needs `follow_redirects` set to `false`. Required for `expected_status_code` monitors. */
 export type CreateMonitorRequestExpectedStatusCodesList = Array<number>;
@@ -5204,8 +5210,8 @@ export type CreateMonitorRequestMaintenanceDaysList = Array<string>;
 export type CreateMonitorRequestEnvironmentVariablesMap = {
   [key: string]: string | Redacted.Redacted<string> | null | undefined;
 };
-export type CreateMonitorRequestMetadataValueItem = CreateHeartbeatRequestMetadataValueItem;
-export type CreateMonitorRequestMetadataValueList = Array<CreateHeartbeatRequestMetadataValueItem>;
+export type CreateMonitorRequestMetadataValueItem = IncidentMetadataValueCase1ItemCase1;
+export type CreateMonitorRequestMetadataValueList = Array<IncidentMetadataValueCase1ItemCase1>;
 /** Custom metadata. Each key holds a list of values. A value is a string, written as `{type: "String", value}`, or a catalog reference, written as `{type, item_id, name, email}`. User references are returned as `u123` and team references as `t123`. Get a user's ID via [List team members](/docs/uptime/api/team-members/list/), and a team's ID via [List teams](/docs/uptime/api/teams/list/). Values under one key must all be the same type and can't repeat. */
 export type CreateMonitorRequestMetadataMap = {
   [key: string]: CreateMonitorRequestMetadataValueList | undefined;
@@ -5237,7 +5243,7 @@ export interface CreateMonitorRequest {
   httpMethod?: string | undefined;
   /** The body of the request. A `dns` monitor requires it. Set it to the domain to query. A `udp` monitor sends it as its content. Must be empty for `get`, `head` and `options` requests. */
   requestBody?: string | null | undefined;
-  /** Custom request headers, as a list of `{name, value}` objects. A list replaces all headers, and an empty list removes them all. */
+  /** Custom request headers, as a list of `{name, value}` objects. A list replaces all headers, and an empty list removes them all. Leave a header out to remove it. Send a header back with its `id`, as a read returns it, to keep that header and update its `name` or `value`. An `id` that isn't one of the monitor's headers is refused. The same `id` sent twice is refused. A header with `_destroy` is refused. */
   requestHeaders?: CreateMonitorRequestRequestHeadersList | undefined;
   /** HTTP status codes from `100` to `599` that count as up. A `3xx` code needs `follow_redirects` set to `false`. Required for `expected_status_code` monitors. */
   expectedStatusCodes?: CreateMonitorRequestExpectedStatusCodesList | undefined;
@@ -5285,7 +5291,7 @@ export interface CreateMonitorRequest {
   maintenanceFrom?: string | null | undefined;
   /** End of the daily maintenance window, as `HH:MM:SS`, like `03:00:00`. Required with `maintenance_from`. `null` when no window is set. */
   maintenanceTo?: string | null | undefined;
-  /** The time zone of the maintenance window, as a Rails time zone name like `Amsterdam` or its IANA ID like `Europe/Amsterdam`. `null` when it isn't set, which works as UTC. */
+  /** The time zone of the maintenance window, as an IANA name like `Europe/Amsterdam`. A short name like `Amsterdam` is also accepted. `null` when it isn't set, which works as UTC. */
   maintenanceTimezone?: string | null | undefined;
   /** Days of the week the maintenance window applies to, any of `mon`, `tue`, `wed`, `thu`, `fri`, `sat` and `sun`. An overnight window belongs to the day it starts. Order doesn't matter. */
   maintenanceDays?: CreateMonitorRequestMaintenanceDaysList | undefined;
@@ -5347,8 +5353,8 @@ export type MonitorEnvironmentVariablesMap = {
 };
 /** The monitor's current status. */
 export type MonitorStatus = "up" | "down" | "validating" | "paused" | "pending" | "maintenance";
-export type MonitorMetadataValueItem = CreateHeartbeatRequestMetadataValueItem;
-export type MonitorMetadataValueList = Array<CreateHeartbeatRequestMetadataValueItem>;
+export type MonitorMetadataValueItem = IncidentMetadataValueCase1ItemCase1;
+export type MonitorMetadataValueList = Array<IncidentMetadataValueCase1ItemCase1>;
 /** Custom metadata. Each key holds a list of values. A value is a string, written as `{type: "String", value}`, or a catalog reference, written as `{type, item_id, name, email}`. User references are returned as `u123` and team references as `t123`. Get a user's ID via [List team members](/docs/uptime/api/team-members/list/), and a team's ID via [List teams](/docs/uptime/api/teams/list/). Values under one key must all be the same type and can't repeat. */
 export type MonitorMetadataMap = { [key: string]: MonitorMetadataValueList | undefined };
 export type MonitorRelationshipsEscalationPolicyData = IncidentRelationshipsMonitorData;
@@ -5440,7 +5446,7 @@ export interface Monitor {
   maintenanceFrom?: string | null | undefined;
   /** End of the daily maintenance window, as `HH:MM:SS`, like `03:00:00`. Required with `maintenance_from`. `null` when no window is set. */
   maintenanceTo?: string | null | undefined;
-  /** The time zone of the maintenance window, as a Rails time zone name like `Amsterdam` or its IANA ID like `Europe/Amsterdam`. `null` when it isn't set, which works as UTC. */
+  /** The time zone of the maintenance window, as an IANA name like `Europe/Amsterdam`. A short name like `Amsterdam` is also accepted. `null` when it isn't set, which works as UTC. */
   maintenanceTimezone?: string | null | undefined;
   /** Days of the week the maintenance window applies to, any of `mon`, `tue`, `wed`, `thu`, `fri`, `sat` and `sun`. An overnight window belongs to the day it starts. Order doesn't matter. */
   maintenanceDays?: MonitorMaintenanceDaysList | undefined;
@@ -5462,6 +5468,8 @@ export interface Monitor {
   createdAt?: string | undefined;
   /** When the monitor was last updated. */
   updatedAt?: string | undefined;
+  /** Link to this monitor's page in the Better Stack web app. */
+  webUrl?: string | undefined;
   /** Team that owns this monitor, such as `t123`. */
   teamId?: string | undefined;
   /** Name of the team that owns this monitor. */
@@ -5501,7 +5509,7 @@ export type CreateOnCallEventRequestUsersList = Array<string>;
 export interface CreateOnCallEventRequest {
   /** ID of the on-call schedule. Also accepts `default`, your team's default schedule. */
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when `id` is `default` and you can access more than one team. */
   teamId?: string | undefined;
   /** E-mail addresses of the people on call for this event. Each must be a responder in the schedule's team. */
   users: CreateOnCallEventRequestUsersList;
@@ -5553,7 +5561,7 @@ export type CreateOnCallRotationRequestWorkingHoursList =
 export interface CreateOnCallRotationRequest {
   /** ID of the on-call schedule. Also accepts `default`, your team's default schedule. Get the ID via [List on-call schedules](/docs/uptime/api/list-all-existing-on-call-calendars/). */
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when `id` is `default` and you can access more than one team. */
   teamId?: string | undefined;
   /** E-mail addresses of users in the rotation, in shift order. Each must be a responder in the schedule's team. */
   users: CreateOnCallRotationRequestUsersList;
@@ -5565,7 +5573,7 @@ export interface CreateOnCallRotationRequest {
   startRotationsAt: string;
   /** When the rotation schedule ends. Must be after `start_rotations_at`. Shifts after it are removed. Leave it out to keep the rotation running. */
   endRotationsAt?: string | undefined;
-  /** Time zone for `working_hours` and for handovers across daylight saving changes. A new rotation with `working_hours` defaults to UTC. Leave it out to keep the previous time zone. */
+  /** Time zone for `working_hours` and for handovers across daylight saving changes, as an IANA name such as `Europe/Prague`. A short name such as `Prague` is also accepted. `null` when the rotation uses the schedule's time zone. The time zone in use is returned as `effective_timezone`. Leave it out to keep the previous time zone. */
   timezone?: string | null | undefined;
   /** The date the change applies from. Shifts before it stay as they are. Leave it out to apply the change now. */
   applyFrom?: string | undefined;
@@ -5610,9 +5618,9 @@ export interface OnCallRotation {
   startRotationsAt?: string | undefined;
   /** When the rotation schedule ends. */
   endRotationsAt?: string | undefined;
-  /** Time zone for `working_hours` and for handovers across daylight saving changes. A new rotation with `working_hours` defaults to UTC. */
+  /** Time zone for `working_hours` and for handovers across daylight saving changes, as an IANA name such as `Europe/Prague`. A short name such as `Prague` is also accepted. `null` when the rotation uses the schedule's time zone. The time zone in use is returned as `effective_timezone`. */
   timezone?: string | null | undefined;
-  /** The time zone `working_hours` are read in. Same as `timezone` when it's set, otherwise the schedule's default time zone, or `UTC` when neither is set. */
+  /** The time zone `working_hours` are read in, as an IANA name such as `Europe/Prague`. */
   effectiveTimezone?: string | undefined;
   /** The times the rotation pages anyone, as up to 50 weekly windows in local time. Windows are returned as `HH:MM`, sorted by day. A window that ends at or before its start runs overnight, and one with the same start and end covers the whole day. Without `working_hours`, or with an empty list, the rotation pages around the clock. Order doesn't matter. */
   workingHours?: OnCallRotationWorkingHoursList | undefined;
@@ -5726,6 +5734,8 @@ export interface OnCallSchedule {
   slackGroups?: OnCallScheduleSlackGroupsList | undefined;
   /** Who is on call from `from` to `to`, oldest first. Each entry is one part of a shift and the people on call during it. Where an override covers part of a shift, the override's entry replaces that part. Without `from` and `to`, `shifts` holds only the shift running now. Returned when you get or list schedules. */
   shifts?: OnCallScheduleShiftsList | undefined;
+  /** Link to this schedule's page in the Better Stack web app. */
+  webUrl?: string | undefined;
   /** Team that owns the schedule, such as `t123`. */
   teamId?: string | undefined;
   /** Name of the team that owns the schedule. */
@@ -5814,7 +5824,7 @@ export type CreateStatusPageRequestNavigationLinksList =
 /** IP addresses or CIDR ranges allowed to view the page. Entries starting with `#` are comments. Send `[]` to let anyone view it. */
 export type CreateStatusPageRequestIpAllowlistList = Array<string>;
 export interface CreateStatusPageRequest {
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
   /** The ID of the organization the page belongs to, such as `123`. Get the ID from `organization_id` in [List teams](/docs/uptime/api/teams/list/). Required on create when you sign in with OAuth and can access more than one organization. */
   organizationId?: string | undefined;
@@ -5824,7 +5834,7 @@ export interface CreateStatusPageRequest {
   companyUrl?: string | null | undefined;
   /** Subdomain of the page's default address. Must be unique across Better Stack, up to 63 characters of letters, digits, dashes and underscores. */
   subdomain: string;
-  /** Time zone the page shows times in, as a Rails time zone name such as `Tokyo` or an IANA ID such as `Europe/Prague`. Returned as the Rails name. */
+  /** Time zone the page shows times in, as an IANA name such as `Europe/Prague`. A short name such as `Tokyo` is also accepted. */
   timezone: string;
   /** A host name you own to serve the page from, such as `status.example.com`. Point its CNAME record to `statuspage.betteruptime.com`. */
   customDomain?: string | null | undefined;
@@ -5858,9 +5868,9 @@ export interface CreateStatusPageRequest {
   subscribable?: boolean | undefined;
   /** Whether to hide the page from search engines with a `noindex` tag. */
   hideFromSearchEngines?: boolean | undefined;
-  /** Whether visitors need a password to view the page. Off unless you turn it on or set `password`. */
+  /** Whether visitors need a password to view the page. Off unless you turn it on or set `password`. Turning it on needs a password, sent in `password` or saved earlier. */
   passwordEnabled?: boolean | undefined;
-  /** Password visitors enter to view the page. Never returned. Setting a password also turns on `password_enabled`, unless `password_enabled` is set too. An empty password removes the password and turns protection off. */
+  /** The password visitors enter to view the page. Never returned. Sending a password turns on `password_enabled`, unless the same request sends `password_enabled`. An empty password removes the password and turns off `password_enabled`. An empty password sent with `password_enabled` set to `true` is refused. */
   password?: string | Redacted.Redacted<string> | null | undefined;
   /** Whether visitors must sign in with SSO to view the page. Needs SSO set up for your organization, and can't be on together with `password_enabled`. */
   requireSso?: boolean | undefined;
@@ -5933,7 +5943,7 @@ export interface StatusPageSectionsItemResourcesItemCatalogReferenceValue {
   /** The user's e-mail, when `type` is `User`. Set it instead of `item_id` to find the user. */
   email?: string | undefined;
 }
-/** For a `CatalogReference` resource, the catalog value it shows, as on a status page resource. We find or create the catalog value, and it sets the resource's `resource_id`. A `resource_id` sent along with it is ignored. `null` for every other type. */
+/** For a `CatalogReference` resource, the catalog value it shows, as on a status page resource. Send it in place of `resource_id`, and the value is found, or created if it doesn't exist yet. `null` for every other type. */
 export interface StatusPageSectionsItemResourcesItemCatalogReference {
   /** The catalog relation's name. */
   key?: string | undefined;
@@ -5997,11 +6007,11 @@ export interface StatusPageSectionsItemResourcesItem {
   id?: string | undefined;
   /** Type of the underlying resource. Required for a new resource. - `Monitor`: Shows a monitor. - `MonitorGroup`: Shows a monitor group. - `Heartbeat`: Shows a heartbeat. - `HeartbeatGroup`: Shows a heartbeat group. - `WebhookIntegration`: Shows an integration that creates incidents from another tool's alerts, such as Datadog or Grafana. - `EmailIntegration`: Shows an e-mail integration. - `IncomingWebhook`: Shows an incoming webhook. - `AmazonSnsIntegration`: Shows an Amazon SNS integration. - `ManuallyTrackedItem`: Shows a manually tracked item, which we create when you leave out `resource_id`. - `LogsChart`: Shows a dashboard chart, given in `chart_id`. - `CatalogReference`: Shows a catalog value, given in `catalog_reference`. - `ThirdPartyService`: Shows the status of a third-party service. A third-party service resource can only be added in the status page editor. When you send the resource back with its `id`, it keeps the services it shows. */
   resourceType?: StatusPageSectionsItemResourcesItemResourceType | undefined;
-  /** ID of the underlying monitor, heartbeat, group or other record. Required for a new resource. A `ManuallyTrackedItem` doesn't need it, since we create the item for you. Neither does a resource whose `catalog_reference` names a catalog value or whose `chart_id` names a dashboard chart. */
-  resourceId?: string | undefined;
-  /** For a `CatalogReference` resource, the catalog value it shows, as on a status page resource. We find or create the catalog value, and it sets the resource's `resource_id`. A `resource_id` sent along with it is ignored. `null` for every other type. */
+  /** ID of the underlying monitor, heartbeat, group or other record. Required for a new resource. A `ManuallyTrackedItem` doesn't need it, since we create the item for you. A `LogsChart` resource shows the chart in `chart_id` instead, and a `CatalogReference` resource the value in `catalog_reference`. `resource_id` is `null` for both. A `resource_id` sent for either is refused. */
+  resourceId?: string | null | undefined;
+  /** For a `CatalogReference` resource, the catalog value it shows, as on a status page resource. Send it in place of `resource_id`, and the value is found, or created if it doesn't exist yet. `null` for every other type. */
   catalogReference?: StatusPageSectionsItemResourcesItemCatalogReference | null | undefined;
-  /** For a `LogsChart` resource, the ID of the dashboard chart it shows, as on a status page resource. The chart must be on one of your organization's dashboards. The chart decides the resource's `resource_id`, so a `resource_id` sent with `chart_id` is ignored. `null` for every other type. */
+  /** For a `LogsChart` resource, the ID of the dashboard chart it shows, as on a status page resource. The chart must be on one of your organization's dashboards. `null` for every other type. */
   chartId?: string | null | undefined;
   /** Name shown publicly. Required for a new resource. */
   publicName?: string | undefined;
@@ -6045,7 +6055,7 @@ export interface StatusPage {
   companyUrl?: string | null | undefined;
   /** Subdomain of the page's default address. Must be unique across Better Stack, up to 63 characters of letters, digits, dashes and underscores. */
   subdomain?: string | undefined;
-  /** Time zone the page shows times in, as a Rails time zone name such as `Tokyo` or an IANA ID such as `Europe/Prague`. Returned as the Rails name. */
+  /** Time zone the page shows times in, as an IANA name such as `Europe/Prague`. A short name such as `Tokyo` is also accepted. */
   timezone?: string | undefined;
   /** A host name you own to serve the page from, such as `status.example.com`. Point its CNAME record to `statuspage.betteruptime.com`. */
   customDomain?: string | null | undefined;
@@ -6113,7 +6123,7 @@ export interface StatusPage {
   sections?: StatusPageSectionsList | undefined;
   /** The page's overall status. */
   aggregateState?: StatusPageAggregateState | undefined;
-  /** The address visitors open the page at. The `custom_domain` when the page has one, otherwise the betterstack.com `subdomain`. */
+  /** The address visitors open the page at. */
   publicUrl?: string | undefined;
   /** When the status page was created. */
   createdAt?: string | undefined;
@@ -6121,13 +6131,13 @@ export interface StatusPage {
   updatedAt?: string | undefined;
 }
 export interface CreateStatusPageGroupRequest {
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
   /** Organization the group belongs to, such as `123`. Required when you sign in with OAuth and can access more than one organization. Without it, the group belongs to your token's organization. Not returned in responses. */
   organizationId?: string | undefined;
   /** Group name. */
   name: string;
-  /** Display order among the organization's status page groups. Lower values come first. Writes also accept it as `position`. */
+  /** Display order among the organization's status page groups. Lower values come first. */
   sortIndex?: number | null | undefined;
 }
 export interface StatusPageGroup {
@@ -6135,7 +6145,7 @@ export interface StatusPageGroup {
   id: string;
   /** Group name. */
   name?: string | undefined;
-  /** Display order among the organization's status page groups. Lower values come first. Writes also accept it as `position`. */
+  /** Display order among the organization's status page groups. Lower values come first. */
   sortIndex?: number | null | undefined;
   /** When the status page group was created. */
   createdAt?: string | undefined;
@@ -6210,17 +6220,17 @@ export interface CreateStatusPageResourceRequestMarkAsDegradedMetadataRule {
 }
 export interface CreateStatusPageResourceRequest {
   statusPageId: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** The ID of the section that holds this resource. Leave it out on create to put the resource in the page's first section, or in a new default section if the page has none. */
   statusPageSectionId?: string | undefined;
-  /** ID of the monitor, heartbeat or group to show. Send `resource_type` with it. Required for every type except `ManuallyTrackedItem`, a `LogsChart` sent with `chart_id` and a `CatalogReference` sent with `catalog_reference`. Leave it out for a manually tracked item to create a new one. */
-  resourceId?: string | undefined;
+  /** ID of the monitor, heartbeat or group to show. `null` for a `LogsChart` or `CatalogReference` resource. Send `resource_type` with it. Required for every type except `ManuallyTrackedItem`, `LogsChart` and `CatalogReference`. Leave it out for a manually tracked item to create a new one. Send `chart_id` for a `LogsChart` resource and `catalog_reference` for a `CatalogReference` resource instead. A `resource_id` sent for either is refused. */
+  resourceId?: string | null | undefined;
   /** Type of the resource to show. Responses return a group as a monitor group or a heartbeat group, depending on what it groups. */
   resourceType: CreateStatusPageResourceRequestResourceType | (string & {});
   /** For a `CatalogReference` resource, the catalog value it shows. Send it in place of `resource_id`, and the value is found, or created if it doesn't exist yet. A user's `item_id` is `u123` or their e-mail, and a team's is `t123`. Responses return them in the same form. Get a user's ID via [List team members](/docs/uptime/api/team-members/list/), and a team's ID via [List teams](/docs/uptime/api/teams/list/). `null` for every other type. */
   catalogReference?: CreateStatusPageResourceRequestCatalogReference | null | undefined;
-  /** For a `LogsChart` resource, the ID of the dashboard chart it shows. Send it in place of `resource_id`. Responses then return a `resource_id` of the resource's own, not the chart's ID. The chart must be on one of your organization's dashboards. The chart can't be a table, live tail, text or funnel chart. `null` for every other type. */
+  /** For a `LogsChart` resource, the ID of the dashboard chart it shows. Send it in place of `resource_id`. The chart must be on one of your organization's dashboards. The chart can't be a table, live tail, text or funnel chart. `null` for every other type. */
   chartId?: string | null | undefined;
   /** The name shown publicly on the status page. */
   publicName: string;
@@ -6314,7 +6324,7 @@ export type StatusPageResourceStatus =
   | "maintenance"
   | "not_monitored";
 /** IDs of the ongoing incidents of the monitor, heartbeat or group the resource shows, including incidents that don't change its `status`. An incident is listed once it has lasted the status page's `min_incident_length`. Get one with [Get an incident](/docs/uptime/api/list-a-single-incident/). */
-export type StatusPageResourceOngoingIncidentIdsList = Array<number>;
+export type StatusPageResourceOngoingIncidentIdsList = Array<string>;
 /** The bar's status. - `operational`: Nothing marked the resource down, degraded or in maintenance during the bar. - `degraded`: The resource was degraded during the bar. - `downtime`: The resource was down during the bar. - `maintenance`: The resource was in maintenance and never down during the bar. - `recovered`: The resource was down today and is back up. Only today's bar has it. - `recovered_degraded`: The resource was degraded today and is back up. Only today's bar has it. - `not_monitored`: The resource wasn't monitored yet during the bar. */
 export type StatusPageResourceStatusHistoryItemStatus =
   | "operational"
@@ -6329,8 +6339,10 @@ export interface StatusPageResourceStatusHistoryItem {
   day?: string | undefined;
   /** The bar's status. - `operational`: Nothing marked the resource down, degraded or in maintenance during the bar. - `degraded`: The resource was degraded during the bar. - `downtime`: The resource was down during the bar. - `maintenance`: The resource was in maintenance and never down during the bar. - `recovered`: The resource was down today and is back up. Only today's bar has it. - `recovered_degraded`: The resource was degraded today and is back up. Only today's bar has it. - `not_monitored`: The resource wasn't monitored yet during the bar. */
   status?: StatusPageResourceStatusHistoryItemStatus | undefined;
-  /** Seconds the resource was down or degraded during the bar. */
+  /** Seconds the resource was down during the bar. */
   downtimeDuration?: number | undefined;
+  /** Seconds the resource was degraded during the bar. Time it was also down counts in `downtime_duration` only. */
+  degradedDuration?: number | undefined;
   /** Seconds the resource was in maintenance during the bar. */
   maintenanceDuration?: number | undefined;
 }
@@ -6341,13 +6353,13 @@ export interface StatusPageResource {
   id: string;
   /** The ID of the section that holds this resource. */
   statusPageSectionId?: string | undefined;
-  /** ID of the monitor, heartbeat or group to show. */
-  resourceId?: string | undefined;
+  /** ID of the monitor, heartbeat or group to show. `null` for a `LogsChart` or `CatalogReference` resource. */
+  resourceId?: string | null | undefined;
   /** Type of the resource to show. Responses return a group as a monitor group or a heartbeat group, depending on what it groups. */
   resourceType?: StatusPageResourceResourceType | undefined;
   /** For a `CatalogReference` resource, the catalog value it shows. Send it in place of `resource_id`, and the value is found, or created if it doesn't exist yet. A user's `item_id` is `u123` or their e-mail, and a team's is `t123`. Responses return them in the same form. Get a user's ID via [List team members](/docs/uptime/api/team-members/list/), and a team's ID via [List teams](/docs/uptime/api/teams/list/). `null` for every other type. */
   catalogReference?: CreateStatusPageResourceRequestCatalogReference | null | undefined;
-  /** For a `LogsChart` resource, the ID of the dashboard chart it shows. Send it in place of `resource_id`. Responses then return a `resource_id` of the resource's own, not the chart's ID. The chart must be on one of your organization's dashboards. The chart can't be a table, live tail, text or funnel chart. `null` for every other type. */
+  /** For a `LogsChart` resource, the ID of the dashboard chart it shows. Send it in place of `resource_id`. The chart must be on one of your organization's dashboards. The chart can't be a table, live tail, text or funnel chart. `null` for every other type. */
   chartId?: string | null | undefined;
   /** The name shown publicly on the status page. */
   publicName?: string | undefined;
@@ -6378,7 +6390,7 @@ export interface StatusPageResource {
 }
 export interface CreateStatusPageSectionRequest {
   statusPageId: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** Section name. */
   name?: string | null | undefined;
@@ -6395,13 +6407,13 @@ export interface StatusPageSection {
   /** Display order on the page, counting from 0. A position past the end lands last. Moving a section shifts only the sections between its old and new place. */
   position?: number | undefined;
   /** The ID of the status page the section is on. */
-  statusPageId?: number | undefined;
+  statusPageId?: string | undefined;
 }
 /** Status page resources to follow. An empty list follows the whole page. Every ID must be a resource of this page other than a third-party service. Get the IDs via [List status page resources](/docs/uptime/api/list-existing-resources-of-a-status-page/). */
 export type CreateStatusPageSubscriberRequestStatusPageResourceIdsList = Array<string>;
 export interface CreateStatusPageSubscriberRequest {
   statusPageId: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** Subscriber e-mail address. */
   email: string;
@@ -6409,12 +6421,12 @@ export interface CreateStatusPageSubscriberRequest {
   statusPageResourceIds?: CreateStatusPageSubscriberRequestStatusPageResourceIdsList | undefined;
 }
 /** Status page resources to follow. An empty list follows the whole page. Every ID must be a resource of this page other than a third-party service. Get the IDs via [List status page resources](/docs/uptime/api/list-existing-resources-of-a-status-page/). */
-export type StatusPageSubscriberStatusPageResourceIdsList = Array<number>;
+export type StatusPageSubscriberStatusPageResourceIdsList = Array<string>;
 export interface StatusPageSubscriber {
   /** The status_page_subscriber's id. */
   id: string;
   /** Status page to subscribe to. */
-  statusPageId?: number | undefined;
+  statusPageId?: string | undefined;
   /** Subscriber e-mail address. */
   email?: string | undefined;
   /** Status page resources to follow. An empty list follows the whole page. Every ID must be a resource of this page other than a third-party service. Get the IDs via [List status page resources](/docs/uptime/api/list-existing-resources-of-a-status-page/). */
@@ -6439,7 +6451,7 @@ export type CreateStatusReportRequestAffectedResourcesList =
   Array<CreateStatusReportRequestAffectedResourcesItem>;
 export interface CreateStatusReportRequest {
   statusPageId: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** Report title. */
   title: string;
@@ -6453,7 +6465,7 @@ export interface CreateStatusReportRequest {
   affectedResources?: CreateStatusReportRequestAffectedResourcesList | undefined;
   /** Text of the report's first status update. */
   message: string;
-  /** When the first status update is published. Defaults to now. For a maintenance report, it's always `starts_at`. */
+  /** When the first status update is published. Defaults to now. Leave it out on a maintenance report, whose first update is published at `starts_at`. */
   publishedAt?: string | undefined;
   /** Whether to notify subscribers of the first status update. Subscribers aren't notified about a maintenance report whose window is already over. */
   notifySubscribers?: boolean | undefined;
@@ -6481,7 +6493,7 @@ export interface StatusReport {
   /** The status_report's id. */
   id: string;
   /** Status page this report belongs to. */
-  statusPageId?: number | undefined;
+  statusPageId?: string | undefined;
   /** Report title. */
   title?: string | undefined;
   /** Type of report. Can't be changed after create. */
@@ -6508,7 +6520,7 @@ export type CreateStatusUpdateRequestAffectedResourcesList =
 export interface CreateStatusUpdateRequest {
   statusPageId: string;
   statusReportId: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** The update's text, shown to visitors. */
   message: string;
@@ -6527,14 +6539,14 @@ export interface StatusUpdate {
   /** The status_update's id. */
   id: string;
   /** Report this status update belongs to, as given in the path. */
-  statusReportId?: number | undefined;
+  statusReportId?: string | undefined;
   /** The update's text, shown to visitors. */
   message?: string | undefined;
   /** Affected resources and their states. Resources you don't list keep their status from earlier updates. Every status update lists at least one resource, except on a maintenance report, where the resources are set on the report and its status updates list none. A list you send on update replaces the current list. Leave it out to keep the current list. */
   affectedResources?: StatusUpdateAffectedResourcesList | undefined;
   /** When the update is published. On create, it defaults to now. */
   publishedAt?: string | undefined;
-  /** The time zone `published_at` was entered in on the dashboard. `null` for an update posted through the API. */
+  /** The time zone `published_at` was entered in on the dashboard, as an IANA name such as `Europe/Prague`. `null` for an update posted through the API. */
   publishedAtTimezone?: string | null | undefined;
   /** Whether to notify subscribers of this update. Subscribers are notified at `published_at`, which can be in the future. */
   notifySubscribers?: boolean | undefined;
@@ -6543,51 +6555,51 @@ export interface DeleteByEmailStatusPageSubscriberRequest {
   statusPageId: string;
   /** E-mail of the subscriber to remove, matched ignoring case. */
   email: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface DeleteByEmailStatusPageSubscriberResponse {}
 export interface DeleteCatalogAttributeRequest {
   catalogRelationId: string;
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface DeleteCatalogAttributeResponse {}
 export interface DeleteCatalogRecordRequest {
   catalogRelationId: string;
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface DeleteCatalogRecordResponse {}
 export interface DeleteCatalogRelationRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface DeleteCatalogRelationResponse {}
 export interface DeleteEscalationPolicyRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface DeleteEscalationPolicyResponse {}
 export interface DeleteEscalationPolicyGroupRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface DeleteEscalationPolicyGroupResponse {}
 export interface DeleteHeartbeatRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface DeleteHeartbeatResponse {}
 export interface DeleteHeartbeatGroupRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface DeleteHeartbeatGroupResponse {}
@@ -6598,122 +6610,122 @@ export interface DeleteHolidayModeRequest {
 export interface DeleteHolidayModeResponse {}
 export interface DeleteIncidentRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface DeleteIncidentResponse {}
 export interface DeleteIncidentCommentRequest {
   incidentId: string;
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface DeleteIncidentCommentResponse {}
 export interface DeleteIncidentsAmazonSnsIntegrationRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface DeleteIncidentsAmazonSnsIntegrationResponse {}
 export interface DeleteIncidentsAwsCloudwatchIntegrationRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface DeleteIncidentsAwsCloudwatchIntegrationResponse {}
 export interface DeleteIncidentsAzureIntegrationRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface DeleteIncidentsAzureIntegrationResponse {}
 export interface DeleteIncidentsDatadogIntegrationRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface DeleteIncidentsDatadogIntegrationResponse {}
 export interface DeleteIncidentsElasticIntegrationRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface DeleteIncidentsElasticIntegrationResponse {}
 export interface DeleteIncidentsGoogleMonitoringIntegrationRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface DeleteIncidentsGoogleMonitoringIntegrationResponse {}
 export interface DeleteIncidentsGrafanaIntegrationRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface DeleteIncidentsGrafanaIntegrationResponse {}
 export interface DeleteIncidentsIncomingEmailIntegrationRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface DeleteIncidentsIncomingEmailIntegrationResponse {}
 export interface DeleteIncidentsIncomingWebhookIntegrationRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface DeleteIncidentsIncomingWebhookIntegrationResponse {}
 export interface DeleteIncidentsNewRelicIntegrationRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface DeleteIncidentsNewRelicIntegrationResponse {}
 export interface DeleteIncidentsOutgoingEmailIntegrationRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface DeleteIncidentsOutgoingEmailIntegrationResponse {}
 export interface DeleteIncidentsOutgoingPagerdutyIntegrationRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface DeleteIncidentsOutgoingPagerdutyIntegrationResponse {}
 export interface DeleteIncidentsOutgoingWebhookIntegrationRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface DeleteIncidentsOutgoingWebhookIntegrationResponse {}
 export interface DeleteIncidentsPrometheusIntegrationRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface DeleteIncidentsPrometheusIntegrationResponse {}
 export interface DeleteIncidentsSplunkOnCallIntegrationRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface DeleteIncidentsSplunkOnCallIntegrationResponse {}
 export interface DeleteMetadataRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface DeleteMetadataResponse {}
 export interface DeleteMonitorRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface DeleteMonitorResponse {}
 export interface DeleteMonitorGroupRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface DeleteMonitorGroupResponse {}
@@ -6722,73 +6734,73 @@ export interface DeleteOnCallEventRequest {
   id: string;
   /** ID of the on-call event. */
   eventId: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when `id` is `default` and you can access more than one team. */
   teamId?: string | undefined;
 }
 export interface DeleteOnCallEventResponse {}
 export interface DeleteOnCallRotationRequest {
   /** ID of the on-call schedule. Also accepts `default`, your team's default schedule. Get the ID via [List on-call schedules](/docs/uptime/api/list-all-existing-on-call-calendars/). */
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when `id` is `default` and you can access more than one team. */
   teamId?: string | undefined;
 }
 export interface DeleteOnCallRotationResponse {}
 export interface DeleteOnCallScheduleRequest {
   /** ID of the on-call schedule, as [List on-call schedules](/docs/uptime/api/list-all-existing-on-call-calendars/) returns it. */
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface DeleteOnCallScheduleResponse {}
 export interface DeleteSeverityRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface DeleteSeverityResponse {}
 export interface DeleteSeverityGroupRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface DeleteSeverityGroupResponse {}
 export interface DeleteStatusPageRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface DeleteStatusPageResponse {}
 export interface DeleteStatusPageGroupRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface DeleteStatusPageGroupResponse {}
 export interface DeleteStatusPageResourceRequest {
   statusPageId: string;
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface DeleteStatusPageResourceResponse {}
 export interface DeleteStatusPageSectionRequest {
   statusPageId: string;
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface DeleteStatusPageSectionResponse {}
 export interface DeleteStatusPageSubscriberRequest {
   statusPageId: string;
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface DeleteStatusPageSubscriberResponse {}
 export interface DeleteStatusReportRequest {
   statusPageId: string;
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface DeleteStatusReportResponse {}
@@ -6796,7 +6808,7 @@ export interface DeleteStatusUpdateRequest {
   statusPageId: string;
   statusReportId: string;
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface DeleteStatusUpdateResponse {}
@@ -6812,18 +6824,32 @@ export type EscalateIncidentRequestEscalationType =
   | "Policy"
   | "Schedule"
   | "Organization";
+export type EscalateIncidentRequestMetadataValueCase1ItemCase1 =
+  IncidentMetadataValueCase1ItemCase1;
+export type EscalateIncidentRequestMetadataValueCase1Item =
+  | string
+  | IncidentMetadataValueCase1ItemCase1;
+export type EscalateIncidentRequestMetadataValueCase1List =
+  Array<EscalateIncidentRequestMetadataValueCase1Item>;
+export type EscalateIncidentRequestMetadataValue =
+  | string
+  | EscalateIncidentRequestMetadataValueCase1List;
 /** Metadata to add to the incident, in the same shape as the incident's metadata. Values the incident already has are skipped, and so are repeated values. A value is also skipped when its type differs from the key's existing values or from the first value sent for that key. */
-export type EscalateIncidentRequestMetadataMap = { [key: string]: unknown | undefined };
+export type EscalateIncidentRequestMetadataMap = {
+  [key: string]: EscalateIncidentRequestMetadataValue | undefined;
+};
 export interface EscalateIncidentRequest {
   id: string;
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
+  teamId?: string | undefined;
   /** What to escalate to. */
   escalationType: EscalateIncidentRequestEscalationType | (string & {});
   /** User to escalate to, as `u123` or their e-mail. Get the user ID via [List team members](/docs/uptime/api/team-members/list/). Send `user_id` or `user_email` when `escalation_type` is `User`. */
   userId?: string | undefined;
   /** E-mail of the person in your organization to escalate to. Send `user_id` or `user_email` when `escalation_type` is `User`. */
   userEmail?: string | undefined;
-  /** Team to escalate to, such as `t123`. Get the team ID via [List teams](/docs/uptime/api/teams/list/). Here `team_id` names the team to escalate to, not the team the request is made in. */
-  teamId?: string | undefined;
+  /** Team to escalate to, such as `t123`. Required when `escalation_type` is `Team`, and when escalating to a person who isn't in the incident's team. Get the team ID via [List teams](/docs/uptime/api/teams/list/). */
+  targetTeamId?: string | undefined;
   /** The escalation policy to escalate to. Required when `escalation_type` is `Policy`. Get the escalation policy ID via [List escalation policies](/docs/uptime/api/list-all-escalation-policies/). */
   escalationPolicyId?: string | undefined;
   /** On-call schedule ID when escalating to an on-call schedule. Required when `escalation_type` is `Schedule`. */
@@ -6855,40 +6881,35 @@ export interface EscalationOptionsIncidentRequest {
   escalationType?: EscalationOptionsIncidentRequestEscalationType | (string & {}) | undefined;
   /** Only options whose name, e-mail or team name contains this text, ignoring case. */
   search?: string | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 /** What the option escalates to. Pass it to escalate as `escalation_type`. */
-export type EscalationOptionsIncidentResponseDataItemAttributesEscalationType =
+export type EscalationOptionsIncidentResponseDataItemEscalationType =
   | "User"
   | "Team"
   | "Policy"
   | "Schedule"
   | "Organization";
-export interface EscalationOptionsIncidentResponseDataItemAttributes {
+export interface EscalationOptionsIncidentResponseDataItem {
   /** What the option escalates to. Pass it to escalate as `escalation_type`. */
-  escalationType?: EscalationOptionsIncidentResponseDataItemAttributesEscalationType | undefined;
+  escalationType?: EscalationOptionsIncidentResponseDataItemEscalationType | undefined;
   /** The person's, team's or escalation policy's name. For an on-call schedule, who it notifies, such as `Current on-call person in Primary`. */
   name?: string | undefined;
   /** The person's user ID, for a User option. */
   userId?: string | null | undefined;
   /** The person's e-mail, for a User option. */
   userEmail?: string | undefined;
-  /** The team's ID, for every option but the Organization. */
-  teamId?: string | undefined;
-  /** The team's name, for every option but the Organization. */
-  teamName?: string | undefined;
+  /** ID of the team to escalate to, or of the person's, escalation policy's or on-call schedule's team. Left out for the Organization and when it's the incident's own team. */
+  targetTeamId?: string | undefined;
+  /** Name of the team to escalate to, or of the person's, escalation policy's or on-call schedule's team. Left out for the Organization and when it's the incident's own team. */
+  targetTeamName?: string | undefined;
   /** The escalation policy's ID, for a Policy option. */
   escalationPolicyId?: string | undefined;
   /** The on-call schedule's ID, for a Schedule option. */
   scheduleId?: string | undefined;
   /** Whether this is your team's default on-call schedule, for a Schedule option. */
   defaultSchedule?: boolean | undefined;
-}
-export interface EscalationOptionsIncidentResponseDataItem {
-  /** Always `escalation_option`. */
-  type?: string | undefined;
-  attributes?: EscalationOptionsIncidentResponseDataItemAttributes | undefined;
 }
 export type EscalationOptionsIncidentResponseDataList =
   Array<EscalationOptionsIncidentResponseDataItem>;
@@ -6901,7 +6922,7 @@ export interface EscalationPoliciesEscalationPolicyGroupRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export type EscalationPolicyListDataList = Array<EscalationPolicy>;
@@ -6913,10 +6934,10 @@ export interface ExecutionLogIncidentRequest {
   id: string;
   /** ID of the report to return, from `reports`. Defaults to the incident's newest report. */
   reportId?: string | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
-export interface ExecutionLogIncidentResponseAttributesArtifactsItem {
+export interface ExecutionLogIncidentResponseArtifactsItem {
   /** The file's name, such as `screenshot.png`. */
   fileName?: string | undefined;
   /** A link to download the file. The link expires after an hour. */
@@ -6925,9 +6946,9 @@ export interface ExecutionLogIncidentResponseAttributesArtifactsItem {
   sizeBytes?: number | undefined;
 }
 /** The report's files, such as the log and screenshots, each with its name, download link and size in bytes. */
-export type ExecutionLogIncidentResponseAttributesArtifactsList =
-  Array<ExecutionLogIncidentResponseAttributesArtifactsItem>;
-export interface ExecutionLogIncidentResponseAttributesReportsItem {
+export type ExecutionLogIncidentResponseArtifactsList =
+  Array<ExecutionLogIncidentResponseArtifactsItem>;
+export interface ExecutionLogIncidentResponseReportsItem {
   /** The report's ID, to send as `report_id`. */
   reportId?: string | undefined;
   /** The region the check ran from, such as `eu-central-playwright`. */
@@ -6936,9 +6957,11 @@ export interface ExecutionLogIncidentResponseAttributesReportsItem {
   recordedAt?: string | undefined;
 }
 /** The incident's reports, newest first and at most 1000, so you can pick a `report_id`. */
-export type ExecutionLogIncidentResponseAttributesReportsList =
-  Array<ExecutionLogIncidentResponseAttributesReportsItem>;
-export interface ExecutionLogIncidentResponseAttributes {
+export type ExecutionLogIncidentResponseReportsList =
+  Array<ExecutionLogIncidentResponseReportsItem>;
+export interface ExecutionLogIncidentResponse {
+  /** ID of the incident. */
+  id: string;
   /** ID of the report this log belongs to. */
   reportId?: string | undefined;
   /** Region the check ran in. */
@@ -6952,60 +6975,54 @@ export interface ExecutionLogIncidentResponseAttributes {
   /** When `log_url` and the artifact links stop working, one hour after the request. Request the execution log again for fresh links. */
   urlsExpireAt?: string | undefined;
   /** The report's files, such as the log and screenshots, each with its name, download link and size in bytes. */
-  artifacts?: ExecutionLogIncidentResponseAttributesArtifactsList | undefined;
+  artifacts?: ExecutionLogIncidentResponseArtifactsList | undefined;
   /** The incident's reports, newest first and at most 1000, so you can pick a `report_id`. */
-  reports?: ExecutionLogIncidentResponseAttributesReportsList | undefined;
-}
-export interface ExecutionLogIncidentResponse {
-  /** ID of the incident. */
-  id?: string | undefined;
-  type?: string | undefined;
-  attributes?: ExecutionLogIncidentResponseAttributes | undefined;
+  reports?: ExecutionLogIncidentResponseReportsList | undefined;
 }
 export interface GetCatalogAttributeRequest {
   catalogRelationId: string;
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface GetCatalogRecordRequest {
   catalogRelationId: string;
   /** Get the ID via [List catalog records](/docs/uptime/api/list-all-catalog-records/). */
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface GetCatalogRelationRequest {
   /** Get the ID via [List catalog relations](/docs/uptime/api/list-all-catalog-relations/). */
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface GetEscalationPolicyRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface GetEscalationPolicyGroupRequest {
   /** Get the ID via [List escalation policy groups](/docs/uptime/api/list-all-existing-escalation-policy-groups/). */
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface GetFileUploadRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface GetHeartbeatRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface GetHeartbeatGroupRequest {
   /** Get the ID via [List heartbeat groups](/docs/uptime/api/list-all-existing-heartbeat-groups/). */
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface GetHolidayModeRequest {
@@ -7017,85 +7034,85 @@ export interface HolidayMode {
   id: string;
   /** Whether the team member is on holiday now. */
   onHoliday?: boolean | undefined;
-  /** When the holiday ends, rounded up to the whole second. `null` when holiday mode is off. */
+  /** When the holiday ends. `null` when holiday mode is off. */
   holidayEndsAt?: string | null | undefined;
 }
 export interface GetIncidentRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface GetIncidentCommentRequest {
   incidentId: string;
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface GetIncidentGroupRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface GetIncidentsAmazonSnsIntegrationRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface GetIncidentsAwsCloudwatchIntegrationRequest {
   /** Get the ID via [List AWS CloudWatch integrations](/docs/uptime/api/list-all-aws-cloudwatch-integrations/). */
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface GetIncidentsAzureIntegrationRequest {
   /** Get the ID via [List Azure integrations](/docs/uptime/api/list-all-azure-integrations/). */
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface GetIncidentsDatadogIntegrationRequest {
   /** Get the ID via [List Datadog integrations](/docs/uptime/api/list-all-datadog-integrations/). */
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface GetIncidentsElasticIntegrationRequest {
   /** Get the ID via [List Elastic integrations](/docs/uptime/api/list-all-elastic-integrations/). */
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface GetIncidentsGoogleMonitoringIntegrationRequest {
   /** Get the ID via [List Google Monitoring integrations](/docs/uptime/api/list-all-google-monitoring-integrations/). */
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface GetIncidentsGrafanaIntegrationRequest {
   /** Get the ID via [List Grafana integrations](/docs/uptime/api/list-all-grafana-integrations/). */
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface GetIncidentsIncomingEmailIntegrationRequest {
   /** Get the ID via [List e-mail integrations](/docs/uptime/api/list-all-email-integrations/). */
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface GetIncidentsIncomingWebhookIntegrationRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface GetIncidentsIntegrationAuthorizationRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface GetIncidentsJiraIntegrationRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 /** Extra Jira fields to set on created issues, keyed by Jira field ID. Set the integration up in the app, then use the `jira_fields` from [Get a Jira integration](/docs/uptime/api/single-jira-integration/) as a template. Each value has the shape of its Jira field type. A list field such as labels accepts a list of `{label, value}` objects, for example `{"labels": [{"label": "outage", "value": "outage"}]}`. A text field accepts a string, for example `{"customfield_10042": "Checkout"}`. A user, team or parent field accepts one `{label, value}` object, and a single-select or priority field the option's ID as a string. A number field accepts a number, and a date picker field an ISO 8601 time such as `2026-12-01T09:00:00Z`. */
@@ -7120,7 +7137,7 @@ export interface IncidentsJiraIntegration {
 }
 export interface GetIncidentsLinearIntegrationRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 /** Priority of the issues created. */
@@ -7170,36 +7187,36 @@ export interface IncidentsLinearIntegration {
 export interface GetIncidentsNewRelicIntegrationRequest {
   /** Get the ID via [List New Relic integrations](/docs/uptime/api/list-all-new-relic-integrations/). */
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface GetIncidentsOutgoingEmailIntegrationRequest {
   /** Get the ID via [List outgoing e-mail integrations](/docs/uptime/api/list-all-outgoing-email-integrations/). */
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface GetIncidentsOutgoingPagerdutyIntegrationRequest {
   /** Get the ID via [List PagerDuty integrations](/docs/uptime/api/list-all-pagerduty-integrations/). */
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface GetIncidentsOutgoingWebhookIntegrationRequest {
   /** Get the ID via [List outgoing webhook integrations](/docs/uptime/api/list-all-outgoing-webhook-integrations/). */
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface GetIncidentsPrometheusIntegrationRequest {
   /** Get the ID via [List Prometheus integrations](/docs/uptime/api/list-all-prometheus-integrations/). */
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface GetIncidentsSlackIntegrationRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 /** Whether the connected Slack account is active. */
@@ -7220,10 +7237,10 @@ export interface IncidentsSlackIntegrationChannelInviteesItem {
 /** Who is invited to incident channels. Replaces the whole list. */
 export type IncidentsSlackIntegrationChannelInviteesList =
   Array<IncidentsSlackIntegrationChannelInviteesItem>;
-/** Type of routing target. - `team`: A team, notified through the channels turned on in this entry. - `policy`: An escalation policy. - `escalation_policy`: An escalation policy, the same as `policy`. */
+/** Type of routing target. - `team`: A team, notified through the channels turned on in this entry. - `policy`: An escalation policy, which alerts through its own steps. - `escalation_policy`: An escalation policy, the same as `policy`. */
 export type IncidentsSlackIntegrationAlertOptionsItemType = "team" | "policy" | "escalation_policy";
 export interface IncidentsSlackIntegrationAlertOptionsItem {
-  /** Type of routing target. - `team`: A team, notified through the channels turned on in this entry. - `policy`: An escalation policy. - `escalation_policy`: An escalation policy, the same as `policy`. */
+  /** Type of routing target. - `team`: A team, notified through the channels turned on in this entry. - `policy`: An escalation policy, which alerts through its own steps. - `escalation_policy`: An escalation policy, the same as `policy`. */
   type?: IncidentsSlackIntegrationAlertOptionsItemType | undefined;
   /** A team's ID from [List teams](/docs/uptime/api/teams/list/), such as `t123`, or an escalation policy's ID from [List escalation policies](/docs/uptime/api/list-all-escalation-policies/). */
   id?: string | undefined;
@@ -7327,23 +7344,23 @@ export interface IncidentsSlackIntegration {
 export interface GetIncidentsSplunkOnCallIntegrationRequest {
   /** Get the ID via [List Splunk On-Call integrations](/docs/uptime/api/list-all-splunk-on-call-integrations/). */
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface GetMetadataRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface GetMonitorRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface GetMonitorGroupRequest {
   /** Get the ID via [List monitor groups](/docs/uptime/api/list-all-existing-monitor-groups/). */
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface GetOnCallEventRequest {
@@ -7351,75 +7368,75 @@ export interface GetOnCallEventRequest {
   id: string;
   /** ID of the on-call event. */
   eventId: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when `id` is `default` and you can access more than one team. */
   teamId?: string | undefined;
 }
 export interface GetOnCallRotationRequest {
   /** ID of the on-call schedule. Also accepts `default`, your team's default schedule. Get the ID via [List on-call schedules](/docs/uptime/api/list-all-existing-on-call-calendars/). */
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when `id` is `default` and you can access more than one team. */
   teamId?: string | undefined;
 }
 export interface GetOnCallScheduleRequest {
   id: string;
-  /** List who is on call from this time, as an ISO 8601 time. Defaults to now. `on_call_users` then lists who is on call at this time. */
+  /** List who is on call from this time. Accepts an ISO 8601 timestamp, `now`, a time relative to now like `now-1h` or `now+7d`, or a Unix timestamp. A timestamp without a time zone is read as UTC. Defaults to now. `on_call_users` then lists who is on call at this time. */
   from?: string | undefined;
-  /** List who is on call until this time, at most 31 days after `from`. Defaults to `from`, which lists only the shift running at that moment. */
+  /** List who is on call until this time, in the same forms as `from` and at most 31 days after it. Defaults to `from`, which lists only the shift running at that moment. */
   to?: string | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when `id` is `default` and you can access more than one team. */
   teamId?: string | undefined;
 }
 export interface GetSeverityRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface GetSeverityGroupRequest {
   /** Get the ID via [List severity groups](/docs/uptime/api/list-all-existing-severity-groups/). */
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface GetStatusPageRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface GetStatusPageGroupRequest {
   /** Get the ID via [List status page groups](/docs/uptime/api/list-all-status-page-groups/). */
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface GetStatusPageResourceRequest {
   statusPageId: string;
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface GetStatusPageSectionRequest {
   statusPageId: string;
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface GetStatusPageSubscriberRequest {
   statusPageId: string;
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface GetStatusReportRequest {
   statusPageId: string;
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface GetStatusUpdateRequest {
   statusPageId: string;
   statusReportId: string;
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface GetTeamMaintenanceRequest {
@@ -7441,15 +7458,15 @@ export interface TeamMaintenance {
 export interface GetThirdPartyServiceRequest {
   /** The vendor's `id` from the list, such as `aws`, its name, or one of its aliases. */
   id: string;
-  /** Start of the window, an ISO 8601 time with a time zone. Defaults to 24 hours before `to`. */
+  /** Start of the window. Accepts an ISO 8601 timestamp, `now`, a time relative to now like `now-1h` or `now-2h45m`, or a Unix timestamp. A timestamp without a time zone is read as UTC. Defaults to 24 hours before `to`. */
   from?: string | undefined;
-  /** End of the window, an ISO 8601 time with a time zone. Defaults to now. */
+  /** End of the window, in the same forms as `from`. Defaults to now. */
   to?: string | undefined;
-  /** A region or group to narrow to, such as `us-east-1`. Narrow AWS, Azure and Cloudflare, which report a change somewhere on most days. */
+  /** A region or group to narrow to, such as `us-east-1`. */
   region?: string | undefined;
   /** Words every service's name must contain, such as `EC2`. A change's `service` shows the names to match. */
   service?: string | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 /** Other names the vendor goes by. The list's `name` filter and the `id` of a single vendor match them too. */
@@ -7538,7 +7555,7 @@ export interface HeartbeatsHeartbeatGroupRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export type HeartbeatListDataList = Array<Heartbeat>;
@@ -7552,10 +7569,12 @@ export interface HeartbeatList {
   included?: HeartbeatListIncludedList | undefined;
 }
 export interface IpListRequest {}
-export type IpListResponse = unknown;
+export type IpListResponseBodyValueList = Array<string>;
+export type IpListResponseBodyMap = { [key: string]: IpListResponseBodyValueList | undefined };
+export type IpListResponse = IpListResponseBodyMap;
 export interface ListCatalogAttributeRequest {
   catalogRelationId: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export type CatalogAttributeListDataList = Array<CatalogAttribute>;
@@ -7568,7 +7587,7 @@ export interface ListCatalogRecordRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export type CatalogRecordListDataList = Array<CatalogRecord>;
@@ -7581,7 +7600,7 @@ export interface ListCatalogRelationRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
 }
 export type CatalogRelationListDataList = Array<CatalogRelation>;
@@ -7594,7 +7613,7 @@ export interface ListEscalationPolicyRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
 }
 export interface ListEscalationPolicyGroupRequest {
@@ -7602,7 +7621,7 @@ export interface ListEscalationPolicyGroupRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
 }
 export type EscalationPolicyGroupListDataList = Array<EscalationPolicyGroup>;
@@ -7628,7 +7647,7 @@ export interface ListHeartbeatRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
 }
 export interface ListHeartbeatGroupRequest {
@@ -7636,7 +7655,7 @@ export interface ListHeartbeatGroupRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
 }
 export type HeartbeatGroupListDataList = Array<HeartbeatGroup>;
@@ -7644,13 +7663,25 @@ export interface HeartbeatGroupList {
   data: HeartbeatGroupListDataList;
   pagination?: PaginationPageNumber | undefined;
 }
-export type ListIncidentRequestMetadataMap = { [key: string]: unknown | undefined };
+export type ListIncidentRequestStatusList = Array<string>;
+export type ListIncidentRequestEscalationPolicyIdsList = Array<string>;
+export type ListIncidentRequestOnCallUserIdsList = Array<string>;
+export type ListIncidentRequestMetadataValueCase1ItemCase1 = IncidentMetadataValueCase1ItemCase1;
+export type ListIncidentRequestMetadataValueCase1Item =
+  | string
+  | IncidentMetadataValueCase1ItemCase1;
+export type ListIncidentRequestMetadataValueCase1List =
+  Array<ListIncidentRequestMetadataValueCase1Item>;
+export type ListIncidentRequestMetadataValue = string | ListIncidentRequestMetadataValueCase1List;
+export type ListIncidentRequestMetadataMap = {
+  [key: string]: ListIncidentRequestMetadataValue | undefined;
+};
 export interface ListIncidentRequest {
-  /** Sort by `started_at`, `resolved_at` or `created_at`. Put `-` before the field for descending order, like `-created_at`. Any other value is ignored. */
+  /** Sort by `started_at`, `resolved_at` or `created_at`. Put `-` before the field for descending order, like `-created_at`. Defaults to `-started_at`. Any other value is ignored. */
   sort?: string | undefined;
-  /** Only incidents that started on or after this day, like `2024-12-24`. The day starts at midnight UTC. */
+  /** Only incidents that started on or after this day. Accepts an ISO 8601 date like `2024-12-24`, `now`, or a time relative to now like `now-1h`, `now-2h45m` or `now-7d`. A time is read as its day in UTC, and the day starts at midnight UTC. */
   from?: string | undefined;
-  /** Only incidents that started by the end of this day in UTC, like `2024-12-31`. Send `from` with it. */
+  /** Only incidents that started by the end of this day in UTC, in the same forms as `from`. Send `from` with it. */
   to?: string | undefined;
   /** Only incidents raised by this monitor. */
   monitorId?: string | undefined;
@@ -7676,14 +7707,14 @@ export interface ListIncidentRequest {
   resolved?: boolean | undefined;
   /** `true` for only incidents with an acknowledgement, `false` for only those without one. Escalating an incident removes its acknowledgement. Leave it out to list both. */
   acknowledged?: boolean | undefined;
-  /** Only incidents in this state, one of ongoing, acknowledged or resolved. Repeat it as `status[]=` for several. */
-  status?: string | undefined;
-  /** Only incidents whose cause contains this text, ignoring case. A hyphen or a run of spaces in the text matches any run of whitespace. */
+  /** Only incidents in one of these states, each ongoing, acknowledged or resolved. Repeat it as `status[]=` for several. */
+  status?: ListIncidentRequestStatusList | undefined;
+  /** Only incidents whose cause contains this text, ignoring case. */
   cause?: string | undefined;
-  /** Only incidents escalated through this escalation policy. Repeat it as `escalation_policy_ids[]=` for several. */
-  escalationPolicyIds?: string | undefined;
-  /** Only incidents that alerted this on-call user, as `u123` or their e-mail. Get the user ID via [List team members](/docs/uptime/api/team-members/list/). Repeat it as `on_call_user_ids[]=` for several. */
-  onCallUserIds?: string | undefined;
+  /** Only incidents escalated through one of these escalation policies. Repeat it as `escalation_policy_ids[]=` for several. */
+  escalationPolicyIds?: ListIncidentRequestEscalationPolicyIdsList | undefined;
+  /** Only incidents that alerted one of these on-call users, each as `u123` or their e-mail. Get the user ID via [List team members](/docs/uptime/api/team-members/list/). Repeat it as `on_call_user_ids[]=` for several. */
+  onCallUserIds?: ListIncidentRequestOnCallUserIdsList | undefined;
   /** `true` for only incidents with comments, `false` for only those without. */
   hasComments?: boolean | undefined;
   /** `true` for only incidents with a postmortem comment, `false` for only those without. */
@@ -7704,7 +7735,7 @@ export interface ListIncidentRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
 }
 export type IncidentListDataList = Array<Incident>;
@@ -7721,7 +7752,7 @@ export interface IncidentList {
 }
 export interface ListIncidentCommentRequest {
   incidentId: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export type IncidentCommentListDataList = Array<IncidentComment>;
@@ -7733,7 +7764,7 @@ export interface ListIncidentGroupRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
 }
 export type IncidentGroupListDataList = Array<IncidentGroup>;
@@ -7762,8 +7793,11 @@ export interface IncidentGroupingChangeUser {
   /** The person's e-mail. */
   email?: string | undefined;
 }
+export type IncidentGroupingChangeIncidentsItemMetadataValueList = Array<string>;
 /** The incident's metadata, each key with its text values. */
-export type IncidentGroupingChangeIncidentsItemMetadataMap = { [key: string]: unknown | undefined };
+export type IncidentGroupingChangeIncidentsItemMetadataMap = {
+  [key: string]: IncidentGroupingChangeIncidentsItemMetadataValueList | undefined;
+};
 export interface IncidentGroupingChangeIncidentsItem {
   /** The incident's ID. */
   id?: string | undefined;
@@ -7778,9 +7812,10 @@ export interface IncidentGroupingChangeIncidentsItem {
 }
 /** Up to 5 of the incidents the person moved. Incidents removed since aren't listed. */
 export type IncidentGroupingChangeIncidentsList = Array<IncidentGroupingChangeIncidentsItem>;
+export type IncidentGroupingChangeGroupIncidentsItemMetadataValueList = Array<string>;
 /** The incident's metadata, each key with its text values. */
 export type IncidentGroupingChangeGroupIncidentsItemMetadataMap = {
-  [key: string]: unknown | undefined;
+  [key: string]: IncidentGroupingChangeGroupIncidentsItemMetadataValueList | undefined;
 };
 export interface IncidentGroupingChangeGroupIncidentsItem {
   /** The incident's ID. */
@@ -7836,7 +7871,7 @@ export interface ListIncidentsAmazonSnsIntegrationRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
 }
 export type IncidentsAmazonSnsIntegrationListDataList = Array<IncidentsAmazonSnsIntegration>;
@@ -7849,7 +7884,7 @@ export interface ListIncidentsAwsCloudwatchIntegrationRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
 }
 export type IncidentsAwsCloudWatchIntegrationListDataList =
@@ -7863,7 +7898,7 @@ export interface ListIncidentsAzureIntegrationRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
 }
 export type IncidentsAzureIntegrationListDataList = Array<IncidentsAzureIntegration>;
@@ -7876,7 +7911,7 @@ export interface ListIncidentsDatadogIntegrationRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
 }
 export type IncidentsDatadogIntegrationListDataList = Array<IncidentsDatadogIntegration>;
@@ -7889,7 +7924,7 @@ export interface ListIncidentsElasticIntegrationRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
 }
 export type IncidentsElasticIntegrationListDataList = Array<IncidentsElasticIntegration>;
@@ -7902,7 +7937,7 @@ export interface ListIncidentsGoogleMonitoringIntegrationRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
 }
 export type IncidentsGoogleMonitoringIntegrationListDataList =
@@ -7916,7 +7951,7 @@ export interface ListIncidentsGrafanaIntegrationRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
 }
 export type IncidentsGrafanaIntegrationListDataList = Array<IncidentsGrafanaIntegration>;
@@ -7929,7 +7964,7 @@ export interface ListIncidentsIncomingEmailIntegrationRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
 }
 export type IncidentsIncomingEmailIntegrationListDataList =
@@ -7943,7 +7978,7 @@ export interface ListIncidentsIncomingWebhookIntegrationRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
 }
 export type IncidentsIncomingWebhookIntegrationListDataList =
@@ -7957,7 +7992,7 @@ export interface ListIncidentsJiraIntegrationRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
 }
 export type IncidentsJiraIntegrationListDataList = Array<IncidentsJiraIntegration>;
@@ -7970,7 +8005,7 @@ export interface ListIncidentsLinearIntegrationRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
 }
 export type IncidentsLinearIntegrationListDataList = Array<IncidentsLinearIntegration>;
@@ -7983,7 +8018,7 @@ export interface ListIncidentsNewRelicIntegrationRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
 }
 export type IncidentsNewRelicIntegrationListDataList = Array<IncidentsNewRelicIntegration>;
@@ -7996,7 +8031,7 @@ export interface ListIncidentsOutgoingEmailIntegrationRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
 }
 export type IncidentsOutgoingEmailIntegrationListDataList =
@@ -8010,7 +8045,7 @@ export interface ListIncidentsOutgoingPagerdutyIntegrationRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
 }
 export type IncidentsOutgoingPagerDutyIntegrationListDataList =
@@ -8024,7 +8059,7 @@ export interface ListIncidentsOutgoingWebhookIntegrationRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
 }
 export type IncidentsOutgoingWebhookIntegrationListDataList =
@@ -8046,7 +8081,7 @@ export interface ListIncidentsPrometheusIntegrationRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
 }
 export type IncidentsPrometheusIntegrationListDataList = Array<IncidentsPrometheusIntegration>;
@@ -8059,7 +8094,7 @@ export interface ListIncidentsSlackIntegrationRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
 }
 export type IncidentsSlackIntegrationListDataList = Array<IncidentsSlackIntegration>;
@@ -8072,7 +8107,7 @@ export interface ListIncidentsSplunkOnCallIntegrationRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
 }
 export type IncidentsSplunkOnCallIntegrationListDataList = Array<IncidentsSplunkOnCallIntegration>;
@@ -8089,7 +8124,7 @@ export interface ListMetadataRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
 }
 export type MetadataListDataList = Array<Metadata>;
@@ -8124,7 +8159,7 @@ export interface ListMonitorRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
 }
 export type MonitorListDataList = Array<Monitor>;
@@ -8142,7 +8177,7 @@ export interface ListMonitorGroupRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
 }
 export type MonitorGroupListDataList = Array<MonitorGroup>;
@@ -8153,11 +8188,11 @@ export interface MonitorGroupList {
 export interface ListOnCallEventRequest {
   /** ID of the on-call schedule. Also accepts `default`, your team's default schedule. */
   id: string;
-  /** Only events starting at or after this time. */
+  /** Only events starting at or after this time. Accepts an ISO 8601 timestamp, `now`, a time relative to now like `now-1h` or `now+7d`, or a Unix timestamp. A timestamp without a time zone is read as UTC. */
   startsAt?: string | undefined;
-  /** Only events ending at or before this time. */
+  /** Only events ending at or before this time, in the same forms as `starts_at`. */
   endsAt?: string | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when `id` is `default` and you can access more than one team. */
   teamId?: string | undefined;
 }
 export type OnCallEventListEventsList = Array<OnCallEvent>;
@@ -8165,15 +8200,15 @@ export interface OnCallEventList {
   events?: OnCallEventListEventsList | undefined;
 }
 export interface ListOnCallScheduleRequest {
-  /** List who is on call from this time, as an ISO 8601 time. Defaults to now. `on_call_users` then lists who is on call at this time. */
+  /** List who is on call from this time. Accepts an ISO 8601 timestamp, `now`, a time relative to now like `now-1h` or `now+7d`, or a Unix timestamp. A timestamp without a time zone is read as UTC. Defaults to now. `on_call_users` then lists who is on call at this time. */
   from?: string | undefined;
-  /** List who is on call until this time, at most 31 days after `from`. Defaults to `from`, which lists only the shift running at that moment. */
+  /** List who is on call until this time, in the same forms as `from` and at most 31 days after it. Defaults to `from`, which lists only the shift running at that moment. */
   to?: string | undefined;
   /** Page to return, starting at 1. */
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
 }
 export type OnCallScheduleListDataList = Array<OnCallSchedule>;
@@ -8191,7 +8226,7 @@ export interface ListSeverityRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
 }
 export type SeverityListDataList = Array<Severity>;
@@ -8204,7 +8239,7 @@ export interface ListSeverityGroupRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
 }
 export type SeverityGroupListDataList = Array<SeverityGroup>;
@@ -8217,7 +8252,7 @@ export interface ListStatusPageRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
 }
 export type StatusPageListDataList = Array<StatusPage>;
@@ -8230,7 +8265,7 @@ export interface ListStatusPageGroupRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
 }
 export type StatusPageGroupListDataList = Array<StatusPageGroup>;
@@ -8244,7 +8279,7 @@ export interface ListStatusPageResourceRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export type StatusPageResourceListDataList = Array<StatusPageResource>;
@@ -8258,7 +8293,7 @@ export interface ListStatusPageSectionRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export type StatusPageSectionListDataList = Array<StatusPageSection>;
@@ -8272,7 +8307,7 @@ export interface ListStatusPageSubscriberRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export type StatusPageSubscriberListDataList = Array<StatusPageSubscriber>;
@@ -8290,7 +8325,7 @@ export interface ListStatusReportRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export type StatusReportListDataList = Array<StatusReport>;
@@ -8310,7 +8345,7 @@ export interface ListStatusUpdateRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export type StatusUpdateListDataList = Array<StatusUpdate>;
@@ -8329,7 +8364,7 @@ export interface ListThirdPartyServiceRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
 }
 /** Other names the vendor goes by. The list's `name` filter and the `id` of a single vendor match them too. */
@@ -8372,12 +8407,12 @@ export interface MonitorsMonitorGroupRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface ReopenIncidentRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** E-mail of a team member, or any text to credit. Defaults to the user the OAuth token belongs to, or to `API` for an API token. */
   reopenedBy?: string | undefined;
@@ -8399,7 +8434,7 @@ export type ReplaceOnCallEventRequestEventsList = Array<ReplaceOnCallEventReques
 export interface ReplaceOnCallEventRequest {
   /** ID of the on-call schedule. Also accepts `default`, your team's default schedule. */
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when `id` is `default` and you can access more than one team. */
   teamId?: string | undefined;
   /** The schedule's complete new set of future events. Each entry needs `users`, `starts_at` and `ends_at`. */
   events: ReplaceOnCallEventRequestEventsList;
@@ -8408,14 +8443,14 @@ export interface ReplaceOnCallEventRequest {
 }
 export interface ResolveIncidentRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** E-mail of a team member, or any text to credit. Defaults to the user the OAuth token belongs to, or to `API` for an API token. */
   resolvedBy?: string | undefined;
 }
 export interface ResponseTimesMonitorRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface ResponseTimesMonitorResponseRegionsItemResponseTimesItem {
@@ -8456,7 +8491,7 @@ export interface SeveritiesSeverityGroupRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface StatusPagesStatusPageGroupRequest {
@@ -8465,7 +8500,7 @@ export interface StatusPagesStatusPageGroupRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 /** Page design. */
@@ -8491,14 +8526,14 @@ export interface StatusPagesStatusPageGroupResponseDataItem {
   /** The status_page's id. */
   id: string;
   /** The ID of the organization the page belongs to, such as `123`. Get the ID from `organization_id` in [List teams](/docs/uptime/api/teams/list/). */
-  organizationId?: number | undefined;
+  organizationId?: string | undefined;
   /** Company name shown on the page. */
   companyName?: string | undefined;
   /** Company website URL. */
   companyUrl?: string | null | undefined;
   /** Subdomain of the page's default address. Must be unique across Better Stack, up to 63 characters of letters, digits, dashes and underscores. */
   subdomain?: string | undefined;
-  /** Time zone the page shows times in, as a Rails time zone name such as `Tokyo` or an IANA ID such as `Europe/Prague`. Returned as the Rails name. */
+  /** Time zone the page shows times in, as an IANA name such as `Europe/Prague`. A short name such as `Tokyo` is also accepted. */
   timezone?: string | undefined;
   /** A host name you own to serve the page from, such as `status.example.com`. Point its CNAME record to `statuspage.betteruptime.com`. */
   customDomain?: string | null | undefined;
@@ -8541,7 +8576,7 @@ export interface StatusPagesStatusPageGroupResponseDataItem {
   /** Whether status page reports are created automatically for new incidents. */
   automaticReports?: boolean | undefined;
   /** The ID of the status page group the page belongs to. Get the ID via [List status page groups](/docs/uptime/api/list-all-status-page-groups/). */
-  statusPageGroupId?: number | null | undefined;
+  statusPageGroupId?: string | null | undefined;
   /** Whether to remove Better Stack branding from the page. */
   whitelabeled?: boolean | undefined;
   /** Announcement banner text. */
@@ -8571,11 +8606,11 @@ export interface StatusPagesStatusPageGroupResponse {
 }
 export interface TimelineIncidentRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 /** Who posted the comment. `null` when the comment has no author. */
-export interface TimelineIncidentResponseDataItemAttributesDataContentCase1User {
+export interface TimelineIncidentResponseDataItemDataContentCase1User {
   /** The author's user ID, such as `u123`. `null` for an automatic comment that has no user, such as an escalation policy's instructions. */
   id?: string | null | undefined;
   /** The author's full name. */
@@ -8583,19 +8618,19 @@ export interface TimelineIncidentResponseDataItemAttributesDataContentCase1User 
   /** The author's e-mail. `null` for an automatic comment that has no user. */
   email?: string | null | undefined;
 }
-export interface TimelineIncidentResponseDataItemAttributesDataContentCase1 {
+export interface TimelineIncidentResponseDataItemDataContentCase1 {
   /** The comment's text. */
   text?: string | undefined;
   /** Who posted the comment. `null` when the comment has no author. */
-  user?: TimelineIncidentResponseDataItemAttributesDataContentCase1User | null | undefined;
+  user?: TimelineIncidentResponseDataItemDataContentCase1User | null | undefined;
 }
 /** The item's text. For a comment, it's an object with the comment's `text` and `user`. `user` is the person who posted it, as `{id, name, email}` with an `id` such as `u123`. `user` is `null` when the comment has no author. */
-export type TimelineIncidentResponseDataItemAttributesDataContent =
+export type TimelineIncidentResponseDataItemDataContent =
   | string
-  | TimelineIncidentResponseDataItemAttributesDataContentCase1;
+  | TimelineIncidentResponseDataItemDataContentCase1;
 /** The URLs the item links to. */
-export type TimelineIncidentResponseDataItemAttributesDataLinksList = Array<string>;
-export interface TimelineIncidentResponseDataItemAttributesDataAttachmentsItem {
+export type TimelineIncidentResponseDataItemDataLinksList = Array<string>;
+export interface TimelineIncidentResponseDataItemDataAttachmentsItem {
   /** The file's name. */
   filename?: string | null | undefined;
   /** The file's size in bytes. */
@@ -8606,32 +8641,30 @@ export interface TimelineIncidentResponseDataItemAttributesDataAttachmentsItem {
   url?: string | undefined;
 }
 /** Files attached to a comment or an integration payload. */
-export type TimelineIncidentResponseDataItemAttributesDataAttachmentsList =
-  Array<TimelineIncidentResponseDataItemAttributesDataAttachmentsItem>;
+export type TimelineIncidentResponseDataItemDataAttachmentsList =
+  Array<TimelineIncidentResponseDataItemDataAttachmentsItem>;
 /** The item's content, whose keys depend on `item_type`. Comments and payloads have a `title`, `content` and `attachments`, cards and status report updates have a `title`, `content` and `links`, and system events have `content` and `links`. */
-export interface TimelineIncidentResponseDataItemAttributesData {
+export interface TimelineIncidentResponseDataItemData {
   /** The item's heading, such as which integration sent a payload. */
   title?: string | null | undefined;
   /** The item's text. For a comment, it's an object with the comment's `text` and `user`. `user` is the person who posted it, as `{id, name, email}` with an `id` such as `u123`. `user` is `null` when the comment has no author. */
-  content?: TimelineIncidentResponseDataItemAttributesDataContent | undefined;
+  content?: TimelineIncidentResponseDataItemDataContent | undefined;
   /** The URLs the item links to. */
-  links?: TimelineIncidentResponseDataItemAttributesDataLinksList | undefined;
+  links?: TimelineIncidentResponseDataItemDataLinksList | undefined;
   /** Files attached to a comment or an integration payload. */
-  attachments?: TimelineIncidentResponseDataItemAttributesDataAttachmentsList | undefined;
+  attachments?: TimelineIncidentResponseDataItemDataAttachmentsList | undefined;
 }
-export interface TimelineIncidentResponseDataItemAttributes {
+export interface TimelineIncidentResponseDataItem {
+  /** ID of the timeline item. */
+  id: string;
   /** What the item is, one of `comment`, `payload`, `generic`, `generic_card`, `response_item`, `timeline_truncated`, `ai_sre` or `status_report_card`. The shape of `data` depends on it. */
   itemType?: string | undefined;
   /** When the event happened. */
   at?: string | undefined;
+  /** What happened, in one line of plain text. A comment's summary starts with its author's name. A summary longer than 300 characters is cut. */
+  summary?: string | undefined;
   /** The item's content, whose keys depend on `item_type`. Comments and payloads have a `title`, `content` and `attachments`, cards and status report updates have a `title`, `content` and `links`, and system events have `content` and `links`. */
-  data?: TimelineIncidentResponseDataItemAttributesData | undefined;
-}
-export interface TimelineIncidentResponseDataItem {
-  /** ID of the timeline item. */
-  id?: string | undefined;
-  type?: string | undefined;
-  attributes?: TimelineIncidentResponseDataItemAttributes | undefined;
+  data?: TimelineIncidentResponseDataItemData | undefined;
 }
 export type TimelineIncidentResponseDataList = Array<TimelineIncidentResponseDataItem>;
 export interface TimelineIncidentResponse {
@@ -8641,7 +8674,7 @@ export interface TimelineIncidentResponse {
 export type UngroupIncidentGroupRequestIncidentIdsList = Array<string>;
 export interface UngroupIncidentGroupRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** IDs of the incidents to remove from the group, as strings or numbers. Leave it out to ungroup the whole group. */
   incidentIds?: UngroupIncidentGroupRequestIncidentIdsList | undefined;
@@ -8649,7 +8682,7 @@ export interface UngroupIncidentGroupRequest {
 export interface UpdateCatalogAttributeRequest {
   catalogRelationId: string;
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** Attribute name. */
   name: string;
@@ -8678,7 +8711,7 @@ export type UpdateCatalogRecordRequestAttributesList =
 export interface UpdateCatalogRecordRequest {
   catalogRelationId: string;
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** The record's values, one entry per attribute that has values. Each entry sets one catalog attribute, by ID or name, to one or more values. Required on create and update, and an update replaces all of them. */
   attributes: UpdateCatalogRecordRequestAttributesList;
@@ -8691,7 +8724,7 @@ export type UpdateCatalogRelationRequestAttributesList =
   Array<CreateCatalogRelationRequestAttributesItem>;
 export interface UpdateCatalogRelationRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** Catalog relation name. */
   name?: string | undefined;
@@ -8723,7 +8756,7 @@ export type UpdateEscalationPolicyRequestStepsItemMetadataValuesItem =
 /** The metadata values that match, at least one. Required on `metadata_branching` steps. Each is `{type: "String", value}`, `{type: "no_value"}` or a catalog item reference. `no_value` matches when the key is missing or blank. */
 export type UpdateEscalationPolicyRequestStepsItemMetadataValuesList =
   Array<CreateEscalationPolicyRequestStepsItemMetadataValuesItem>;
-/** What the step does. Required on `resolve_remove` steps, which accept only resolving or removing. On branching steps, the action applies when the incident matches. Defaults to running another policy when you set `escalation_policy_id` or `policy_metadata_key`, and to stopping otherwise. - `escalate_to_policy`: Runs the escalation policy in `escalation_policy_id` or `policy_metadata_key` and stops this policy. - `resolve_incident`: Resolves the incident and stops this policy. - `remove_incident`: Removes the incident for good and stops this policy. - `do_not_escalate`: Stops this policy. */
+/** What the step does. On `time_branching` and `metadata_branching` steps, the action applies when the incident matches. Required on `time_branching`, `metadata_branching` and `resolve_remove` steps. A `resolve_remove` step accepts only resolving or removing the incident. - `escalate_to_policy`: Runs the escalation policy in `escalation_policy_id` or `policy_metadata_key` and stops this policy. - `resolve_incident`: Resolves the incident and stops this policy. - `remove_incident`: Removes the incident for good and stops this policy. - `do_not_escalate`: Stops this policy. */
 export type UpdateEscalationPolicyRequestStepsItemActionType =
   | "escalate_to_policy"
   | "resolve_incident"
@@ -8736,7 +8769,7 @@ export interface UpdateEscalationPolicyRequestStepsItem {
   waitBefore?: number | undefined;
   /** The time of day the step runs, in `HH:MM` format, instead of waiting `wait_before`. Requires `wait_until_timezone`. Responses show it in place of `wait_before` on such steps. */
   waitUntilTime?: string | undefined;
-  /** The time zone of `wait_until_time`, as a time zone name such as `London` or `Eastern Time (US & Canada)`. */
+  /** The time zone of `wait_until_time`, as an IANA name such as `Europe/London` or `America/New_York`. A short name such as `London` is also accepted. */
   waitUntilTimezone?: string | undefined;
   /** The days on which `wait_until_time` applies, out of `mon`, `tue`, `wed`, `thu`, `fri`, `sat` and `sun`. Defaults to every day. */
   waitUntilDays?: UpdateEscalationPolicyRequestStepsItemWaitUntilDaysList | undefined;
@@ -8744,7 +8777,7 @@ export interface UpdateEscalationPolicyRequestStepsItem {
   severityId?: string | undefined;
   /** Who or what the step notifies, at least one member. Required on `escalation` steps. Each member has a `type`, plus an `id`, `email` or `metadata_key` depending on the type. */
   stepMembers?: UpdateEscalationPolicyRequestStepsItemStepMembersList | undefined;
-  /** The time zone of the time window. Required on `time_branching` steps. */
+  /** The time zone of the time window, as an IANA name such as `Europe/Prague`. A short name such as `Prague` is also accepted. Required on `time_branching` steps. */
   timezone?: string | undefined;
   /** The days on which the time window applies, out of `mon`, `tue`, `wed`, `thu`, `fri`, `sat` and `sun`. Used on `time_branching` steps and defaults to every day. */
   days?: UpdateEscalationPolicyRequestStepsItemDaysList | undefined;
@@ -8756,9 +8789,9 @@ export interface UpdateEscalationPolicyRequestStepsItem {
   metadataKey?: string | undefined;
   /** The metadata values that match, at least one. Required on `metadata_branching` steps. Each is `{type: "String", value}`, `{type: "no_value"}` or a catalog item reference. `no_value` matches when the key is missing or blank. */
   metadataValues?: UpdateEscalationPolicyRequestStepsItemMetadataValuesList | undefined;
-  /** What the step does. Required on `resolve_remove` steps, which accept only resolving or removing. On branching steps, the action applies when the incident matches. Defaults to running another policy when you set `escalation_policy_id` or `policy_metadata_key`, and to stopping otherwise. - `escalate_to_policy`: Runs the escalation policy in `escalation_policy_id` or `policy_metadata_key` and stops this policy. - `resolve_incident`: Resolves the incident and stops this policy. - `remove_incident`: Removes the incident for good and stops this policy. - `do_not_escalate`: Stops this policy. */
+  /** What the step does. On `time_branching` and `metadata_branching` steps, the action applies when the incident matches. Required on `time_branching`, `metadata_branching` and `resolve_remove` steps. A `resolve_remove` step accepts only resolving or removing the incident. - `escalate_to_policy`: Runs the escalation policy in `escalation_policy_id` or `policy_metadata_key` and stops this policy. - `resolve_incident`: Resolves the incident and stops this policy. - `remove_incident`: Removes the incident for good and stops this policy. - `do_not_escalate`: Stops this policy. */
   actionType?: UpdateEscalationPolicyRequestStepsItemActionType | (string & {}) | undefined;
-  /** The ID of another escalation policy in your organization to run when the incident matches. Used on `time_branching` and `metadata_branching` steps. Can't be combined with `policy_metadata_key`. */
+  /** The ID of another escalation policy in your organization to run when the incident matches. Used on `time_branching` and `metadata_branching` steps. Can't be combined with `policy_metadata_key`. Required when `action_type` is `escalate_to_policy` and `policy_metadata_key` isn't set. */
   escalationPolicyId?: string | null | undefined;
   /** A key in the incident's metadata that holds the escalation policy to run when the incident matches, instead of `escalation_policy_id`. Used on `time_branching` and `metadata_branching` steps. If the key is missing or holds no policy, the policy stops. */
   policyMetadataKey?: string | null | undefined;
@@ -8773,7 +8806,7 @@ export interface UpdateEscalationPolicyRequestStepsItem {
 export type UpdateEscalationPolicyRequestStepsList = Array<UpdateEscalationPolicyRequestStepsItem>;
 export interface UpdateEscalationPolicyRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** Policy name. */
   name?: string | undefined;
@@ -8790,25 +8823,24 @@ export interface UpdateEscalationPolicyRequest {
 }
 export interface UpdateEscalationPolicyGroupRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** Group name. */
   name?: string | undefined;
-  /** The group's position in your list of escalation policy groups, lower values first. `null` when no position was set. Requests can also name it `position`. */
+  /** The group's position in your list of escalation policy groups, lower values first. `null` when no position was set. */
   sortIndex?: number | null | undefined;
 }
 /** Days of the week the maintenance window applies to, any of `mon`, `tue`, `wed`, `thu`, `fri`, `sat` and `sun`. An overnight window counts for the day it starts. Order doesn't matter. */
 export type UpdateHeartbeatRequestMaintenanceDaysList = Array<string>;
-export type UpdateHeartbeatRequestMetadataValueItem = CreateHeartbeatRequestMetadataValueItem;
-export type UpdateHeartbeatRequestMetadataValueList =
-  Array<CreateHeartbeatRequestMetadataValueItem>;
+export type UpdateHeartbeatRequestMetadataValueItem = IncidentMetadataValueCase1ItemCase1;
+export type UpdateHeartbeatRequestMetadataValueList = Array<IncidentMetadataValueCase1ItemCase1>;
 /** Custom metadata. Each key holds a list of values. A value is a string, written as `{type: "String", value}`, or a catalog reference, written as `{type, item_id, name, email}`. User references are returned as `u123` and team references as `t123`. Get a user's ID via [List team members](/docs/uptime/api/team-members/list/), and a team's ID via [List teams](/docs/uptime/api/teams/list/). Values under one key must all be the same type and can't repeat. An update replaces all of the heartbeat's metadata with the object. `{}` removes it all. Leave `metadata` out to keep it. */
 export type UpdateHeartbeatRequestMetadataMap = {
   [key: string]: UpdateHeartbeatRequestMetadataValueList | undefined;
 };
 export interface UpdateHeartbeatRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** Heartbeat name. */
   name?: string | undefined;
@@ -8820,7 +8852,7 @@ export interface UpdateHeartbeatRequest {
   grace?: number | undefined;
   /** ID of the heartbeat group this heartbeat belongs to. */
   heartbeatGroupId?: string | null | undefined;
-  /** A sort value you can set through the API. The dashboard doesn't use it to order heartbeats. */
+  /** A sort value you can set through the API. */
   sortIndex?: number | null | undefined;
   /** Whether to send an e-mail to the on-call person. Ignored while an escalation policy is set. */
   email?: boolean | undefined;
@@ -8842,7 +8874,7 @@ export interface UpdateHeartbeatRequest {
   maintenanceFrom?: string | null | undefined;
   /** End time of the daily maintenance window, like `03:00`. Required with `maintenance_from`. A window that ends before it starts runs overnight. Returned as `HH:MM:SS`, or `null` when no window is set. */
   maintenanceTo?: string | null | undefined;
-  /** Time zone of the maintenance window, as a short name like `Amsterdam` or an IANA name like `Europe/Amsterdam`. Returned as the short name. `null` means UTC. */
+  /** Time zone of the maintenance window, as an IANA name like `Europe/Amsterdam`. A short name like `Amsterdam` is also accepted. `null` means UTC. */
   maintenanceTimezone?: string | null | undefined;
   /** Days of the week the maintenance window applies to, any of `mon`, `tue`, `wed`, `thu`, `fri`, `sat` and `sun`. An overnight window counts for the day it starts. Order doesn't matter. */
   maintenanceDays?: UpdateHeartbeatRequestMaintenanceDaysList | undefined;
@@ -8851,7 +8883,7 @@ export interface UpdateHeartbeatRequest {
 }
 export interface UpdateHeartbeatGroupRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** Group name. */
   name?: string | undefined;
@@ -8866,13 +8898,24 @@ export interface UpdateHolidayModeRequest {
   /** When the holiday ends. Accepts an ISO 8601 time in the future. */
   holidayEndsAt: string;
 }
-/** Custom metadata. Each key holds a list of values. A value is a string, written as `{type: "String", value}`, or a catalog reference, written as `{type, item_id, name}`, plus `email` for a User. User references are returned as `u123` and team references as `t123`. Get a user's ID via [List team members](/docs/uptime/api/team-members/list/), and a team's ID via [List teams](/docs/uptime/api/teams/list/). To write metadata, give each key one value or a list of values. A value can be a plain string, `{value}`, or a reference as `{type, item_id}`, `{type, name}` or `{type, email}`. An update replaces all of the incident's metadata, including keys Better Stack added such as `Origin`, and `{}` removes it all. */
-export type UpdateIncidentRequestMetadataMap = { [key: string]: unknown | undefined };
+export type UpdateIncidentRequestMetadataValueCase1ItemCase1 = IncidentMetadataValueCase1ItemCase1;
+export type UpdateIncidentRequestMetadataValueCase1Item =
+  | string
+  | IncidentMetadataValueCase1ItemCase1;
+export type UpdateIncidentRequestMetadataValueCase1List =
+  Array<UpdateIncidentRequestMetadataValueCase1Item>;
+export type UpdateIncidentRequestMetadataValue =
+  | string
+  | UpdateIncidentRequestMetadataValueCase1List;
+/** Custom metadata. Each key holds a list of values. A value is a string, written as `{type: "String", value}`, or a catalog reference, written as `{type, item_id, name}`, plus `email` for a User. User references are returned as `u123` and team references as `t123`. Get a user's ID via [List team members](/docs/uptime/api/team-members/list/), and a team's ID via [List teams](/docs/uptime/api/teams/list/). To write metadata, give each key a plain string or a list of values. A value in the list can be a plain string, `{value}`, or a reference as `{type, item_id}`, `{type, name}` or `{type, email}`. An update replaces all of the incident's metadata, including keys Better Stack added such as `Origin`, and `{}` removes it all. */
+export type UpdateIncidentRequestMetadataMap = {
+  [key: string]: UpdateIncidentRequestMetadataValue | undefined;
+};
 export interface UpdateIncidentRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
-  /** Custom metadata. Each key holds a list of values. A value is a string, written as `{type: "String", value}`, or a catalog reference, written as `{type, item_id, name}`, plus `email` for a User. User references are returned as `u123` and team references as `t123`. Get a user's ID via [List team members](/docs/uptime/api/team-members/list/), and a team's ID via [List teams](/docs/uptime/api/teams/list/). To write metadata, give each key one value or a list of values. A value can be a plain string, `{value}`, or a reference as `{type, item_id}`, `{type, name}` or `{type, email}`. An update replaces all of the incident's metadata, including keys Better Stack added such as `Origin`, and `{}` removes it all. */
+  /** Custom metadata. Each key holds a list of values. A value is a string, written as `{type: "String", value}`, or a catalog reference, written as `{type, item_id, name}`, plus `email` for a User. User references are returned as `u123` and team references as `t123`. Get a user's ID via [List team members](/docs/uptime/api/team-members/list/), and a team's ID via [List teams](/docs/uptime/api/teams/list/). To write metadata, give each key a plain string or a list of values. A value in the list can be a plain string, `{value}`, or a reference as `{type, item_id}`, `{type, name}` or `{type, email}`. An update replaces all of the incident's metadata, including keys Better Stack added such as `Origin`, and `{}` removes it all. */
   metadata: UpdateIncidentRequestMetadataMap;
 }
 /** Files to attach, as upload IDs. Get one by creating a file upload and sending the file with its `upload_command`. Up to 10 files of up to 10 MB each per request, counting `attachment_urls`. On update, the files are added to the comment's existing files. An upload expires after a day. An upload can be attached only once, and only in the organization that created it. */
@@ -8882,7 +8925,7 @@ export type UpdateIncidentCommentRequestAttachmentUrlsList = Array<string>;
 export interface UpdateIncidentCommentRequest {
   incidentId: string;
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** The comment text in Markdown, up to 100,000 characters. A user mention you send can name the user by `u123` or their e-mail. Responses name each mentioned user by `u123`. Get the user ID via [List team members](/docs/uptime/api/team-members/list/). */
   content?: string | undefined;
@@ -8893,7 +8936,7 @@ export interface UpdateIncidentCommentRequest {
 }
 export interface UpdateIncidentGroupRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** The group's name, up to 100 characters. `null` when it has none. Send `null` or an empty string to remove it. */
   name: string | null;
@@ -9023,7 +9066,7 @@ export type UpdateIncidentsAmazonSnsIntegrationRequestStartedAlertIdFieldMatchTy
   | "match_between"
   | "match_regex"
   | "match_everything";
-/** How to extract the alert ID from the notification that starts an incident, with the same keys as `cause_field`. Later notifications acknowledge or resolve the open incident with the same alert ID. Required when `acknowledged_rule_type` or `resolved_rule_type` isn't `unused`. */
+/** How to extract the alert ID from the notification that starts an incident, with the same keys as `cause_field`. Defaults to the whole message. Later notifications acknowledge or resolve the open incident with the same alert ID. Required when `acknowledged_rule_type` or `resolved_rule_type` isn't `unused`. */
 export interface UpdateIncidentsAmazonSnsIntegrationRequestStartedAlertIdField {
   /** The metadata key a custom field's value is saved under. Custom fields require it, and it must be unique within its list. Not used by the cause, title and alert ID fields. */
   name?: string | null | undefined;
@@ -9381,20 +9424,20 @@ export interface UpdateIncidentsAmazonSnsIntegrationRequestResolvedRulesItem {
 export type UpdateIncidentsAmazonSnsIntegrationRequestResolvedRulesList =
   Array<UpdateIncidentsAmazonSnsIntegrationRequestResolvedRulesItem>;
 export type UpdateIncidentsAmazonSnsIntegrationRequestMetadataValueItem =
-  CreateHeartbeatRequestMetadataValueItem;
+  IncidentMetadataValueCase1ItemCase1;
 export type UpdateIncidentsAmazonSnsIntegrationRequestMetadataValueList =
-  Array<CreateHeartbeatRequestMetadataValueItem>;
+  Array<IncidentMetadataValueCase1ItemCase1>;
 /** Custom metadata. Each key holds a list of values. A value is a string, written as `{type: "String", value}`, or a catalog reference, written as `{type, item_id, name, email}`. User references are returned as `u123` and team references as `t123`. Get a user's ID via [List team members](/docs/uptime/api/team-members/list/), and a team's ID via [List teams](/docs/uptime/api/teams/list/). A key accepts a single value or a list. Values under one key must all be the same type and can't repeat. An update replaces all of the integration's metadata with the object, `{}` removes it all, and leaving `metadata` out keeps it. */
 export type UpdateIncidentsAmazonSnsIntegrationRequestMetadataMap = {
   [key: string]: UpdateIncidentsAmazonSnsIntegrationRequestMetadataValueList | undefined;
 };
 export interface UpdateIncidentsAmazonSnsIntegrationRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** The name of the Amazon SNS integration shown in the dashboard. */
   name?: string | null | undefined;
-  /** ID of the escalation policy for alerts, or `null` to alert the current on-call person directly. Returned as a string. */
+  /** ID of the escalation policy for alerts, or `null` to alert the current on-call person directly. */
   escalationPolicyId?: string | null | undefined;
   /** Whether the integration is paused. A paused integration opens no incidents. */
   paused?: boolean | undefined;
@@ -9434,7 +9477,7 @@ export interface UpdateIncidentsAmazonSnsIntegrationRequest {
   causeField?: UpdateIncidentsAmazonSnsIntegrationRequestCauseField | null | undefined;
   /** How to extract a custom incident title from the notification that starts an incident, with the same keys as `cause_field`. By default, the title is the whole SNS `Subject`, with `field_target` set to `sns_envelope`, `target_field` to `Subject` and `match_type` to `match_everything`. `null` extracts no title. */
   titleField?: UpdateIncidentsAmazonSnsIntegrationRequestTitleField | null | undefined;
-  /** How to extract the alert ID from the notification that starts an incident, with the same keys as `cause_field`. Later notifications acknowledge or resolve the open incident with the same alert ID. Required when `acknowledged_rule_type` or `resolved_rule_type` isn't `unused`. */
+  /** How to extract the alert ID from the notification that starts an incident, with the same keys as `cause_field`. Defaults to the whole message. Later notifications acknowledge or resolve the open incident with the same alert ID. Required when `acknowledged_rule_type` or `resolved_rule_type` isn't `unused`. */
   startedAlertIdField?:
     | UpdateIncidentsAmazonSnsIntegrationRequestStartedAlertIdField
     | null
@@ -9475,7 +9518,7 @@ export interface UpdateIncidentsAmazonSnsIntegrationRequest {
 }
 export interface UpdateIncidentsAwsCloudwatchIntegrationRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** Integration name. */
   name?: string | null | undefined;
@@ -9500,7 +9543,7 @@ export interface UpdateIncidentsAwsCloudwatchIntegrationRequest {
 }
 export interface UpdateIncidentsAzureIntegrationRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** Integration name. */
   name?: string | null | undefined;
@@ -9527,7 +9570,7 @@ export interface UpdateIncidentsAzureIntegrationRequest {
 export type UpdateIncidentsDatadogIntegrationRequestAlertingRule = "alert" | "alert_and_warn";
 export interface UpdateIncidentsDatadogIntegrationRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** Integration name. */
   name?: string | null | undefined;
@@ -9554,7 +9597,7 @@ export interface UpdateIncidentsDatadogIntegrationRequest {
 }
 export interface UpdateIncidentsElasticIntegrationRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** Integration name. */
   name?: string | null | undefined;
@@ -9579,7 +9622,7 @@ export interface UpdateIncidentsElasticIntegrationRequest {
 }
 export interface UpdateIncidentsGoogleMonitoringIntegrationRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** Integration name. */
   name?: string | null | undefined;
@@ -9604,7 +9647,7 @@ export interface UpdateIncidentsGoogleMonitoringIntegrationRequest {
 }
 export interface UpdateIncidentsGrafanaIntegrationRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** Integration name. */
   name?: string | null | undefined;
@@ -10071,20 +10114,20 @@ export interface UpdateIncidentsIncomingEmailIntegrationRequestResolvedRulesItem
 export type UpdateIncidentsIncomingEmailIntegrationRequestResolvedRulesList =
   Array<UpdateIncidentsIncomingEmailIntegrationRequestResolvedRulesItem>;
 export type UpdateIncidentsIncomingEmailIntegrationRequestMetadataValueItem =
-  CreateHeartbeatRequestMetadataValueItem;
+  IncidentMetadataValueCase1ItemCase1;
 export type UpdateIncidentsIncomingEmailIntegrationRequestMetadataValueList =
-  Array<CreateHeartbeatRequestMetadataValueItem>;
+  Array<IncidentMetadataValueCase1ItemCase1>;
 /** Custom metadata. Each key holds a list of values. A value is a string, written as `{type: "String", value}`, or a catalog reference, written as `{type, item_id, name, email}`. User references are returned as `u123` and team references as `t123`. Get a user's ID via [List team members](/docs/uptime/api/team-members/list/), and a team's ID via [List teams](/docs/uptime/api/teams/list/). A key accepts a single value or a list. Values under one key must all be the same type and can't repeat. An update replaces all of the integration's metadata with the object, `{}` removes it all, and leaving `metadata` out keeps it. */
 export type UpdateIncidentsIncomingEmailIntegrationRequestMetadataMap = {
   [key: string]: UpdateIncidentsIncomingEmailIntegrationRequestMetadataValueList | undefined;
 };
 export interface UpdateIncidentsIncomingEmailIntegrationRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** The name of the e-mail integration shown in the dashboard. */
   name?: string | null | undefined;
-  /** ID of the escalation policy for alerts, or `null` to alert the current on-call person directly. Returned as a string. */
+  /** ID of the escalation policy for alerts, or `null` to alert the current on-call person directly. */
   escalationPolicyId?: string | null | undefined;
   /** Whether the integration is paused. A paused integration opens no incidents. */
   paused?: boolean | undefined;
@@ -10668,20 +10711,20 @@ export interface UpdateIncidentsIncomingWebhookIntegrationRequestResolvedRulesIt
 export type UpdateIncidentsIncomingWebhookIntegrationRequestResolvedRulesList =
   Array<UpdateIncidentsIncomingWebhookIntegrationRequestResolvedRulesItem>;
 export type UpdateIncidentsIncomingWebhookIntegrationRequestMetadataValueItem =
-  CreateHeartbeatRequestMetadataValueItem;
+  IncidentMetadataValueCase1ItemCase1;
 export type UpdateIncidentsIncomingWebhookIntegrationRequestMetadataValueList =
-  Array<CreateHeartbeatRequestMetadataValueItem>;
+  Array<IncidentMetadataValueCase1ItemCase1>;
 /** Custom metadata. Each key holds a list of values. A value is a string, written as `{type: "String", value}`, or a catalog reference, written as `{type, item_id, name, email}`. User references are returned as `u123` and team references as `t123`. Get a user's ID via [List team members](/docs/uptime/api/team-members/list/), and a team's ID via [List teams](/docs/uptime/api/teams/list/). A key accepts a single value or a list. Values under one key must all be the same type and can't repeat. An update replaces all of the integration's metadata with the object, `{}` removes it all, and leaving `metadata` out keeps it. */
 export type UpdateIncidentsIncomingWebhookIntegrationRequestMetadataMap = {
   [key: string]: UpdateIncidentsIncomingWebhookIntegrationRequestMetadataValueList | undefined;
 };
 export interface UpdateIncidentsIncomingWebhookIntegrationRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** The name of the incoming webhook shown in the dashboard. */
   name?: string | null | undefined;
-  /** ID of the escalation policy for alerts, or `null` to alert the current on-call person directly. Returned as a string. */
+  /** ID of the escalation policy for alerts, or `null` to alert the current on-call person directly. */
   escalationPolicyId?: string | null | undefined;
   /** Whether the integration is paused. A paused integration opens no incidents. */
   paused?: boolean | undefined;
@@ -10768,7 +10811,7 @@ export type UpdateIncidentsJiraIntegrationRequestJiraFieldsMap = {
 };
 export interface UpdateIncidentsJiraIntegrationRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** Integration name. `null` while the integration is still being connected. */
   name?: string | null | undefined;
@@ -10797,7 +10840,7 @@ export type UpdateIncidentsLinearIntegrationRequestLinearLabelsList =
   Array<UpdateIncidentsLinearIntegrationRequestLinearLabelsItem>;
 export interface UpdateIncidentsLinearIntegrationRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** Integration name. */
   name?: string | undefined;
@@ -10827,7 +10870,7 @@ export interface UpdateIncidentsLinearIntegrationRequest {
 export type UpdateIncidentsNewRelicIntegrationRequestAlertingRule = "alert" | "alert_and_warn";
 export interface UpdateIncidentsNewRelicIntegrationRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** Integration name. */
   name?: string | null | undefined;
@@ -10882,7 +10925,7 @@ export type UpdateIncidentsOutgoingEmailIntegrationRequestTemplatesList =
   Array<UpdateIncidentsOutgoingEmailIntegrationRequestTemplatesItem>;
 export interface UpdateIncidentsOutgoingEmailIntegrationRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** The integration's name, shown in the dashboard. */
   name?: string | null | undefined;
@@ -10911,7 +10954,7 @@ export type UpdateIncidentsOutgoingPagerdutyIntegrationRequestSeverity =
   | "critical";
 export interface UpdateIncidentsOutgoingPagerdutyIntegrationRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** Integration name. */
   name?: string | undefined;
@@ -10922,8 +10965,8 @@ export interface UpdateIncidentsOutgoingPagerdutyIntegrationRequest {
   /** Whether to notify this PagerDuty integration alongside the primary responder for incidents with no escalation policy. For an incident with an escalation policy, it's notified only when a step of that policy notifies it. */
   notifyAlongsidePrimaryResponder?: boolean | undefined;
 }
-/** How the `$METADATA` variables in the URL and `body_template` render. */
-export type UpdateIncidentsOutgoingWebhookIntegrationRequestMetadataApiVersion = "v2" | "v3";
+/** How metadata, and team and user IDs, render in the URL, in `body_template` and in the body sent without a template. Leave it out to start a new webhook on `v4`. On update, leaving it out keeps the webhook's version. */
+export type UpdateIncidentsOutgoingWebhookIntegrationRequestMetadataApiVersion = "v2" | "v3" | "v4";
 /** The HTTP method of the request, `post` by default. A GET request is sent without a body. */
 export type UpdateIncidentsOutgoingWebhookIntegrationRequestCustomWebhookTemplateAttributesHttpMethod =
   | "head"
@@ -10951,28 +10994,31 @@ export type UpdateIncidentsOutgoingWebhookIntegrationRequestCustomWebhookTemplat
 /** Names of saved headers to remove, in any letter case. Can't be sent with `headers_template`. */
 export type UpdateIncidentsOutgoingWebhookIntegrationRequestCustomWebhookTemplateAttributesRemoveHeadersList =
   Array<string>;
-/** Custom request method, headers, body and basic authentication. Without a custom template, an `incident_change` or `monitor_change` webhook sends the incident or monitor under `data`, with what happened in `event`, such as `started` or `created`. Without a custom template, an `on_call_change` webhook sends the on-call schedule's `message`, `emails`, `on_holiday_emails`, `change`, `calendar_id`, `calendar_name` and `primary_calendar` under `data`. Returned as `custom_webhook_template`. */
+/** Custom request method, headers, body and basic authentication. Without a custom template, an `incident_change` or `monitor_change` webhook sends the incident or monitor under `data`, with what happened in `event`, such as `started` or `created`. Without a custom template, an `on_call_change` webhook sends the on-call schedule's `message`, `emails`, `on_holiday_emails`, `change`, `calendar_id`, `calendar_name` and `primary_calendar` under `data`. Returned as `custom_webhook_template`. On update, the template fields you send change and the others stay as saved. Change headers by name with `set_headers` and `remove_headers`. On update, send a template field as `null` to remove it, which sets `http_method` back to `post`. Send `null` in place of the object to remove the template, so the webhook sends its standard body. */
 export interface UpdateIncidentsOutgoingWebhookIntegrationRequestCustomWebhookTemplateAttributes {
-  /** ID of the template saved on the integration. */
+  /** The ID of the template saved on the integration. You can leave it out, since an update always changes the saved template. Any other ID is refused. */
   id?: string | undefined;
   /** The HTTP method of the request, `post` by default. A GET request is sent without a body. */
   httpMethod?:
     | UpdateIncidentsOutgoingWebhookIntegrationRequestCustomWebhookTemplateAttributesHttpMethod
     | (string & {})
+    | null
     | undefined;
   /** Custom request headers, as a list of objects with `name` and `value`. Header values are sent as written, without template variables. */
   headersTemplate?:
     | UpdateIncidentsOutgoingWebhookIntegrationRequestCustomWebhookTemplateAttributesHeadersTemplateList
+    | null
     | undefined;
   /** Request body template, as text or as a JSON object. Reads return it as text. An `incident_change` template can use `$INCIDENT_ID`, `$INCIDENT_URL`, `$NAME`, `$STATUS`, `$CAUSE`, `$URL`, `$HTTP_METHOD`, `$MONITOR_ID`, `$RESOURCE_ID`, `$RESOURCE_TYPE`, `$TEAM_ID`, `$TEAM_NAME`, `$INCIDENT_GROUP_ID`, `$REQUESTER`, `$STARTED_AT`, `$ACKNOWLEDGED_AT`, `$ACKNOWLEDGED_BY`, `$RESOLVED_AT`, `$RESOLVED_BY`, `$RESPONSE_URL`, `$RESPONSE_CONTENT`, `$RESPONSE_OPTIONS`, `$SCREENSHOT_URL`, `$INTEGRATION_IMAGE_URL`, `$REGIONS`, `$ESCALATION_POLICY_ID`, `$CALL`, `$SMS`, `$EMAIL`, `$PUSH`, `$CRITICAL_ALERT`, `$INTEGRATION_ALERT_ID`, `$PLAYWRIGHT_SUMMARY`, `$COMMENT_ID`, `$COMMENT_CONTENT`, `$COMMENT_CREATED_AT`, `$COMMENT_AUTHOR_NAME` and `$COMMENT_AUTHOR_EMAIL`. A `monitor_change` template can use `$MONITOR_ID`, `$PRONOUNCEABLE_NAME`, `$URL`, `$MONITOR_TYPE`, `$STATUS`, `$MONITOR_GROUP_ID`, `$ESCALATION_POLICY_ID`, `$EXPIRATION_ESCALATION_POLICY_ID`, `$LAST_CHECKED_AT`, `$REQUIRED_KEYWORD`, `$VERIFY_SSL`, `$CHECK_FREQUENCY`, `$CALL`, `$SMS`, `$EMAIL`, `$PUSH`, `$CRITICAL_ALERT`, `$TEAM_WAIT`, `$HTTP_METHOD`, `$REQUEST_TIMEOUT`, `$RECOVERY_PERIOD`, `$REQUEST_BODY`, `$PAUSED_AT`, `$SSL_EXPIRATION`, `$DOMAIN_EXPIRATION`, `$REGIONS` and `$PORT`. An `on_call_change` template can use `$MESSAGE`, `$EMAILS`, `$EMAILS_JSON_ARRAY`, `$ON_HOLIDAY_EMAILS`, `$ON_HOLIDAY_EMAILS_JSON_ARRAY`, `$CHANGE`, `$ON_CALL_CALENDAR_ID`, `$ON_CALL_CALENDAR_NAME` and `$DEFAULT_ON_CALL_CALENDAR`. Incident and monitor templates can also use the [metadata variables](/docs/uptime/webhooks/#metadata-variables). A time such as `$STARTED_AT` renders like `2026-07-01 12:00:00 UTC`, and the same name ending in `_ISO8601` renders it in ISO 8601. A variable that holds a list, such as `$REGIONS` or `$EMAILS_JSON_ARRAY`, renders as JSON, so put it in the template without quotes. */
   bodyTemplate?:
     | UpdateIncidentsOutgoingWebhookIntegrationRequestCustomWebhookTemplateAttributesBodyTemplate
+    | null
     | undefined;
   /** The username for basic authentication. Set both username and password, or neither. */
-  authUsername?: string | Redacted.Redacted<string> | undefined;
+  authUsername?: string | Redacted.Redacted<string> | null | undefined;
   /** The password for basic authentication. Set both username and password, or neither. */
-  authPassword?: string | Redacted.Redacted<string> | undefined;
-  /** Send `true` with a new template that has no `body_template` to start from the default body for its `trigger_type`, as the form in the web app does. Has no effect on a saved template sent with its `id`, or when it's the only field you send. */
+  authPassword?: string | Redacted.Redacted<string> | null | undefined;
+  /** Whether to fill the body of a new template with the default body for the integration's `trigger_type`, as the form in the web app does. Applies only when the integration has no template yet, `body_template` is left out and you send at least one other template field. */
   defaultBody?: boolean | undefined;
   /** Headers to set by name. Each replaces a saved header of the same name, in any letter case, and the other saved headers stay. Can't be sent with `headers_template`. */
   setHeaders?:
@@ -10985,13 +11031,13 @@ export interface UpdateIncidentsOutgoingWebhookIntegrationRequestCustomWebhookTe
 }
 export interface UpdateIncidentsOutgoingWebhookIntegrationRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** The integration's name, shown in the dashboard. */
   name?: string | null | undefined;
   /** The URL the webhook is sent to. For an `incident_change` webhook, it can use the `$INCIDENT_ID`, `$TEAM_ID` and `$METADATA` variables. */
   url?: string | undefined;
-  /** How the `$METADATA` variables in the URL and `body_template` render. */
+  /** How metadata, and team and user IDs, render in the URL, in `body_template` and in the body sent without a template. Leave it out to start a new webhook on `v4`. On update, leaving it out keeps the webhook's version. */
   metadataApiVersion?:
     | UpdateIncidentsOutgoingWebhookIntegrationRequestMetadataApiVersion
     | (string & {})
@@ -11008,14 +11054,17 @@ export interface UpdateIncidentsOutgoingWebhookIntegrationRequest {
   onIncidentComment?: boolean | undefined;
   /** Whether to send the webhook when the on-call person is alerted about an incident without an escalation policy. Only for an `incident_change` webhook. */
   notifyAlongsidePrimaryResponder?: boolean | undefined;
-  /** Custom request method, headers, body and basic authentication. Without a custom template, an `incident_change` or `monitor_change` webhook sends the incident or monitor under `data`, with what happened in `event`, such as `started` or `created`. Without a custom template, an `on_call_change` webhook sends the on-call schedule's `message`, `emails`, `on_holiday_emails`, `change`, `calendar_id`, `calendar_name` and `primary_calendar` under `data`. Returned as `custom_webhook_template`. */
+  /** Whether the integration is paused. A paused integration sends no webhooks. The integration pauses itself when your URL keeps refusing webhooks or says it's gone. Send `true` to pause it. On update, `false` unpauses it and starts the count of refused webhooks over. On update, leave it out to keep a pause the integration made itself. */
+  paused?: boolean | undefined;
+  /** Custom request method, headers, body and basic authentication. Without a custom template, an `incident_change` or `monitor_change` webhook sends the incident or monitor under `data`, with what happened in `event`, such as `started` or `created`. Without a custom template, an `on_call_change` webhook sends the on-call schedule's `message`, `emails`, `on_holiday_emails`, `change`, `calendar_id`, `calendar_name` and `primary_calendar` under `data`. Returned as `custom_webhook_template`. On update, the template fields you send change and the others stay as saved. Change headers by name with `set_headers` and `remove_headers`. On update, send a template field as `null` to remove it, which sets `http_method` back to `post`. Send `null` in place of the object to remove the template, so the webhook sends its standard body. */
   customWebhookTemplateAttributes?:
     | UpdateIncidentsOutgoingWebhookIntegrationRequestCustomWebhookTemplateAttributes
+    | null
     | undefined;
 }
 export interface UpdateIncidentsPrometheusIntegrationRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** Integration name. */
   name?: string | null | undefined;
@@ -11058,13 +11107,13 @@ export interface UpdateIncidentsSlackIntegrationRequestChannelInviteesItem {
 /** Who is invited to incident channels. Replaces the whole list. */
 export type UpdateIncidentsSlackIntegrationRequestChannelInviteesList =
   Array<UpdateIncidentsSlackIntegrationRequestChannelInviteesItem>;
-/** Type of routing target. - `team`: A team, notified through the channels turned on in this entry. - `policy`: An escalation policy. - `escalation_policy`: An escalation policy, the same as `policy`. */
+/** Type of routing target. - `team`: A team, notified through the channels turned on in this entry. - `policy`: An escalation policy, which alerts through its own steps. - `escalation_policy`: An escalation policy, the same as `policy`. */
 export type UpdateIncidentsSlackIntegrationRequestAlertOptionsItemType =
   | "team"
   | "policy"
   | "escalation_policy";
 export interface UpdateIncidentsSlackIntegrationRequestAlertOptionsItem {
-  /** Type of routing target. - `team`: A team, notified through the channels turned on in this entry. - `policy`: An escalation policy. - `escalation_policy`: An escalation policy, the same as `policy`. */
+  /** Type of routing target. - `team`: A team, notified through the channels turned on in this entry. - `policy`: An escalation policy, which alerts through its own steps. - `escalation_policy`: An escalation policy, the same as `policy`. */
   type?: UpdateIncidentsSlackIntegrationRequestAlertOptionsItemType | (string & {}) | undefined;
   /** A team's ID from [List teams](/docs/uptime/api/teams/list/), such as `t123`, or an escalation policy's ID from [List escalation policies](/docs/uptime/api/list-all-escalation-policies/). */
   id?: string | undefined;
@@ -11110,7 +11159,7 @@ export type UpdateIncidentsSlackIntegrationRequestStatusPageUpdateResourcesList 
   Array<UpdateIncidentsSlackIntegrationRequestStatusPageUpdateResourcesItem>;
 export interface UpdateIncidentsSlackIntegrationRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** How incidents are posted to Slack. */
   integrationType?:
@@ -11156,7 +11205,7 @@ export interface UpdateIncidentsSlackIntegrationRequest {
 }
 export interface UpdateIncidentsSplunkOnCallIntegrationRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** Integration name. */
   name?: string | null | undefined;
@@ -11165,14 +11214,14 @@ export interface UpdateIncidentsSplunkOnCallIntegrationRequest {
   /** Whether incidents without an escalation policy are sent to Splunk On-Call when the on-call person is alerted. An incident with an escalation policy is sent only when a step of that policy notifies this integration. */
   notifyAlongsidePrimaryResponder?: boolean | undefined;
 }
-export type UpdateMetadataRequestValuesItem = CreateHeartbeatRequestMetadataValueItem;
+export type UpdateMetadataRequestValuesItem = IncidentMetadataValueCase1ItemCase1;
 /** Values attached to the key. Required on create. An update replaces all current values, and an empty list removes the key. */
-export type UpdateMetadataRequestValuesList = Array<CreateHeartbeatRequestMetadataValueItem>;
+export type UpdateMetadataRequestValuesList = Array<IncidentMetadataValueCase1ItemCase1>;
 export interface UpdateMetadataRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
-  /** Type of object this metadata is attached to, one of `Monitor`, `Heartbeat`, `Incident`, `WebhookIntegration`, `EmailIntegration`, `IncomingWebhook`, `AmazonSnsIntegration` or `CallRouting`. Create and update accept every type except `CallRouting`. Changing it together with `owner_id` moves the key to another object. */
+  /** Type of object this metadata is attached to, one of `Monitor`, `Heartbeat`, `Incident`, `WebhookIntegration`, `EmailIntegration`, `IncomingWebhook`, `AmazonSnsIntegration` or `CallRouting`. Create and update accept every type except `CallRouting`. Changing it together with `owner_id` moves the key to another object. An update that sends it without `owner_id` is refused. */
   ownerType?: string | undefined;
   /** ID of the object this metadata is attached to. */
   ownerId?: string | undefined;
@@ -11198,7 +11247,7 @@ export type UpdateMonitorRequestMonitorType =
 /** How long checks must keep passing before the incident resolves, in seconds. */
 export type UpdateMonitorRequestRecoveryPeriod = 0 | 60 | 180 | 300 | 900 | 1800 | 3600 | 7200;
 export type UpdateMonitorRequestRequestHeadersItem = CreateMonitorRequestRequestHeadersItem;
-/** Custom request headers, as a list of `{name, value}` objects. A list replaces all headers, and an empty list removes them all. */
+/** Custom request headers, as a list of `{name, value}` objects. A list replaces all headers, and an empty list removes them all. Leave a header out to remove it. Send a header back with its `id`, as a read returns it, to keep that header and update its `name` or `value`. An `id` that isn't one of the monitor's headers is refused. The same `id` sent twice is refused. A header with `_destroy` is refused. */
 export type UpdateMonitorRequestRequestHeadersList = Array<CreateMonitorRequestRequestHeadersItem>;
 /** HTTP status codes from `100` to `599` that count as up. A `3xx` code needs `follow_redirects` set to `false`. Required for `expected_status_code` monitors. */
 export type UpdateMonitorRequestExpectedStatusCodesList = Array<number>;
@@ -11216,15 +11265,15 @@ export type UpdateMonitorRequestMaintenanceDaysList = Array<string>;
 export type UpdateMonitorRequestEnvironmentVariablesMap = {
   [key: string]: string | Redacted.Redacted<string> | null | undefined;
 };
-export type UpdateMonitorRequestMetadataValueItem = CreateHeartbeatRequestMetadataValueItem;
-export type UpdateMonitorRequestMetadataValueList = Array<CreateHeartbeatRequestMetadataValueItem>;
+export type UpdateMonitorRequestMetadataValueItem = IncidentMetadataValueCase1ItemCase1;
+export type UpdateMonitorRequestMetadataValueList = Array<IncidentMetadataValueCase1ItemCase1>;
 /** Custom metadata. Each key holds a list of values. A value is a string, written as `{type: "String", value}`, or a catalog reference, written as `{type, item_id, name, email}`. User references are returned as `u123` and team references as `t123`. Get a user's ID via [List team members](/docs/uptime/api/team-members/list/), and a team's ID via [List teams](/docs/uptime/api/teams/list/). Values under one key must all be the same type and can't repeat. */
 export type UpdateMonitorRequestMetadataMap = {
   [key: string]: UpdateMonitorRequestMetadataValueList | undefined;
 };
 export interface UpdateMonitorRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** The URL of your website, or the host to check for `ping`, `tcp`, `udp`, `smtp`, `pop`, `imap` and `dns` monitors, without a protocol. `null` on `playwright` monitors. Required for every type except `playwright`, which accepts `scenario_name` instead. */
   url?: string | null | undefined;
@@ -11250,7 +11299,7 @@ export interface UpdateMonitorRequest {
   httpMethod?: string | undefined;
   /** The body of the request. A `dns` monitor requires it. Set it to the domain to query. A `udp` monitor sends it as its content. Must be empty for `get`, `head` and `options` requests. */
   requestBody?: string | null | undefined;
-  /** Custom request headers, as a list of `{name, value}` objects. A list replaces all headers, and an empty list removes them all. */
+  /** Custom request headers, as a list of `{name, value}` objects. A list replaces all headers, and an empty list removes them all. Leave a header out to remove it. Send a header back with its `id`, as a read returns it, to keep that header and update its `name` or `value`. An `id` that isn't one of the monitor's headers is refused. The same `id` sent twice is refused. A header with `_destroy` is refused. */
   requestHeaders?: UpdateMonitorRequestRequestHeadersList | undefined;
   /** HTTP status codes from `100` to `599` that count as up. A `3xx` code needs `follow_redirects` set to `false`. Required for `expected_status_code` monitors. */
   expectedStatusCodes?: UpdateMonitorRequestExpectedStatusCodesList | undefined;
@@ -11298,7 +11347,7 @@ export interface UpdateMonitorRequest {
   maintenanceFrom?: string | null | undefined;
   /** End of the daily maintenance window, as `HH:MM:SS`, like `03:00:00`. Required with `maintenance_from`. `null` when no window is set. */
   maintenanceTo?: string | null | undefined;
-  /** The time zone of the maintenance window, as a Rails time zone name like `Amsterdam` or its IANA ID like `Europe/Amsterdam`. `null` when it isn't set, which works as UTC. */
+  /** The time zone of the maintenance window, as an IANA name like `Europe/Amsterdam`. A short name like `Amsterdam` is also accepted. `null` when it isn't set, which works as UTC. */
   maintenanceTimezone?: string | null | undefined;
   /** Days of the week the maintenance window applies to, any of `mon`, `tue`, `wed`, `thu`, `fri`, `sat` and `sun`. An overnight window belongs to the day it starts. Order doesn't matter. */
   maintenanceDays?: UpdateMonitorRequestMaintenanceDaysList | undefined;
@@ -11313,7 +11362,7 @@ export interface UpdateMonitorRequest {
 }
 export interface UpdateMonitorGroupRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** Group name. */
   name?: string | undefined;
@@ -11329,7 +11378,7 @@ export interface UpdateOnCallEventRequest {
   id: string;
   /** ID of the on-call event. */
   eventId: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when `id` is `default` and you can access more than one team. */
   teamId?: string | undefined;
   /** E-mail addresses of the people on call for this event. Each must be a responder in the schedule's team. */
   users?: UpdateOnCallEventRequestUsersList | undefined;
@@ -11343,7 +11392,7 @@ export interface UpdateOnCallEventRequest {
 export interface UpdateOnCallScheduleRequest {
   /** ID of the on-call schedule, as [List on-call schedules](/docs/uptime/api/list-all-existing-on-call-calendars/) returns it. */
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** Schedule name. `null` only on a primary schedule without a name of its own. Required on create. */
   name?: string | null | undefined;
@@ -11354,7 +11403,7 @@ export interface UpdateOnCallScheduleRequest {
 }
 export interface UpdateSeverityRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** The severity's name, unique within the team, ignoring case. */
   name?: string | undefined;
@@ -11373,7 +11422,7 @@ export interface UpdateSeverityRequest {
 }
 export interface UpdateSeverityGroupRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** Group name. */
   name?: string | undefined;
@@ -11409,7 +11458,7 @@ export type UpdateStatusPageRequestSectionsItemResourcesItemResourceType =
 /** The catalog value to show, a plain string or a catalog item. */
 export type UpdateStatusPageRequestSectionsItemResourcesItemCatalogReferenceValue =
   StatusPageSectionsItemResourcesItemCatalogReferenceValue;
-/** For a `CatalogReference` resource, the catalog value it shows, as on a status page resource. We find or create the catalog value, and it sets the resource's `resource_id`. A `resource_id` sent along with it is ignored. `null` for every other type. */
+/** For a `CatalogReference` resource, the catalog value it shows, as on a status page resource. Send it in place of `resource_id`, and the value is found, or created if it doesn't exist yet. `null` for every other type. */
 export type UpdateStatusPageRequestSectionsItemResourcesItemCatalogReference =
   StatusPageSectionsItemResourcesItemCatalogReference;
 /** How the resource is shown on the page. - `plain`: Shows only the current status. - `history`: Shows the current status and a history of it. - `intraday_history`: Shows the current status and a detailed history of it. - `response_times`: Shows a history of the status and a response times chart, for a monitor or a logs chart. - `intraday_response_times`: Shows a detailed history of the status and a response times chart, for a monitor or a logs chart. - `chart_only`: Shows only the chart, for a logs chart. */
@@ -11466,11 +11515,11 @@ export interface UpdateStatusPageRequestSectionsItemResourcesItem {
     | UpdateStatusPageRequestSectionsItemResourcesItemResourceType
     | (string & {})
     | undefined;
-  /** ID of the underlying monitor, heartbeat, group or other record. Required for a new resource. A `ManuallyTrackedItem` doesn't need it, since we create the item for you. Neither does a resource whose `catalog_reference` names a catalog value or whose `chart_id` names a dashboard chart. */
-  resourceId?: string | undefined;
-  /** For a `CatalogReference` resource, the catalog value it shows, as on a status page resource. We find or create the catalog value, and it sets the resource's `resource_id`. A `resource_id` sent along with it is ignored. `null` for every other type. */
+  /** ID of the underlying monitor, heartbeat, group or other record. Required for a new resource. A `ManuallyTrackedItem` doesn't need it, since we create the item for you. A `LogsChart` resource shows the chart in `chart_id` instead, and a `CatalogReference` resource the value in `catalog_reference`. `resource_id` is `null` for both. A `resource_id` sent for either is refused. */
+  resourceId?: string | null | undefined;
+  /** For a `CatalogReference` resource, the catalog value it shows, as on a status page resource. Send it in place of `resource_id`, and the value is found, or created if it doesn't exist yet. `null` for every other type. */
   catalogReference?: StatusPageSectionsItemResourcesItemCatalogReference | null | undefined;
-  /** For a `LogsChart` resource, the ID of the dashboard chart it shows, as on a status page resource. The chart must be on one of your organization's dashboards. The chart decides the resource's `resource_id`, so a `resource_id` sent with `chart_id` is ignored. `null` for every other type. */
+  /** For a `LogsChart` resource, the ID of the dashboard chart it shows, as on a status page resource. The chart must be on one of your organization's dashboards. `null` for every other type. */
   chartId?: string | null | undefined;
   /** Name shown publicly. Required for a new resource. */
   publicName?: string | undefined;
@@ -11515,7 +11564,7 @@ export interface UpdateStatusPageRequestSectionsItem {
 export type UpdateStatusPageRequestSectionsList = Array<UpdateStatusPageRequestSectionsItem>;
 export interface UpdateStatusPageRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** Company name shown on the page. */
   companyName?: string | undefined;
@@ -11523,7 +11572,7 @@ export interface UpdateStatusPageRequest {
   companyUrl?: string | null | undefined;
   /** Subdomain of the page's default address. Must be unique across Better Stack, up to 63 characters of letters, digits, dashes and underscores. */
   subdomain?: string | undefined;
-  /** Time zone the page shows times in, as a Rails time zone name such as `Tokyo` or an IANA ID such as `Europe/Prague`. Returned as the Rails name. */
+  /** Time zone the page shows times in, as an IANA name such as `Europe/Prague`. A short name such as `Tokyo` is also accepted. */
   timezone?: string | undefined;
   /** A host name you own to serve the page from, such as `status.example.com`. Point its CNAME record to `statuspage.betteruptime.com`. */
   customDomain?: string | null | undefined;
@@ -11557,9 +11606,9 @@ export interface UpdateStatusPageRequest {
   subscribable?: boolean | undefined;
   /** Whether to hide the page from search engines with a `noindex` tag. */
   hideFromSearchEngines?: boolean | undefined;
-  /** Whether visitors need a password to view the page. Off unless you turn it on or set `password`. */
+  /** Whether visitors need a password to view the page. Off unless you turn it on or set `password`. Turning it on needs a password, sent in `password` or saved earlier. */
   passwordEnabled?: boolean | undefined;
-  /** Password visitors enter to view the page. Never returned. Setting a password also turns on `password_enabled`, unless `password_enabled` is set too. An empty password removes the password and turns protection off. */
+  /** The password visitors enter to view the page. Never returned. Sending a password turns on `password_enabled`, unless the same request sends `password_enabled`. An empty password removes the password and turns off `password_enabled`. An empty password sent with `password_enabled` set to `true` is refused. */
   password?: string | Redacted.Redacted<string> | null | undefined;
   /** Whether visitors must sign in with SSO to view the page. Needs SSO set up for your organization, and can't be on together with `password_enabled`. */
   requireSso?: boolean | undefined;
@@ -11598,11 +11647,11 @@ export interface UpdateStatusPageRequest {
 }
 export interface UpdateStatusPageGroupRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** Group name. */
   name?: string | undefined;
-  /** Display order among the organization's status page groups. Lower values come first. Writes also accept it as `position`. */
+  /** Display order among the organization's status page groups. Lower values come first. */
   sortIndex?: number | null | undefined;
 }
 /** Type of the resource to show. Responses return a group as a monitor group or a heartbeat group, depending on what it groups. */
@@ -11670,17 +11719,17 @@ export interface UpdateStatusPageResourceRequestMarkAsDegradedMetadataRule {
 export interface UpdateStatusPageResourceRequest {
   statusPageId: string;
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** The ID of the section that holds this resource. Leave it out on create to put the resource in the page's first section, or in a new default section if the page has none. */
   statusPageSectionId?: string | undefined;
-  /** ID of the monitor, heartbeat or group to show. Send `resource_type` with it. Required for every type except `ManuallyTrackedItem`, a `LogsChart` sent with `chart_id` and a `CatalogReference` sent with `catalog_reference`. Leave it out for a manually tracked item to create a new one. */
-  resourceId?: string | undefined;
+  /** ID of the monitor, heartbeat or group to show. `null` for a `LogsChart` or `CatalogReference` resource. Send `resource_type` with it. Required for every type except `ManuallyTrackedItem`, `LogsChart` and `CatalogReference`. Leave it out for a manually tracked item to create a new one. Send `chart_id` for a `LogsChart` resource and `catalog_reference` for a `CatalogReference` resource instead. A `resource_id` sent for either is refused. */
+  resourceId?: string | null | undefined;
   /** Type of the resource to show. Responses return a group as a monitor group or a heartbeat group, depending on what it groups. */
   resourceType?: UpdateStatusPageResourceRequestResourceType | (string & {}) | undefined;
   /** For a `CatalogReference` resource, the catalog value it shows. Send it in place of `resource_id`, and the value is found, or created if it doesn't exist yet. A user's `item_id` is `u123` or their e-mail, and a team's is `t123`. Responses return them in the same form. Get a user's ID via [List team members](/docs/uptime/api/team-members/list/), and a team's ID via [List teams](/docs/uptime/api/teams/list/). `null` for every other type. */
   catalogReference?: CreateStatusPageResourceRequestCatalogReference | null | undefined;
-  /** For a `LogsChart` resource, the ID of the dashboard chart it shows. Send it in place of `resource_id`. Responses then return a `resource_id` of the resource's own, not the chart's ID. The chart must be on one of your organization's dashboards. The chart can't be a table, live tail, text or funnel chart. `null` for every other type. */
+  /** For a `LogsChart` resource, the ID of the dashboard chart it shows. Send it in place of `resource_id`. The chart must be on one of your organization's dashboards. The chart can't be a table, live tail, text or funnel chart. `null` for every other type. */
   chartId?: string | null | undefined;
   /** The name shown publicly on the status page. */
   publicName?: string | undefined;
@@ -11708,7 +11757,7 @@ export interface UpdateStatusPageResourceRequest {
 export interface UpdateStatusPageSectionRequest {
   statusPageId: string;
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** Section name. */
   name?: string | null | undefined;
@@ -11722,15 +11771,20 @@ export type UpdateStatusPageSubscriberRequestStatusPageResourceIdsList = Array<s
 export interface UpdateStatusPageSubscriberRequest {
   statusPageId: string;
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** Status page resources to follow. An empty list follows the whole page. Every ID must be a resource of this page other than a third-party service. Get the IDs via [List status page resources](/docs/uptime/api/list-existing-resources-of-a-status-page/). On update, the list replaces the previous selection. */
   statusPageResourceIds: UpdateStatusPageSubscriberRequestStatusPageResourceIdsList;
 }
+export type UpdateStatusReportRequestAffectedResourcesItem =
+  CreateStatusReportRequestAffectedResourcesItem;
+/** Affected resources and their current states. The status is `resolved`, `degraded` or `downtime` on a manual report, or `maintenance` on a maintenance report. A new manual report has at least one. On update, send it only for a maintenance report. On update, the list you send replaces the report's affected resources and must name at least one resource. On update of a recurring maintenance's occurrence that isn't resolved yet, the new list also applies to every later occurrence of the maintenance. */
+export type UpdateStatusReportRequestAffectedResourcesList =
+  Array<CreateStatusReportRequestAffectedResourcesItem>;
 export interface UpdateStatusReportRequest {
   statusPageId: string;
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** Report title. */
   title?: string | undefined;
@@ -11738,6 +11792,8 @@ export interface UpdateStatusReportRequest {
   startsAt?: string | undefined;
   /** When the report ends, or `null` when it has no end time. A maintenance report always has one, no earlier than `starts_at`. A manual report has no end time, so this has no effect on one. */
   endsAt?: string | null | undefined;
+  /** Affected resources and their current states. The status is `resolved`, `degraded` or `downtime` on a manual report, or `maintenance` on a maintenance report. A new manual report has at least one. On update, send it only for a maintenance report. On update, the list you send replaces the report's affected resources and must name at least one resource. On update of a recurring maintenance's occurrence that isn't resolved yet, the new list also applies to every later occurrence of the maintenance. */
+  affectedResources?: UpdateStatusReportRequestAffectedResourcesList | undefined;
 }
 export type UpdateStatusUpdateRequestAffectedResourcesItem =
   CreateStatusUpdateRequestAffectedResourcesItem;
@@ -11748,7 +11804,7 @@ export interface UpdateStatusUpdateRequest {
   statusPageId: string;
   statusReportId: string;
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** The update's text, shown to visitors. */
   message?: string | undefined;
@@ -11762,9 +11818,9 @@ export interface UpdateStatusUpdateRequest {
 export interface UpdateTeamMaintenanceRequest {
   /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
   teamId?: string | undefined;
-  /** Seconds from now until maintenance ends, as a positive whole number, such as `1800` for 30 minutes. At most 1000 years, which is 31556952000 seconds. */
+  /** Seconds from now until maintenance ends, as a positive whole number, such as `1800` for 30 minutes. */
   duration?: number | undefined;
-  /** When maintenance ends, as an ISO 8601 time in the future, at most 1000 years from now. */
+  /** When maintenance ends, as an ISO 8601 time in the future. */
   until?: string | undefined;
 }
 /** An object whose `errors` key holds the message. */
@@ -11775,6 +11831,8 @@ export interface IncidentsError {
   requiredAttributes?: unknown | undefined;
   /** Invalid attributes. */
   invalidAttributes?: unknown | undefined;
+  /** Reasons. */
+  reasons?: unknown | undefined;
   /** Allowed values. */
   allowedValues?: unknown | undefined;
   /** Unauthorized attributes. */
@@ -11793,8 +11851,8 @@ export const acknowledgeIncident: API.OperationMethod<
   AcknowledgeIncidentError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(3920, __c245, 0) as any as S.Schema<AcknowledgeIncidentRequest>,
-  output: __S(4001, __c250, 1) as any as S.Schema<Incident>,
+  input: __S(3584, __c224, 0) as any as S.Schema<AcknowledgeIncidentRequest>,
+  output: __S(3650, __c228, 2) as any as S.Schema<Incident>,
   errors: [Forbidden, NotFound, Conflict, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -11804,7 +11862,6 @@ export const acknowledgeIncident: API.OperationMethod<
 }));
 
 export type AvailabilityHeartbeatError =
-  | BadRequest
   | Forbidden
   | NotFound
   | UnprocessableEntity
@@ -11816,9 +11873,9 @@ export const availabilityHeartbeat: API.OperationMethod<
   AvailabilityHeartbeatError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(4304, __c269, 0) as any as S.Schema<AvailabilityHeartbeatRequest>,
-  output: __S(4320, __c270, 0) as any as S.Schema<AvailabilityHeartbeatResponse>,
-  errors: [BadRequest, Forbidden, NotFound, UnprocessableEntity],
+  input: __S(4016, __c251, 0) as any as S.Schema<AvailabilityHeartbeatRequest>,
+  output: __S(4032, __c252, 0) as any as S.Schema<AvailabilityHeartbeatResponse>,
+  errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
   retry: Retry.Retry,
@@ -11827,7 +11884,6 @@ export const availabilityHeartbeat: API.OperationMethod<
 }));
 
 export type AvailabilityMonitorError =
-  | BadRequest
   | Forbidden
   | NotFound
   | UnprocessableEntity
@@ -11839,9 +11895,9 @@ export const availabilityMonitor: API.OperationMethod<
   AvailabilityMonitorError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(4496, __c281, 0) as any as S.Schema<AvailabilityMonitorRequest>,
-  output: __S(4320, __c270, 0) as any as S.Schema<AvailabilityMonitorResponse>,
-  errors: [BadRequest, Forbidden, NotFound, UnprocessableEntity],
+  input: __S(4304, __c269, 0) as any as S.Schema<AvailabilityMonitorRequest>,
+  output: __S(4032, __c252, 0) as any as S.Schema<AvailabilityMonitorResponse>,
+  errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
   retry: Retry.Retry,
@@ -11861,8 +11917,8 @@ export const batchCreateCatalogRecord: API.OperationMethod<
   BatchCreateCatalogRecordError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(4672, __c292, 0) as any as S.Schema<BatchCreateCatalogRecordRequest>,
-  output: __S(4736, __c296, 0) as any as S.Schema<BatchCreateCatalogRecordResponse>,
+  input: __S(4480, __c280, 0) as any as S.Schema<BatchCreateCatalogRecordRequest>,
+  output: __S(4560, __c285, 0) as any as S.Schema<BatchCreateCatalogRecordResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -11883,8 +11939,8 @@ export const batchDeleteCatalogRecord: API.OperationMethod<
   BatchDeleteCatalogRecordError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(4932, __c308, 4) as any as S.Schema<BatchDeleteCatalogRecordRequest>,
-  output: __S(4936, __c308, 8) as any as S.Schema<BatchDeleteCatalogRecordResponse>,
+  input: __S(4740, __c296, 4) as any as S.Schema<BatchDeleteCatalogRecordRequest>,
+  output: __S(4744, __c296, 8) as any as S.Schema<BatchDeleteCatalogRecordResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -11905,8 +11961,8 @@ export const batchReplaceCatalogRecord: API.OperationMethod<
   BatchReplaceCatalogRecordError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(16, __c1, 0) as any as S.Schema<BatchReplaceCatalogRecordRequest>,
-  output: __S(4736, __c296, 0) as any as S.Schema<BatchReplaceCatalogRecordResponse>,
+  input: __S(4928, __c308, 0) as any as S.Schema<BatchReplaceCatalogRecordRequest>,
+  output: __S(4560, __c285, 0) as any as S.Schema<BatchReplaceCatalogRecordResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -11927,8 +11983,8 @@ export const batchUpsertCatalogRecord: API.OperationMethod<
   BatchUpsertCatalogRecordError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(208, __c13, 0) as any as S.Schema<BatchUpsertCatalogRecordRequest>,
-  output: __S(210, __c13, 2) as any as S.Schema<BatchUpsertCatalogRecordResponse>,
+  input: __S(16, __c1, 0) as any as S.Schema<BatchUpsertCatalogRecordRequest>,
+  output: __S(18, __c1, 2) as any as S.Schema<BatchUpsertCatalogRecordResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -11949,8 +12005,8 @@ export const createCatalogAttribute: API.OperationMethod<
   CreateCatalogAttributeError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(448, __c28, 0) as any as S.Schema<CreateCatalogAttributeRequest>,
-  output: __S(464, __c29, 0) as any as S.Schema<CatalogAttribute>,
+  input: __S(256, __c16, 0) as any as S.Schema<CreateCatalogAttributeRequest>,
+  output: __S(272, __c17, 0) as any as S.Schema<CatalogAttribute>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -11971,8 +12027,8 @@ export const createCatalogRecord: API.OperationMethod<
   CreateCatalogRecordError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(672, __c42, 0) as any as S.Schema<CreateCatalogRecordRequest>,
-  output: __S(240, __c15, 0) as any as S.Schema<CatalogRecord>,
+  input: __S(448, __c28, 0) as any as S.Schema<CreateCatalogRecordRequest>,
+  output: __S(32, __c2, 0) as any as S.Schema<CatalogRecord>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -11993,8 +12049,8 @@ export const createCatalogRelation: API.OperationMethod<
   CreateCatalogRelationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(864, __c54, 0) as any as S.Schema<CreateCatalogRelationRequest>,
-  output: __S(882, __c55, 2) as any as S.Schema<CatalogRelation>,
+  input: __S(672, __c42, 0) as any as S.Schema<CreateCatalogRelationRequest>,
+  output: __S(690, __c43, 2) as any as S.Schema<CatalogRelation>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -12015,8 +12071,8 @@ export const createEscalationPolicy: API.OperationMethod<
   CreateEscalationPolicyError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(1104, __c69, 0) as any as S.Schema<CreateEscalationPolicyRequest>,
-  output: __S(1124, __c70, 4) as any as S.Schema<EscalationPolicy>,
+  input: __S(896, __c56, 0) as any as S.Schema<CreateEscalationPolicyRequest>,
+  output: __S(916, __c57, 4) as any as S.Schema<EscalationPolicy>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -12037,8 +12093,8 @@ export const createEscalationPolicyGroup: API.OperationMethod<
   CreateEscalationPolicyGroupError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(1360, __c85, 0) as any as S.Schema<CreateEscalationPolicyGroupRequest>,
-  output: __S(1376, __c86, 0) as any as S.Schema<EscalationPolicyGroup>,
+  input: __S(1152, __c72, 0) as any as S.Schema<CreateEscalationPolicyGroupRequest>,
+  output: __S(1168, __c73, 0) as any as S.Schema<EscalationPolicyGroup>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -12055,8 +12111,8 @@ export const createFileUpload: API.OperationMethod<
   CreateFileUploadError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(1584, __c99, 0) as any as S.Schema<CreateFileUploadRequest>,
-  output: __S(1600, __c100, 0) as any as S.Schema<FileUpload>,
+  input: __S(1392, __c87, 0) as any as S.Schema<CreateFileUploadRequest>,
+  output: __S(1408, __c88, 0) as any as S.Schema<FileUpload>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -12073,8 +12129,8 @@ export const createHeartbeat: API.OperationMethod<
   CreateHeartbeatError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(1776, __c111, 0) as any as S.Schema<CreateHeartbeatRequest>,
-  output: __S(1793, __c112, 1) as any as S.Schema<Heartbeat>,
+  input: __S(1616, __c101, 0) as any as S.Schema<CreateHeartbeatRequest>,
+  output: __S(1633, __c102, 1) as any as S.Schema<Heartbeat>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -12095,8 +12151,8 @@ export const createHeartbeatGroup: API.OperationMethod<
   CreateHeartbeatGroupError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(2032, __c127, 0) as any as S.Schema<CreateHeartbeatGroupRequest>,
-  output: __S(2048, __c128, 0) as any as S.Schema<HeartbeatGroup>,
+  input: __S(1824, __c114, 0) as any as S.Schema<CreateHeartbeatGroupRequest>,
+  output: __S(1840, __c115, 0) as any as S.Schema<HeartbeatGroup>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -12113,8 +12169,8 @@ export const createIncident: API.OperationMethod<
   CreateIncidentError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(2224, __c139, 0) as any as S.Schema<CreateIncidentRequest>,
-  output: __S(4001, __c250, 1) as any as S.Schema<Incident>,
+  input: __S(2065, __c129, 1) as any as S.Schema<CreateIncidentRequest>,
+  output: __S(3650, __c228, 2) as any as S.Schema<Incident>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -12135,8 +12191,8 @@ export const createIncidentComment: API.OperationMethod<
   CreateIncidentCommentError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(2400, __c150, 0) as any as S.Schema<CreateIncidentCommentRequest>,
-  output: __S(2418, __c151, 2) as any as S.Schema<IncidentComment>,
+  input: __S(2240, __c140, 0) as any as S.Schema<CreateIncidentCommentRequest>,
+  output: __S(2258, __c141, 2) as any as S.Schema<IncidentComment>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -12158,8 +12214,8 @@ export const createIncidentGroup: API.OperationMethod<
   CreateIncidentGroupError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(2592, __c162, 0) as any as S.Schema<CreateIncidentGroupRequest>,
-  output: __S(2608, __c163, 0) as any as S.Schema<IncidentGroup>,
+  input: __S(2432, __c152, 0) as any as S.Schema<CreateIncidentGroupRequest>,
+  output: __S(2448, __c153, 0) as any as S.Schema<IncidentGroup>,
   errors: [Forbidden, NotFound, Conflict, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -12180,8 +12236,8 @@ export const createIncidentsAmazonSnsIntegration: API.OperationMethod<
   CreateIncidentsAmazonSnsIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(2784, __c174, 0) as any as S.Schema<CreateIncidentsAmazonSnsIntegrationRequest>,
-  output: __S(2800, __c175, 0) as any as S.Schema<IncidentsAmazonSnsIntegration>,
+  input: __S(2624, __c164, 0) as any as S.Schema<CreateIncidentsAmazonSnsIntegrationRequest>,
+  output: __S(2640, __c165, 0) as any as S.Schema<IncidentsAmazonSnsIntegration>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -12202,8 +12258,8 @@ export const createIncidentsAwsCloudwatchIntegration: API.OperationMethod<
   CreateIncidentsAwsCloudwatchIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(3008, __c188, 0) as any as S.Schema<CreateIncidentsAwsCloudwatchIntegrationRequest>,
-  output: __S(3024, __c189, 0) as any as S.Schema<IncidentsAwsCloudWatchIntegration>,
+  input: __S(2848, __c178, 0) as any as S.Schema<CreateIncidentsAwsCloudwatchIntegrationRequest>,
+  output: __S(2864, __c179, 0) as any as S.Schema<IncidentsAwsCloudWatchIntegration>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -12224,8 +12280,8 @@ export const createIncidentsAzureIntegration: API.OperationMethod<
   CreateIncidentsAzureIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(3184, __c199, 0) as any as S.Schema<CreateIncidentsAzureIntegrationRequest>,
-  output: __S(3024, __c189, 0) as any as S.Schema<IncidentsAzureIntegration>,
+  input: __S(3040, __c190, 0) as any as S.Schema<CreateIncidentsAzureIntegrationRequest>,
+  output: __S(2864, __c179, 0) as any as S.Schema<IncidentsAzureIntegration>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -12246,8 +12302,8 @@ export const createIncidentsDatadogIntegration: API.OperationMethod<
   CreateIncidentsDatadogIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(3200, __c200, 0) as any as S.Schema<CreateIncidentsDatadogIntegrationRequest>,
-  output: __S(3216, __c201, 0) as any as S.Schema<IncidentsDatadogIntegration>,
+  input: __S(3184, __c199, 0) as any as S.Schema<CreateIncidentsDatadogIntegrationRequest>,
+  output: __S(3200, __c200, 0) as any as S.Schema<IncidentsDatadogIntegration>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -12268,8 +12324,8 @@ export const createIncidentsElasticIntegration: API.OperationMethod<
   CreateIncidentsElasticIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(3232, __c202, 0) as any as S.Schema<CreateIncidentsElasticIntegrationRequest>,
-  output: __S(3024, __c189, 0) as any as S.Schema<IncidentsElasticIntegration>,
+  input: __S(3216, __c201, 0) as any as S.Schema<CreateIncidentsElasticIntegrationRequest>,
+  output: __S(2864, __c179, 0) as any as S.Schema<IncidentsElasticIntegration>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -12290,8 +12346,8 @@ export const createIncidentsGoogleMonitoringIntegration: API.OperationMethod<
   CreateIncidentsGoogleMonitoringIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(3248, __c203, 0) as any as S.Schema<CreateIncidentsGoogleMonitoringIntegrationRequest>,
-  output: __S(3024, __c189, 0) as any as S.Schema<IncidentsGoogleMonitoringIntegration>,
+  input: __S(3232, __c202, 0) as any as S.Schema<CreateIncidentsGoogleMonitoringIntegrationRequest>,
+  output: __S(2864, __c179, 0) as any as S.Schema<IncidentsGoogleMonitoringIntegration>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -12312,8 +12368,8 @@ export const createIncidentsGrafanaIntegration: API.OperationMethod<
   CreateIncidentsGrafanaIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(3264, __c204, 0) as any as S.Schema<CreateIncidentsGrafanaIntegrationRequest>,
-  output: __S(3024, __c189, 0) as any as S.Schema<IncidentsGrafanaIntegration>,
+  input: __S(3248, __c203, 0) as any as S.Schema<CreateIncidentsGrafanaIntegrationRequest>,
+  output: __S(2864, __c179, 0) as any as S.Schema<IncidentsGrafanaIntegration>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -12334,8 +12390,8 @@ export const createIncidentsIncomingEmailIntegration: API.OperationMethod<
   CreateIncidentsIncomingEmailIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(3280, __c205, 0) as any as S.Schema<CreateIncidentsIncomingEmailIntegrationRequest>,
-  output: __S(3301, __c206, 5) as any as S.Schema<IncidentsIncomingEmailIntegration>,
+  input: __S(3264, __c204, 0) as any as S.Schema<CreateIncidentsIncomingEmailIntegrationRequest>,
+  output: __S(3285, __c205, 5) as any as S.Schema<IncidentsIncomingEmailIntegration>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -12356,8 +12412,8 @@ export const createIncidentsIncomingWebhookIntegration: API.OperationMethod<
   CreateIncidentsIncomingWebhookIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(3328, __c208, 0) as any as S.Schema<CreateIncidentsIncomingWebhookIntegrationRequest>,
-  output: __S(3344, __c209, 0) as any as S.Schema<IncidentsIncomingWebhookIntegration>,
+  input: __S(3312, __c207, 0) as any as S.Schema<CreateIncidentsIncomingWebhookIntegrationRequest>,
+  output: __S(3328, __c208, 0) as any as S.Schema<IncidentsIncomingWebhookIntegration>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -12378,8 +12434,8 @@ export const createIncidentsJiraIntegration: API.OperationMethod<
   CreateIncidentsJiraIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(3360, __c210, 0) as any as S.Schema<CreateIncidentsJiraIntegrationRequest>,
-  output: __S(3376, __c211, 0) as any as S.Schema<IncidentsIntegrationAuthorization>,
+  input: __S(3344, __c209, 0) as any as S.Schema<CreateIncidentsJiraIntegrationRequest>,
+  output: __S(3360, __c210, 0) as any as S.Schema<IncidentsIntegrationAuthorization>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -12400,8 +12456,8 @@ export const createIncidentsLinearIntegration: API.OperationMethod<
   CreateIncidentsLinearIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(3392, __c212, 0) as any as S.Schema<CreateIncidentsLinearIntegrationRequest>,
-  output: __S(3376, __c211, 0) as any as S.Schema<IncidentsIntegrationAuthorization>,
+  input: __S(3376, __c211, 0) as any as S.Schema<CreateIncidentsLinearIntegrationRequest>,
+  output: __S(3360, __c210, 0) as any as S.Schema<IncidentsIntegrationAuthorization>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -12422,8 +12478,8 @@ export const createIncidentsNewRelicIntegration: API.OperationMethod<
   CreateIncidentsNewRelicIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(3408, __c213, 0) as any as S.Schema<CreateIncidentsNewRelicIntegrationRequest>,
-  output: __S(3216, __c201, 0) as any as S.Schema<IncidentsNewRelicIntegration>,
+  input: __S(3392, __c212, 0) as any as S.Schema<CreateIncidentsNewRelicIntegrationRequest>,
+  output: __S(3200, __c200, 0) as any as S.Schema<IncidentsNewRelicIntegration>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -12444,8 +12500,8 @@ export const createIncidentsOutgoingEmailIntegration: API.OperationMethod<
   CreateIncidentsOutgoingEmailIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(3424, __c214, 0) as any as S.Schema<CreateIncidentsOutgoingEmailIntegrationRequest>,
-  output: __S(3444, __c215, 4) as any as S.Schema<IncidentsOutgoingEmailIntegration>,
+  input: __S(3408, __c213, 0) as any as S.Schema<CreateIncidentsOutgoingEmailIntegrationRequest>,
+  output: __S(3428, __c214, 4) as any as S.Schema<IncidentsOutgoingEmailIntegration>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -12467,11 +12523,11 @@ export const createIncidentsOutgoingPagerdutyIntegration: API.OperationMethod<
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
   input: __S(
-    3456,
-    __c216,
+    3440,
+    __c215,
     0,
   ) as any as S.Schema<CreateIncidentsOutgoingPagerdutyIntegrationRequest>,
-  output: __S(3472, __c217, 0) as any as S.Schema<IncidentsOutgoingPagerDutyIntegration>,
+  output: __S(3456, __c216, 0) as any as S.Schema<IncidentsOutgoingPagerDutyIntegration>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -12492,8 +12548,8 @@ export const createIncidentsOutgoingWebhookIntegration: API.OperationMethod<
   CreateIncidentsOutgoingWebhookIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(3489, __c218, 1) as any as S.Schema<CreateIncidentsOutgoingWebhookIntegrationRequest>,
-  output: __S(3505, __c219, 1) as any as S.Schema<IncidentsOutgoingWebhookIntegration>,
+  input: __S(3473, __c217, 1) as any as S.Schema<CreateIncidentsOutgoingWebhookIntegrationRequest>,
+  output: __S(3489, __c218, 1) as any as S.Schema<IncidentsOutgoingWebhookIntegration>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -12514,8 +12570,8 @@ export const createIncidentsPrometheusIntegration: API.OperationMethod<
   CreateIncidentsPrometheusIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(3536, __c221, 0) as any as S.Schema<CreateIncidentsPrometheusIntegrationRequest>,
-  output: __S(3024, __c189, 0) as any as S.Schema<IncidentsPrometheusIntegration>,
+  input: __S(3520, __c220, 0) as any as S.Schema<CreateIncidentsPrometheusIntegrationRequest>,
+  output: __S(2864, __c179, 0) as any as S.Schema<IncidentsPrometheusIntegration>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -12536,8 +12592,8 @@ export const createIncidentsSlackIntegration: API.OperationMethod<
   CreateIncidentsSlackIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(3552, __c222, 0) as any as S.Schema<CreateIncidentsSlackIntegrationRequest>,
-  output: __S(3376, __c211, 0) as any as S.Schema<IncidentsIntegrationAuthorization>,
+  input: __S(3536, __c221, 0) as any as S.Schema<CreateIncidentsSlackIntegrationRequest>,
+  output: __S(3360, __c210, 0) as any as S.Schema<IncidentsIntegrationAuthorization>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -12558,8 +12614,8 @@ export const createIncidentsSplunkOnCallIntegration: API.OperationMethod<
   CreateIncidentsSplunkOnCallIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(3568, __c223, 0) as any as S.Schema<CreateIncidentsSplunkOnCallIntegrationRequest>,
-  output: __S(3584, __c224, 0) as any as S.Schema<IncidentsSplunkOnCallIntegration>,
+  input: __S(3552, __c222, 0) as any as S.Schema<CreateIncidentsSplunkOnCallIntegrationRequest>,
+  output: __S(3568, __c223, 0) as any as S.Schema<IncidentsSplunkOnCallIntegration>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -12576,8 +12632,8 @@ export const createMetadata: API.OperationMethod<
   CreateMetadataError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(3600, __c225, 0) as any as S.Schema<CreateMetadataRequest>,
-  output: __S(3619, __c226, 3) as any as S.Schema<Metadata>,
+  input: __S(3680, __c230, 0) as any as S.Schema<CreateMetadataRequest>,
+  output: __S(3699, __c231, 3) as any as S.Schema<Metadata>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -12594,8 +12650,8 @@ export const createMonitor: API.OperationMethod<
   CreateMonitorError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(3632, __c227, 0) as any as S.Schema<CreateMonitorRequest>,
-  output: __S(3652, __c228, 4) as any as S.Schema<Monitor>,
+  input: __S(3712, __c232, 0) as any as S.Schema<CreateMonitorRequest>,
+  output: __S(3733, __c233, 5) as any as S.Schema<Monitor>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -12616,8 +12672,8 @@ export const createMonitorGroup: API.OperationMethod<
   CreateMonitorGroupError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(3680, __c230, 0) as any as S.Schema<CreateMonitorGroupRequest>,
-  output: __S(2048, __c128, 0) as any as S.Schema<MonitorGroup>,
+  input: __S(3744, __c234, 0) as any as S.Schema<CreateMonitorGroupRequest>,
+  output: __S(1840, __c115, 0) as any as S.Schema<MonitorGroup>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -12638,8 +12694,8 @@ export const createOnCallEvent: API.OperationMethod<
   CreateOnCallEventError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(3696, __c231, 0) as any as S.Schema<CreateOnCallEventRequest>,
-  output: __S(3712, __c232, 0) as any as S.Schema<OnCallEvent>,
+  input: __S(3760, __c235, 0) as any as S.Schema<CreateOnCallEventRequest>,
+  output: __S(3776, __c236, 0) as any as S.Schema<OnCallEvent>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -12661,8 +12717,8 @@ export const createOnCallRotation: API.OperationMethod<
   CreateOnCallRotationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(3728, __c233, 0) as any as S.Schema<CreateOnCallRotationRequest>,
-  output: __S(3746, __c234, 2) as any as S.Schema<OnCallRotation>,
+  input: __S(3792, __c237, 0) as any as S.Schema<CreateOnCallRotationRequest>,
+  output: __S(3810, __c238, 2) as any as S.Schema<OnCallRotation>,
   errors: [Forbidden, NotFound, Conflict, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -12683,8 +12739,8 @@ export const createOnCallSchedule: API.OperationMethod<
   CreateOnCallScheduleError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(3760, __c235, 0) as any as S.Schema<CreateOnCallScheduleRequest>,
-  output: __S(3785, __c236, 9) as any as S.Schema<OnCallSchedule>,
+  input: __S(3824, __c239, 0) as any as S.Schema<CreateOnCallScheduleRequest>,
+  output: __S(3849, __c240, 9) as any as S.Schema<OnCallSchedule>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -12701,8 +12757,8 @@ export const createSeverity: API.OperationMethod<
   CreateSeverityError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(3808, __c238, 0) as any as S.Schema<CreateSeverityRequest>,
-  output: __S(3824, __c239, 0) as any as S.Schema<Severity>,
+  input: __S(3872, __c242, 0) as any as S.Schema<CreateSeverityRequest>,
+  output: __S(3888, __c243, 0) as any as S.Schema<Severity>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -12723,8 +12779,8 @@ export const createSeverityGroup: API.OperationMethod<
   CreateSeverityGroupError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(3840, __c240, 0) as any as S.Schema<CreateSeverityGroupRequest>,
-  output: __S(1376, __c86, 0) as any as S.Schema<SeverityGroup>,
+  input: __S(3904, __c244, 0) as any as S.Schema<CreateSeverityGroupRequest>,
+  output: __S(1168, __c73, 0) as any as S.Schema<SeverityGroup>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -12741,8 +12797,8 @@ export const createStatusPage: API.OperationMethod<
   CreateStatusPageError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(3856, __c241, 0) as any as S.Schema<CreateStatusPageRequest>,
-  output: __S(3892, __c243, 4) as any as S.Schema<StatusPage>,
+  input: __S(3920, __c245, 0) as any as S.Schema<CreateStatusPageRequest>,
+  output: __S(3956, __c247, 4) as any as S.Schema<StatusPage>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -12763,8 +12819,8 @@ export const createStatusPageGroup: API.OperationMethod<
   CreateStatusPageGroupError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(4032, __c252, 0) as any as S.Schema<CreateStatusPageGroupRequest>,
-  output: __S(4048, __c253, 0) as any as S.Schema<StatusPageGroup>,
+  input: __S(3984, __c249, 0) as any as S.Schema<CreateStatusPageGroupRequest>,
+  output: __S(4000, __c250, 0) as any as S.Schema<StatusPageGroup>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -12785,8 +12841,8 @@ export const createStatusPageResource: API.OperationMethod<
   CreateStatusPageResourceError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(4064, __c254, 0) as any as S.Schema<CreateStatusPageResourceRequest>,
-  output: __S(4082, __c255, 2) as any as S.Schema<StatusPageResource>,
+  input: __S(4048, __c253, 0) as any as S.Schema<CreateStatusPageResourceRequest>,
+  output: __S(4066, __c254, 2) as any as S.Schema<StatusPageResource>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -12807,8 +12863,8 @@ export const createStatusPageSection: API.OperationMethod<
   CreateStatusPageSectionError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(4096, __c256, 0) as any as S.Schema<CreateStatusPageSectionRequest>,
-  output: __S(4112, __c257, 0) as any as S.Schema<StatusPageSection>,
+  input: __S(4080, __c255, 0) as any as S.Schema<CreateStatusPageSectionRequest>,
+  output: __S(4096, __c256, 0) as any as S.Schema<StatusPageSection>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -12829,8 +12885,8 @@ export const createStatusPageSubscriber: API.OperationMethod<
   CreateStatusPageSubscriberError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(4128, __c258, 0) as any as S.Schema<CreateStatusPageSubscriberRequest>,
-  output: __S(4144, __c259, 0) as any as S.Schema<StatusPageSubscriber>,
+  input: __S(4112, __c257, 0) as any as S.Schema<CreateStatusPageSubscriberRequest>,
+  output: __S(4128, __c258, 0) as any as S.Schema<StatusPageSubscriber>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -12851,8 +12907,8 @@ export const createStatusReport: API.OperationMethod<
   CreateStatusReportError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(4160, __c260, 0) as any as S.Schema<CreateStatusReportRequest>,
-  output: __S(4177, __c261, 1) as any as S.Schema<StatusReport>,
+  input: __S(4144, __c259, 0) as any as S.Schema<CreateStatusReportRequest>,
+  output: __S(4161, __c260, 1) as any as S.Schema<StatusReport>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -12873,8 +12929,8 @@ export const createStatusUpdate: API.OperationMethod<
   CreateStatusUpdateError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(4208, __c263, 0) as any as S.Schema<CreateStatusUpdateRequest>,
-  output: __S(4224, __c264, 0) as any as S.Schema<StatusUpdate>,
+  input: __S(4192, __c262, 0) as any as S.Schema<CreateStatusUpdateRequest>,
+  output: __S(4208, __c263, 0) as any as S.Schema<StatusUpdate>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -12895,8 +12951,8 @@ export const deleteByEmailStatusPageSubscriber: API.OperationMethod<
   DeleteByEmailStatusPageSubscriberError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(4240, __c265, 0) as any as S.Schema<DeleteByEmailStatusPageSubscriberRequest>,
-  output: __S(4736, __c296, 0) as any as S.Schema<DeleteByEmailStatusPageSubscriberResponse>,
+  input: __S(4224, __c264, 0) as any as S.Schema<DeleteByEmailStatusPageSubscriberRequest>,
+  output: __S(4560, __c285, 0) as any as S.Schema<DeleteByEmailStatusPageSubscriberResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -12917,8 +12973,8 @@ export const deleteCatalogAttribute: API.OperationMethod<
   DeleteCatalogAttributeError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(4256, __c266, 0) as any as S.Schema<DeleteCatalogAttributeRequest>,
-  output: __S(4736, __c296, 0) as any as S.Schema<DeleteCatalogAttributeResponse>,
+  input: __S(4240, __c265, 0) as any as S.Schema<DeleteCatalogAttributeRequest>,
+  output: __S(4560, __c285, 0) as any as S.Schema<DeleteCatalogAttributeResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -12939,8 +12995,8 @@ export const deleteCatalogRecord: API.OperationMethod<
   DeleteCatalogRecordError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(4272, __c267, 0) as any as S.Schema<DeleteCatalogRecordRequest>,
-  output: __S(4736, __c296, 0) as any as S.Schema<DeleteCatalogRecordResponse>,
+  input: __S(4256, __c266, 0) as any as S.Schema<DeleteCatalogRecordRequest>,
+  output: __S(4560, __c285, 0) as any as S.Schema<DeleteCatalogRecordResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -12961,8 +13017,8 @@ export const deleteCatalogRelation: API.OperationMethod<
   DeleteCatalogRelationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(4288, __c268, 0) as any as S.Schema<DeleteCatalogRelationRequest>,
-  output: __S(4736, __c296, 0) as any as S.Schema<DeleteCatalogRelationResponse>,
+  input: __S(4272, __c267, 0) as any as S.Schema<DeleteCatalogRelationRequest>,
+  output: __S(4560, __c285, 0) as any as S.Schema<DeleteCatalogRelationResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -12983,8 +13039,8 @@ export const deleteEscalationPolicy: API.OperationMethod<
   DeleteEscalationPolicyError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(4336, __c271, 0) as any as S.Schema<DeleteEscalationPolicyRequest>,
-  output: __S(4736, __c296, 0) as any as S.Schema<DeleteEscalationPolicyResponse>,
+  input: __S(4288, __c268, 0) as any as S.Schema<DeleteEscalationPolicyRequest>,
+  output: __S(4560, __c285, 0) as any as S.Schema<DeleteEscalationPolicyResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -13005,8 +13061,8 @@ export const deleteEscalationPolicyGroup: API.OperationMethod<
   DeleteEscalationPolicyGroupError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(4352, __c272, 0) as any as S.Schema<DeleteEscalationPolicyGroupRequest>,
-  output: __S(4736, __c296, 0) as any as S.Schema<DeleteEscalationPolicyGroupResponse>,
+  input: __S(4320, __c270, 0) as any as S.Schema<DeleteEscalationPolicyGroupRequest>,
+  output: __S(4560, __c285, 0) as any as S.Schema<DeleteEscalationPolicyGroupResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -13023,8 +13079,8 @@ export const deleteHeartbeat: API.OperationMethod<
   DeleteHeartbeatError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(4368, __c273, 0) as any as S.Schema<DeleteHeartbeatRequest>,
-  output: __S(4736, __c296, 0) as any as S.Schema<DeleteHeartbeatResponse>,
+  input: __S(4336, __c271, 0) as any as S.Schema<DeleteHeartbeatRequest>,
+  output: __S(4560, __c285, 0) as any as S.Schema<DeleteHeartbeatResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -13045,8 +13101,8 @@ export const deleteHeartbeatGroup: API.OperationMethod<
   DeleteHeartbeatGroupError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(4384, __c274, 0) as any as S.Schema<DeleteHeartbeatGroupRequest>,
-  output: __S(4736, __c296, 0) as any as S.Schema<DeleteHeartbeatGroupResponse>,
+  input: __S(4352, __c272, 0) as any as S.Schema<DeleteHeartbeatGroupRequest>,
+  output: __S(4560, __c285, 0) as any as S.Schema<DeleteHeartbeatGroupResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -13067,8 +13123,8 @@ export const deleteHolidayMode: API.OperationMethod<
   DeleteHolidayModeError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(4400, __c275, 0) as any as S.Schema<DeleteHolidayModeRequest>,
-  output: __S(4736, __c296, 0) as any as S.Schema<DeleteHolidayModeResponse>,
+  input: __S(4368, __c273, 0) as any as S.Schema<DeleteHolidayModeRequest>,
+  output: __S(4560, __c285, 0) as any as S.Schema<DeleteHolidayModeResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -13085,8 +13141,8 @@ export const deleteIncident: API.OperationMethod<
   DeleteIncidentError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(4416, __c276, 0) as any as S.Schema<DeleteIncidentRequest>,
-  output: __S(4736, __c296, 0) as any as S.Schema<DeleteIncidentResponse>,
+  input: __S(4384, __c274, 0) as any as S.Schema<DeleteIncidentRequest>,
+  output: __S(4560, __c285, 0) as any as S.Schema<DeleteIncidentResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -13107,8 +13163,8 @@ export const deleteIncidentComment: API.OperationMethod<
   DeleteIncidentCommentError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(4432, __c277, 0) as any as S.Schema<DeleteIncidentCommentRequest>,
-  output: __S(4736, __c296, 0) as any as S.Schema<DeleteIncidentCommentResponse>,
+  input: __S(4400, __c275, 0) as any as S.Schema<DeleteIncidentCommentRequest>,
+  output: __S(4560, __c285, 0) as any as S.Schema<DeleteIncidentCommentResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -13129,8 +13185,8 @@ export const deleteIncidentsAmazonSnsIntegration: API.OperationMethod<
   DeleteIncidentsAmazonSnsIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(4448, __c278, 0) as any as S.Schema<DeleteIncidentsAmazonSnsIntegrationRequest>,
-  output: __S(4736, __c296, 0) as any as S.Schema<DeleteIncidentsAmazonSnsIntegrationResponse>,
+  input: __S(4416, __c276, 0) as any as S.Schema<DeleteIncidentsAmazonSnsIntegrationRequest>,
+  output: __S(4560, __c285, 0) as any as S.Schema<DeleteIncidentsAmazonSnsIntegrationResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -13151,8 +13207,8 @@ export const deleteIncidentsAwsCloudwatchIntegration: API.OperationMethod<
   DeleteIncidentsAwsCloudwatchIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(4464, __c279, 0) as any as S.Schema<DeleteIncidentsAwsCloudwatchIntegrationRequest>,
-  output: __S(4736, __c296, 0) as any as S.Schema<DeleteIncidentsAwsCloudwatchIntegrationResponse>,
+  input: __S(4432, __c277, 0) as any as S.Schema<DeleteIncidentsAwsCloudwatchIntegrationRequest>,
+  output: __S(4560, __c285, 0) as any as S.Schema<DeleteIncidentsAwsCloudwatchIntegrationResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -13173,8 +13229,8 @@ export const deleteIncidentsAzureIntegration: API.OperationMethod<
   DeleteIncidentsAzureIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(4480, __c280, 0) as any as S.Schema<DeleteIncidentsAzureIntegrationRequest>,
-  output: __S(4736, __c296, 0) as any as S.Schema<DeleteIncidentsAzureIntegrationResponse>,
+  input: __S(4448, __c278, 0) as any as S.Schema<DeleteIncidentsAzureIntegrationRequest>,
+  output: __S(4560, __c285, 0) as any as S.Schema<DeleteIncidentsAzureIntegrationResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -13195,8 +13251,8 @@ export const deleteIncidentsDatadogIntegration: API.OperationMethod<
   DeleteIncidentsDatadogIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(4512, __c282, 0) as any as S.Schema<DeleteIncidentsDatadogIntegrationRequest>,
-  output: __S(4736, __c296, 0) as any as S.Schema<DeleteIncidentsDatadogIntegrationResponse>,
+  input: __S(4464, __c279, 0) as any as S.Schema<DeleteIncidentsDatadogIntegrationRequest>,
+  output: __S(4560, __c285, 0) as any as S.Schema<DeleteIncidentsDatadogIntegrationResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -13217,8 +13273,8 @@ export const deleteIncidentsElasticIntegration: API.OperationMethod<
   DeleteIncidentsElasticIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(4528, __c283, 0) as any as S.Schema<DeleteIncidentsElasticIntegrationRequest>,
-  output: __S(4736, __c296, 0) as any as S.Schema<DeleteIncidentsElasticIntegrationResponse>,
+  input: __S(4576, __c286, 0) as any as S.Schema<DeleteIncidentsElasticIntegrationRequest>,
+  output: __S(4560, __c285, 0) as any as S.Schema<DeleteIncidentsElasticIntegrationResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -13239,10 +13295,10 @@ export const deleteIncidentsGoogleMonitoringIntegration: API.OperationMethod<
   DeleteIncidentsGoogleMonitoringIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(4544, __c284, 0) as any as S.Schema<DeleteIncidentsGoogleMonitoringIntegrationRequest>,
+  input: __S(4592, __c287, 0) as any as S.Schema<DeleteIncidentsGoogleMonitoringIntegrationRequest>,
   output: __S(
-    4736,
-    __c296,
+    4560,
+    __c285,
     0,
   ) as any as S.Schema<DeleteIncidentsGoogleMonitoringIntegrationResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
@@ -13265,8 +13321,8 @@ export const deleteIncidentsGrafanaIntegration: API.OperationMethod<
   DeleteIncidentsGrafanaIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(4560, __c285, 0) as any as S.Schema<DeleteIncidentsGrafanaIntegrationRequest>,
-  output: __S(4736, __c296, 0) as any as S.Schema<DeleteIncidentsGrafanaIntegrationResponse>,
+  input: __S(4608, __c288, 0) as any as S.Schema<DeleteIncidentsGrafanaIntegrationRequest>,
+  output: __S(4560, __c285, 0) as any as S.Schema<DeleteIncidentsGrafanaIntegrationResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -13287,8 +13343,8 @@ export const deleteIncidentsIncomingEmailIntegration: API.OperationMethod<
   DeleteIncidentsIncomingEmailIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(4576, __c286, 0) as any as S.Schema<DeleteIncidentsIncomingEmailIntegrationRequest>,
-  output: __S(4736, __c296, 0) as any as S.Schema<DeleteIncidentsIncomingEmailIntegrationResponse>,
+  input: __S(4624, __c289, 0) as any as S.Schema<DeleteIncidentsIncomingEmailIntegrationRequest>,
+  output: __S(4560, __c285, 0) as any as S.Schema<DeleteIncidentsIncomingEmailIntegrationResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -13309,10 +13365,10 @@ export const deleteIncidentsIncomingWebhookIntegration: API.OperationMethod<
   DeleteIncidentsIncomingWebhookIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(4592, __c287, 0) as any as S.Schema<DeleteIncidentsIncomingWebhookIntegrationRequest>,
+  input: __S(4640, __c290, 0) as any as S.Schema<DeleteIncidentsIncomingWebhookIntegrationRequest>,
   output: __S(
-    4736,
-    __c296,
+    4560,
+    __c285,
     0,
   ) as any as S.Schema<DeleteIncidentsIncomingWebhookIntegrationResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
@@ -13335,8 +13391,8 @@ export const deleteIncidentsNewRelicIntegration: API.OperationMethod<
   DeleteIncidentsNewRelicIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(4608, __c288, 0) as any as S.Schema<DeleteIncidentsNewRelicIntegrationRequest>,
-  output: __S(4736, __c296, 0) as any as S.Schema<DeleteIncidentsNewRelicIntegrationResponse>,
+  input: __S(4656, __c291, 0) as any as S.Schema<DeleteIncidentsNewRelicIntegrationRequest>,
+  output: __S(4560, __c285, 0) as any as S.Schema<DeleteIncidentsNewRelicIntegrationResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -13357,8 +13413,8 @@ export const deleteIncidentsOutgoingEmailIntegration: API.OperationMethod<
   DeleteIncidentsOutgoingEmailIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(4624, __c289, 0) as any as S.Schema<DeleteIncidentsOutgoingEmailIntegrationRequest>,
-  output: __S(4736, __c296, 0) as any as S.Schema<DeleteIncidentsOutgoingEmailIntegrationResponse>,
+  input: __S(4672, __c292, 0) as any as S.Schema<DeleteIncidentsOutgoingEmailIntegrationRequest>,
+  output: __S(4560, __c285, 0) as any as S.Schema<DeleteIncidentsOutgoingEmailIntegrationResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -13380,13 +13436,13 @@ export const deleteIncidentsOutgoingPagerdutyIntegration: API.OperationMethod<
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
   input: __S(
-    4640,
-    __c290,
+    4688,
+    __c293,
     0,
   ) as any as S.Schema<DeleteIncidentsOutgoingPagerdutyIntegrationRequest>,
   output: __S(
-    4736,
-    __c296,
+    4560,
+    __c285,
     0,
   ) as any as S.Schema<DeleteIncidentsOutgoingPagerdutyIntegrationResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
@@ -13409,10 +13465,10 @@ export const deleteIncidentsOutgoingWebhookIntegration: API.OperationMethod<
   DeleteIncidentsOutgoingWebhookIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(4656, __c291, 0) as any as S.Schema<DeleteIncidentsOutgoingWebhookIntegrationRequest>,
+  input: __S(4704, __c294, 0) as any as S.Schema<DeleteIncidentsOutgoingWebhookIntegrationRequest>,
   output: __S(
-    4736,
-    __c296,
+    4560,
+    __c285,
     0,
   ) as any as S.Schema<DeleteIncidentsOutgoingWebhookIntegrationResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
@@ -13435,8 +13491,8 @@ export const deleteIncidentsPrometheusIntegration: API.OperationMethod<
   DeleteIncidentsPrometheusIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(4768, __c298, 0) as any as S.Schema<DeleteIncidentsPrometheusIntegrationRequest>,
-  output: __S(4736, __c296, 0) as any as S.Schema<DeleteIncidentsPrometheusIntegrationResponse>,
+  input: __S(4720, __c295, 0) as any as S.Schema<DeleteIncidentsPrometheusIntegrationRequest>,
+  output: __S(4560, __c285, 0) as any as S.Schema<DeleteIncidentsPrometheusIntegrationResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -13457,8 +13513,8 @@ export const deleteIncidentsSplunkOnCallIntegration: API.OperationMethod<
   DeleteIncidentsSplunkOnCallIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(4784, __c299, 0) as any as S.Schema<DeleteIncidentsSplunkOnCallIntegrationRequest>,
-  output: __S(4736, __c296, 0) as any as S.Schema<DeleteIncidentsSplunkOnCallIntegrationResponse>,
+  input: __S(4768, __c298, 0) as any as S.Schema<DeleteIncidentsSplunkOnCallIntegrationRequest>,
+  output: __S(4560, __c285, 0) as any as S.Schema<DeleteIncidentsSplunkOnCallIntegrationResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -13475,8 +13531,8 @@ export const deleteMetadata: API.OperationMethod<
   DeleteMetadataError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(4800, __c300, 0) as any as S.Schema<DeleteMetadataRequest>,
-  output: __S(4736, __c296, 0) as any as S.Schema<DeleteMetadataResponse>,
+  input: __S(4784, __c299, 0) as any as S.Schema<DeleteMetadataRequest>,
+  output: __S(4560, __c285, 0) as any as S.Schema<DeleteMetadataResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -13493,8 +13549,8 @@ export const deleteMonitor: API.OperationMethod<
   DeleteMonitorError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(4816, __c301, 0) as any as S.Schema<DeleteMonitorRequest>,
-  output: __S(4736, __c296, 0) as any as S.Schema<DeleteMonitorResponse>,
+  input: __S(4800, __c300, 0) as any as S.Schema<DeleteMonitorRequest>,
+  output: __S(4560, __c285, 0) as any as S.Schema<DeleteMonitorResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -13515,8 +13571,8 @@ export const deleteMonitorGroup: API.OperationMethod<
   DeleteMonitorGroupError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(4832, __c302, 0) as any as S.Schema<DeleteMonitorGroupRequest>,
-  output: __S(4736, __c296, 0) as any as S.Schema<DeleteMonitorGroupResponse>,
+  input: __S(4816, __c301, 0) as any as S.Schema<DeleteMonitorGroupRequest>,
+  output: __S(4560, __c285, 0) as any as S.Schema<DeleteMonitorGroupResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -13537,8 +13593,8 @@ export const deleteOnCallEvent: API.OperationMethod<
   DeleteOnCallEventError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(4848, __c303, 0) as any as S.Schema<DeleteOnCallEventRequest>,
-  output: __S(4736, __c296, 0) as any as S.Schema<DeleteOnCallEventResponse>,
+  input: __S(4832, __c302, 0) as any as S.Schema<DeleteOnCallEventRequest>,
+  output: __S(4560, __c285, 0) as any as S.Schema<DeleteOnCallEventResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -13560,8 +13616,8 @@ export const deleteOnCallRotation: API.OperationMethod<
   DeleteOnCallRotationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(4864, __c304, 0) as any as S.Schema<DeleteOnCallRotationRequest>,
-  output: __S(4736, __c296, 0) as any as S.Schema<DeleteOnCallRotationResponse>,
+  input: __S(4848, __c303, 0) as any as S.Schema<DeleteOnCallRotationRequest>,
+  output: __S(4560, __c285, 0) as any as S.Schema<DeleteOnCallRotationResponse>,
   errors: [Forbidden, NotFound, Conflict, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -13582,8 +13638,8 @@ export const deleteOnCallSchedule: API.OperationMethod<
   DeleteOnCallScheduleError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(4880, __c305, 0) as any as S.Schema<DeleteOnCallScheduleRequest>,
-  output: __S(4736, __c296, 0) as any as S.Schema<DeleteOnCallScheduleResponse>,
+  input: __S(4864, __c304, 0) as any as S.Schema<DeleteOnCallScheduleRequest>,
+  output: __S(4560, __c285, 0) as any as S.Schema<DeleteOnCallScheduleResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -13600,8 +13656,8 @@ export const deleteSeverity: API.OperationMethod<
   DeleteSeverityError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(4896, __c306, 0) as any as S.Schema<DeleteSeverityRequest>,
-  output: __S(4736, __c296, 0) as any as S.Schema<DeleteSeverityResponse>,
+  input: __S(4880, __c305, 0) as any as S.Schema<DeleteSeverityRequest>,
+  output: __S(4560, __c285, 0) as any as S.Schema<DeleteSeverityResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -13622,8 +13678,8 @@ export const deleteSeverityGroup: API.OperationMethod<
   DeleteSeverityGroupError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(4912, __c307, 0) as any as S.Schema<DeleteSeverityGroupRequest>,
-  output: __S(4736, __c296, 0) as any as S.Schema<DeleteSeverityGroupResponse>,
+  input: __S(4896, __c306, 0) as any as S.Schema<DeleteSeverityGroupRequest>,
+  output: __S(4560, __c285, 0) as any as S.Schema<DeleteSeverityGroupResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -13640,8 +13696,8 @@ export const deleteStatusPage: API.OperationMethod<
   DeleteStatusPageError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(4960, __c310, 0) as any as S.Schema<DeleteStatusPageRequest>,
-  output: __S(4736, __c296, 0) as any as S.Schema<DeleteStatusPageResponse>,
+  input: __S(4912, __c307, 0) as any as S.Schema<DeleteStatusPageRequest>,
+  output: __S(4560, __c285, 0) as any as S.Schema<DeleteStatusPageResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -13662,8 +13718,8 @@ export const deleteStatusPageGroup: API.OperationMethod<
   DeleteStatusPageGroupError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(4976, __c311, 0) as any as S.Schema<DeleteStatusPageGroupRequest>,
-  output: __S(4736, __c296, 0) as any as S.Schema<DeleteStatusPageGroupResponse>,
+  input: __S(4944, __c309, 0) as any as S.Schema<DeleteStatusPageGroupRequest>,
+  output: __S(4560, __c285, 0) as any as S.Schema<DeleteStatusPageGroupResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -13684,8 +13740,8 @@ export const deleteStatusPageResource: API.OperationMethod<
   DeleteStatusPageResourceError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(4992, __c312, 0) as any as S.Schema<DeleteStatusPageResourceRequest>,
-  output: __S(4736, __c296, 0) as any as S.Schema<DeleteStatusPageResourceResponse>,
+  input: __S(4960, __c310, 0) as any as S.Schema<DeleteStatusPageResourceRequest>,
+  output: __S(4560, __c285, 0) as any as S.Schema<DeleteStatusPageResourceResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -13706,8 +13762,8 @@ export const deleteStatusPageSection: API.OperationMethod<
   DeleteStatusPageSectionError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(5008, __c313, 0) as any as S.Schema<DeleteStatusPageSectionRequest>,
-  output: __S(4736, __c296, 0) as any as S.Schema<DeleteStatusPageSectionResponse>,
+  input: __S(4976, __c311, 0) as any as S.Schema<DeleteStatusPageSectionRequest>,
+  output: __S(4560, __c285, 0) as any as S.Schema<DeleteStatusPageSectionResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -13728,8 +13784,8 @@ export const deleteStatusPageSubscriber: API.OperationMethod<
   DeleteStatusPageSubscriberError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(5024, __c314, 0) as any as S.Schema<DeleteStatusPageSubscriberRequest>,
-  output: __S(4736, __c296, 0) as any as S.Schema<DeleteStatusPageSubscriberResponse>,
+  input: __S(4992, __c312, 0) as any as S.Schema<DeleteStatusPageSubscriberRequest>,
+  output: __S(4560, __c285, 0) as any as S.Schema<DeleteStatusPageSubscriberResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -13750,8 +13806,8 @@ export const deleteStatusReport: API.OperationMethod<
   DeleteStatusReportError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(5040, __c315, 0) as any as S.Schema<DeleteStatusReportRequest>,
-  output: __S(4736, __c296, 0) as any as S.Schema<DeleteStatusReportResponse>,
+  input: __S(5008, __c313, 0) as any as S.Schema<DeleteStatusReportRequest>,
+  output: __S(4560, __c285, 0) as any as S.Schema<DeleteStatusReportResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -13772,8 +13828,8 @@ export const deleteStatusUpdate: API.OperationMethod<
   DeleteStatusUpdateError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(5056, __c316, 0) as any as S.Schema<DeleteStatusUpdateRequest>,
-  output: __S(4736, __c296, 0) as any as S.Schema<DeleteStatusUpdateResponse>,
+  input: __S(5024, __c314, 0) as any as S.Schema<DeleteStatusUpdateRequest>,
+  output: __S(4560, __c285, 0) as any as S.Schema<DeleteStatusUpdateResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -13794,8 +13850,8 @@ export const deleteTeamMaintenance: API.OperationMethod<
   DeleteTeamMaintenanceError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(5072, __c317, 0) as any as S.Schema<DeleteTeamMaintenanceRequest>,
-  output: __S(4736, __c296, 0) as any as S.Schema<DeleteTeamMaintenanceResponse>,
+  input: __S(5040, __c315, 0) as any as S.Schema<DeleteTeamMaintenanceRequest>,
+  output: __S(4560, __c285, 0) as any as S.Schema<DeleteTeamMaintenanceResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -13810,15 +13866,15 @@ export type EscalateIncidentError =
   | Conflict
   | UnprocessableEntity
   | BetterStackOpError;
-/** Escalate an incident to a user, team, escalation policy or on-call schedule, or to the whole organization. */
+/** Escalate an incident to a user, team, escalation policy or on-call schedule, or to the whole organization. When you send no notification channel, we notify by e-mail, and by push notification when your plan includes it. */
 export const escalateIncident: API.OperationMethod<
   EscalateIncidentRequest,
   Incident,
   EscalateIncidentError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(5088, __c318, 0) as any as S.Schema<EscalateIncidentRequest>,
-  output: __S(4001, __c250, 1) as any as S.Schema<Incident>,
+  input: __S(5057, __c316, 1) as any as S.Schema<EscalateIncidentRequest>,
+  output: __S(3650, __c228, 2) as any as S.Schema<Incident>,
   errors: [Forbidden, NotFound, Conflict, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -13840,8 +13896,8 @@ export const escalationOptionsIncident: API.OperationMethod<
   EscalationOptionsIncidentError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(5104, __c319, 0) as any as S.Schema<EscalationOptionsIncidentRequest>,
-  output: __S(5108, __c319, 4) as any as S.Schema<EscalationOptionsIncidentResponse>,
+  input: __S(5072, __c317, 0) as any as S.Schema<EscalationOptionsIncidentRequest>,
+  output: __S(5075, __c317, 3) as any as S.Schema<EscalationOptionsIncidentResponse>,
   errors: [Forbidden, NotFound, Conflict, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -13864,8 +13920,8 @@ export const escalationPoliciesEscalationPolicyGroup: API.PaginatedOperationMeth
   EscalationPolicy
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(32, __c2, 0) as any as S.Schema<EscalationPoliciesEscalationPolicyGroupRequest>,
-    output: __S(49, __c3, 1) as any as S.Schema<EscalationPolicyList>,
+    input: __S(5088, __c318, 0) as any as S.Schema<EscalationPoliciesEscalationPolicyGroupRequest>,
+    output: __S(5105, __c319, 1) as any as S.Schema<EscalationPolicyList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: IncidentsProtocol,
@@ -13894,8 +13950,8 @@ export const executionLogIncident: API.OperationMethod<
   ExecutionLogIncidentError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(64, __c4, 0) as any as S.Schema<ExecutionLogIncidentRequest>,
-  output: __S(70, __c4, 6) as any as S.Schema<ExecutionLogIncidentResponse>,
+  input: __S(80, __c5, 0) as any as S.Schema<ExecutionLogIncidentRequest>,
+  output: __S(85, __c5, 5) as any as S.Schema<ExecutionLogIncidentResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -13916,8 +13972,8 @@ export const getCatalogAttribute: API.OperationMethod<
   GetCatalogAttributeError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(80, __c5, 0) as any as S.Schema<GetCatalogAttributeRequest>,
-  output: __S(464, __c29, 0) as any as S.Schema<CatalogAttribute>,
+  input: __S(96, __c6, 0) as any as S.Schema<GetCatalogAttributeRequest>,
+  output: __S(272, __c17, 0) as any as S.Schema<CatalogAttribute>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -13934,8 +13990,8 @@ export const getCatalogRecord: API.OperationMethod<
   GetCatalogRecordError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(96, __c6, 0) as any as S.Schema<GetCatalogRecordRequest>,
-  output: __S(240, __c15, 0) as any as S.Schema<CatalogRecord>,
+  input: __S(112, __c7, 0) as any as S.Schema<GetCatalogRecordRequest>,
+  output: __S(32, __c2, 0) as any as S.Schema<CatalogRecord>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -13956,8 +14012,8 @@ export const getCatalogRelation: API.OperationMethod<
   GetCatalogRelationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(112, __c7, 0) as any as S.Schema<GetCatalogRelationRequest>,
-  output: __S(882, __c55, 2) as any as S.Schema<CatalogRelation>,
+  input: __S(128, __c8, 0) as any as S.Schema<GetCatalogRelationRequest>,
+  output: __S(690, __c43, 2) as any as S.Schema<CatalogRelation>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -13978,8 +14034,8 @@ export const getEscalationPolicy: API.OperationMethod<
   GetEscalationPolicyError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(128, __c8, 0) as any as S.Schema<GetEscalationPolicyRequest>,
-  output: __S(1124, __c70, 4) as any as S.Schema<EscalationPolicy>,
+  input: __S(144, __c9, 0) as any as S.Schema<GetEscalationPolicyRequest>,
+  output: __S(916, __c57, 4) as any as S.Schema<EscalationPolicy>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -14000,8 +14056,8 @@ export const getEscalationPolicyGroup: API.OperationMethod<
   GetEscalationPolicyGroupError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(144, __c9, 0) as any as S.Schema<GetEscalationPolicyGroupRequest>,
-  output: __S(1376, __c86, 0) as any as S.Schema<EscalationPolicyGroup>,
+  input: __S(160, __c10, 0) as any as S.Schema<GetEscalationPolicyGroupRequest>,
+  output: __S(1168, __c73, 0) as any as S.Schema<EscalationPolicyGroup>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -14018,8 +14074,8 @@ export const getFileUpload: API.OperationMethod<
   GetFileUploadError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(160, __c10, 0) as any as S.Schema<GetFileUploadRequest>,
-  output: __S(1600, __c100, 0) as any as S.Schema<FileUpload>,
+  input: __S(176, __c11, 0) as any as S.Schema<GetFileUploadRequest>,
+  output: __S(1408, __c88, 0) as any as S.Schema<FileUpload>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -14036,8 +14092,8 @@ export const getHeartbeat: API.OperationMethod<
   GetHeartbeatError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(176, __c11, 0) as any as S.Schema<GetHeartbeatRequest>,
-  output: __S(1793, __c112, 1) as any as S.Schema<Heartbeat>,
+  input: __S(192, __c12, 0) as any as S.Schema<GetHeartbeatRequest>,
+  output: __S(1633, __c102, 1) as any as S.Schema<Heartbeat>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -14058,8 +14114,8 @@ export const getHeartbeatGroup: API.OperationMethod<
   GetHeartbeatGroupError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(192, __c12, 0) as any as S.Schema<GetHeartbeatGroupRequest>,
-  output: __S(2048, __c128, 0) as any as S.Schema<HeartbeatGroup>,
+  input: __S(208, __c13, 0) as any as S.Schema<GetHeartbeatGroupRequest>,
+  output: __S(1840, __c115, 0) as any as S.Schema<HeartbeatGroup>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -14076,8 +14132,8 @@ export const getHolidayMode: API.OperationMethod<
   GetHolidayModeError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(272, __c17, 0) as any as S.Schema<GetHolidayModeRequest>,
-  output: __S(288, __c18, 0) as any as S.Schema<HolidayMode>,
+  input: __S(224, __c14, 0) as any as S.Schema<GetHolidayModeRequest>,
+  output: __S(240, __c15, 0) as any as S.Schema<HolidayMode>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -14087,15 +14143,15 @@ export const getHolidayMode: API.OperationMethod<
 }));
 
 export type GetIncidentError = Forbidden | NotFound | UnprocessableEntity | BetterStackOpError;
-/** Get an incident's full details, including the failing check's response and a screenshot when one is available. */
+/** Get an incident's full details, including the failing check's response and a screenshot when one is available. A status page's `/incident/<id>` link holds a status report's ID, not an incident's. */
 export const getIncident: API.OperationMethod<
   GetIncidentRequest,
   Incident,
   GetIncidentError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(304, __c19, 0) as any as S.Schema<GetIncidentRequest>,
-  output: __S(4001, __c250, 1) as any as S.Schema<Incident>,
+  input: __S(288, __c18, 0) as any as S.Schema<GetIncidentRequest>,
+  output: __S(3650, __c228, 2) as any as S.Schema<Incident>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -14116,8 +14172,8 @@ export const getIncidentComment: API.OperationMethod<
   GetIncidentCommentError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(320, __c20, 0) as any as S.Schema<GetIncidentCommentRequest>,
-  output: __S(2418, __c151, 2) as any as S.Schema<IncidentComment>,
+  input: __S(304, __c19, 0) as any as S.Schema<GetIncidentCommentRequest>,
+  output: __S(2258, __c141, 2) as any as S.Schema<IncidentComment>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -14134,8 +14190,8 @@ export const getIncidentGroup: API.OperationMethod<
   GetIncidentGroupError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(336, __c21, 0) as any as S.Schema<GetIncidentGroupRequest>,
-  output: __S(2608, __c163, 0) as any as S.Schema<IncidentGroup>,
+  input: __S(320, __c20, 0) as any as S.Schema<GetIncidentGroupRequest>,
+  output: __S(2448, __c153, 0) as any as S.Schema<IncidentGroup>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -14156,8 +14212,8 @@ export const getIncidentsAmazonSnsIntegration: API.OperationMethod<
   GetIncidentsAmazonSnsIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(352, __c22, 0) as any as S.Schema<GetIncidentsAmazonSnsIntegrationRequest>,
-  output: __S(2800, __c175, 0) as any as S.Schema<IncidentsAmazonSnsIntegration>,
+  input: __S(336, __c21, 0) as any as S.Schema<GetIncidentsAmazonSnsIntegrationRequest>,
+  output: __S(2640, __c165, 0) as any as S.Schema<IncidentsAmazonSnsIntegration>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -14178,8 +14234,8 @@ export const getIncidentsAwsCloudwatchIntegration: API.OperationMethod<
   GetIncidentsAwsCloudwatchIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(368, __c23, 0) as any as S.Schema<GetIncidentsAwsCloudwatchIntegrationRequest>,
-  output: __S(3024, __c189, 0) as any as S.Schema<IncidentsAwsCloudWatchIntegration>,
+  input: __S(352, __c22, 0) as any as S.Schema<GetIncidentsAwsCloudwatchIntegrationRequest>,
+  output: __S(2864, __c179, 0) as any as S.Schema<IncidentsAwsCloudWatchIntegration>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -14200,8 +14256,8 @@ export const getIncidentsAzureIntegration: API.OperationMethod<
   GetIncidentsAzureIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(384, __c24, 0) as any as S.Schema<GetIncidentsAzureIntegrationRequest>,
-  output: __S(3024, __c189, 0) as any as S.Schema<IncidentsAzureIntegration>,
+  input: __S(368, __c23, 0) as any as S.Schema<GetIncidentsAzureIntegrationRequest>,
+  output: __S(2864, __c179, 0) as any as S.Schema<IncidentsAzureIntegration>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -14222,8 +14278,8 @@ export const getIncidentsDatadogIntegration: API.OperationMethod<
   GetIncidentsDatadogIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(400, __c25, 0) as any as S.Schema<GetIncidentsDatadogIntegrationRequest>,
-  output: __S(3216, __c201, 0) as any as S.Schema<IncidentsDatadogIntegration>,
+  input: __S(384, __c24, 0) as any as S.Schema<GetIncidentsDatadogIntegrationRequest>,
+  output: __S(3200, __c200, 0) as any as S.Schema<IncidentsDatadogIntegration>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -14244,8 +14300,8 @@ export const getIncidentsElasticIntegration: API.OperationMethod<
   GetIncidentsElasticIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(416, __c26, 0) as any as S.Schema<GetIncidentsElasticIntegrationRequest>,
-  output: __S(3024, __c189, 0) as any as S.Schema<IncidentsElasticIntegration>,
+  input: __S(400, __c25, 0) as any as S.Schema<GetIncidentsElasticIntegrationRequest>,
+  output: __S(2864, __c179, 0) as any as S.Schema<IncidentsElasticIntegration>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -14266,8 +14322,8 @@ export const getIncidentsGoogleMonitoringIntegration: API.OperationMethod<
   GetIncidentsGoogleMonitoringIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(432, __c27, 0) as any as S.Schema<GetIncidentsGoogleMonitoringIntegrationRequest>,
-  output: __S(3024, __c189, 0) as any as S.Schema<IncidentsGoogleMonitoringIntegration>,
+  input: __S(416, __c26, 0) as any as S.Schema<GetIncidentsGoogleMonitoringIntegrationRequest>,
+  output: __S(2864, __c179, 0) as any as S.Schema<IncidentsGoogleMonitoringIntegration>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -14288,8 +14344,8 @@ export const getIncidentsGrafanaIntegration: API.OperationMethod<
   GetIncidentsGrafanaIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(480, __c30, 0) as any as S.Schema<GetIncidentsGrafanaIntegrationRequest>,
-  output: __S(3024, __c189, 0) as any as S.Schema<IncidentsGrafanaIntegration>,
+  input: __S(432, __c27, 0) as any as S.Schema<GetIncidentsGrafanaIntegrationRequest>,
+  output: __S(2864, __c179, 0) as any as S.Schema<IncidentsGrafanaIntegration>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -14310,8 +14366,8 @@ export const getIncidentsIncomingEmailIntegration: API.OperationMethod<
   GetIncidentsIncomingEmailIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(496, __c31, 0) as any as S.Schema<GetIncidentsIncomingEmailIntegrationRequest>,
-  output: __S(3301, __c206, 5) as any as S.Schema<IncidentsIncomingEmailIntegration>,
+  input: __S(464, __c29, 0) as any as S.Schema<GetIncidentsIncomingEmailIntegrationRequest>,
+  output: __S(3285, __c205, 5) as any as S.Schema<IncidentsIncomingEmailIntegration>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -14332,8 +14388,8 @@ export const getIncidentsIncomingWebhookIntegration: API.OperationMethod<
   GetIncidentsIncomingWebhookIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(512, __c32, 0) as any as S.Schema<GetIncidentsIncomingWebhookIntegrationRequest>,
-  output: __S(3344, __c209, 0) as any as S.Schema<IncidentsIncomingWebhookIntegration>,
+  input: __S(480, __c30, 0) as any as S.Schema<GetIncidentsIncomingWebhookIntegrationRequest>,
+  output: __S(3328, __c208, 0) as any as S.Schema<IncidentsIncomingWebhookIntegration>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -14354,8 +14410,8 @@ export const getIncidentsIntegrationAuthorization: API.OperationMethod<
   GetIncidentsIntegrationAuthorizationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(528, __c33, 0) as any as S.Schema<GetIncidentsIntegrationAuthorizationRequest>,
-  output: __S(3376, __c211, 0) as any as S.Schema<IncidentsIntegrationAuthorization>,
+  input: __S(496, __c31, 0) as any as S.Schema<GetIncidentsIntegrationAuthorizationRequest>,
+  output: __S(3360, __c210, 0) as any as S.Schema<IncidentsIntegrationAuthorization>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -14376,8 +14432,8 @@ export const getIncidentsJiraIntegration: API.OperationMethod<
   GetIncidentsJiraIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(544, __c34, 0) as any as S.Schema<GetIncidentsJiraIntegrationRequest>,
-  output: __S(560, __c35, 0) as any as S.Schema<IncidentsJiraIntegration>,
+  input: __S(512, __c32, 0) as any as S.Schema<GetIncidentsJiraIntegrationRequest>,
+  output: __S(544, __c34, 0) as any as S.Schema<IncidentsJiraIntegration>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -14398,8 +14454,8 @@ export const getIncidentsLinearIntegration: API.OperationMethod<
   GetIncidentsLinearIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(576, __c36, 0) as any as S.Schema<GetIncidentsLinearIntegrationRequest>,
-  output: __S(593, __c37, 1) as any as S.Schema<IncidentsLinearIntegration>,
+  input: __S(560, __c35, 0) as any as S.Schema<GetIncidentsLinearIntegrationRequest>,
+  output: __S(577, __c36, 1) as any as S.Schema<IncidentsLinearIntegration>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -14420,8 +14476,8 @@ export const getIncidentsNewRelicIntegration: API.OperationMethod<
   GetIncidentsNewRelicIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(608, __c38, 0) as any as S.Schema<GetIncidentsNewRelicIntegrationRequest>,
-  output: __S(3216, __c201, 0) as any as S.Schema<IncidentsNewRelicIntegration>,
+  input: __S(592, __c37, 0) as any as S.Schema<GetIncidentsNewRelicIntegrationRequest>,
+  output: __S(3200, __c200, 0) as any as S.Schema<IncidentsNewRelicIntegration>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -14442,8 +14498,8 @@ export const getIncidentsOutgoingEmailIntegration: API.OperationMethod<
   GetIncidentsOutgoingEmailIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(624, __c39, 0) as any as S.Schema<GetIncidentsOutgoingEmailIntegrationRequest>,
-  output: __S(3444, __c215, 4) as any as S.Schema<IncidentsOutgoingEmailIntegration>,
+  input: __S(608, __c38, 0) as any as S.Schema<GetIncidentsOutgoingEmailIntegrationRequest>,
+  output: __S(3428, __c214, 4) as any as S.Schema<IncidentsOutgoingEmailIntegration>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -14464,8 +14520,8 @@ export const getIncidentsOutgoingPagerdutyIntegration: API.OperationMethod<
   GetIncidentsOutgoingPagerdutyIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(640, __c40, 0) as any as S.Schema<GetIncidentsOutgoingPagerdutyIntegrationRequest>,
-  output: __S(3472, __c217, 0) as any as S.Schema<IncidentsOutgoingPagerDutyIntegration>,
+  input: __S(624, __c39, 0) as any as S.Schema<GetIncidentsOutgoingPagerdutyIntegrationRequest>,
+  output: __S(3456, __c216, 0) as any as S.Schema<IncidentsOutgoingPagerDutyIntegration>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -14486,8 +14542,8 @@ export const getIncidentsOutgoingWebhookIntegration: API.OperationMethod<
   GetIncidentsOutgoingWebhookIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(656, __c41, 0) as any as S.Schema<GetIncidentsOutgoingWebhookIntegrationRequest>,
-  output: __S(3505, __c219, 1) as any as S.Schema<IncidentsOutgoingWebhookIntegration>,
+  input: __S(640, __c40, 0) as any as S.Schema<GetIncidentsOutgoingWebhookIntegrationRequest>,
+  output: __S(3489, __c218, 1) as any as S.Schema<IncidentsOutgoingWebhookIntegration>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -14508,8 +14564,8 @@ export const getIncidentsPrometheusIntegration: API.OperationMethod<
   GetIncidentsPrometheusIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(688, __c43, 0) as any as S.Schema<GetIncidentsPrometheusIntegrationRequest>,
-  output: __S(3024, __c189, 0) as any as S.Schema<IncidentsPrometheusIntegration>,
+  input: __S(656, __c41, 0) as any as S.Schema<GetIncidentsPrometheusIntegrationRequest>,
+  output: __S(2864, __c179, 0) as any as S.Schema<IncidentsPrometheusIntegration>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -14530,8 +14586,8 @@ export const getIncidentsSlackIntegration: API.OperationMethod<
   GetIncidentsSlackIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(704, __c44, 0) as any as S.Schema<GetIncidentsSlackIntegrationRequest>,
-  output: __S(724, __c45, 4) as any as S.Schema<IncidentsSlackIntegration>,
+  input: __S(720, __c45, 0) as any as S.Schema<GetIncidentsSlackIntegrationRequest>,
+  output: __S(740, __c46, 4) as any as S.Schema<IncidentsSlackIntegration>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -14552,8 +14608,8 @@ export const getIncidentsSplunkOnCallIntegration: API.OperationMethod<
   GetIncidentsSplunkOnCallIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(736, __c46, 0) as any as S.Schema<GetIncidentsSplunkOnCallIntegrationRequest>,
-  output: __S(3584, __c224, 0) as any as S.Schema<IncidentsSplunkOnCallIntegration>,
+  input: __S(752, __c47, 0) as any as S.Schema<GetIncidentsSplunkOnCallIntegrationRequest>,
+  output: __S(3568, __c223, 0) as any as S.Schema<IncidentsSplunkOnCallIntegration>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -14570,8 +14626,8 @@ export const getMetadata: API.OperationMethod<
   GetMetadataError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(752, __c47, 0) as any as S.Schema<GetMetadataRequest>,
-  output: __S(3619, __c226, 3) as any as S.Schema<Metadata>,
+  input: __S(768, __c48, 0) as any as S.Schema<GetMetadataRequest>,
+  output: __S(3699, __c231, 3) as any as S.Schema<Metadata>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -14588,8 +14644,8 @@ export const getMonitor: API.OperationMethod<
   GetMonitorError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(768, __c48, 0) as any as S.Schema<GetMonitorRequest>,
-  output: __S(3652, __c228, 4) as any as S.Schema<Monitor>,
+  input: __S(784, __c49, 0) as any as S.Schema<GetMonitorRequest>,
+  output: __S(3733, __c233, 5) as any as S.Schema<Monitor>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -14606,8 +14662,8 @@ export const getMonitorGroup: API.OperationMethod<
   GetMonitorGroupError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(784, __c49, 0) as any as S.Schema<GetMonitorGroupRequest>,
-  output: __S(2048, __c128, 0) as any as S.Schema<MonitorGroup>,
+  input: __S(800, __c50, 0) as any as S.Schema<GetMonitorGroupRequest>,
+  output: __S(1840, __c115, 0) as any as S.Schema<MonitorGroup>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -14624,8 +14680,8 @@ export const getOnCallEvent: API.OperationMethod<
   GetOnCallEventError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(800, __c50, 0) as any as S.Schema<GetOnCallEventRequest>,
-  output: __S(3712, __c232, 0) as any as S.Schema<OnCallEvent>,
+  input: __S(816, __c51, 0) as any as S.Schema<GetOnCallEventRequest>,
+  output: __S(3776, __c236, 0) as any as S.Schema<OnCallEvent>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -14646,8 +14702,8 @@ export const getOnCallRotation: API.OperationMethod<
   GetOnCallRotationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(816, __c51, 0) as any as S.Schema<GetOnCallRotationRequest>,
-  output: __S(3746, __c234, 2) as any as S.Schema<OnCallRotation>,
+  input: __S(832, __c52, 0) as any as S.Schema<GetOnCallRotationRequest>,
+  output: __S(3810, __c238, 2) as any as S.Schema<OnCallRotation>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -14668,8 +14724,8 @@ export const getOnCallSchedule: API.OperationMethod<
   GetOnCallScheduleError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(832, __c52, 0) as any as S.Schema<GetOnCallScheduleRequest>,
-  output: __S(3785, __c236, 9) as any as S.Schema<OnCallSchedule>,
+  input: __S(848, __c53, 0) as any as S.Schema<GetOnCallScheduleRequest>,
+  output: __S(3849, __c240, 9) as any as S.Schema<OnCallSchedule>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -14686,8 +14742,8 @@ export const getSeverity: API.OperationMethod<
   GetSeverityError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(848, __c53, 0) as any as S.Schema<GetSeverityRequest>,
-  output: __S(3824, __c239, 0) as any as S.Schema<Severity>,
+  input: __S(864, __c54, 0) as any as S.Schema<GetSeverityRequest>,
+  output: __S(3888, __c243, 0) as any as S.Schema<Severity>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -14704,8 +14760,8 @@ export const getSeverityGroup: API.OperationMethod<
   GetSeverityGroupError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(912, __c57, 0) as any as S.Schema<GetSeverityGroupRequest>,
-  output: __S(1376, __c86, 0) as any as S.Schema<SeverityGroup>,
+  input: __S(880, __c55, 0) as any as S.Schema<GetSeverityGroupRequest>,
+  output: __S(1168, __c73, 0) as any as S.Schema<SeverityGroup>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -14723,7 +14779,7 @@ export const getStatusPage: API.OperationMethod<
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
   input: __S(928, __c58, 0) as any as S.Schema<GetStatusPageRequest>,
-  output: __S(3892, __c243, 4) as any as S.Schema<StatusPage>,
+  output: __S(3956, __c247, 4) as any as S.Schema<StatusPage>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -14745,7 +14801,7 @@ export const getStatusPageGroup: API.OperationMethod<
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
   input: __S(944, __c59, 0) as any as S.Schema<GetStatusPageGroupRequest>,
-  output: __S(4048, __c253, 0) as any as S.Schema<StatusPageGroup>,
+  output: __S(4000, __c250, 0) as any as S.Schema<StatusPageGroup>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -14767,7 +14823,7 @@ export const getStatusPageResource: API.OperationMethod<
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
   input: __S(960, __c60, 0) as any as S.Schema<GetStatusPageResourceRequest>,
-  output: __S(4082, __c255, 2) as any as S.Schema<StatusPageResource>,
+  output: __S(4066, __c254, 2) as any as S.Schema<StatusPageResource>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -14789,7 +14845,7 @@ export const getStatusPageSection: API.OperationMethod<
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
   input: __S(976, __c61, 0) as any as S.Schema<GetStatusPageSectionRequest>,
-  output: __S(4112, __c257, 0) as any as S.Schema<StatusPageSection>,
+  output: __S(4096, __c256, 0) as any as S.Schema<StatusPageSection>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -14811,7 +14867,7 @@ export const getStatusPageSubscriber: API.OperationMethod<
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
   input: __S(992, __c62, 0) as any as S.Schema<GetStatusPageSubscriberRequest>,
-  output: __S(4144, __c259, 0) as any as S.Schema<StatusPageSubscriber>,
+  output: __S(4128, __c258, 0) as any as S.Schema<StatusPageSubscriber>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -14829,7 +14885,7 @@ export const getStatusReport: API.OperationMethod<
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
   input: __S(1008, __c63, 0) as any as S.Schema<GetStatusReportRequest>,
-  output: __S(4177, __c261, 1) as any as S.Schema<StatusReport>,
+  output: __S(4161, __c260, 1) as any as S.Schema<StatusReport>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -14847,7 +14903,7 @@ export const getStatusUpdate: API.OperationMethod<
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
   input: __S(1024, __c64, 0) as any as S.Schema<GetStatusUpdateRequest>,
-  output: __S(4224, __c264, 0) as any as S.Schema<StatusUpdate>,
+  output: __S(4208, __c263, 0) as any as S.Schema<StatusUpdate>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -14914,8 +14970,8 @@ export const heartbeatsHeartbeatGroup: API.PaginatedOperationMethod<
   Heartbeat
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(1136, __c71, 0) as any as S.Schema<HeartbeatsHeartbeatGroupRequest>,
-    output: __S(1153, __c72, 1) as any as S.Schema<HeartbeatList>,
+    input: __S(1104, __c69, 0) as any as S.Schema<HeartbeatsHeartbeatGroupRequest>,
+    output: __S(1121, __c70, 1) as any as S.Schema<HeartbeatList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: IncidentsProtocol,
@@ -14962,8 +15018,8 @@ export const listCatalogAttribute: API.OperationMethod<
   ListCatalogAttributeError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(1200, __c75, 0) as any as S.Schema<ListCatalogAttributeRequest>,
-  output: __S(1202, __c75, 2) as any as S.Schema<CatalogAttributeList>,
+  input: __S(1216, __c76, 0) as any as S.Schema<ListCatalogAttributeRequest>,
+  output: __S(1218, __c76, 2) as any as S.Schema<CatalogAttributeList>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -14986,8 +15042,8 @@ export const listCatalogRecord: API.PaginatedOperationMethod<
   CatalogRecord
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(1216, __c76, 0) as any as S.Schema<ListCatalogRecordRequest>,
-    output: __S(1217, __c76, 1) as any as S.Schema<CatalogRecordList>,
+    input: __S(1232, __c77, 0) as any as S.Schema<ListCatalogRecordRequest>,
+    output: __S(1233, __c77, 1) as any as S.Schema<CatalogRecordList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: IncidentsProtocol,
@@ -15018,8 +15074,8 @@ export const listCatalogRelation: API.PaginatedOperationMethod<
   CatalogRelation
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(1232, __c77, 0) as any as S.Schema<ListCatalogRelationRequest>,
-    output: __S(1234, __c77, 2) as any as S.Schema<CatalogRelationList>,
+    input: __S(1248, __c78, 0) as any as S.Schema<ListCatalogRelationRequest>,
+    output: __S(1250, __c78, 2) as any as S.Schema<CatalogRelationList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: IncidentsProtocol,
@@ -15050,8 +15106,8 @@ export const listEscalationPolicy: API.PaginatedOperationMethod<
   EscalationPolicy
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(1248, __c78, 0) as any as S.Schema<ListEscalationPolicyRequest>,
-    output: __S(49, __c3, 1) as any as S.Schema<EscalationPolicyList>,
+    input: __S(1264, __c79, 0) as any as S.Schema<ListEscalationPolicyRequest>,
+    output: __S(5105, __c319, 1) as any as S.Schema<EscalationPolicyList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: IncidentsProtocol,
@@ -15082,8 +15138,8 @@ export const listEscalationPolicyGroup: API.PaginatedOperationMethod<
   EscalationPolicyGroup
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(1264, __c79, 0) as any as S.Schema<ListEscalationPolicyGroupRequest>,
-    output: __S(1281, __c80, 1) as any as S.Schema<EscalationPolicyGroupList>,
+    input: __S(1280, __c80, 0) as any as S.Schema<ListEscalationPolicyGroupRequest>,
+    output: __S(1297, __c81, 1) as any as S.Schema<EscalationPolicyGroupList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: IncidentsProtocol,
@@ -15110,8 +15166,8 @@ export const listHeartbeat: API.PaginatedOperationMethod<
   Heartbeat
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(1296, __c81, 0) as any as S.Schema<ListHeartbeatRequest>,
-    output: __S(1153, __c72, 1) as any as S.Schema<HeartbeatList>,
+    input: __S(1312, __c82, 0) as any as S.Schema<ListHeartbeatRequest>,
+    output: __S(1121, __c70, 1) as any as S.Schema<HeartbeatList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: IncidentsProtocol,
@@ -15142,8 +15198,8 @@ export const listHeartbeatGroup: API.PaginatedOperationMethod<
   HeartbeatGroup
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(1312, __c82, 0) as any as S.Schema<ListHeartbeatGroupRequest>,
-    output: __S(1329, __c83, 1) as any as S.Schema<HeartbeatGroupList>,
+    input: __S(1328, __c83, 0) as any as S.Schema<ListHeartbeatGroupRequest>,
+    output: __S(1345, __c84, 1) as any as S.Schema<HeartbeatGroupList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: IncidentsProtocol,
@@ -15160,12 +15216,7 @@ export const listHeartbeatGroup: API.PaginatedOperationMethod<
   paginateNextPage,
 ) as any;
 
-export type ListIncidentError =
-  | BadRequest
-  | Forbidden
-  | NotFound
-  | UnprocessableEntity
-  | BetterStackOpError;
+export type ListIncidentError = Forbidden | NotFound | UnprocessableEntity | BetterStackOpError;
 /** List your incidents, newest first. Incidents other teams escalated to your team are included and marked as shared. */
 export const listIncident: API.PaginatedOperationMethod<
   ListIncidentRequest,
@@ -15175,9 +15226,9 @@ export const listIncident: API.PaginatedOperationMethod<
   Incident
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(1344, __c84, 0) as any as S.Schema<ListIncidentRequest>,
-    output: __S(1346, __c84, 2) as any as S.Schema<IncidentList>,
-    errors: [BadRequest, Forbidden, NotFound, UnprocessableEntity],
+    input: __S(1361, __c85, 1) as any as S.Schema<ListIncidentRequest>,
+    output: __S(1363, __c85, 3) as any as S.Schema<IncidentList>,
+    errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: IncidentsProtocol,
     retry: Retry.Retry,
@@ -15205,8 +15256,8 @@ export const listIncidentComment: API.OperationMethod<
   ListIncidentCommentError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(1392, __c87, 0) as any as S.Schema<ListIncidentCommentRequest>,
-  output: __S(1394, __c87, 2) as any as S.Schema<IncidentCommentList>,
+  input: __S(1376, __c86, 0) as any as S.Schema<ListIncidentCommentRequest>,
+  output: __S(1378, __c86, 2) as any as S.Schema<IncidentCommentList>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -15229,8 +15280,8 @@ export const listIncidentGroup: API.PaginatedOperationMethod<
   IncidentGroup
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(1408, __c88, 0) as any as S.Schema<ListIncidentGroupRequest>,
-    output: __S(1410, __c88, 2) as any as S.Schema<IncidentGroupList>,
+    input: __S(1424, __c89, 0) as any as S.Schema<ListIncidentGroupRequest>,
+    output: __S(1426, __c89, 2) as any as S.Schema<IncidentGroupList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: IncidentsProtocol,
@@ -15261,8 +15312,8 @@ export const listIncidentGroupingChange: API.PaginatedOperationMethod<
   IncidentGroupingChange
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(1424, __c89, 0) as any as S.Schema<ListIncidentGroupingChangeRequest>,
-    output: __S(1431, __c89, 7) as any as S.Schema<IncidentGroupingChangeList>,
+    input: __S(1440, __c90, 0) as any as S.Schema<ListIncidentGroupingChangeRequest>,
+    output: __S(1447, __c90, 7) as any as S.Schema<IncidentGroupingChangeList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: IncidentsProtocol,
@@ -15288,8 +15339,8 @@ export const listIncidentsAmazonSnsIntegration: API.PaginatedOperationMethod<
   IncidentsAmazonSnsIntegration
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(1440, __c90, 0) as any as S.Schema<ListIncidentsAmazonSnsIntegrationRequest>,
-    output: __S(1442, __c90, 2) as any as S.Schema<IncidentsAmazonSnsIntegrationList>,
+    input: __S(1456, __c91, 0) as any as S.Schema<ListIncidentsAmazonSnsIntegrationRequest>,
+    output: __S(1458, __c91, 2) as any as S.Schema<IncidentsAmazonSnsIntegrationList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: IncidentsProtocol,
@@ -15320,8 +15371,8 @@ export const listIncidentsAwsCloudwatchIntegration: API.PaginatedOperationMethod
   IncidentsAwsCloudWatchIntegration
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(1456, __c91, 0) as any as S.Schema<ListIncidentsAwsCloudwatchIntegrationRequest>,
-    output: __S(1473, __c92, 1) as any as S.Schema<IncidentsAwsCloudWatchIntegrationList>,
+    input: __S(1472, __c92, 0) as any as S.Schema<ListIncidentsAwsCloudwatchIntegrationRequest>,
+    output: __S(1489, __c93, 1) as any as S.Schema<IncidentsAwsCloudWatchIntegrationList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: IncidentsProtocol,
@@ -15352,8 +15403,8 @@ export const listIncidentsAzureIntegration: API.PaginatedOperationMethod<
   IncidentsAzureIntegration
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(1488, __c93, 0) as any as S.Schema<ListIncidentsAzureIntegrationRequest>,
-    output: __S(1473, __c92, 1) as any as S.Schema<IncidentsAzureIntegrationList>,
+    input: __S(1504, __c94, 0) as any as S.Schema<ListIncidentsAzureIntegrationRequest>,
+    output: __S(1489, __c93, 1) as any as S.Schema<IncidentsAzureIntegrationList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: IncidentsProtocol,
@@ -15384,8 +15435,8 @@ export const listIncidentsDatadogIntegration: API.PaginatedOperationMethod<
   IncidentsDatadogIntegration
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(1504, __c94, 0) as any as S.Schema<ListIncidentsDatadogIntegrationRequest>,
-    output: __S(1521, __c95, 1) as any as S.Schema<IncidentsDatadogIntegrationList>,
+    input: __S(1520, __c95, 0) as any as S.Schema<ListIncidentsDatadogIntegrationRequest>,
+    output: __S(1537, __c96, 1) as any as S.Schema<IncidentsDatadogIntegrationList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: IncidentsProtocol,
@@ -15416,8 +15467,8 @@ export const listIncidentsElasticIntegration: API.PaginatedOperationMethod<
   IncidentsElasticIntegration
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(1536, __c96, 0) as any as S.Schema<ListIncidentsElasticIntegrationRequest>,
-    output: __S(1473, __c92, 1) as any as S.Schema<IncidentsElasticIntegrationList>,
+    input: __S(1552, __c97, 0) as any as S.Schema<ListIncidentsElasticIntegrationRequest>,
+    output: __S(1489, __c93, 1) as any as S.Schema<IncidentsElasticIntegrationList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: IncidentsProtocol,
@@ -15448,8 +15499,8 @@ export const listIncidentsGoogleMonitoringIntegration: API.PaginatedOperationMet
   IncidentsGoogleMonitoringIntegration
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(1552, __c97, 0) as any as S.Schema<ListIncidentsGoogleMonitoringIntegrationRequest>,
-    output: __S(1473, __c92, 1) as any as S.Schema<IncidentsGoogleMonitoringIntegrationList>,
+    input: __S(1568, __c98, 0) as any as S.Schema<ListIncidentsGoogleMonitoringIntegrationRequest>,
+    output: __S(1489, __c93, 1) as any as S.Schema<IncidentsGoogleMonitoringIntegrationList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: IncidentsProtocol,
@@ -15480,8 +15531,8 @@ export const listIncidentsGrafanaIntegration: API.PaginatedOperationMethod<
   IncidentsGrafanaIntegration
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(1568, __c98, 0) as any as S.Schema<ListIncidentsGrafanaIntegrationRequest>,
-    output: __S(1473, __c92, 1) as any as S.Schema<IncidentsGrafanaIntegrationList>,
+    input: __S(1584, __c99, 0) as any as S.Schema<ListIncidentsGrafanaIntegrationRequest>,
+    output: __S(1489, __c93, 1) as any as S.Schema<IncidentsGrafanaIntegrationList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: IncidentsProtocol,
@@ -15512,8 +15563,8 @@ export const listIncidentsIncomingEmailIntegration: API.PaginatedOperationMethod
   IncidentsIncomingEmailIntegration
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(1616, __c101, 0) as any as S.Schema<ListIncidentsIncomingEmailIntegrationRequest>,
-    output: __S(1618, __c101, 2) as any as S.Schema<IncidentsIncomingEmailIntegrationList>,
+    input: __S(1600, __c100, 0) as any as S.Schema<ListIncidentsIncomingEmailIntegrationRequest>,
+    output: __S(1602, __c100, 2) as any as S.Schema<IncidentsIncomingEmailIntegrationList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: IncidentsProtocol,
@@ -15544,8 +15595,8 @@ export const listIncidentsIncomingWebhookIntegration: API.PaginatedOperationMeth
   IncidentsIncomingWebhookIntegration
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(1632, __c102, 0) as any as S.Schema<ListIncidentsIncomingWebhookIntegrationRequest>,
-    output: __S(1634, __c102, 2) as any as S.Schema<IncidentsIncomingWebhookIntegrationList>,
+    input: __S(1664, __c104, 0) as any as S.Schema<ListIncidentsIncomingWebhookIntegrationRequest>,
+    output: __S(1666, __c104, 2) as any as S.Schema<IncidentsIncomingWebhookIntegrationList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: IncidentsProtocol,
@@ -15576,8 +15627,8 @@ export const listIncidentsJiraIntegration: API.PaginatedOperationMethod<
   IncidentsJiraIntegration
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(1648, __c103, 0) as any as S.Schema<ListIncidentsJiraIntegrationRequest>,
-    output: __S(1650, __c103, 2) as any as S.Schema<IncidentsJiraIntegrationList>,
+    input: __S(1680, __c105, 0) as any as S.Schema<ListIncidentsJiraIntegrationRequest>,
+    output: __S(1682, __c105, 2) as any as S.Schema<IncidentsJiraIntegrationList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: IncidentsProtocol,
@@ -15608,8 +15659,8 @@ export const listIncidentsLinearIntegration: API.PaginatedOperationMethod<
   IncidentsLinearIntegration
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(1664, __c104, 0) as any as S.Schema<ListIncidentsLinearIntegrationRequest>,
-    output: __S(1666, __c104, 2) as any as S.Schema<IncidentsLinearIntegrationList>,
+    input: __S(1696, __c106, 0) as any as S.Schema<ListIncidentsLinearIntegrationRequest>,
+    output: __S(1698, __c106, 2) as any as S.Schema<IncidentsLinearIntegrationList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: IncidentsProtocol,
@@ -15640,8 +15691,8 @@ export const listIncidentsNewRelicIntegration: API.PaginatedOperationMethod<
   IncidentsNewRelicIntegration
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(1680, __c105, 0) as any as S.Schema<ListIncidentsNewRelicIntegrationRequest>,
-    output: __S(1521, __c95, 1) as any as S.Schema<IncidentsNewRelicIntegrationList>,
+    input: __S(1712, __c107, 0) as any as S.Schema<ListIncidentsNewRelicIntegrationRequest>,
+    output: __S(1537, __c96, 1) as any as S.Schema<IncidentsNewRelicIntegrationList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: IncidentsProtocol,
@@ -15672,8 +15723,8 @@ export const listIncidentsOutgoingEmailIntegration: API.PaginatedOperationMethod
   IncidentsOutgoingEmailIntegration
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(1696, __c106, 0) as any as S.Schema<ListIncidentsOutgoingEmailIntegrationRequest>,
-    output: __S(1698, __c106, 2) as any as S.Schema<IncidentsOutgoingEmailIntegrationList>,
+    input: __S(1728, __c108, 0) as any as S.Schema<ListIncidentsOutgoingEmailIntegrationRequest>,
+    output: __S(1730, __c108, 2) as any as S.Schema<IncidentsOutgoingEmailIntegrationList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: IncidentsProtocol,
@@ -15705,11 +15756,11 @@ export const listIncidentsOutgoingPagerdutyIntegration: API.PaginatedOperationMe
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
     input: __S(
-      1712,
-      __c107,
+      1744,
+      __c109,
       0,
     ) as any as S.Schema<ListIncidentsOutgoingPagerdutyIntegrationRequest>,
-    output: __S(1714, __c107, 2) as any as S.Schema<IncidentsOutgoingPagerDutyIntegrationList>,
+    output: __S(1746, __c109, 2) as any as S.Schema<IncidentsOutgoingPagerDutyIntegrationList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: IncidentsProtocol,
@@ -15740,8 +15791,8 @@ export const listIncidentsOutgoingWebhookIntegration: API.PaginatedOperationMeth
   IncidentsOutgoingWebhookIntegration
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(1728, __c108, 0) as any as S.Schema<ListIncidentsOutgoingWebhookIntegrationRequest>,
-    output: __S(1730, __c108, 2) as any as S.Schema<IncidentsOutgoingWebhookIntegrationList>,
+    input: __S(1760, __c110, 0) as any as S.Schema<ListIncidentsOutgoingWebhookIntegrationRequest>,
+    output: __S(1762, __c110, 2) as any as S.Schema<IncidentsOutgoingWebhookIntegrationList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: IncidentsProtocol,
@@ -15772,8 +15823,8 @@ export const listIncidentsPrometheusIntegration: API.PaginatedOperationMethod<
   IncidentsPrometheusIntegration
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(1744, __c109, 0) as any as S.Schema<ListIncidentsPrometheusIntegrationRequest>,
-    output: __S(1473, __c92, 1) as any as S.Schema<IncidentsPrometheusIntegrationList>,
+    input: __S(1776, __c111, 0) as any as S.Schema<ListIncidentsPrometheusIntegrationRequest>,
+    output: __S(1489, __c93, 1) as any as S.Schema<IncidentsPrometheusIntegrationList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: IncidentsProtocol,
@@ -15804,8 +15855,8 @@ export const listIncidentsSlackIntegration: API.PaginatedOperationMethod<
   IncidentsSlackIntegration
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(1760, __c110, 0) as any as S.Schema<ListIncidentsSlackIntegrationRequest>,
-    output: __S(1762, __c110, 2) as any as S.Schema<IncidentsSlackIntegrationList>,
+    input: __S(1792, __c112, 0) as any as S.Schema<ListIncidentsSlackIntegrationRequest>,
+    output: __S(1794, __c112, 2) as any as S.Schema<IncidentsSlackIntegrationList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: IncidentsProtocol,
@@ -15836,8 +15887,8 @@ export const listIncidentsSplunkOnCallIntegration: API.PaginatedOperationMethod<
   IncidentsSplunkOnCallIntegration
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(1824, __c114, 0) as any as S.Schema<ListIncidentsSplunkOnCallIntegrationRequest>,
-    output: __S(1826, __c114, 2) as any as S.Schema<IncidentsSplunkOnCallIntegrationList>,
+    input: __S(1808, __c113, 0) as any as S.Schema<ListIncidentsSplunkOnCallIntegrationRequest>,
+    output: __S(1810, __c113, 2) as any as S.Schema<IncidentsSplunkOnCallIntegrationList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: IncidentsProtocol,
@@ -15864,8 +15915,8 @@ export const listMetadata: API.PaginatedOperationMethod<
   Metadata
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(1840, __c115, 0) as any as S.Schema<ListMetadataRequest>,
-    output: __S(1842, __c115, 2) as any as S.Schema<MetadataList>,
+    input: __S(1856, __c116, 0) as any as S.Schema<ListMetadataRequest>,
+    output: __S(1858, __c116, 2) as any as S.Schema<MetadataList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: IncidentsProtocol,
@@ -15892,8 +15943,8 @@ export const listMonitor: API.PaginatedOperationMethod<
   Monitor
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(1856, __c116, 0) as any as S.Schema<ListMonitorRequest>,
-    output: __S(1873, __c117, 1) as any as S.Schema<MonitorList>,
+    input: __S(1872, __c117, 0) as any as S.Schema<ListMonitorRequest>,
+    output: __S(1889, __c118, 1) as any as S.Schema<MonitorList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: IncidentsProtocol,
@@ -15920,8 +15971,8 @@ export const listMonitorGroup: API.PaginatedOperationMethod<
   MonitorGroup
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(1888, __c118, 0) as any as S.Schema<ListMonitorGroupRequest>,
-    output: __S(1329, __c83, 1) as any as S.Schema<MonitorGroupList>,
+    input: __S(1904, __c119, 0) as any as S.Schema<ListMonitorGroupRequest>,
+    output: __S(1345, __c84, 1) as any as S.Schema<MonitorGroupList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: IncidentsProtocol,
@@ -15946,8 +15997,8 @@ export const listOnCallEvent: API.OperationMethod<
   ListOnCallEventError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(1904, __c119, 0) as any as S.Schema<ListOnCallEventRequest>,
-  output: __S(1921, __c120, 1) as any as S.Schema<OnCallEventList>,
+  input: __S(1920, __c120, 0) as any as S.Schema<ListOnCallEventRequest>,
+  output: __S(1937, __c121, 1) as any as S.Schema<OnCallEventList>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -15970,8 +16021,8 @@ export const listOnCallSchedule: API.PaginatedOperationMethod<
   OnCallSchedule
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(1936, __c121, 0) as any as S.Schema<ListOnCallScheduleRequest>,
-    output: __S(1938, __c121, 2) as any as S.Schema<OnCallScheduleList>,
+    input: __S(1952, __c122, 0) as any as S.Schema<ListOnCallScheduleRequest>,
+    output: __S(1954, __c122, 2) as any as S.Schema<OnCallScheduleList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: IncidentsProtocol,
@@ -15998,8 +16049,8 @@ export const listSeverity: API.PaginatedOperationMethod<
   Severity
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(1952, __c122, 0) as any as S.Schema<ListSeverityRequest>,
-    output: __S(1969, __c123, 1) as any as S.Schema<SeverityList>,
+    input: __S(1968, __c123, 0) as any as S.Schema<ListSeverityRequest>,
+    output: __S(1985, __c124, 1) as any as S.Schema<SeverityList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: IncidentsProtocol,
@@ -16030,8 +16081,8 @@ export const listSeverityGroup: API.PaginatedOperationMethod<
   SeverityGroup
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(1984, __c124, 0) as any as S.Schema<ListSeverityGroupRequest>,
-    output: __S(1281, __c80, 1) as any as S.Schema<SeverityGroupList>,
+    input: __S(2000, __c125, 0) as any as S.Schema<ListSeverityGroupRequest>,
+    output: __S(1297, __c81, 1) as any as S.Schema<SeverityGroupList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: IncidentsProtocol,
@@ -16058,8 +16109,8 @@ export const listStatusPage: API.PaginatedOperationMethod<
   StatusPage
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(2000, __c125, 0) as any as S.Schema<ListStatusPageRequest>,
-    output: __S(2002, __c125, 2) as any as S.Schema<StatusPageList>,
+    input: __S(2016, __c126, 0) as any as S.Schema<ListStatusPageRequest>,
+    output: __S(2018, __c126, 2) as any as S.Schema<StatusPageList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: IncidentsProtocol,
@@ -16090,8 +16141,8 @@ export const listStatusPageGroup: API.PaginatedOperationMethod<
   StatusPageGroup
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(2016, __c126, 0) as any as S.Schema<ListStatusPageGroupRequest>,
-    output: __S(2018, __c126, 2) as any as S.Schema<StatusPageGroupList>,
+    input: __S(2032, __c127, 0) as any as S.Schema<ListStatusPageGroupRequest>,
+    output: __S(2034, __c127, 2) as any as S.Schema<StatusPageGroupList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: IncidentsProtocol,
@@ -16122,8 +16173,8 @@ export const listStatusPageResource: API.PaginatedOperationMethod<
   StatusPageResource
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(2064, __c129, 0) as any as S.Schema<ListStatusPageResourceRequest>,
-    output: __S(2066, __c129, 2) as any as S.Schema<StatusPageResourceList>,
+    input: __S(2048, __c128, 0) as any as S.Schema<ListStatusPageResourceRequest>,
+    output: __S(2050, __c128, 2) as any as S.Schema<StatusPageResourceList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: IncidentsProtocol,
@@ -16307,7 +16358,7 @@ export const monitorsMonitorGroup: API.PaginatedOperationMethod<
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
     input: __S(2160, __c135, 0) as any as S.Schema<MonitorsMonitorGroupRequest>,
-    output: __S(1873, __c117, 1) as any as S.Schema<MonitorList>,
+    output: __S(1889, __c118, 1) as any as S.Schema<MonitorList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: IncidentsProtocol,
@@ -16338,7 +16389,7 @@ export const reopenIncident: API.OperationMethod<
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
   input: __S(2176, __c136, 0) as any as S.Schema<ReopenIncidentRequest>,
-  output: __S(4001, __c250, 1) as any as S.Schema<Incident>,
+  output: __S(3650, __c228, 2) as any as S.Schema<Incident>,
   errors: [Forbidden, NotFound, Conflict, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -16360,7 +16411,7 @@ export const replaceOnCallEvent: API.OperationMethod<
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
   input: __S(2194, __c137, 2) as any as S.Schema<ReplaceOnCallEventRequest>,
-  output: __S(1921, __c120, 1) as any as S.Schema<OnCallEventList>,
+  output: __S(1937, __c121, 1) as any as S.Schema<OnCallEventList>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -16383,7 +16434,7 @@ export const resolveIncident: API.OperationMethod<
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
   input: __S(2208, __c138, 0) as any as S.Schema<ResolveIncidentRequest>,
-  output: __S(4001, __c250, 1) as any as S.Schema<Incident>,
+  output: __S(3650, __c228, 2) as any as S.Schema<Incident>,
   errors: [Forbidden, NotFound, Conflict, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -16404,8 +16455,8 @@ export const responseTimesMonitor: API.OperationMethod<
   ResponseTimesMonitorError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(2240, __c140, 0) as any as S.Schema<ResponseTimesMonitorRequest>,
-  output: __S(2245, __c140, 5) as any as S.Schema<ResponseTimesMonitorResponse>,
+  input: __S(2224, __c139, 0) as any as S.Schema<ResponseTimesMonitorRequest>,
+  output: __S(2229, __c139, 5) as any as S.Schema<ResponseTimesMonitorResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -16428,8 +16479,8 @@ export const severitiesSeverityGroup: API.PaginatedOperationMethod<
   Severity
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(2256, __c141, 0) as any as S.Schema<SeveritiesSeverityGroupRequest>,
-    output: __S(1969, __c123, 1) as any as S.Schema<SeverityList>,
+    input: __S(2272, __c142, 0) as any as S.Schema<SeveritiesSeverityGroupRequest>,
+    output: __S(1985, __c124, 1) as any as S.Schema<SeverityList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: IncidentsProtocol,
@@ -16460,8 +16511,8 @@ export const statusPagesStatusPageGroup: API.PaginatedOperationMethod<
   StatusPagesStatusPageGroupResponseDataItem
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(2272, __c142, 0) as any as S.Schema<StatusPagesStatusPageGroupRequest>,
-    output: __S(2275, __c142, 3) as any as S.Schema<StatusPagesStatusPageGroupResponse>,
+    input: __S(2288, __c143, 0) as any as S.Schema<StatusPagesStatusPageGroupRequest>,
+    output: __S(2291, __c143, 3) as any as S.Schema<StatusPagesStatusPageGroupResponse>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: IncidentsProtocol,
@@ -16486,8 +16537,8 @@ export const timelineIncident: API.OperationMethod<
   TimelineIncidentError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(2288, __c143, 0) as any as S.Schema<TimelineIncidentRequest>,
-  output: __S(2295, __c143, 7) as any as S.Schema<TimelineIncidentResponse>,
+  input: __S(2304, __c144, 0) as any as S.Schema<TimelineIncidentRequest>,
+  output: __S(2310, __c144, 6) as any as S.Schema<TimelineIncidentResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -16509,8 +16560,8 @@ export const ungroupIncidentGroup: API.OperationMethod<
   UngroupIncidentGroupError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(2304, __c144, 0) as any as S.Schema<UngroupIncidentGroupRequest>,
-  output: __S(2608, __c163, 0) as any as S.Schema<IncidentGroup>,
+  input: __S(2320, __c145, 0) as any as S.Schema<UngroupIncidentGroupRequest>,
+  output: __S(2448, __c153, 0) as any as S.Schema<IncidentGroup>,
   errors: [Forbidden, NotFound, Conflict, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -16531,8 +16582,8 @@ export const updateCatalogAttribute: API.OperationMethod<
   UpdateCatalogAttributeError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(2320, __c145, 0) as any as S.Schema<UpdateCatalogAttributeRequest>,
-  output: __S(464, __c29, 0) as any as S.Schema<CatalogAttribute>,
+  input: __S(2336, __c146, 0) as any as S.Schema<UpdateCatalogAttributeRequest>,
+  output: __S(272, __c17, 0) as any as S.Schema<CatalogAttribute>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -16553,8 +16604,8 @@ export const updateCatalogRecord: API.OperationMethod<
   UpdateCatalogRecordError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(2336, __c146, 0) as any as S.Schema<UpdateCatalogRecordRequest>,
-  output: __S(240, __c15, 0) as any as S.Schema<CatalogRecord>,
+  input: __S(2352, __c147, 0) as any as S.Schema<UpdateCatalogRecordRequest>,
+  output: __S(32, __c2, 0) as any as S.Schema<CatalogRecord>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -16575,8 +16626,8 @@ export const updateCatalogRelation: API.OperationMethod<
   UpdateCatalogRelationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(2352, __c147, 0) as any as S.Schema<UpdateCatalogRelationRequest>,
-  output: __S(882, __c55, 2) as any as S.Schema<CatalogRelation>,
+  input: __S(2368, __c148, 0) as any as S.Schema<UpdateCatalogRelationRequest>,
+  output: __S(690, __c43, 2) as any as S.Schema<CatalogRelation>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -16597,8 +16648,8 @@ export const updateEscalationPolicy: API.OperationMethod<
   UpdateEscalationPolicyError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(2368, __c148, 0) as any as S.Schema<UpdateEscalationPolicyRequest>,
-  output: __S(1124, __c70, 4) as any as S.Schema<EscalationPolicy>,
+  input: __S(2384, __c149, 0) as any as S.Schema<UpdateEscalationPolicyRequest>,
+  output: __S(916, __c57, 4) as any as S.Schema<EscalationPolicy>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -16619,8 +16670,8 @@ export const updateEscalationPolicyGroup: API.OperationMethod<
   UpdateEscalationPolicyGroupError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(2384, __c149, 0) as any as S.Schema<UpdateEscalationPolicyGroupRequest>,
-  output: __S(1376, __c86, 0) as any as S.Schema<EscalationPolicyGroup>,
+  input: __S(2400, __c150, 0) as any as S.Schema<UpdateEscalationPolicyGroupRequest>,
+  output: __S(1168, __c73, 0) as any as S.Schema<EscalationPolicyGroup>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -16637,8 +16688,8 @@ export const updateHeartbeat: API.OperationMethod<
   UpdateHeartbeatError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(2432, __c152, 0) as any as S.Schema<UpdateHeartbeatRequest>,
-  output: __S(1793, __c112, 1) as any as S.Schema<Heartbeat>,
+  input: __S(2416, __c151, 0) as any as S.Schema<UpdateHeartbeatRequest>,
+  output: __S(1633, __c102, 1) as any as S.Schema<Heartbeat>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -16659,8 +16710,8 @@ export const updateHeartbeatGroup: API.OperationMethod<
   UpdateHeartbeatGroupError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(2448, __c153, 0) as any as S.Schema<UpdateHeartbeatGroupRequest>,
-  output: __S(2048, __c128, 0) as any as S.Schema<HeartbeatGroup>,
+  input: __S(2464, __c154, 0) as any as S.Schema<UpdateHeartbeatGroupRequest>,
+  output: __S(1840, __c115, 0) as any as S.Schema<HeartbeatGroup>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -16681,8 +16732,8 @@ export const updateHolidayMode: API.OperationMethod<
   UpdateHolidayModeError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(2464, __c154, 0) as any as S.Schema<UpdateHolidayModeRequest>,
-  output: __S(288, __c18, 0) as any as S.Schema<HolidayMode>,
+  input: __S(2480, __c155, 0) as any as S.Schema<UpdateHolidayModeRequest>,
+  output: __S(240, __c15, 0) as any as S.Schema<HolidayMode>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -16699,8 +16750,8 @@ export const updateIncident: API.OperationMethod<
   UpdateIncidentError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(2480, __c155, 0) as any as S.Schema<UpdateIncidentRequest>,
-  output: __S(4001, __c250, 1) as any as S.Schema<Incident>,
+  input: __S(2497, __c156, 1) as any as S.Schema<UpdateIncidentRequest>,
+  output: __S(3650, __c228, 2) as any as S.Schema<Incident>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -16721,8 +16772,8 @@ export const updateIncidentComment: API.OperationMethod<
   UpdateIncidentCommentError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(2496, __c156, 0) as any as S.Schema<UpdateIncidentCommentRequest>,
-  output: __S(2418, __c151, 2) as any as S.Schema<IncidentComment>,
+  input: __S(2512, __c157, 0) as any as S.Schema<UpdateIncidentCommentRequest>,
+  output: __S(2258, __c141, 2) as any as S.Schema<IncidentComment>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -16743,8 +16794,8 @@ export const updateIncidentGroup: API.OperationMethod<
   UpdateIncidentGroupError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(2512, __c157, 0) as any as S.Schema<UpdateIncidentGroupRequest>,
-  output: __S(2608, __c163, 0) as any as S.Schema<IncidentGroup>,
+  input: __S(2528, __c158, 0) as any as S.Schema<UpdateIncidentGroupRequest>,
+  output: __S(2448, __c153, 0) as any as S.Schema<IncidentGroup>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -16765,8 +16816,8 @@ export const updateIncidentsAmazonSnsIntegration: API.OperationMethod<
   UpdateIncidentsAmazonSnsIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(2528, __c158, 0) as any as S.Schema<UpdateIncidentsAmazonSnsIntegrationRequest>,
-  output: __S(2800, __c175, 0) as any as S.Schema<IncidentsAmazonSnsIntegration>,
+  input: __S(2544, __c159, 0) as any as S.Schema<UpdateIncidentsAmazonSnsIntegrationRequest>,
+  output: __S(2640, __c165, 0) as any as S.Schema<IncidentsAmazonSnsIntegration>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -16787,8 +16838,8 @@ export const updateIncidentsAwsCloudwatchIntegration: API.OperationMethod<
   UpdateIncidentsAwsCloudwatchIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(2544, __c159, 0) as any as S.Schema<UpdateIncidentsAwsCloudwatchIntegrationRequest>,
-  output: __S(3024, __c189, 0) as any as S.Schema<IncidentsAwsCloudWatchIntegration>,
+  input: __S(2560, __c160, 0) as any as S.Schema<UpdateIncidentsAwsCloudwatchIntegrationRequest>,
+  output: __S(2864, __c179, 0) as any as S.Schema<IncidentsAwsCloudWatchIntegration>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -16809,8 +16860,8 @@ export const updateIncidentsAzureIntegration: API.OperationMethod<
   UpdateIncidentsAzureIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(2560, __c160, 0) as any as S.Schema<UpdateIncidentsAzureIntegrationRequest>,
-  output: __S(3024, __c189, 0) as any as S.Schema<IncidentsAzureIntegration>,
+  input: __S(2576, __c161, 0) as any as S.Schema<UpdateIncidentsAzureIntegrationRequest>,
+  output: __S(2864, __c179, 0) as any as S.Schema<IncidentsAzureIntegration>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -16831,8 +16882,8 @@ export const updateIncidentsDatadogIntegration: API.OperationMethod<
   UpdateIncidentsDatadogIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(2576, __c161, 0) as any as S.Schema<UpdateIncidentsDatadogIntegrationRequest>,
-  output: __S(3216, __c201, 0) as any as S.Schema<IncidentsDatadogIntegration>,
+  input: __S(2592, __c162, 0) as any as S.Schema<UpdateIncidentsDatadogIntegrationRequest>,
+  output: __S(3200, __c200, 0) as any as S.Schema<IncidentsDatadogIntegration>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -16853,8 +16904,8 @@ export const updateIncidentsElasticIntegration: API.OperationMethod<
   UpdateIncidentsElasticIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(2624, __c164, 0) as any as S.Schema<UpdateIncidentsElasticIntegrationRequest>,
-  output: __S(3024, __c189, 0) as any as S.Schema<IncidentsElasticIntegration>,
+  input: __S(2608, __c163, 0) as any as S.Schema<UpdateIncidentsElasticIntegrationRequest>,
+  output: __S(2864, __c179, 0) as any as S.Schema<IncidentsElasticIntegration>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -16875,8 +16926,8 @@ export const updateIncidentsGoogleMonitoringIntegration: API.OperationMethod<
   UpdateIncidentsGoogleMonitoringIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(2640, __c165, 0) as any as S.Schema<UpdateIncidentsGoogleMonitoringIntegrationRequest>,
-  output: __S(3024, __c189, 0) as any as S.Schema<IncidentsGoogleMonitoringIntegration>,
+  input: __S(2688, __c168, 0) as any as S.Schema<UpdateIncidentsGoogleMonitoringIntegrationRequest>,
+  output: __S(2864, __c179, 0) as any as S.Schema<IncidentsGoogleMonitoringIntegration>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -16897,8 +16948,8 @@ export const updateIncidentsGrafanaIntegration: API.OperationMethod<
   UpdateIncidentsGrafanaIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(2656, __c166, 0) as any as S.Schema<UpdateIncidentsGrafanaIntegrationRequest>,
-  output: __S(3024, __c189, 0) as any as S.Schema<IncidentsGrafanaIntegration>,
+  input: __S(2704, __c169, 0) as any as S.Schema<UpdateIncidentsGrafanaIntegrationRequest>,
+  output: __S(2864, __c179, 0) as any as S.Schema<IncidentsGrafanaIntegration>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -16919,8 +16970,8 @@ export const updateIncidentsIncomingEmailIntegration: API.OperationMethod<
   UpdateIncidentsIncomingEmailIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(2672, __c167, 0) as any as S.Schema<UpdateIncidentsIncomingEmailIntegrationRequest>,
-  output: __S(3301, __c206, 5) as any as S.Schema<IncidentsIncomingEmailIntegration>,
+  input: __S(2720, __c170, 0) as any as S.Schema<UpdateIncidentsIncomingEmailIntegrationRequest>,
+  output: __S(3285, __c205, 5) as any as S.Schema<IncidentsIncomingEmailIntegration>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -16941,8 +16992,8 @@ export const updateIncidentsIncomingWebhookIntegration: API.OperationMethod<
   UpdateIncidentsIncomingWebhookIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(2688, __c168, 0) as any as S.Schema<UpdateIncidentsIncomingWebhookIntegrationRequest>,
-  output: __S(3344, __c209, 0) as any as S.Schema<IncidentsIncomingWebhookIntegration>,
+  input: __S(2736, __c171, 0) as any as S.Schema<UpdateIncidentsIncomingWebhookIntegrationRequest>,
+  output: __S(3328, __c208, 0) as any as S.Schema<IncidentsIncomingWebhookIntegration>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -16963,8 +17014,8 @@ export const updateIncidentsJiraIntegration: API.OperationMethod<
   UpdateIncidentsJiraIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(2704, __c169, 0) as any as S.Schema<UpdateIncidentsJiraIntegrationRequest>,
-  output: __S(560, __c35, 0) as any as S.Schema<IncidentsJiraIntegration>,
+  input: __S(2752, __c172, 0) as any as S.Schema<UpdateIncidentsJiraIntegrationRequest>,
+  output: __S(544, __c34, 0) as any as S.Schema<IncidentsJiraIntegration>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -16985,8 +17036,8 @@ export const updateIncidentsLinearIntegration: API.OperationMethod<
   UpdateIncidentsLinearIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(2722, __c170, 2) as any as S.Schema<UpdateIncidentsLinearIntegrationRequest>,
-  output: __S(593, __c37, 1) as any as S.Schema<IncidentsLinearIntegration>,
+  input: __S(2770, __c173, 2) as any as S.Schema<UpdateIncidentsLinearIntegrationRequest>,
+  output: __S(577, __c36, 1) as any as S.Schema<IncidentsLinearIntegration>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -17007,8 +17058,8 @@ export const updateIncidentsNewRelicIntegration: API.OperationMethod<
   UpdateIncidentsNewRelicIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(2736, __c171, 0) as any as S.Schema<UpdateIncidentsNewRelicIntegrationRequest>,
-  output: __S(3216, __c201, 0) as any as S.Schema<IncidentsNewRelicIntegration>,
+  input: __S(2784, __c174, 0) as any as S.Schema<UpdateIncidentsNewRelicIntegrationRequest>,
+  output: __S(3200, __c200, 0) as any as S.Schema<IncidentsNewRelicIntegration>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -17029,8 +17080,8 @@ export const updateIncidentsOutgoingEmailIntegration: API.OperationMethod<
   UpdateIncidentsOutgoingEmailIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(2752, __c172, 0) as any as S.Schema<UpdateIncidentsOutgoingEmailIntegrationRequest>,
-  output: __S(3444, __c215, 4) as any as S.Schema<IncidentsOutgoingEmailIntegration>,
+  input: __S(2800, __c175, 0) as any as S.Schema<UpdateIncidentsOutgoingEmailIntegrationRequest>,
+  output: __S(3428, __c214, 4) as any as S.Schema<IncidentsOutgoingEmailIntegration>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -17052,11 +17103,11 @@ export const updateIncidentsOutgoingPagerdutyIntegration: API.OperationMethod<
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
   input: __S(
-    2768,
-    __c173,
+    2816,
+    __c176,
     0,
   ) as any as S.Schema<UpdateIncidentsOutgoingPagerdutyIntegrationRequest>,
-  output: __S(3472, __c217, 0) as any as S.Schema<IncidentsOutgoingPagerDutyIntegration>,
+  output: __S(3456, __c216, 0) as any as S.Schema<IncidentsOutgoingPagerDutyIntegration>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -17070,15 +17121,15 @@ export type UpdateIncidentsOutgoingWebhookIntegrationError =
   | NotFound
   | UnprocessableEntity
   | BetterStackOpError;
-/** Update an outgoing webhook integration's URL, event toggles or request template. Only provide the fields you want to change. To edit the saved template in place, send its `id` in `custom_webhook_template_attributes`, and change headers by name with its `set_headers` and `remove_headers`. `trigger_type` can't be changed after create. */
+/** Update an outgoing webhook integration's URL, event toggles or request template, or pause or unpause it. Only provide the fields you want to change. `trigger_type` can't be changed after create. */
 export const updateIncidentsOutgoingWebhookIntegration: API.OperationMethod<
   UpdateIncidentsOutgoingWebhookIntegrationRequest,
   IncidentsOutgoingWebhookIntegration,
   UpdateIncidentsOutgoingWebhookIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(2849, __c178, 1) as any as S.Schema<UpdateIncidentsOutgoingWebhookIntegrationRequest>,
-  output: __S(3505, __c219, 1) as any as S.Schema<IncidentsOutgoingWebhookIntegration>,
+  input: __S(2833, __c177, 1) as any as S.Schema<UpdateIncidentsOutgoingWebhookIntegrationRequest>,
+  output: __S(3489, __c218, 1) as any as S.Schema<IncidentsOutgoingWebhookIntegration>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -17099,8 +17150,8 @@ export const updateIncidentsPrometheusIntegration: API.OperationMethod<
   UpdateIncidentsPrometheusIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(2864, __c179, 0) as any as S.Schema<UpdateIncidentsPrometheusIntegrationRequest>,
-  output: __S(3024, __c189, 0) as any as S.Schema<IncidentsPrometheusIntegration>,
+  input: __S(2880, __c180, 0) as any as S.Schema<UpdateIncidentsPrometheusIntegrationRequest>,
+  output: __S(2864, __c179, 0) as any as S.Schema<IncidentsPrometheusIntegration>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -17121,8 +17172,8 @@ export const updateIncidentsSlackIntegration: API.OperationMethod<
   UpdateIncidentsSlackIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(2882, __c180, 2) as any as S.Schema<UpdateIncidentsSlackIntegrationRequest>,
-  output: __S(724, __c45, 4) as any as S.Schema<IncidentsSlackIntegration>,
+  input: __S(2898, __c181, 2) as any as S.Schema<UpdateIncidentsSlackIntegrationRequest>,
+  output: __S(740, __c46, 4) as any as S.Schema<IncidentsSlackIntegration>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -17143,8 +17194,8 @@ export const updateIncidentsSplunkOnCallIntegration: API.OperationMethod<
   UpdateIncidentsSplunkOnCallIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(2896, __c181, 0) as any as S.Schema<UpdateIncidentsSplunkOnCallIntegrationRequest>,
-  output: __S(3584, __c224, 0) as any as S.Schema<IncidentsSplunkOnCallIntegration>,
+  input: __S(2912, __c182, 0) as any as S.Schema<UpdateIncidentsSplunkOnCallIntegrationRequest>,
+  output: __S(3568, __c223, 0) as any as S.Schema<IncidentsSplunkOnCallIntegration>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -17161,8 +17212,8 @@ export const updateMetadata: API.OperationMethod<
   UpdateMetadataError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(2912, __c182, 0) as any as S.Schema<UpdateMetadataRequest>,
-  output: __S(3619, __c226, 3) as any as S.Schema<Metadata>,
+  input: __S(2928, __c183, 0) as any as S.Schema<UpdateMetadataRequest>,
+  output: __S(3699, __c231, 3) as any as S.Schema<Metadata>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -17179,8 +17230,8 @@ export const updateMonitor: API.OperationMethod<
   UpdateMonitorError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(2928, __c183, 0) as any as S.Schema<UpdateMonitorRequest>,
-  output: __S(3652, __c228, 4) as any as S.Schema<Monitor>,
+  input: __S(2944, __c184, 0) as any as S.Schema<UpdateMonitorRequest>,
+  output: __S(3733, __c233, 5) as any as S.Schema<Monitor>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -17201,8 +17252,8 @@ export const updateMonitorGroup: API.OperationMethod<
   UpdateMonitorGroupError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(2944, __c184, 0) as any as S.Schema<UpdateMonitorGroupRequest>,
-  output: __S(2048, __c128, 0) as any as S.Schema<MonitorGroup>,
+  input: __S(2960, __c185, 0) as any as S.Schema<UpdateMonitorGroupRequest>,
+  output: __S(1840, __c115, 0) as any as S.Schema<MonitorGroup>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -17223,8 +17274,8 @@ export const updateOnCallEvent: API.OperationMethod<
   UpdateOnCallEventError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(2960, __c185, 0) as any as S.Schema<UpdateOnCallEventRequest>,
-  output: __S(3712, __c232, 0) as any as S.Schema<OnCallEvent>,
+  input: __S(2976, __c186, 0) as any as S.Schema<UpdateOnCallEventRequest>,
+  output: __S(3776, __c236, 0) as any as S.Schema<OnCallEvent>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -17245,8 +17296,8 @@ export const updateOnCallSchedule: API.OperationMethod<
   UpdateOnCallScheduleError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(2976, __c186, 0) as any as S.Schema<UpdateOnCallScheduleRequest>,
-  output: __S(3785, __c236, 9) as any as S.Schema<OnCallSchedule>,
+  input: __S(2992, __c187, 0) as any as S.Schema<UpdateOnCallScheduleRequest>,
+  output: __S(3849, __c240, 9) as any as S.Schema<OnCallSchedule>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -17263,8 +17314,8 @@ export const updateSeverity: API.OperationMethod<
   UpdateSeverityError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(2992, __c187, 0) as any as S.Schema<UpdateSeverityRequest>,
-  output: __S(3824, __c239, 0) as any as S.Schema<Severity>,
+  input: __S(3008, __c188, 0) as any as S.Schema<UpdateSeverityRequest>,
+  output: __S(3888, __c243, 0) as any as S.Schema<Severity>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -17285,8 +17336,8 @@ export const updateSeverityGroup: API.OperationMethod<
   UpdateSeverityGroupError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(3040, __c190, 0) as any as S.Schema<UpdateSeverityGroupRequest>,
-  output: __S(1376, __c86, 0) as any as S.Schema<SeverityGroup>,
+  input: __S(3024, __c189, 0) as any as S.Schema<UpdateSeverityGroupRequest>,
+  output: __S(1168, __c73, 0) as any as S.Schema<SeverityGroup>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -17304,7 +17355,7 @@ export const updateStatusPage: API.OperationMethod<
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
   input: __S(3056, __c191, 0) as any as S.Schema<UpdateStatusPageRequest>,
-  output: __S(3892, __c243, 4) as any as S.Schema<StatusPage>,
+  output: __S(3956, __c247, 4) as any as S.Schema<StatusPage>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -17326,7 +17377,7 @@ export const updateStatusPageGroup: API.OperationMethod<
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
   input: __S(3072, __c192, 0) as any as S.Schema<UpdateStatusPageGroupRequest>,
-  output: __S(4048, __c253, 0) as any as S.Schema<StatusPageGroup>,
+  output: __S(4000, __c250, 0) as any as S.Schema<StatusPageGroup>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -17348,7 +17399,7 @@ export const updateStatusPageResource: API.OperationMethod<
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
   input: __S(3088, __c193, 0) as any as S.Schema<UpdateStatusPageResourceRequest>,
-  output: __S(4082, __c255, 2) as any as S.Schema<StatusPageResource>,
+  output: __S(4066, __c254, 2) as any as S.Schema<StatusPageResource>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -17370,7 +17421,7 @@ export const updateStatusPageSection: API.OperationMethod<
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
   input: __S(3104, __c194, 0) as any as S.Schema<UpdateStatusPageSectionRequest>,
-  output: __S(4112, __c257, 0) as any as S.Schema<StatusPageSection>,
+  output: __S(4096, __c256, 0) as any as S.Schema<StatusPageSection>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -17392,7 +17443,7 @@ export const updateStatusPageSubscriber: API.OperationMethod<
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
   input: __S(3120, __c195, 0) as any as S.Schema<UpdateStatusPageSubscriberRequest>,
-  output: __S(4144, __c259, 0) as any as S.Schema<StatusPageSubscriber>,
+  output: __S(4128, __c258, 0) as any as S.Schema<StatusPageSubscriber>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -17406,7 +17457,7 @@ export type UpdateStatusReportError =
   | NotFound
   | UnprocessableEntity
   | BetterStackOpError;
-/** Update a status report's title or timing. For a maintenance report, it can also change `affected_resources`. Only provide the fields you want to change. `status_page_id` and `report_type` can't be changed. To change a manual report's `affected_resources`, post a [status update](/docs/uptime/api/create-a-new-status-update/) with their new statuses. */
+/** Update a status report's title or timing, or a maintenance report's `affected_resources`. Only provide the fields you want to change. `status_page_id` and `report_type` can't be changed. To change a manual report's `affected_resources`, post a [status update](/docs/uptime/api/create-a-new-status-update/). Post one too to let subscribers know about a change. */
 export const updateStatusReport: API.OperationMethod<
   UpdateStatusReportRequest,
   StatusReport,
@@ -17414,7 +17465,7 @@ export const updateStatusReport: API.OperationMethod<
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
   input: __S(3136, __c196, 0) as any as S.Schema<UpdateStatusReportRequest>,
-  output: __S(4177, __c261, 1) as any as S.Schema<StatusReport>,
+  output: __S(4161, __c260, 1) as any as S.Schema<StatusReport>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -17436,7 +17487,7 @@ export const updateStatusUpdate: API.OperationMethod<
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
   input: __S(3152, __c197, 0) as any as S.Schema<UpdateStatusUpdateRequest>,
-  output: __S(4224, __c264, 0) as any as S.Schema<StatusUpdate>,
+  output: __S(4208, __c263, 0) as any as S.Schema<StatusUpdate>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: IncidentsProtocol,
@@ -17476,6 +17527,7 @@ function __c0(j: number): any {
           errors: S.optional(S.Unknown),
           requiredAttributes: S.optional(S.Unknown.pipe(T.Body("required_attributes"))),
           invalidAttributes: S.optional(S.Unknown.pipe(T.Body("invalid_attributes"))),
+          reasons: S.optional(S.Unknown),
           allowedValues: S.optional(S.Unknown.pipe(T.Body("allowed_values"))),
           unauthorizedAttributes: S.optional(S.Unknown.pipe(T.Body("unauthorized_attributes"))),
         }),
@@ -17489,31 +17541,12 @@ function __c1(j: number): any {
         S.Struct({
           catalogRelationId: S.String.pipe(T.Label("catalog_relation_id")),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-          body: __S(4689, __c293, 1).pipe(T.HttpBody()),
-        }).pipe(
-          T.Http({
-            method: "PUT",
-            uri: "/api/v4/catalog/relations/{catalog_relation_id}/records/batch",
-            code: 200,
-          }),
-        ),
-      ).annotate({ identifier: "BatchReplaceCatalogRecordRequest" });
-  }
-}
-function __c2(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          id: S.String.pipe(T.Label()),
-          page: S.optional(S.Number.pipe(T.Query())),
-          perPage: S.optional(S.Number.pipe(T.Query("per_page"))),
-          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
+          body: __S(4513, __c282, 1).pipe(T.HttpBody()),
         })
           .pipe(
             T.Http({
-              method: "GET",
-              uri: "/api/v5/escalation-policy-groups/{id}/escalation-policies",
+              method: "PATCH",
+              uri: "/api/v4/catalog/relations/{catalog_relation_id}/records/batch",
               code: 200,
             }),
           )
@@ -17525,23 +17558,56 @@ function __c2(j: number): any {
               id: ["id"],
             }),
           ),
-      ).annotate({ identifier: "EscalationPoliciesEscalationPolicyGroupRequest" });
+      ).annotate({ identifier: "BatchUpsertCatalogRecordRequest" });
+    case 1:
+      return S.suspend(() =>
+        S.Struct({
+          created: S.optional(__S(3664, __c229, 0)),
+          updated: S.optional(__S(3664, __c229, 0)),
+        }),
+      ).annotate({ identifier: "BatchUpsertCatalogRecordResponseMeta" });
+    case 2:
+      return S.suspend(() =>
+        S.Struct({
+          data: S.optional(__S(48, __c3, 0)),
+          pagination: S.optional(__S(64, __c4, 0)),
+          meta: S.optional(__S(17, __c1, 1)),
+        }),
+      ).annotate({ identifier: "BatchUpsertCatalogRecordResponse" });
+  }
+}
+function __c2(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          id: S.String,
+          attributes: S.optional(__S(4529, __c283, 1)),
+        }),
+      ).annotate({ identifier: "CatalogRecord" });
   }
 }
 function __c3(j: number): any {
   switch (j) {
     case 0:
-      return S.Array(__S(1124, __c70, 4));
-    case 1:
-      return S.suspend(() =>
-        S.Struct({
-          data: __S(48, __c3, 0),
-          pagination: S.optional(__S(224, __c14, 0)),
-        }),
-      ).annotate({ identifier: "EscalationPolicyList" });
+      return S.Array(__S(32, __c2, 0));
   }
 }
 function __c4(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          first: S.optional(S.String),
+          last: S.optional(S.String),
+          prev: S.optional(S.NullOr(S.String)),
+          next: S.optional(S.NullOr(S.String)),
+          totalCount: S.optional(S.Number.pipe(T.Body("total_count"))),
+        }),
+      ).annotate({ identifier: "PaginationPageNumber" });
+  }
+}
+function __c5(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -17550,8 +17616,15 @@ function __c4(j: number): any {
           reportId: S.optional(S.String.pipe(T.Query("report_id"))),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
         })
-          .pipe(T.Http({ method: "GET", uri: "/api/v6/incidents/{id}/execution-log", code: 200 }))
-          .pipe(T.ResponseEnvelope({ kind: "item", path: ["data"], attributes: [] })),
+          .pipe(T.Http({ method: "GET", uri: "/api/v8/incidents/{id}/execution-log", code: 200 }))
+          .pipe(
+            T.ResponseEnvelope({
+              kind: "item",
+              path: ["data"],
+              attributes: ["attributes"],
+              id: ["id"],
+            }),
+          ),
       ).annotate({ identifier: "ExecutionLogIncidentRequest" });
     case 1:
       return S.suspend(() =>
@@ -17560,9 +17633,9 @@ function __c4(j: number): any {
           url: S.optional(S.String),
           sizeBytes: S.optional(S.Number.pipe(T.Body("size_bytes"))),
         }),
-      ).annotate({ identifier: "ExecutionLogIncidentResponseAttributesArtifactsItem" });
+      ).annotate({ identifier: "ExecutionLogIncidentResponseArtifactsItem" });
     case 2:
-      return S.Array(__S(65, __c4, 1));
+      return S.Array(__S(81, __c5, 1));
     case 3:
       return S.suspend(() =>
         S.Struct({
@@ -17570,33 +17643,26 @@ function __c4(j: number): any {
           region: S.optional(S.NullOr(S.String)),
           recordedAt: S.optional(S.String.pipe(T.Body("recorded_at"))),
         }),
-      ).annotate({ identifier: "ExecutionLogIncidentResponseAttributesReportsItem" });
+      ).annotate({ identifier: "ExecutionLogIncidentResponseReportsItem" });
     case 4:
-      return S.Array(__S(67, __c4, 3));
+      return S.Array(__S(83, __c5, 3));
     case 5:
       return S.suspend(() =>
         S.Struct({
+          id: S.String,
           reportId: S.optional(S.String.pipe(T.Body("report_id"))),
           region: S.optional(S.NullOr(S.String)),
           recordedAt: S.optional(S.String.pipe(T.Body("recorded_at"))),
           logUrl: S.optional(S.String.pipe(T.Body("log_url"))),
           logSizeBytes: S.optional(S.Number.pipe(T.Body("log_size_bytes"))),
           urlsExpireAt: S.optional(S.String.pipe(T.Body("urls_expire_at"))),
-          artifacts: S.optional(__S(66, __c4, 2)),
-          reports: S.optional(__S(68, __c4, 4)),
-        }),
-      ).annotate({ identifier: "ExecutionLogIncidentResponseAttributes" });
-    case 6:
-      return S.suspend(() =>
-        S.Struct({
-          id: S.optional(S.String),
-          type: S.optional(S.String),
-          attributes: S.optional(__S(69, __c4, 5)),
+          artifacts: S.optional(__S(82, __c5, 2)),
+          reports: S.optional(__S(84, __c5, 4)),
         }),
       ).annotate({ identifier: "ExecutionLogIncidentResponse" });
   }
 }
-function __c5(j: number): any {
+function __c6(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -17623,7 +17689,7 @@ function __c5(j: number): any {
       ).annotate({ identifier: "GetCatalogAttributeRequest" });
   }
 }
-function __c6(j: number): any {
+function __c7(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -17650,7 +17716,7 @@ function __c6(j: number): any {
       ).annotate({ identifier: "GetCatalogRecordRequest" });
   }
 }
-function __c7(j: number): any {
+function __c8(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -17670,7 +17736,7 @@ function __c7(j: number): any {
       ).annotate({ identifier: "GetCatalogRelationRequest" });
   }
 }
-function __c8(j: number): any {
+function __c9(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -17678,7 +17744,7 @@ function __c8(j: number): any {
           id: S.String.pipe(T.Label()),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
         })
-          .pipe(T.Http({ method: "GET", uri: "/api/v5/escalation-policies/{id}", code: 200 }))
+          .pipe(T.Http({ method: "GET", uri: "/api/v7/escalation-policies/{id}", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -17690,7 +17756,7 @@ function __c8(j: number): any {
       ).annotate({ identifier: "GetEscalationPolicyRequest" });
   }
 }
-function __c9(j: number): any {
+function __c10(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -17710,7 +17776,7 @@ function __c9(j: number): any {
       ).annotate({ identifier: "GetEscalationPolicyGroupRequest" });
   }
 }
-function __c10(j: number): any {
+function __c11(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -17730,7 +17796,7 @@ function __c10(j: number): any {
       ).annotate({ identifier: "GetFileUploadRequest" });
   }
 }
-function __c11(j: number): any {
+function __c12(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -17738,7 +17804,7 @@ function __c11(j: number): any {
           id: S.String.pipe(T.Label()),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
         })
-          .pipe(T.Http({ method: "GET", uri: "/api/v3/heartbeats/{id}", code: 200 }))
+          .pipe(T.Http({ method: "GET", uri: "/api/v5/heartbeats/{id}", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -17750,7 +17816,7 @@ function __c11(j: number): any {
       ).annotate({ identifier: "GetHeartbeatRequest" });
   }
 }
-function __c12(j: number): any {
+function __c13(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -17770,80 +17836,7 @@ function __c12(j: number): any {
       ).annotate({ identifier: "GetHeartbeatGroupRequest" });
   }
 }
-function __c13(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          catalogRelationId: S.String.pipe(T.Label("catalog_relation_id")),
-          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-          body: __S(4689, __c293, 1).pipe(T.HttpBody()),
-        })
-          .pipe(
-            T.Http({
-              method: "PATCH",
-              uri: "/api/v4/catalog/relations/{catalog_relation_id}/records/batch",
-              code: 200,
-            }),
-          )
-          .pipe(
-            T.ResponseEnvelope({
-              kind: "list",
-              path: ["data"],
-              attributes: ["attributes"],
-              id: ["id"],
-            }),
-          ),
-      ).annotate({ identifier: "BatchUpsertCatalogRecordRequest" });
-    case 1:
-      return S.suspend(() =>
-        S.Struct({
-          created: S.optional(__S(4016, __c251, 0)),
-          updated: S.optional(__S(4016, __c251, 0)),
-        }),
-      ).annotate({ identifier: "BatchUpsertCatalogRecordResponseMeta" });
-    case 2:
-      return S.suspend(() =>
-        S.Struct({
-          data: S.optional(__S(256, __c16, 0)),
-          pagination: S.optional(__S(224, __c14, 0)),
-          meta: S.optional(__S(209, __c13, 1)),
-        }),
-      ).annotate({ identifier: "BatchUpsertCatalogRecordResponse" });
-  }
-}
 function __c14(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          first: S.optional(S.String),
-          last: S.optional(S.String),
-          prev: S.optional(S.NullOr(S.String)),
-          next: S.optional(S.NullOr(S.String)),
-          totalCount: S.optional(S.Number.pipe(T.Body("total_count"))),
-        }),
-      ).annotate({ identifier: "PaginationPageNumber" });
-  }
-}
-function __c15(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          id: S.String,
-          attributes: S.optional(__S(4705, __c294, 1)),
-        }),
-      ).annotate({ identifier: "CatalogRecord" });
-  }
-}
-function __c16(j: number): any {
-  switch (j) {
-    case 0:
-      return S.Array(__S(240, __c15, 0));
-  }
-}
-function __c17(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -17862,7 +17855,7 @@ function __c17(j: number): any {
       ).annotate({ identifier: "GetHolidayModeRequest" });
   }
 }
-function __c18(j: number): any {
+function __c15(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -17874,202 +17867,7 @@ function __c18(j: number): any {
       ).annotate({ identifier: "HolidayMode" });
   }
 }
-function __c19(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          id: S.String.pipe(T.Label()),
-          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-        })
-          .pipe(T.Http({ method: "GET", uri: "/api/v6/incidents/{id}", code: 200 }))
-          .pipe(
-            T.ResponseEnvelope({
-              kind: "item",
-              path: ["data"],
-              attributes: ["attributes"],
-              id: ["id"],
-            }),
-          ),
-      ).annotate({ identifier: "GetIncidentRequest" });
-  }
-}
-function __c20(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          incidentId: S.String.pipe(T.Label("incident_id")),
-          id: S.String.pipe(T.Label()),
-          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-        })
-          .pipe(
-            T.Http({
-              method: "GET",
-              uri: "/api/v6/incidents/{incident_id}/comments/{id}",
-              code: 200,
-            }),
-          )
-          .pipe(
-            T.ResponseEnvelope({
-              kind: "item",
-              path: ["data"],
-              attributes: ["attributes"],
-              id: ["id"],
-            }),
-          ),
-      ).annotate({ identifier: "GetIncidentCommentRequest" });
-  }
-}
-function __c21(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          id: S.String.pipe(T.Label()),
-          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-        })
-          .pipe(T.Http({ method: "GET", uri: "/api/v6/incident-groups/{id}", code: 200 }))
-          .pipe(
-            T.ResponseEnvelope({
-              kind: "item",
-              path: ["data"],
-              attributes: ["attributes"],
-              id: ["id"],
-            }),
-          ),
-      ).annotate({ identifier: "GetIncidentGroupRequest" });
-  }
-}
-function __c22(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          id: S.String.pipe(T.Label()),
-          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-        })
-          .pipe(T.Http({ method: "GET", uri: "/api/v3/amazon-sns-integrations/{id}", code: 200 }))
-          .pipe(
-            T.ResponseEnvelope({
-              kind: "item",
-              path: ["data"],
-              attributes: ["attributes"],
-              id: ["id"],
-            }),
-          ),
-      ).annotate({ identifier: "GetIncidentsAmazonSnsIntegrationRequest" });
-  }
-}
-function __c23(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          id: S.String.pipe(T.Label()),
-          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-        })
-          .pipe(
-            T.Http({ method: "GET", uri: "/api/v3/aws-cloudwatch-integrations/{id}", code: 200 }),
-          )
-          .pipe(
-            T.ResponseEnvelope({
-              kind: "item",
-              path: ["data"],
-              attributes: ["attributes"],
-              id: ["id"],
-            }),
-          ),
-      ).annotate({ identifier: "GetIncidentsAwsCloudwatchIntegrationRequest" });
-  }
-}
-function __c24(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          id: S.String.pipe(T.Label()),
-          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-        })
-          .pipe(T.Http({ method: "GET", uri: "/api/v3/azure-integrations/{id}", code: 200 }))
-          .pipe(
-            T.ResponseEnvelope({
-              kind: "item",
-              path: ["data"],
-              attributes: ["attributes"],
-              id: ["id"],
-            }),
-          ),
-      ).annotate({ identifier: "GetIncidentsAzureIntegrationRequest" });
-  }
-}
-function __c25(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          id: S.String.pipe(T.Label()),
-          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-        })
-          .pipe(T.Http({ method: "GET", uri: "/api/v3/datadog-integrations/{id}", code: 200 }))
-          .pipe(
-            T.ResponseEnvelope({
-              kind: "item",
-              path: ["data"],
-              attributes: ["attributes"],
-              id: ["id"],
-            }),
-          ),
-      ).annotate({ identifier: "GetIncidentsDatadogIntegrationRequest" });
-  }
-}
-function __c26(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          id: S.String.pipe(T.Label()),
-          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-        })
-          .pipe(T.Http({ method: "GET", uri: "/api/v3/elastic-integrations/{id}", code: 200 }))
-          .pipe(
-            T.ResponseEnvelope({
-              kind: "item",
-              path: ["data"],
-              attributes: ["attributes"],
-              id: ["id"],
-            }),
-          ),
-      ).annotate({ identifier: "GetIncidentsElasticIntegrationRequest" });
-  }
-}
-function __c27(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          id: S.String.pipe(T.Label()),
-          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-        })
-          .pipe(
-            T.Http({
-              method: "GET",
-              uri: "/api/v3/google-monitoring-integrations/{id}",
-              code: 200,
-            }),
-          )
-          .pipe(
-            T.ResponseEnvelope({
-              kind: "item",
-              path: ["data"],
-              attributes: ["attributes"],
-              id: ["id"],
-            }),
-          ),
-      ).annotate({ identifier: "GetIncidentsGoogleMonitoringIntegrationRequest" });
-  }
-}
-function __c28(j: number): any {
+function __c16(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -18098,7 +17896,7 @@ function __c28(j: number): any {
       ).annotate({ identifier: "CreateCatalogAttributeRequest" });
   }
 }
-function __c29(j: number): any {
+function __c17(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -18111,7 +17909,202 @@ function __c29(j: number): any {
       ).annotate({ identifier: "CatalogAttribute" });
   }
 }
-function __c30(j: number): any {
+function __c18(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          id: S.String.pipe(T.Label()),
+          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
+        })
+          .pipe(T.Http({ method: "GET", uri: "/api/v8/incidents/{id}", code: 200 }))
+          .pipe(
+            T.ResponseEnvelope({
+              kind: "item",
+              path: ["data"],
+              attributes: ["attributes"],
+              id: ["id"],
+            }),
+          ),
+      ).annotate({ identifier: "GetIncidentRequest" });
+  }
+}
+function __c19(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          incidentId: S.String.pipe(T.Label("incident_id")),
+          id: S.String.pipe(T.Label()),
+          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
+        })
+          .pipe(
+            T.Http({
+              method: "GET",
+              uri: "/api/v8/incidents/{incident_id}/comments/{id}",
+              code: 200,
+            }),
+          )
+          .pipe(
+            T.ResponseEnvelope({
+              kind: "item",
+              path: ["data"],
+              attributes: ["attributes"],
+              id: ["id"],
+            }),
+          ),
+      ).annotate({ identifier: "GetIncidentCommentRequest" });
+  }
+}
+function __c20(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          id: S.String.pipe(T.Label()),
+          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
+        })
+          .pipe(T.Http({ method: "GET", uri: "/api/v6/incident-groups/{id}", code: 200 }))
+          .pipe(
+            T.ResponseEnvelope({
+              kind: "item",
+              path: ["data"],
+              attributes: ["attributes"],
+              id: ["id"],
+            }),
+          ),
+      ).annotate({ identifier: "GetIncidentGroupRequest" });
+  }
+}
+function __c21(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          id: S.String.pipe(T.Label()),
+          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
+        })
+          .pipe(T.Http({ method: "GET", uri: "/api/v3/amazon-sns-integrations/{id}", code: 200 }))
+          .pipe(
+            T.ResponseEnvelope({
+              kind: "item",
+              path: ["data"],
+              attributes: ["attributes"],
+              id: ["id"],
+            }),
+          ),
+      ).annotate({ identifier: "GetIncidentsAmazonSnsIntegrationRequest" });
+  }
+}
+function __c22(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          id: S.String.pipe(T.Label()),
+          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
+        })
+          .pipe(
+            T.Http({ method: "GET", uri: "/api/v3/aws-cloudwatch-integrations/{id}", code: 200 }),
+          )
+          .pipe(
+            T.ResponseEnvelope({
+              kind: "item",
+              path: ["data"],
+              attributes: ["attributes"],
+              id: ["id"],
+            }),
+          ),
+      ).annotate({ identifier: "GetIncidentsAwsCloudwatchIntegrationRequest" });
+  }
+}
+function __c23(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          id: S.String.pipe(T.Label()),
+          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
+        })
+          .pipe(T.Http({ method: "GET", uri: "/api/v3/azure-integrations/{id}", code: 200 }))
+          .pipe(
+            T.ResponseEnvelope({
+              kind: "item",
+              path: ["data"],
+              attributes: ["attributes"],
+              id: ["id"],
+            }),
+          ),
+      ).annotate({ identifier: "GetIncidentsAzureIntegrationRequest" });
+  }
+}
+function __c24(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          id: S.String.pipe(T.Label()),
+          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
+        })
+          .pipe(T.Http({ method: "GET", uri: "/api/v3/datadog-integrations/{id}", code: 200 }))
+          .pipe(
+            T.ResponseEnvelope({
+              kind: "item",
+              path: ["data"],
+              attributes: ["attributes"],
+              id: ["id"],
+            }),
+          ),
+      ).annotate({ identifier: "GetIncidentsDatadogIntegrationRequest" });
+  }
+}
+function __c25(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          id: S.String.pipe(T.Label()),
+          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
+        })
+          .pipe(T.Http({ method: "GET", uri: "/api/v3/elastic-integrations/{id}", code: 200 }))
+          .pipe(
+            T.ResponseEnvelope({
+              kind: "item",
+              path: ["data"],
+              attributes: ["attributes"],
+              id: ["id"],
+            }),
+          ),
+      ).annotate({ identifier: "GetIncidentsElasticIntegrationRequest" });
+  }
+}
+function __c26(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          id: S.String.pipe(T.Label()),
+          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
+        })
+          .pipe(
+            T.Http({
+              method: "GET",
+              uri: "/api/v3/google-monitoring-integrations/{id}",
+              code: 200,
+            }),
+          )
+          .pipe(
+            T.ResponseEnvelope({
+              kind: "item",
+              path: ["data"],
+              attributes: ["attributes"],
+              id: ["id"],
+            }),
+          ),
+      ).annotate({ identifier: "GetIncidentsGoogleMonitoringIntegrationRequest" });
+  }
+}
+function __c27(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -18131,7 +18124,34 @@ function __c30(j: number): any {
       ).annotate({ identifier: "GetIncidentsGrafanaIntegrationRequest" });
   }
 }
-function __c31(j: number): any {
+function __c28(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          catalogRelationId: S.String.pipe(T.Label("catalog_relation_id")),
+          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
+          attributes: __S(4529, __c283, 1),
+        })
+          .pipe(
+            T.Http({
+              method: "POST",
+              uri: "/api/v4/catalog/relations/{catalog_relation_id}/records",
+              code: 200,
+            }),
+          )
+          .pipe(
+            T.ResponseEnvelope({
+              kind: "item",
+              path: ["data"],
+              attributes: ["attributes"],
+              id: ["id"],
+            }),
+          ),
+      ).annotate({ identifier: "CreateCatalogRecordRequest" });
+  }
+}
+function __c29(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -18153,7 +18173,7 @@ function __c31(j: number): any {
       ).annotate({ identifier: "GetIncidentsIncomingEmailIntegrationRequest" });
   }
 }
-function __c32(j: number): any {
+function __c30(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -18175,7 +18195,7 @@ function __c32(j: number): any {
       ).annotate({ identifier: "GetIncidentsIncomingWebhookIntegrationRequest" });
   }
 }
-function __c33(j: number): any {
+function __c31(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -18197,7 +18217,7 @@ function __c33(j: number): any {
       ).annotate({ identifier: "GetIncidentsIntegrationAuthorizationRequest" });
   }
 }
-function __c34(j: number): any {
+function __c32(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -18217,7 +18237,13 @@ function __c34(j: number): any {
       ).annotate({ identifier: "GetIncidentsJiraIntegrationRequest" });
   }
 }
-function __c35(j: number): any {
+function __c33(j: number): any {
+  switch (j) {
+    case 0:
+      return S.Record(S.String, S.Unknown);
+  }
+}
+function __c34(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -18227,14 +18253,14 @@ function __c35(j: number): any {
           automaticIssueCreation: S.optional(S.Boolean.pipe(T.Body("automatic_issue_creation"))),
           jiraProjectKey: S.optional(S.NullOr(S.String).pipe(T.Body("jira_project_key"))),
           jiraIssueTypeId: S.optional(S.NullOr(S.String).pipe(T.Body("jira_issue_type_id"))),
-          jiraFields: S.optional(__S(3984, __c249, 0).pipe(T.Body("jira_fields"))),
+          jiraFields: S.optional(__S(528, __c33, 0).pipe(T.Body("jira_fields"))),
           teamId: S.optional(S.String.pipe(T.Body("team_id"))),
           teamName: S.optional(S.String.pipe(T.Body("team_name"))),
         }),
       ).annotate({ identifier: "IncidentsJiraIntegration" });
   }
 }
-function __c36(j: number): any {
+function __c35(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -18254,10 +18280,10 @@ function __c36(j: number): any {
       ).annotate({ identifier: "GetIncidentsLinearIntegrationRequest" });
   }
 }
-function __c37(j: number): any {
+function __c36(j: number): any {
   switch (j) {
     case 0:
-      return S.Array(__S(4752, __c297, 0));
+      return S.Array(__S(4496, __c281, 0));
     case 1:
       return S.suspend(() =>
         S.Struct({
@@ -18268,7 +18294,7 @@ function __c37(j: number): any {
           linearPriority: S.optional(S.String.pipe(T.Body("linear_priority"))),
           linearStatusId: S.optional(S.NullOr(S.String).pipe(T.Body("linear_status_id"))),
           linearProjectId: S.optional(S.NullOr(S.String).pipe(T.Body("linear_project_id"))),
-          linearLabels: S.optional(__S(592, __c37, 0).pipe(T.Body("linear_labels"))),
+          linearLabels: S.optional(__S(576, __c36, 0).pipe(T.Body("linear_labels"))),
           automaticIssueCreation: S.optional(S.Boolean.pipe(T.Body("automatic_issue_creation"))),
           automaticIssueClosure: S.optional(S.Boolean.pipe(T.Body("automatic_issue_closure"))),
           linearResolvedStatusId: S.optional(
@@ -18280,7 +18306,7 @@ function __c37(j: number): any {
       ).annotate({ identifier: "IncidentsLinearIntegration" });
   }
 }
-function __c38(j: number): any {
+function __c37(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -18300,7 +18326,7 @@ function __c38(j: number): any {
       ).annotate({ identifier: "GetIncidentsNewRelicIntegrationRequest" });
   }
 }
-function __c39(j: number): any {
+function __c38(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -18322,7 +18348,7 @@ function __c39(j: number): any {
       ).annotate({ identifier: "GetIncidentsOutgoingEmailIntegrationRequest" });
   }
 }
-function __c40(j: number): any {
+function __c39(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -18348,7 +18374,7 @@ function __c40(j: number): any {
       ).annotate({ identifier: "GetIncidentsOutgoingPagerdutyIntegrationRequest" });
   }
 }
-function __c41(j: number): any {
+function __c40(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -18357,7 +18383,7 @@ function __c41(j: number): any {
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
         })
           .pipe(
-            T.Http({ method: "GET", uri: "/api/v3/outgoing-webhook-integrations/{id}", code: 200 }),
+            T.Http({ method: "GET", uri: "/api/v4/outgoing-webhook-integrations/{id}", code: 200 }),
           )
           .pipe(
             T.ResponseEnvelope({
@@ -18370,34 +18396,7 @@ function __c41(j: number): any {
       ).annotate({ identifier: "GetIncidentsOutgoingWebhookIntegrationRequest" });
   }
 }
-function __c42(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          catalogRelationId: S.String.pipe(T.Label("catalog_relation_id")),
-          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-          attributes: __S(4705, __c294, 1),
-        })
-          .pipe(
-            T.Http({
-              method: "POST",
-              uri: "/api/v4/catalog/relations/{catalog_relation_id}/records",
-              code: 200,
-            }),
-          )
-          .pipe(
-            T.ResponseEnvelope({
-              kind: "item",
-              path: ["data"],
-              attributes: ["attributes"],
-              id: ["id"],
-            }),
-          ),
-      ).annotate({ identifier: "CreateCatalogRecordRequest" });
-  }
-}
-function __c43(j: number): any {
+function __c41(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -18417,7 +18416,71 @@ function __c43(j: number): any {
       ).annotate({ identifier: "GetIncidentsPrometheusIntegrationRequest" });
   }
 }
+function __c42(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
+          organizationId: S.optional(S.String.pipe(T.Body("organization_id"))),
+          name: S.String,
+          description: S.optional(S.NullOr(S.String)),
+          matchMode: S.optional(S.String.pipe(T.Body("match_mode"))),
+          attributes: __S(705, __c44, 1),
+        })
+          .pipe(T.Http({ method: "POST", uri: "/api/v3/catalog/relations", code: 200 }))
+          .pipe(
+            T.ResponseEnvelope({
+              kind: "item",
+              path: ["data"],
+              attributes: ["attributes"],
+              id: ["id"],
+            }),
+          ),
+      ).annotate({ identifier: "CreateCatalogRelationRequest" });
+  }
+}
+function __c43(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          name: S.String,
+          primary: S.optional(S.Boolean),
+          id: S.optional(S.String),
+          position: S.optional(S.Number),
+        }),
+      ).annotate({ identifier: "CatalogRelationAttributesItem" });
+    case 1:
+      return S.Array(__S(688, __c43, 0));
+    case 2:
+      return S.suspend(() =>
+        S.Struct({
+          id: S.String,
+          name: S.optional(S.String),
+          description: S.optional(S.NullOr(S.String)),
+          matchMode: S.optional(S.String.pipe(T.Body("match_mode"))),
+          recordsCount: S.optional(S.Number.pipe(T.Body("records_count"))),
+          attributes: S.optional(__S(689, __c43, 1)),
+        }),
+      ).annotate({ identifier: "CatalogRelation" });
+  }
+}
 function __c44(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          name: S.String,
+          primary: S.optional(S.Boolean),
+          id: S.optional(S.String),
+        }),
+      ).annotate({ identifier: "CreateCatalogRelationRequestAttributesItem" });
+    case 1:
+      return S.Array(__S(704, __c44, 0));
+  }
+}
+function __c45(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -18437,7 +18500,7 @@ function __c44(j: number): any {
       ).annotate({ identifier: "GetIncidentsSlackIntegrationRequest" });
   }
 }
-function __c45(j: number): any {
+function __c46(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -18447,7 +18510,7 @@ function __c45(j: number): any {
         }),
       ).annotate({ identifier: "IncidentsSlackIntegrationChannelInviteesItem" });
     case 1:
-      return S.Array(__S(720, __c45, 0));
+      return S.Array(__S(736, __c46, 0));
     case 2:
       return S.suspend(() =>
         S.Struct({
@@ -18464,7 +18527,7 @@ function __c45(j: number): any {
         }),
       ).annotate({ identifier: "IncidentsSlackIntegrationAlertOptionsItem" });
     case 3:
-      return S.Array(__S(722, __c45, 2));
+      return S.Array(__S(738, __c46, 2));
     case 4:
       return S.suspend(() =>
         S.Struct({
@@ -18476,10 +18539,10 @@ function __c45(j: number): any {
           slackStatus: S.optional(S.String.pipe(T.Body("slack_status"))),
           integrationType: S.optional(S.String.pipe(T.Body("integration_type"))),
           channelDisplayName: S.optional(S.NullOr(S.String).pipe(T.Body("channel_display_name"))),
-          channelInvitees: S.optional(__S(721, __c45, 1).pipe(T.Body("channel_invitees"))),
-          alertOptions: S.optional(__S(723, __c45, 3).pipe(T.Body("alert_options"))),
+          channelInvitees: S.optional(__S(737, __c46, 1).pipe(T.Body("channel_invitees"))),
+          alertOptions: S.optional(__S(739, __c46, 3).pipe(T.Body("alert_options"))),
           statusPageUpdateResources: S.optional(
-            __S(721, __c45, 1).pipe(T.Body("status_page_update_resources")),
+            __S(737, __c46, 1).pipe(T.Body("status_page_update_resources")),
           ),
           privateChannel: S.optional(S.Boolean.pipe(T.Body("private_channel"))),
           alertAllTeamsAndPolicies: S.optional(
@@ -18506,7 +18569,7 @@ function __c45(j: number): any {
       ).annotate({ identifier: "IncidentsSlackIntegration" });
   }
 }
-function __c46(j: number): any {
+function __c47(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -18528,7 +18591,7 @@ function __c46(j: number): any {
       ).annotate({ identifier: "GetIncidentsSplunkOnCallIntegrationRequest" });
   }
 }
-function __c47(j: number): any {
+function __c48(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -18536,7 +18599,7 @@ function __c47(j: number): any {
           id: S.String.pipe(T.Label()),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
         })
-          .pipe(T.Http({ method: "GET", uri: "/api/v5/metadata/{id}", code: 200 }))
+          .pipe(T.Http({ method: "GET", uri: "/api/v6/metadata/{id}", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -18548,7 +18611,7 @@ function __c47(j: number): any {
       ).annotate({ identifier: "GetMetadataRequest" });
   }
 }
-function __c48(j: number): any {
+function __c49(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -18556,7 +18619,7 @@ function __c48(j: number): any {
           id: S.String.pipe(T.Label()),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
         })
-          .pipe(T.Http({ method: "GET", uri: "/api/v3/monitors/{id}", code: 200 }))
+          .pipe(T.Http({ method: "GET", uri: "/api/v6/monitors/{id}", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -18568,7 +18631,7 @@ function __c48(j: number): any {
       ).annotate({ identifier: "GetMonitorRequest" });
   }
 }
-function __c49(j: number): any {
+function __c50(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -18588,7 +18651,7 @@ function __c49(j: number): any {
       ).annotate({ identifier: "GetMonitorGroupRequest" });
   }
 }
-function __c50(j: number): any {
+function __c51(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -18599,14 +18662,14 @@ function __c50(j: number): any {
         }).pipe(
           T.Http({
             method: "GET",
-            uri: "/api/v3/on-call-schedules/{id}/events/{event_id}",
+            uri: "/api/v7/on-call-schedules/{id}/events/{event_id}",
             code: 200,
           }),
         ),
       ).annotate({ identifier: "GetOnCallEventRequest" });
   }
 }
-function __c51(j: number): any {
+function __c52(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -18614,12 +18677,12 @@ function __c51(j: number): any {
           id: S.String.pipe(T.Label()),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
         }).pipe(
-          T.Http({ method: "GET", uri: "/api/v3/on-call-schedules/{id}/rotation", code: 200 }),
+          T.Http({ method: "GET", uri: "/api/v7/on-call-schedules/{id}/rotation", code: 200 }),
         ),
       ).annotate({ identifier: "GetOnCallRotationRequest" });
   }
 }
-function __c52(j: number): any {
+function __c53(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -18629,7 +18692,7 @@ function __c52(j: number): any {
           to: S.optional(S.String.pipe(T.Query())),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
         })
-          .pipe(T.Http({ method: "GET", uri: "/api/v3/on-call-schedules/{id}", code: 200 }))
+          .pipe(T.Http({ method: "GET", uri: "/api/v7/on-call-schedules/{id}", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -18641,7 +18704,7 @@ function __c52(j: number): any {
       ).annotate({ identifier: "GetOnCallScheduleRequest" });
   }
 }
-function __c53(j: number): any {
+function __c54(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -18661,71 +18724,7 @@ function __c53(j: number): any {
       ).annotate({ identifier: "GetSeverityRequest" });
   }
 }
-function __c54(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-          organizationId: S.optional(S.String.pipe(T.Body("organization_id"))),
-          name: S.String,
-          description: S.optional(S.NullOr(S.String)),
-          matchMode: S.optional(S.String.pipe(T.Body("match_mode"))),
-          attributes: __S(897, __c56, 1),
-        })
-          .pipe(T.Http({ method: "POST", uri: "/api/v3/catalog/relations", code: 200 }))
-          .pipe(
-            T.ResponseEnvelope({
-              kind: "item",
-              path: ["data"],
-              attributes: ["attributes"],
-              id: ["id"],
-            }),
-          ),
-      ).annotate({ identifier: "CreateCatalogRelationRequest" });
-  }
-}
 function __c55(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          name: S.String,
-          primary: S.optional(S.Boolean),
-          id: S.optional(S.String),
-          position: S.optional(S.Number),
-        }),
-      ).annotate({ identifier: "CatalogRelationAttributesItem" });
-    case 1:
-      return S.Array(__S(880, __c55, 0));
-    case 2:
-      return S.suspend(() =>
-        S.Struct({
-          id: S.String,
-          name: S.optional(S.String),
-          description: S.optional(S.NullOr(S.String)),
-          matchMode: S.optional(S.String.pipe(T.Body("match_mode"))),
-          recordsCount: S.optional(S.Number.pipe(T.Body("records_count"))),
-          attributes: S.optional(__S(881, __c55, 1)),
-        }),
-      ).annotate({ identifier: "CatalogRelation" });
-  }
-}
-function __c56(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          name: S.String,
-          primary: S.optional(S.Boolean),
-          id: S.optional(S.String),
-        }),
-      ).annotate({ identifier: "CreateCatalogRelationRequestAttributesItem" });
-    case 1:
-      return S.Array(__S(896, __c56, 0));
-  }
-}
-function __c57(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -18745,6 +18744,99 @@ function __c57(j: number): any {
       ).annotate({ identifier: "GetSeverityGroupRequest" });
   }
 }
+function __c56(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
+          name: S.String,
+          repeatCount: S.optional(S.Number.pipe(T.Body("repeat_count"))),
+          repeatDelay: S.optional(S.Number.pipe(T.Body("repeat_delay"))),
+          escalationPolicyGroupId: S.optional(
+            S.NullOr(S.String).pipe(T.Body("escalation_policy_group_id")),
+          ),
+          fallbackEscalationPolicyId: S.optional(
+            S.NullOr(S.String).pipe(T.Body("fallback_escalation_policy_id")),
+          ),
+          steps: S.optional(__S(915, __c57, 3)),
+        })
+          .pipe(T.Http({ method: "POST", uri: "/api/v7/escalation-policies", code: 200 }))
+          .pipe(
+            T.ResponseEnvelope({
+              kind: "item",
+              path: ["data"],
+              attributes: ["attributes"],
+              id: ["id"],
+            }),
+          ),
+      ).annotate({ identifier: "CreateEscalationPolicyRequest" });
+  }
+}
+function __c57(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          type: S.String,
+          id: S.optional(S.String),
+          email: S.optional(S.String),
+          metadataKey: S.optional(S.String.pipe(T.Body("metadata_key"))),
+        }),
+      ).annotate({ identifier: "CreateEscalationPolicyRequestStepsItemStepMembersItem" });
+    case 1:
+      return S.Array(__S(912, __c57, 0));
+    case 2:
+      return S.suspend(() =>
+        S.Struct({
+          type: S.String,
+          waitBefore: S.optional(S.Number.pipe(T.Body("wait_before"))),
+          waitUntilTime: S.optional(S.String.pipe(T.Body("wait_until_time"))),
+          waitUntilTimezone: S.optional(S.String.pipe(T.Body("wait_until_timezone"))),
+          waitUntilDays: S.optional(__S(3664, __c229, 0).pipe(T.Body("wait_until_days"))),
+          severityId: S.optional(S.String.pipe(T.Body("severity_id"))),
+          stepMembers: S.optional(__S(913, __c57, 1).pipe(T.Body("step_members"))),
+          timezone: S.optional(S.String),
+          days: S.optional(__S(3664, __c229, 0)),
+          timeFrom: S.optional(S.String.pipe(T.Body("time_from"))),
+          timeTo: S.optional(S.String.pipe(T.Body("time_to"))),
+          metadataKey: S.optional(S.String.pipe(T.Body("metadata_key"))),
+          metadataValues: S.optional(__S(4753, __c297, 1).pipe(T.Body("metadata_values"))),
+          actionType: S.optional(S.String.pipe(T.Body("action_type"))),
+          escalationPolicyId: S.optional(S.NullOr(S.String).pipe(T.Body("escalation_policy_id"))),
+          policyMetadataKey: S.optional(S.NullOr(S.String).pipe(T.Body("policy_metadata_key"))),
+          instructionsComment: S.optional(S.String.pipe(T.Body("instructions_comment"))),
+          instructionsReminderEnabled: S.optional(
+            S.Boolean.pipe(T.Body("instructions_reminder_enabled")),
+          ),
+          instructionsReminderIntervalHours: S.optional(
+            S.Number.pipe(T.Body("instructions_reminder_interval_hours")),
+          ),
+        }),
+      ).annotate({ identifier: "CreateEscalationPolicyRequestStepsItem" });
+    case 3:
+      return S.Array(__S(914, __c57, 2));
+    case 4:
+      return S.suspend(() =>
+        S.Struct({
+          id: S.String,
+          name: S.optional(S.String),
+          repeatCount: S.optional(S.Number.pipe(T.Body("repeat_count"))),
+          repeatDelay: S.optional(S.Number.pipe(T.Body("repeat_delay"))),
+          escalationPolicyGroupId: S.optional(
+            S.NullOr(S.String).pipe(T.Body("escalation_policy_group_id")),
+          ),
+          fallbackEscalationPolicyId: S.optional(
+            S.NullOr(S.String).pipe(T.Body("fallback_escalation_policy_id")),
+          ),
+          incidentToken: S.optional(S.String.pipe(T.Body("incident_token"), T.SensitiveValue({}))),
+          steps: S.optional(__S(915, __c57, 3)),
+          teamId: S.optional(S.String.pipe(T.Body("team_id"))),
+          teamName: S.optional(S.String.pipe(T.Body("team_name"))),
+        }),
+      ).annotate({ identifier: "EscalationPolicy" });
+  }
+}
 function __c58(j: number): any {
   switch (j) {
     case 0:
@@ -18753,7 +18845,7 @@ function __c58(j: number): any {
           id: S.String.pipe(T.Label()),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
         })
-          .pipe(T.Http({ method: "GET", uri: "/api/v5/status-pages/{id}", code: 200 }))
+          .pipe(T.Http({ method: "GET", uri: "/api/v8/status-pages/{id}", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -18773,7 +18865,7 @@ function __c59(j: number): any {
           id: S.String.pipe(T.Label()),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
         })
-          .pipe(T.Http({ method: "GET", uri: "/api/v2/status-page-groups/{id}", code: 200 }))
+          .pipe(T.Http({ method: "GET", uri: "/api/v3/status-page-groups/{id}", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -18797,7 +18889,7 @@ function __c60(j: number): any {
           .pipe(
             T.Http({
               method: "GET",
-              uri: "/api/v4/status-pages/{status_page_id}/resources/{id}",
+              uri: "/api/v6/status-pages/{status_page_id}/resources/{id}",
               code: 200,
             }),
           )
@@ -18824,7 +18916,7 @@ function __c61(j: number): any {
           .pipe(
             T.Http({
               method: "GET",
-              uri: "/api/v2/status-pages/{status_page_id}/sections/{id}",
+              uri: "/api/v3/status-pages/{status_page_id}/sections/{id}",
               code: 200,
             }),
           )
@@ -18851,7 +18943,7 @@ function __c62(j: number): any {
           .pipe(
             T.Http({
               method: "GET",
-              uri: "/api/v2/status-pages/{status_page_id}/subscribers/{id}",
+              uri: "/api/v3/status-pages/{status_page_id}/subscribers/{id}",
               code: 200,
             }),
           )
@@ -18878,7 +18970,7 @@ function __c63(j: number): any {
           .pipe(
             T.Http({
               method: "GET",
-              uri: "/api/v2/status-pages/{status_page_id}/status-reports/{id}",
+              uri: "/api/v4/status-pages/{status_page_id}/status-reports/{id}",
               code: 200,
             }),
           )
@@ -18906,7 +18998,7 @@ function __c64(j: number): any {
           .pipe(
             T.Http({
               method: "GET",
-              uri: "/api/v2/status-pages/{status_page_id}/status-reports/{status_report_id}/status-updates/{id}",
+              uri: "/api/v4/status-pages/{status_page_id}/status-reports/{status_report_id}/status-updates/{id}",
               code: 200,
             }),
           )
@@ -19003,7 +19095,7 @@ function __c67(j: number): any {
         S.Struct({
           id: S.String,
           name: S.optional(S.String),
-          aliases: S.optional(__S(4016, __c251, 0)),
+          aliases: S.optional(__S(3664, __c229, 0)),
           category: S.optional(S.String),
           status: S.optional(S.String),
           servicesNotOperational: S.optional(S.Number.pipe(T.Body("services_not_operational"))),
@@ -19045,106 +19137,13 @@ function __c69(j: number): any {
     case 0:
       return S.suspend(() =>
         S.Struct({
-          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-          name: S.String,
-          repeatCount: S.optional(S.Number.pipe(T.Body("repeat_count"))),
-          repeatDelay: S.optional(S.Number.pipe(T.Body("repeat_delay"))),
-          escalationPolicyGroupId: S.optional(
-            S.NullOr(S.String).pipe(T.Body("escalation_policy_group_id")),
-          ),
-          fallbackEscalationPolicyId: S.optional(
-            S.NullOr(S.String).pipe(T.Body("fallback_escalation_policy_id")),
-          ),
-          steps: S.optional(__S(1123, __c70, 3)),
-        })
-          .pipe(T.Http({ method: "POST", uri: "/api/v5/escalation-policies", code: 200 }))
-          .pipe(
-            T.ResponseEnvelope({
-              kind: "item",
-              path: ["data"],
-              attributes: ["attributes"],
-              id: ["id"],
-            }),
-          ),
-      ).annotate({ identifier: "CreateEscalationPolicyRequest" });
-  }
-}
-function __c70(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          type: S.String,
-          id: S.optional(S.String),
-          email: S.optional(S.String),
-          metadataKey: S.optional(S.String.pipe(T.Body("metadata_key"))),
-        }),
-      ).annotate({ identifier: "CreateEscalationPolicyRequestStepsItemStepMembersItem" });
-    case 1:
-      return S.Array(__S(1120, __c70, 0));
-    case 2:
-      return S.suspend(() =>
-        S.Struct({
-          type: S.String,
-          waitBefore: S.optional(S.Number.pipe(T.Body("wait_before"))),
-          waitUntilTime: S.optional(S.String.pipe(T.Body("wait_until_time"))),
-          waitUntilTimezone: S.optional(S.String.pipe(T.Body("wait_until_timezone"))),
-          waitUntilDays: S.optional(__S(4016, __c251, 0).pipe(T.Body("wait_until_days"))),
-          severityId: S.optional(S.String.pipe(T.Body("severity_id"))),
-          stepMembers: S.optional(__S(1121, __c70, 1).pipe(T.Body("step_members"))),
-          timezone: S.optional(S.String),
-          days: S.optional(__S(4016, __c251, 0)),
-          timeFrom: S.optional(S.String.pipe(T.Body("time_from"))),
-          timeTo: S.optional(S.String.pipe(T.Body("time_to"))),
-          metadataKey: S.optional(S.String.pipe(T.Body("metadata_key"))),
-          metadataValues: S.optional(__S(4945, __c309, 1).pipe(T.Body("metadata_values"))),
-          actionType: S.optional(S.String.pipe(T.Body("action_type"))),
-          escalationPolicyId: S.optional(S.NullOr(S.String).pipe(T.Body("escalation_policy_id"))),
-          policyMetadataKey: S.optional(S.NullOr(S.String).pipe(T.Body("policy_metadata_key"))),
-          instructionsComment: S.optional(S.String.pipe(T.Body("instructions_comment"))),
-          instructionsReminderEnabled: S.optional(
-            S.Boolean.pipe(T.Body("instructions_reminder_enabled")),
-          ),
-          instructionsReminderIntervalHours: S.optional(
-            S.Number.pipe(T.Body("instructions_reminder_interval_hours")),
-          ),
-        }),
-      ).annotate({ identifier: "CreateEscalationPolicyRequestStepsItem" });
-    case 3:
-      return S.Array(__S(1122, __c70, 2));
-    case 4:
-      return S.suspend(() =>
-        S.Struct({
-          id: S.String,
-          name: S.optional(S.String),
-          repeatCount: S.optional(S.Number.pipe(T.Body("repeat_count"))),
-          repeatDelay: S.optional(S.Number.pipe(T.Body("repeat_delay"))),
-          escalationPolicyGroupId: S.optional(
-            S.NullOr(S.String).pipe(T.Body("escalation_policy_group_id")),
-          ),
-          fallbackEscalationPolicyId: S.optional(
-            S.NullOr(S.String).pipe(T.Body("fallback_escalation_policy_id")),
-          ),
-          incidentToken: S.optional(S.String.pipe(T.Body("incident_token"), T.SensitiveValue({}))),
-          steps: S.optional(__S(1123, __c70, 3)),
-          teamId: S.optional(S.String.pipe(T.Body("team_id"))),
-          teamName: S.optional(S.String.pipe(T.Body("team_name"))),
-        }),
-      ).annotate({ identifier: "EscalationPolicy" });
-  }
-}
-function __c71(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
           id: S.String.pipe(T.Label()),
           page: S.optional(S.Number.pipe(T.Query())),
           perPage: S.optional(S.Number.pipe(T.Query("per_page"))),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
         })
           .pipe(
-            T.Http({ method: "GET", uri: "/api/v3/heartbeat-groups/{id}/heartbeats", code: 200 }),
+            T.Http({ method: "GET", uri: "/api/v5/heartbeat-groups/{id}/heartbeats", code: 200 }),
           )
           .pipe(
             T.ResponseEnvelope({
@@ -19157,24 +19156,61 @@ function __c71(j: number): any {
       ).annotate({ identifier: "HeartbeatsHeartbeatGroupRequest" });
   }
 }
-function __c72(j: number): any {
+function __c70(j: number): any {
   switch (j) {
     case 0:
-      return S.Array(__S(1793, __c112, 1));
+      return S.Array(__S(1633, __c102, 1));
     case 1:
       return S.suspend(() =>
         S.Struct({
-          data: __S(1152, __c72, 0),
-          pagination: S.optional(__S(224, __c14, 0)),
-          included: S.optional(__S(1168, __c73, 0)),
+          data: __S(1120, __c70, 0),
+          pagination: S.optional(__S(64, __c4, 0)),
+          included: S.optional(__S(1136, __c71, 0)),
         }),
       ).annotate({ identifier: "HeartbeatList" });
+  }
+}
+function __c71(j: number): any {
+  switch (j) {
+    case 0:
+      return S.Array(__S(528, __c33, 0));
+  }
+}
+function __c72(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
+          name: S.String,
+          sortIndex: S.optional(S.NullOr(S.Number).pipe(T.Body("sort_index"))),
+        })
+          .pipe(T.Http({ method: "POST", uri: "/api/v3/escalation-policy-groups", code: 200 }))
+          .pipe(
+            T.ResponseEnvelope({
+              kind: "item",
+              path: ["data"],
+              attributes: ["attributes"],
+              id: ["id"],
+            }),
+          ),
+      ).annotate({ identifier: "CreateEscalationPolicyGroupRequest" });
   }
 }
 function __c73(j: number): any {
   switch (j) {
     case 0:
-      return S.Array(__S(3984, __c249, 0));
+      return S.suspend(() =>
+        S.Struct({
+          id: S.String,
+          name: S.optional(S.String),
+          sortIndex: S.optional(S.NullOr(S.Number).pipe(T.Body("sort_index"))),
+          createdAt: S.optional(S.String.pipe(T.Body("created_at"))),
+          updatedAt: S.optional(S.String.pipe(T.Body("updated_at"))),
+          teamId: S.optional(S.String.pipe(T.Body("team_id"))),
+          teamName: S.optional(S.String.pipe(T.Body("team_name"))),
+        }),
+      ).annotate({ identifier: "EscalationPolicyGroup" });
   }
 }
 function __c74(j: number): any {
@@ -19184,12 +19220,18 @@ function __c74(j: number): any {
         S.Struct({}).pipe(T.Http({ method: "GET", uri: "/ips-by-cluster.json", code: 200 })),
       ).annotate({ identifier: "IpListRequest" });
     case 1:
-      return S.suspend(() => S.Unknown.pipe(T.RawResponseRoot())).annotate({
+      return S.suspend(() => __S(1200, __c75, 0).pipe(T.RawResponseRoot())).annotate({
         identifier: "IpListResponse",
       });
   }
 }
 function __c75(j: number): any {
+  switch (j) {
+    case 0:
+      return S.Record(S.String, __S(3664, __c229, 0));
+  }
+}
+function __c76(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -19214,16 +19256,16 @@ function __c75(j: number): any {
           ),
       ).annotate({ identifier: "ListCatalogAttributeRequest" });
     case 1:
-      return S.Array(__S(464, __c29, 0));
+      return S.Array(__S(272, __c17, 0));
     case 2:
       return S.suspend(() =>
         S.Struct({
-          data: S.optional(__S(1201, __c75, 1)),
+          data: S.optional(__S(1217, __c76, 1)),
         }),
       ).annotate({ identifier: "CatalogAttributeList" });
   }
 }
-function __c76(j: number): any {
+function __c77(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -19252,13 +19294,13 @@ function __c76(j: number): any {
     case 1:
       return S.suspend(() =>
         S.Struct({
-          data: __S(256, __c16, 0),
-          pagination: S.optional(__S(224, __c14, 0)),
+          data: __S(48, __c3, 0),
+          pagination: S.optional(__S(64, __c4, 0)),
         }),
       ).annotate({ identifier: "CatalogRecordList" });
   }
 }
-function __c77(j: number): any {
+function __c78(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -19278,17 +19320,17 @@ function __c77(j: number): any {
           ),
       ).annotate({ identifier: "ListCatalogRelationRequest" });
     case 1:
-      return S.Array(__S(882, __c55, 2));
+      return S.Array(__S(690, __c43, 2));
     case 2:
       return S.suspend(() =>
         S.Struct({
-          data: __S(1233, __c77, 1),
-          pagination: S.optional(__S(224, __c14, 0)),
+          data: __S(1249, __c78, 1),
+          pagination: S.optional(__S(64, __c4, 0)),
         }),
       ).annotate({ identifier: "CatalogRelationList" });
   }
 }
-function __c78(j: number): any {
+function __c79(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -19297,7 +19339,7 @@ function __c78(j: number): any {
           perPage: S.optional(S.Number.pipe(T.Query("per_page"))),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
         })
-          .pipe(T.Http({ method: "GET", uri: "/api/v5/escalation-policies", code: 200 }))
+          .pipe(T.Http({ method: "GET", uri: "/api/v7/escalation-policies", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "list",
@@ -19309,7 +19351,7 @@ function __c78(j: number): any {
       ).annotate({ identifier: "ListEscalationPolicyRequest" });
   }
 }
-function __c79(j: number): any {
+function __c80(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -19330,20 +19372,20 @@ function __c79(j: number): any {
       ).annotate({ identifier: "ListEscalationPolicyGroupRequest" });
   }
 }
-function __c80(j: number): any {
+function __c81(j: number): any {
   switch (j) {
     case 0:
-      return S.Array(__S(1376, __c86, 0));
+      return S.Array(__S(1168, __c73, 0));
     case 1:
       return S.suspend(() =>
         S.Struct({
-          data: __S(1280, __c80, 0),
-          pagination: S.optional(__S(224, __c14, 0)),
+          data: __S(1296, __c81, 0),
+          pagination: S.optional(__S(64, __c4, 0)),
         }),
       ).annotate({ identifier: "EscalationPolicyGroupList" });
   }
 }
-function __c81(j: number): any {
+function __c82(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -19355,7 +19397,7 @@ function __c81(j: number): any {
           perPage: S.optional(S.Number.pipe(T.Query("per_page"))),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
         })
-          .pipe(T.Http({ method: "GET", uri: "/api/v3/heartbeats", code: 200 }))
+          .pipe(T.Http({ method: "GET", uri: "/api/v5/heartbeats", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "list",
@@ -19367,7 +19409,7 @@ function __c81(j: number): any {
       ).annotate({ identifier: "ListHeartbeatRequest" });
   }
 }
-function __c82(j: number): any {
+function __c83(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -19388,22 +19430,24 @@ function __c82(j: number): any {
       ).annotate({ identifier: "ListHeartbeatGroupRequest" });
   }
 }
-function __c83(j: number): any {
+function __c84(j: number): any {
   switch (j) {
     case 0:
-      return S.Array(__S(2048, __c128, 0));
+      return S.Array(__S(1840, __c115, 0));
     case 1:
       return S.suspend(() =>
         S.Struct({
-          data: __S(1328, __c83, 0),
-          pagination: S.optional(__S(224, __c14, 0)),
+          data: __S(1344, __c84, 0),
+          pagination: S.optional(__S(64, __c4, 0)),
         }),
       ).annotate({ identifier: "HeartbeatGroupList" });
   }
 }
-function __c84(j: number): any {
+function __c85(j: number): any {
   switch (j) {
     case 0:
+      return S.Record(S.String, S.Unknown);
+    case 1:
       return S.suspend(() =>
         S.Struct({
           sort: S.optional(S.String.pipe(T.Query())),
@@ -19421,10 +19465,12 @@ function __c84(j: number): any {
           incidentGroupId: S.optional(S.String.pipe(T.Query("incident_group_id"))),
           resolved: S.optional(S.Boolean.pipe(T.Query())),
           acknowledged: S.optional(S.Boolean.pipe(T.Query())),
-          status: S.optional(S.String.pipe(T.Query())),
+          status: S.optional(__S(3664, __c229, 0).pipe(T.Query())),
           cause: S.optional(S.String.pipe(T.Query())),
-          escalationPolicyIds: S.optional(S.String.pipe(T.Query("escalation_policy_ids"))),
-          onCallUserIds: S.optional(S.String.pipe(T.Query("on_call_user_ids"))),
+          escalationPolicyIds: S.optional(
+            __S(3664, __c229, 0).pipe(T.Query("escalation_policy_ids")),
+          ),
+          onCallUserIds: S.optional(__S(3664, __c229, 0).pipe(T.Query("on_call_user_ids"))),
           hasComments: S.optional(S.Boolean.pipe(T.Query("has_comments"))),
           hasPostmortem: S.optional(S.Boolean.pipe(T.Query("has_postmortem"))),
           hasLinearTask: S.optional(S.Boolean.pipe(T.Query("has_linear_task"))),
@@ -19432,12 +19478,12 @@ function __c84(j: number): any {
           hasHaloPsaTicket: S.optional(S.Boolean.pipe(T.Query("has_halo_psa_ticket"))),
           minDurationMinutes: S.optional(S.Number.pipe(T.Query("min_duration_minutes"))),
           maxDurationMinutes: S.optional(S.Number.pipe(T.Query("max_duration_minutes"))),
-          metadata: S.optional(__S(3984, __c249, 0).pipe(T.Query())),
+          metadata: S.optional(__S(1360, __c85, 0).pipe(T.Query())),
           page: S.optional(S.Number.pipe(T.Query())),
           perPage: S.optional(S.Number.pipe(T.Query("per_page"))),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
         })
-          .pipe(T.Http({ method: "GET", uri: "/api/v6/incidents", code: 200 }))
+          .pipe(T.Http({ method: "GET", uri: "/api/v8/incidents", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "list",
@@ -19447,56 +19493,19 @@ function __c84(j: number): any {
             }),
           ),
       ).annotate({ identifier: "ListIncidentRequest" });
-    case 1:
-      return S.Array(__S(4001, __c250, 1));
     case 2:
+      return S.Array(__S(3650, __c228, 2));
+    case 3:
       return S.suspend(() =>
         S.Struct({
-          data: __S(1345, __c84, 1),
-          pagination: S.optional(__S(224, __c14, 0)),
-          included: S.optional(__S(1168, __c73, 0)),
+          data: __S(1362, __c85, 2),
+          pagination: S.optional(__S(64, __c4, 0)),
+          included: S.optional(__S(1136, __c71, 0)),
         }),
       ).annotate({ identifier: "IncidentList" });
   }
 }
-function __c85(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-          name: S.String,
-          sortIndex: S.optional(S.NullOr(S.Number).pipe(T.Body("sort_index"))),
-        })
-          .pipe(T.Http({ method: "POST", uri: "/api/v3/escalation-policy-groups", code: 200 }))
-          .pipe(
-            T.ResponseEnvelope({
-              kind: "item",
-              path: ["data"],
-              attributes: ["attributes"],
-              id: ["id"],
-            }),
-          ),
-      ).annotate({ identifier: "CreateEscalationPolicyGroupRequest" });
-  }
-}
 function __c86(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          id: S.String,
-          name: S.optional(S.String),
-          sortIndex: S.optional(S.NullOr(S.Number).pipe(T.Body("sort_index"))),
-          createdAt: S.optional(S.String.pipe(T.Body("created_at"))),
-          updatedAt: S.optional(S.String.pipe(T.Body("updated_at"))),
-          teamId: S.optional(S.String.pipe(T.Body("team_id"))),
-          teamName: S.optional(S.String.pipe(T.Body("team_name"))),
-        }),
-      ).annotate({ identifier: "EscalationPolicyGroup" });
-  }
-}
-function __c87(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -19505,7 +19514,7 @@ function __c87(j: number): any {
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
         })
           .pipe(
-            T.Http({ method: "GET", uri: "/api/v6/incidents/{incident_id}/comments", code: 200 }),
+            T.Http({ method: "GET", uri: "/api/v8/incidents/{incident_id}/comments", code: 200 }),
           )
           .pipe(
             T.ResponseEnvelope({
@@ -19517,16 +19526,62 @@ function __c87(j: number): any {
           ),
       ).annotate({ identifier: "ListIncidentCommentRequest" });
     case 1:
-      return S.Array(__S(2418, __c151, 2));
+      return S.Array(__S(2258, __c141, 2));
     case 2:
       return S.suspend(() =>
         S.Struct({
-          data: S.optional(__S(1393, __c87, 1)),
+          data: S.optional(__S(1377, __c86, 1)),
         }),
       ).annotate({ identifier: "IncidentCommentList" });
   }
 }
+function __c87(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
+          organizationId: S.optional(S.String.pipe(T.Body("organization_id"))),
+          filename: S.String,
+          contentType: S.String.pipe(T.Body("content_type")),
+        })
+          .pipe(T.Http({ method: "POST", uri: "/api/v3/file-uploads", code: 200 }))
+          .pipe(
+            T.ResponseEnvelope({
+              kind: "item",
+              path: ["data"],
+              attributes: ["attributes"],
+              id: ["id"],
+            }),
+          ),
+      ).annotate({ identifier: "CreateFileUploadRequest" });
+  }
+}
 function __c88(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          id: S.String,
+          organizationId: S.optional(S.String.pipe(T.Body("organization_id"))),
+          filename: S.optional(S.String),
+          contentType: S.optional(S.String.pipe(T.Body("content_type"))),
+          status: S.optional(S.String),
+          size: S.optional(S.NullOr(S.Number)),
+          uploadUrl: S.optional(
+            S.NullOr(S.String).pipe(T.Body("upload_url"), T.SensitiveValue({})),
+          ),
+          uploadUrlExpiresAt: S.optional(S.NullOr(S.String).pipe(T.Body("upload_url_expires_at"))),
+          uploadCommand: S.optional(
+            S.NullOr(S.String).pipe(T.Body("upload_command"), T.SensitiveValue({})),
+          ),
+          expiresAt: S.optional(S.String.pipe(T.Body("expires_at"))),
+          createdAt: S.optional(S.String.pipe(T.Body("created_at"))),
+        }),
+      ).annotate({ identifier: "FileUpload" });
+  }
+}
+function __c89(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -19546,17 +19601,17 @@ function __c88(j: number): any {
           ),
       ).annotate({ identifier: "ListIncidentGroupRequest" });
     case 1:
-      return S.Array(__S(2608, __c163, 0));
+      return S.Array(__S(2448, __c153, 0));
     case 2:
       return S.suspend(() =>
         S.Struct({
-          data: __S(1409, __c88, 1),
-          pagination: S.optional(__S(224, __c14, 0)),
+          data: __S(1425, __c89, 1),
+          pagination: S.optional(__S(64, __c4, 0)),
         }),
       ).annotate({ identifier: "IncidentGroupList" });
   }
 }
-function __c89(j: number): any {
+function __c90(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -19590,28 +19645,28 @@ function __c89(j: number): any {
           name: S.optional(S.String),
           cause: S.optional(S.String),
           startedAt: S.optional(S.String.pipe(T.Body("started_at"))),
-          metadata: S.optional(__S(3984, __c249, 0)),
+          metadata: S.optional(__S(1200, __c75, 0)),
         }),
       ).annotate({ identifier: "IncidentGroupingChangeIncidentsItem" });
     case 3:
-      return S.Array(__S(1426, __c89, 2));
+      return S.Array(__S(1442, __c90, 2));
     case 4:
       return S.suspend(() =>
         S.Struct({
           id: S.String,
           action: S.optional(S.String),
           createdAt: S.optional(S.String.pipe(T.Body("created_at"))),
-          user: S.optional(S.NullOr(__S(1425, __c89, 1))),
+          user: S.optional(S.NullOr(__S(1441, __c90, 1))),
           incidentGroupId: S.optional(S.NullOr(S.String).pipe(T.Body("incident_group_id"))),
           incidentGroupName: S.optional(S.NullOr(S.String).pipe(T.Body("incident_group_name"))),
-          incidents: S.optional(__S(1427, __c89, 3)),
+          incidents: S.optional(__S(1443, __c90, 3)),
           incidentsCount: S.optional(S.Number.pipe(T.Body("incidents_count"))),
-          groupIncidents: S.optional(__S(1427, __c89, 3).pipe(T.Body("group_incidents"))),
+          groupIncidents: S.optional(__S(1443, __c90, 3).pipe(T.Body("group_incidents"))),
           groupIncidentsCount: S.optional(S.Number.pipe(T.Body("group_incidents_count"))),
         }),
       ).annotate({ identifier: "IncidentGroupingChange" });
     case 5:
-      return S.Array(__S(1428, __c89, 4));
+      return S.Array(__S(1444, __c90, 4));
     case 6:
       return S.suspend(() =>
         S.Struct({
@@ -19624,13 +19679,13 @@ function __c89(j: number): any {
     case 7:
       return S.suspend(() =>
         S.Struct({
-          data: __S(1429, __c89, 5),
-          pagination: S.optional(__S(1430, __c89, 6)),
+          data: __S(1445, __c90, 5),
+          pagination: S.optional(__S(1446, __c90, 6)),
         }),
       ).annotate({ identifier: "IncidentGroupingChangeList" });
   }
 }
-function __c90(j: number): any {
+function __c91(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -19650,17 +19705,17 @@ function __c90(j: number): any {
           ),
       ).annotate({ identifier: "ListIncidentsAmazonSnsIntegrationRequest" });
     case 1:
-      return S.Array(__S(2800, __c175, 0));
+      return S.Array(__S(2640, __c165, 0));
     case 2:
       return S.suspend(() =>
         S.Struct({
-          data: __S(1441, __c90, 1),
-          pagination: S.optional(__S(224, __c14, 0)),
+          data: __S(1457, __c91, 1),
+          pagination: S.optional(__S(64, __c4, 0)),
         }),
       ).annotate({ identifier: "IncidentsAmazonSnsIntegrationList" });
   }
 }
-function __c91(j: number): any {
+function __c92(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -19681,20 +19736,20 @@ function __c91(j: number): any {
       ).annotate({ identifier: "ListIncidentsAwsCloudwatchIntegrationRequest" });
   }
 }
-function __c92(j: number): any {
+function __c93(j: number): any {
   switch (j) {
     case 0:
-      return S.Array(__S(3024, __c189, 0));
+      return S.Array(__S(2864, __c179, 0));
     case 1:
       return S.suspend(() =>
         S.Struct({
-          data: __S(1472, __c92, 0),
-          pagination: S.optional(__S(224, __c14, 0)),
+          data: __S(1488, __c93, 0),
+          pagination: S.optional(__S(64, __c4, 0)),
         }),
       ).annotate({ identifier: "IncidentsAwsCloudWatchIntegrationList" });
   }
 }
-function __c93(j: number): any {
+function __c94(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -19715,7 +19770,7 @@ function __c93(j: number): any {
       ).annotate({ identifier: "ListIncidentsAzureIntegrationRequest" });
   }
 }
-function __c94(j: number): any {
+function __c95(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -19736,20 +19791,20 @@ function __c94(j: number): any {
       ).annotate({ identifier: "ListIncidentsDatadogIntegrationRequest" });
   }
 }
-function __c95(j: number): any {
+function __c96(j: number): any {
   switch (j) {
     case 0:
-      return S.Array(__S(3216, __c201, 0));
+      return S.Array(__S(3200, __c200, 0));
     case 1:
       return S.suspend(() =>
         S.Struct({
-          data: __S(1520, __c95, 0),
-          pagination: S.optional(__S(224, __c14, 0)),
+          data: __S(1536, __c96, 0),
+          pagination: S.optional(__S(64, __c4, 0)),
         }),
       ).annotate({ identifier: "IncidentsDatadogIntegrationList" });
   }
 }
-function __c96(j: number): any {
+function __c97(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -19770,7 +19825,7 @@ function __c96(j: number): any {
       ).annotate({ identifier: "ListIncidentsElasticIntegrationRequest" });
   }
 }
-function __c97(j: number): any {
+function __c98(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -19791,7 +19846,7 @@ function __c97(j: number): any {
       ).annotate({ identifier: "ListIncidentsGoogleMonitoringIntegrationRequest" });
   }
 }
-function __c98(j: number): any {
+function __c99(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -19812,53 +19867,7 @@ function __c98(j: number): any {
       ).annotate({ identifier: "ListIncidentsGrafanaIntegrationRequest" });
   }
 }
-function __c99(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-          organizationId: S.optional(S.String.pipe(T.Body("organization_id"))),
-          filename: S.String,
-          contentType: S.String.pipe(T.Body("content_type")),
-        })
-          .pipe(T.Http({ method: "POST", uri: "/api/v3/file-uploads", code: 200 }))
-          .pipe(
-            T.ResponseEnvelope({
-              kind: "item",
-              path: ["data"],
-              attributes: ["attributes"],
-              id: ["id"],
-            }),
-          ),
-      ).annotate({ identifier: "CreateFileUploadRequest" });
-  }
-}
 function __c100(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          id: S.String,
-          organizationId: S.optional(S.String.pipe(T.Body("organization_id"))),
-          filename: S.optional(S.String),
-          contentType: S.optional(S.String.pipe(T.Body("content_type"))),
-          status: S.optional(S.String),
-          size: S.optional(S.NullOr(S.Number)),
-          uploadUrl: S.optional(
-            S.NullOr(S.String).pipe(T.Body("upload_url"), T.SensitiveValue({})),
-          ),
-          uploadUrlExpiresAt: S.optional(S.NullOr(S.String).pipe(T.Body("upload_url_expires_at"))),
-          uploadCommand: S.optional(
-            S.NullOr(S.String).pipe(T.Body("upload_command"), T.SensitiveValue({})),
-          ),
-          expiresAt: S.optional(S.String.pipe(T.Body("expires_at"))),
-          createdAt: S.optional(S.String.pipe(T.Body("created_at"))),
-        }),
-      ).annotate({ identifier: "FileUpload" });
-  }
-}
-function __c101(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -19878,272 +19887,17 @@ function __c101(j: number): any {
           ),
       ).annotate({ identifier: "ListIncidentsIncomingEmailIntegrationRequest" });
     case 1:
-      return S.Array(__S(3301, __c206, 5));
+      return S.Array(__S(3285, __c205, 5));
     case 2:
       return S.suspend(() =>
         S.Struct({
-          data: __S(1617, __c101, 1),
-          pagination: S.optional(__S(224, __c14, 0)),
+          data: __S(1601, __c100, 1),
+          pagination: S.optional(__S(64, __c4, 0)),
         }),
       ).annotate({ identifier: "IncidentsIncomingEmailIntegrationList" });
   }
 }
-function __c102(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          page: S.optional(S.Number.pipe(T.Query())),
-          perPage: S.optional(S.Number.pipe(T.Query("per_page"))),
-          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-        })
-          .pipe(T.Http({ method: "GET", uri: "/api/v3/incoming-webhook-integrations", code: 200 }))
-          .pipe(
-            T.ResponseEnvelope({
-              kind: "list",
-              path: ["data"],
-              attributes: ["attributes"],
-              id: ["id"],
-            }),
-          ),
-      ).annotate({ identifier: "ListIncidentsIncomingWebhookIntegrationRequest" });
-    case 1:
-      return S.Array(__S(3344, __c209, 0));
-    case 2:
-      return S.suspend(() =>
-        S.Struct({
-          data: __S(1633, __c102, 1),
-          pagination: S.optional(__S(224, __c14, 0)),
-        }),
-      ).annotate({ identifier: "IncidentsIncomingWebhookIntegrationList" });
-  }
-}
-function __c103(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          page: S.optional(S.Number.pipe(T.Query())),
-          perPage: S.optional(S.Number.pipe(T.Query("per_page"))),
-          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-        })
-          .pipe(T.Http({ method: "GET", uri: "/api/v2/jira-integrations", code: 200 }))
-          .pipe(
-            T.ResponseEnvelope({
-              kind: "list",
-              path: ["data"],
-              attributes: ["attributes"],
-              id: ["id"],
-            }),
-          ),
-      ).annotate({ identifier: "ListIncidentsJiraIntegrationRequest" });
-    case 1:
-      return S.Array(__S(560, __c35, 0));
-    case 2:
-      return S.suspend(() =>
-        S.Struct({
-          data: __S(1649, __c103, 1),
-          pagination: S.optional(__S(224, __c14, 0)),
-        }),
-      ).annotate({ identifier: "IncidentsJiraIntegrationList" });
-  }
-}
-function __c104(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          page: S.optional(S.Number.pipe(T.Query())),
-          perPage: S.optional(S.Number.pipe(T.Query("per_page"))),
-          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-        })
-          .pipe(T.Http({ method: "GET", uri: "/api/v2/linear-integrations", code: 200 }))
-          .pipe(
-            T.ResponseEnvelope({
-              kind: "list",
-              path: ["data"],
-              attributes: ["attributes"],
-              id: ["id"],
-            }),
-          ),
-      ).annotate({ identifier: "ListIncidentsLinearIntegrationRequest" });
-    case 1:
-      return S.Array(__S(593, __c37, 1));
-    case 2:
-      return S.suspend(() =>
-        S.Struct({
-          data: __S(1665, __c104, 1),
-          pagination: S.optional(__S(224, __c14, 0)),
-        }),
-      ).annotate({ identifier: "IncidentsLinearIntegrationList" });
-  }
-}
-function __c105(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          page: S.optional(S.Number.pipe(T.Query())),
-          perPage: S.optional(S.Number.pipe(T.Query("per_page"))),
-          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-        })
-          .pipe(T.Http({ method: "GET", uri: "/api/v3/new-relic-integrations", code: 200 }))
-          .pipe(
-            T.ResponseEnvelope({
-              kind: "list",
-              path: ["data"],
-              attributes: ["attributes"],
-              id: ["id"],
-            }),
-          ),
-      ).annotate({ identifier: "ListIncidentsNewRelicIntegrationRequest" });
-  }
-}
-function __c106(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          page: S.optional(S.Number.pipe(T.Query())),
-          perPage: S.optional(S.Number.pipe(T.Query("per_page"))),
-          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-        })
-          .pipe(T.Http({ method: "GET", uri: "/api/v3/outgoing-email-integrations", code: 200 }))
-          .pipe(
-            T.ResponseEnvelope({
-              kind: "list",
-              path: ["data"],
-              attributes: ["attributes"],
-              id: ["id"],
-            }),
-          ),
-      ).annotate({ identifier: "ListIncidentsOutgoingEmailIntegrationRequest" });
-    case 1:
-      return S.Array(__S(3444, __c215, 4));
-    case 2:
-      return S.suspend(() =>
-        S.Struct({
-          data: __S(1697, __c106, 1),
-          pagination: S.optional(__S(224, __c14, 0)),
-        }),
-      ).annotate({ identifier: "IncidentsOutgoingEmailIntegrationList" });
-  }
-}
-function __c107(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          page: S.optional(S.Number.pipe(T.Query())),
-          perPage: S.optional(S.Number.pipe(T.Query("per_page"))),
-          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-        })
-          .pipe(
-            T.Http({ method: "GET", uri: "/api/v3/outgoing-pagerduty-integrations", code: 200 }),
-          )
-          .pipe(
-            T.ResponseEnvelope({
-              kind: "list",
-              path: ["data"],
-              attributes: ["attributes"],
-              id: ["id"],
-            }),
-          ),
-      ).annotate({ identifier: "ListIncidentsOutgoingPagerdutyIntegrationRequest" });
-    case 1:
-      return S.Array(__S(3472, __c217, 0));
-    case 2:
-      return S.suspend(() =>
-        S.Struct({
-          data: __S(1713, __c107, 1),
-          pagination: S.optional(__S(224, __c14, 0)),
-        }),
-      ).annotate({ identifier: "IncidentsOutgoingPagerDutyIntegrationList" });
-  }
-}
-function __c108(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          page: S.optional(S.Number.pipe(T.Query())),
-          perPage: S.optional(S.Number.pipe(T.Query("per_page"))),
-          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-        })
-          .pipe(T.Http({ method: "GET", uri: "/api/v3/outgoing-webhook-integrations", code: 200 }))
-          .pipe(
-            T.ResponseEnvelope({
-              kind: "list",
-              path: ["data"],
-              attributes: ["attributes"],
-              id: ["id"],
-            }),
-          ),
-      ).annotate({ identifier: "ListIncidentsOutgoingWebhookIntegrationRequest" });
-    case 1:
-      return S.Array(__S(3505, __c219, 1));
-    case 2:
-      return S.suspend(() =>
-        S.Struct({
-          data: __S(1729, __c108, 1),
-          pagination: S.optional(__S(224, __c14, 0)),
-          included: S.optional(__S(1168, __c73, 0)),
-        }),
-      ).annotate({ identifier: "IncidentsOutgoingWebhookIntegrationList" });
-  }
-}
-function __c109(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          page: S.optional(S.Number.pipe(T.Query())),
-          perPage: S.optional(S.Number.pipe(T.Query("per_page"))),
-          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-        })
-          .pipe(T.Http({ method: "GET", uri: "/api/v3/prometheus-integrations", code: 200 }))
-          .pipe(
-            T.ResponseEnvelope({
-              kind: "list",
-              path: ["data"],
-              attributes: ["attributes"],
-              id: ["id"],
-            }),
-          ),
-      ).annotate({ identifier: "ListIncidentsPrometheusIntegrationRequest" });
-  }
-}
-function __c110(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          page: S.optional(S.Number.pipe(T.Query())),
-          perPage: S.optional(S.Number.pipe(T.Query("per_page"))),
-          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-        })
-          .pipe(T.Http({ method: "GET", uri: "/api/v4/slack-integrations", code: 200 }))
-          .pipe(
-            T.ResponseEnvelope({
-              kind: "list",
-              path: ["data"],
-              attributes: ["attributes"],
-              id: ["id"],
-            }),
-          ),
-      ).annotate({ identifier: "ListIncidentsSlackIntegrationRequest" });
-    case 1:
-      return S.Array(__S(724, __c45, 4));
-    case 2:
-      return S.suspend(() =>
-        S.Struct({
-          data: __S(1761, __c110, 1),
-          pagination: S.optional(__S(224, __c14, 0)),
-        }),
-      ).annotate({ identifier: "IncidentsSlackIntegrationList" });
-  }
-}
-function __c111(j: number): any {
+function __c101(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -20166,10 +19920,10 @@ function __c111(j: number): any {
           maintenanceFrom: S.optional(S.NullOr(S.String).pipe(T.Body("maintenance_from"))),
           maintenanceTo: S.optional(S.NullOr(S.String).pipe(T.Body("maintenance_to"))),
           maintenanceTimezone: S.optional(S.NullOr(S.String).pipe(T.Body("maintenance_timezone"))),
-          maintenanceDays: S.optional(__S(4016, __c251, 0).pipe(T.Body("maintenance_days"))),
-          metadata: S.optional(__S(1808, __c113, 0)),
+          maintenanceDays: S.optional(__S(3664, __c229, 0).pipe(T.Body("maintenance_days"))),
+          metadata: S.optional(__S(1648, __c103, 0)),
         })
-          .pipe(T.Http({ method: "POST", uri: "/api/v3/heartbeats", code: 200 }))
+          .pipe(T.Http({ method: "POST", uri: "/api/v5/heartbeats", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -20181,12 +19935,12 @@ function __c111(j: number): any {
       ).annotate({ identifier: "CreateHeartbeatRequest" });
   }
 }
-function __c112(j: number): any {
+function __c102(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
         S.Struct({
-          escalationPolicy: S.optional(__S(3952, __c247, 0).pipe(T.Body("escalation_policy"))),
+          escalationPolicy: S.optional(__S(3616, __c226, 0).pipe(T.Body("escalation_policy"))),
         }),
       ).annotate({ identifier: "HeartbeatRelationships" });
     case 1:
@@ -20212,25 +19966,281 @@ function __c112(j: number): any {
           maintenanceFrom: S.optional(S.NullOr(S.String).pipe(T.Body("maintenance_from"))),
           maintenanceTo: S.optional(S.NullOr(S.String).pipe(T.Body("maintenance_to"))),
           maintenanceTimezone: S.optional(S.NullOr(S.String).pipe(T.Body("maintenance_timezone"))),
-          maintenanceDays: S.optional(__S(4016, __c251, 0).pipe(T.Body("maintenance_days"))),
+          maintenanceDays: S.optional(__S(3664, __c229, 0).pipe(T.Body("maintenance_days"))),
           pausedAt: S.optional(S.NullOr(S.String).pipe(T.Body("paused_at"))),
           createdAt: S.optional(S.String.pipe(T.Body("created_at"))),
           updatedAt: S.optional(S.String.pipe(T.Body("updated_at"))),
+          webUrl: S.optional(S.String.pipe(T.Body("web_url"))),
           teamId: S.optional(S.String.pipe(T.Body("team_id"))),
           teamName: S.optional(S.String.pipe(T.Body("team_name"))),
-          metadata: S.optional(__S(1808, __c113, 0)),
-          relationships: S.optional(__S(1792, __c112, 0)),
+          metadata: S.optional(__S(1648, __c103, 0)),
+          relationships: S.optional(__S(1632, __c102, 0)),
         }),
       ).annotate({ identifier: "Heartbeat" });
   }
 }
-function __c113(j: number): any {
+function __c103(j: number): any {
   switch (j) {
     case 0:
-      return S.Record(S.String, __S(4721, __c295, 1));
+      return S.Record(S.String, __S(4545, __c284, 1));
   }
 }
-function __c114(j: number): any {
+function __c104(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          page: S.optional(S.Number.pipe(T.Query())),
+          perPage: S.optional(S.Number.pipe(T.Query("per_page"))),
+          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
+        })
+          .pipe(T.Http({ method: "GET", uri: "/api/v3/incoming-webhook-integrations", code: 200 }))
+          .pipe(
+            T.ResponseEnvelope({
+              kind: "list",
+              path: ["data"],
+              attributes: ["attributes"],
+              id: ["id"],
+            }),
+          ),
+      ).annotate({ identifier: "ListIncidentsIncomingWebhookIntegrationRequest" });
+    case 1:
+      return S.Array(__S(3328, __c208, 0));
+    case 2:
+      return S.suspend(() =>
+        S.Struct({
+          data: __S(1665, __c104, 1),
+          pagination: S.optional(__S(64, __c4, 0)),
+        }),
+      ).annotate({ identifier: "IncidentsIncomingWebhookIntegrationList" });
+  }
+}
+function __c105(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          page: S.optional(S.Number.pipe(T.Query())),
+          perPage: S.optional(S.Number.pipe(T.Query("per_page"))),
+          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
+        })
+          .pipe(T.Http({ method: "GET", uri: "/api/v2/jira-integrations", code: 200 }))
+          .pipe(
+            T.ResponseEnvelope({
+              kind: "list",
+              path: ["data"],
+              attributes: ["attributes"],
+              id: ["id"],
+            }),
+          ),
+      ).annotate({ identifier: "ListIncidentsJiraIntegrationRequest" });
+    case 1:
+      return S.Array(__S(544, __c34, 0));
+    case 2:
+      return S.suspend(() =>
+        S.Struct({
+          data: __S(1681, __c105, 1),
+          pagination: S.optional(__S(64, __c4, 0)),
+        }),
+      ).annotate({ identifier: "IncidentsJiraIntegrationList" });
+  }
+}
+function __c106(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          page: S.optional(S.Number.pipe(T.Query())),
+          perPage: S.optional(S.Number.pipe(T.Query("per_page"))),
+          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
+        })
+          .pipe(T.Http({ method: "GET", uri: "/api/v2/linear-integrations", code: 200 }))
+          .pipe(
+            T.ResponseEnvelope({
+              kind: "list",
+              path: ["data"],
+              attributes: ["attributes"],
+              id: ["id"],
+            }),
+          ),
+      ).annotate({ identifier: "ListIncidentsLinearIntegrationRequest" });
+    case 1:
+      return S.Array(__S(577, __c36, 1));
+    case 2:
+      return S.suspend(() =>
+        S.Struct({
+          data: __S(1697, __c106, 1),
+          pagination: S.optional(__S(64, __c4, 0)),
+        }),
+      ).annotate({ identifier: "IncidentsLinearIntegrationList" });
+  }
+}
+function __c107(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          page: S.optional(S.Number.pipe(T.Query())),
+          perPage: S.optional(S.Number.pipe(T.Query("per_page"))),
+          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
+        })
+          .pipe(T.Http({ method: "GET", uri: "/api/v3/new-relic-integrations", code: 200 }))
+          .pipe(
+            T.ResponseEnvelope({
+              kind: "list",
+              path: ["data"],
+              attributes: ["attributes"],
+              id: ["id"],
+            }),
+          ),
+      ).annotate({ identifier: "ListIncidentsNewRelicIntegrationRequest" });
+  }
+}
+function __c108(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          page: S.optional(S.Number.pipe(T.Query())),
+          perPage: S.optional(S.Number.pipe(T.Query("per_page"))),
+          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
+        })
+          .pipe(T.Http({ method: "GET", uri: "/api/v3/outgoing-email-integrations", code: 200 }))
+          .pipe(
+            T.ResponseEnvelope({
+              kind: "list",
+              path: ["data"],
+              attributes: ["attributes"],
+              id: ["id"],
+            }),
+          ),
+      ).annotate({ identifier: "ListIncidentsOutgoingEmailIntegrationRequest" });
+    case 1:
+      return S.Array(__S(3428, __c214, 4));
+    case 2:
+      return S.suspend(() =>
+        S.Struct({
+          data: __S(1729, __c108, 1),
+          pagination: S.optional(__S(64, __c4, 0)),
+        }),
+      ).annotate({ identifier: "IncidentsOutgoingEmailIntegrationList" });
+  }
+}
+function __c109(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          page: S.optional(S.Number.pipe(T.Query())),
+          perPage: S.optional(S.Number.pipe(T.Query("per_page"))),
+          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
+        })
+          .pipe(
+            T.Http({ method: "GET", uri: "/api/v3/outgoing-pagerduty-integrations", code: 200 }),
+          )
+          .pipe(
+            T.ResponseEnvelope({
+              kind: "list",
+              path: ["data"],
+              attributes: ["attributes"],
+              id: ["id"],
+            }),
+          ),
+      ).annotate({ identifier: "ListIncidentsOutgoingPagerdutyIntegrationRequest" });
+    case 1:
+      return S.Array(__S(3456, __c216, 0));
+    case 2:
+      return S.suspend(() =>
+        S.Struct({
+          data: __S(1745, __c109, 1),
+          pagination: S.optional(__S(64, __c4, 0)),
+        }),
+      ).annotate({ identifier: "IncidentsOutgoingPagerDutyIntegrationList" });
+  }
+}
+function __c110(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          page: S.optional(S.Number.pipe(T.Query())),
+          perPage: S.optional(S.Number.pipe(T.Query("per_page"))),
+          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
+        })
+          .pipe(T.Http({ method: "GET", uri: "/api/v4/outgoing-webhook-integrations", code: 200 }))
+          .pipe(
+            T.ResponseEnvelope({
+              kind: "list",
+              path: ["data"],
+              attributes: ["attributes"],
+              id: ["id"],
+            }),
+          ),
+      ).annotate({ identifier: "ListIncidentsOutgoingWebhookIntegrationRequest" });
+    case 1:
+      return S.Array(__S(3489, __c218, 1));
+    case 2:
+      return S.suspend(() =>
+        S.Struct({
+          data: __S(1761, __c110, 1),
+          pagination: S.optional(__S(64, __c4, 0)),
+          included: S.optional(__S(1136, __c71, 0)),
+        }),
+      ).annotate({ identifier: "IncidentsOutgoingWebhookIntegrationList" });
+  }
+}
+function __c111(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          page: S.optional(S.Number.pipe(T.Query())),
+          perPage: S.optional(S.Number.pipe(T.Query("per_page"))),
+          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
+        })
+          .pipe(T.Http({ method: "GET", uri: "/api/v3/prometheus-integrations", code: 200 }))
+          .pipe(
+            T.ResponseEnvelope({
+              kind: "list",
+              path: ["data"],
+              attributes: ["attributes"],
+              id: ["id"],
+            }),
+          ),
+      ).annotate({ identifier: "ListIncidentsPrometheusIntegrationRequest" });
+  }
+}
+function __c112(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          page: S.optional(S.Number.pipe(T.Query())),
+          perPage: S.optional(S.Number.pipe(T.Query("per_page"))),
+          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
+        })
+          .pipe(T.Http({ method: "GET", uri: "/api/v4/slack-integrations", code: 200 }))
+          .pipe(
+            T.ResponseEnvelope({
+              kind: "list",
+              path: ["data"],
+              attributes: ["attributes"],
+              id: ["id"],
+            }),
+          ),
+      ).annotate({ identifier: "ListIncidentsSlackIntegrationRequest" });
+    case 1:
+      return S.Array(__S(740, __c46, 4));
+    case 2:
+      return S.suspend(() =>
+        S.Struct({
+          data: __S(1793, __c112, 1),
+          pagination: S.optional(__S(64, __c4, 0)),
+        }),
+      ).annotate({ identifier: "IncidentsSlackIntegrationList" });
+  }
+}
+function __c113(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -20250,286 +20260,17 @@ function __c114(j: number): any {
           ),
       ).annotate({ identifier: "ListIncidentsSplunkOnCallIntegrationRequest" });
     case 1:
-      return S.Array(__S(3584, __c224, 0));
+      return S.Array(__S(3568, __c223, 0));
     case 2:
       return S.suspend(() =>
         S.Struct({
-          data: __S(1825, __c114, 1),
-          pagination: S.optional(__S(224, __c14, 0)),
+          data: __S(1809, __c113, 1),
+          pagination: S.optional(__S(64, __c4, 0)),
         }),
       ).annotate({ identifier: "IncidentsSplunkOnCallIntegrationList" });
   }
 }
-function __c115(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          ownerType: S.optional(S.String.pipe(T.Query("owner_type"))),
-          ownerId: S.optional(S.String.pipe(T.Query("owner_id"))),
-          page: S.optional(S.Number.pipe(T.Query())),
-          perPage: S.optional(S.Number.pipe(T.Query("per_page"))),
-          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-        })
-          .pipe(T.Http({ method: "GET", uri: "/api/v5/metadata", code: 200 }))
-          .pipe(
-            T.ResponseEnvelope({
-              kind: "list",
-              path: ["data"],
-              attributes: ["attributes"],
-              id: ["id"],
-            }),
-          ),
-      ).annotate({ identifier: "ListMetadataRequest" });
-    case 1:
-      return S.Array(__S(3619, __c226, 3));
-    case 2:
-      return S.suspend(() =>
-        S.Struct({
-          data: __S(1841, __c115, 1),
-          pagination: S.optional(__S(224, __c14, 0)),
-          included: S.optional(__S(1168, __c73, 0)),
-        }),
-      ).annotate({ identifier: "MetadataList" });
-  }
-}
-function __c116(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          sort: S.optional(S.String.pipe(T.Query())),
-          url: S.optional(S.String.pipe(T.Query())),
-          pronounceableName: S.optional(S.String.pipe(T.Query("pronounceable_name"))),
-          status: S.optional(S.String.pipe(T.Query())),
-          paused: S.optional(S.Boolean.pipe(T.Query())),
-          page: S.optional(S.Number.pipe(T.Query())),
-          perPage: S.optional(S.Number.pipe(T.Query("per_page"))),
-          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-        })
-          .pipe(T.Http({ method: "GET", uri: "/api/v3/monitors", code: 200 }))
-          .pipe(
-            T.ResponseEnvelope({
-              kind: "list",
-              path: ["data"],
-              attributes: ["attributes"],
-              id: ["id"],
-            }),
-          ),
-      ).annotate({ identifier: "ListMonitorRequest" });
-  }
-}
-function __c117(j: number): any {
-  switch (j) {
-    case 0:
-      return S.Array(__S(3652, __c228, 4));
-    case 1:
-      return S.suspend(() =>
-        S.Struct({
-          data: __S(1872, __c117, 0),
-          pagination: S.optional(__S(224, __c14, 0)),
-          included: S.optional(__S(1168, __c73, 0)),
-        }),
-      ).annotate({ identifier: "MonitorList" });
-  }
-}
-function __c118(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          page: S.optional(S.Number.pipe(T.Query())),
-          perPage: S.optional(S.Number.pipe(T.Query("per_page"))),
-          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-        })
-          .pipe(T.Http({ method: "GET", uri: "/api/v3/monitor-groups", code: 200 }))
-          .pipe(
-            T.ResponseEnvelope({
-              kind: "list",
-              path: ["data"],
-              attributes: ["attributes"],
-              id: ["id"],
-            }),
-          ),
-      ).annotate({ identifier: "ListMonitorGroupRequest" });
-  }
-}
-function __c119(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          id: S.String.pipe(T.Label()),
-          startsAt: S.optional(S.String.pipe(T.Query("starts_at"))),
-          endsAt: S.optional(S.String.pipe(T.Query("ends_at"))),
-          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-        })
-          .pipe(T.Http({ method: "GET", uri: "/api/v3/on-call-schedules/{id}/events", code: 200 }))
-          .pipe(T.ResponseEnvelope({ kind: "list", path: ["events"], attributes: [], id: ["id"] })),
-      ).annotate({ identifier: "ListOnCallEventRequest" });
-  }
-}
-function __c120(j: number): any {
-  switch (j) {
-    case 0:
-      return S.Array(__S(3712, __c232, 0));
-    case 1:
-      return S.suspend(() =>
-        S.Struct({
-          events: S.optional(__S(1920, __c120, 0)),
-        }),
-      ).annotate({ identifier: "OnCallEventList" });
-  }
-}
-function __c121(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          from: S.optional(S.String.pipe(T.Query())),
-          to: S.optional(S.String.pipe(T.Query())),
-          page: S.optional(S.Number.pipe(T.Query())),
-          perPage: S.optional(S.Number.pipe(T.Query("per_page"))),
-          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-        })
-          .pipe(T.Http({ method: "GET", uri: "/api/v3/on-call-schedules", code: 200 }))
-          .pipe(
-            T.ResponseEnvelope({
-              kind: "list",
-              path: ["data"],
-              attributes: ["attributes"],
-              id: ["id"],
-            }),
-          ),
-      ).annotate({ identifier: "ListOnCallScheduleRequest" });
-    case 1:
-      return S.Array(__S(3785, __c236, 9));
-    case 2:
-      return S.suspend(() =>
-        S.Struct({
-          data: __S(1937, __c121, 1),
-          pagination: S.optional(__S(224, __c14, 0)),
-          included: S.optional(__S(1168, __c73, 0)),
-        }),
-      ).annotate({ identifier: "OnCallScheduleList" });
-  }
-}
-function __c122(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          page: S.optional(S.Number.pipe(T.Query())),
-          perPage: S.optional(S.Number.pipe(T.Query("per_page"))),
-          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-        })
-          .pipe(T.Http({ method: "GET", uri: "/api/v3/severities", code: 200 }))
-          .pipe(
-            T.ResponseEnvelope({
-              kind: "list",
-              path: ["data"],
-              attributes: ["attributes"],
-              id: ["id"],
-            }),
-          ),
-      ).annotate({ identifier: "ListSeverityRequest" });
-  }
-}
-function __c123(j: number): any {
-  switch (j) {
-    case 0:
-      return S.Array(__S(3824, __c239, 0));
-    case 1:
-      return S.suspend(() =>
-        S.Struct({
-          data: __S(1968, __c123, 0),
-          pagination: S.optional(__S(224, __c14, 0)),
-        }),
-      ).annotate({ identifier: "SeverityList" });
-  }
-}
-function __c124(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          page: S.optional(S.Number.pipe(T.Query())),
-          perPage: S.optional(S.Number.pipe(T.Query("per_page"))),
-          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-        })
-          .pipe(T.Http({ method: "GET", uri: "/api/v3/severity-groups", code: 200 }))
-          .pipe(
-            T.ResponseEnvelope({
-              kind: "list",
-              path: ["data"],
-              attributes: ["attributes"],
-              id: ["id"],
-            }),
-          ),
-      ).annotate({ identifier: "ListSeverityGroupRequest" });
-  }
-}
-function __c125(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          page: S.optional(S.Number.pipe(T.Query())),
-          perPage: S.optional(S.Number.pipe(T.Query("per_page"))),
-          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-        })
-          .pipe(T.Http({ method: "GET", uri: "/api/v5/status-pages", code: 200 }))
-          .pipe(
-            T.ResponseEnvelope({
-              kind: "list",
-              path: ["data"],
-              attributes: ["attributes"],
-              id: ["id"],
-            }),
-          ),
-      ).annotate({ identifier: "ListStatusPageRequest" });
-    case 1:
-      return S.Array(__S(3892, __c243, 4));
-    case 2:
-      return S.suspend(() =>
-        S.Struct({
-          data: __S(2001, __c125, 1),
-          pagination: S.optional(__S(224, __c14, 0)),
-        }),
-      ).annotate({ identifier: "StatusPageList" });
-  }
-}
-function __c126(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          page: S.optional(S.Number.pipe(T.Query())),
-          perPage: S.optional(S.Number.pipe(T.Query("per_page"))),
-          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-        })
-          .pipe(T.Http({ method: "GET", uri: "/api/v2/status-page-groups", code: 200 }))
-          .pipe(
-            T.ResponseEnvelope({
-              kind: "list",
-              path: ["data"],
-              attributes: ["attributes"],
-              id: ["id"],
-            }),
-          ),
-      ).annotate({ identifier: "ListStatusPageGroupRequest" });
-    case 1:
-      return S.Array(__S(4048, __c253, 0));
-    case 2:
-      return S.suspend(() =>
-        S.Struct({
-          data: __S(2017, __c126, 1),
-          pagination: S.optional(__S(224, __c14, 0)),
-        }),
-      ).annotate({ identifier: "StatusPageGroupList" });
-  }
-}
-function __c127(j: number): any {
+function __c114(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -20550,7 +20291,7 @@ function __c127(j: number): any {
       ).annotate({ identifier: "CreateHeartbeatGroupRequest" });
   }
 }
-function __c128(j: number): any {
+function __c115(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -20567,7 +20308,276 @@ function __c128(j: number): any {
       ).annotate({ identifier: "HeartbeatGroup" });
   }
 }
-function __c129(j: number): any {
+function __c116(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          ownerType: S.optional(S.String.pipe(T.Query("owner_type"))),
+          ownerId: S.optional(S.String.pipe(T.Query("owner_id"))),
+          page: S.optional(S.Number.pipe(T.Query())),
+          perPage: S.optional(S.Number.pipe(T.Query("per_page"))),
+          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
+        })
+          .pipe(T.Http({ method: "GET", uri: "/api/v6/metadata", code: 200 }))
+          .pipe(
+            T.ResponseEnvelope({
+              kind: "list",
+              path: ["data"],
+              attributes: ["attributes"],
+              id: ["id"],
+            }),
+          ),
+      ).annotate({ identifier: "ListMetadataRequest" });
+    case 1:
+      return S.Array(__S(3699, __c231, 3));
+    case 2:
+      return S.suspend(() =>
+        S.Struct({
+          data: __S(1857, __c116, 1),
+          pagination: S.optional(__S(64, __c4, 0)),
+          included: S.optional(__S(1136, __c71, 0)),
+        }),
+      ).annotate({ identifier: "MetadataList" });
+  }
+}
+function __c117(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          sort: S.optional(S.String.pipe(T.Query())),
+          url: S.optional(S.String.pipe(T.Query())),
+          pronounceableName: S.optional(S.String.pipe(T.Query("pronounceable_name"))),
+          status: S.optional(S.String.pipe(T.Query())),
+          paused: S.optional(S.Boolean.pipe(T.Query())),
+          page: S.optional(S.Number.pipe(T.Query())),
+          perPage: S.optional(S.Number.pipe(T.Query("per_page"))),
+          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
+        })
+          .pipe(T.Http({ method: "GET", uri: "/api/v6/monitors", code: 200 }))
+          .pipe(
+            T.ResponseEnvelope({
+              kind: "list",
+              path: ["data"],
+              attributes: ["attributes"],
+              id: ["id"],
+            }),
+          ),
+      ).annotate({ identifier: "ListMonitorRequest" });
+  }
+}
+function __c118(j: number): any {
+  switch (j) {
+    case 0:
+      return S.Array(__S(3733, __c233, 5));
+    case 1:
+      return S.suspend(() =>
+        S.Struct({
+          data: __S(1888, __c118, 0),
+          pagination: S.optional(__S(64, __c4, 0)),
+          included: S.optional(__S(1136, __c71, 0)),
+        }),
+      ).annotate({ identifier: "MonitorList" });
+  }
+}
+function __c119(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          page: S.optional(S.Number.pipe(T.Query())),
+          perPage: S.optional(S.Number.pipe(T.Query("per_page"))),
+          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
+        })
+          .pipe(T.Http({ method: "GET", uri: "/api/v3/monitor-groups", code: 200 }))
+          .pipe(
+            T.ResponseEnvelope({
+              kind: "list",
+              path: ["data"],
+              attributes: ["attributes"],
+              id: ["id"],
+            }),
+          ),
+      ).annotate({ identifier: "ListMonitorGroupRequest" });
+  }
+}
+function __c120(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          id: S.String.pipe(T.Label()),
+          startsAt: S.optional(S.String.pipe(T.Query("starts_at"))),
+          endsAt: S.optional(S.String.pipe(T.Query("ends_at"))),
+          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
+        })
+          .pipe(T.Http({ method: "GET", uri: "/api/v7/on-call-schedules/{id}/events", code: 200 }))
+          .pipe(T.ResponseEnvelope({ kind: "list", path: ["events"], attributes: [], id: ["id"] })),
+      ).annotate({ identifier: "ListOnCallEventRequest" });
+  }
+}
+function __c121(j: number): any {
+  switch (j) {
+    case 0:
+      return S.Array(__S(3776, __c236, 0));
+    case 1:
+      return S.suspend(() =>
+        S.Struct({
+          events: S.optional(__S(1936, __c121, 0)),
+        }),
+      ).annotate({ identifier: "OnCallEventList" });
+  }
+}
+function __c122(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          from: S.optional(S.String.pipe(T.Query())),
+          to: S.optional(S.String.pipe(T.Query())),
+          page: S.optional(S.Number.pipe(T.Query())),
+          perPage: S.optional(S.Number.pipe(T.Query("per_page"))),
+          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
+        })
+          .pipe(T.Http({ method: "GET", uri: "/api/v7/on-call-schedules", code: 200 }))
+          .pipe(
+            T.ResponseEnvelope({
+              kind: "list",
+              path: ["data"],
+              attributes: ["attributes"],
+              id: ["id"],
+            }),
+          ),
+      ).annotate({ identifier: "ListOnCallScheduleRequest" });
+    case 1:
+      return S.Array(__S(3849, __c240, 9));
+    case 2:
+      return S.suspend(() =>
+        S.Struct({
+          data: __S(1953, __c122, 1),
+          pagination: S.optional(__S(64, __c4, 0)),
+          included: S.optional(__S(1136, __c71, 0)),
+        }),
+      ).annotate({ identifier: "OnCallScheduleList" });
+  }
+}
+function __c123(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          page: S.optional(S.Number.pipe(T.Query())),
+          perPage: S.optional(S.Number.pipe(T.Query("per_page"))),
+          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
+        })
+          .pipe(T.Http({ method: "GET", uri: "/api/v3/severities", code: 200 }))
+          .pipe(
+            T.ResponseEnvelope({
+              kind: "list",
+              path: ["data"],
+              attributes: ["attributes"],
+              id: ["id"],
+            }),
+          ),
+      ).annotate({ identifier: "ListSeverityRequest" });
+  }
+}
+function __c124(j: number): any {
+  switch (j) {
+    case 0:
+      return S.Array(__S(3888, __c243, 0));
+    case 1:
+      return S.suspend(() =>
+        S.Struct({
+          data: __S(1984, __c124, 0),
+          pagination: S.optional(__S(64, __c4, 0)),
+        }),
+      ).annotate({ identifier: "SeverityList" });
+  }
+}
+function __c125(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          page: S.optional(S.Number.pipe(T.Query())),
+          perPage: S.optional(S.Number.pipe(T.Query("per_page"))),
+          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
+        })
+          .pipe(T.Http({ method: "GET", uri: "/api/v3/severity-groups", code: 200 }))
+          .pipe(
+            T.ResponseEnvelope({
+              kind: "list",
+              path: ["data"],
+              attributes: ["attributes"],
+              id: ["id"],
+            }),
+          ),
+      ).annotate({ identifier: "ListSeverityGroupRequest" });
+  }
+}
+function __c126(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          page: S.optional(S.Number.pipe(T.Query())),
+          perPage: S.optional(S.Number.pipe(T.Query("per_page"))),
+          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
+        })
+          .pipe(T.Http({ method: "GET", uri: "/api/v8/status-pages", code: 200 }))
+          .pipe(
+            T.ResponseEnvelope({
+              kind: "list",
+              path: ["data"],
+              attributes: ["attributes"],
+              id: ["id"],
+            }),
+          ),
+      ).annotate({ identifier: "ListStatusPageRequest" });
+    case 1:
+      return S.Array(__S(3956, __c247, 4));
+    case 2:
+      return S.suspend(() =>
+        S.Struct({
+          data: __S(2017, __c126, 1),
+          pagination: S.optional(__S(64, __c4, 0)),
+        }),
+      ).annotate({ identifier: "StatusPageList" });
+  }
+}
+function __c127(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          page: S.optional(S.Number.pipe(T.Query())),
+          perPage: S.optional(S.Number.pipe(T.Query("per_page"))),
+          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
+        })
+          .pipe(T.Http({ method: "GET", uri: "/api/v3/status-page-groups", code: 200 }))
+          .pipe(
+            T.ResponseEnvelope({
+              kind: "list",
+              path: ["data"],
+              attributes: ["attributes"],
+              id: ["id"],
+            }),
+          ),
+      ).annotate({ identifier: "ListStatusPageGroupRequest" });
+    case 1:
+      return S.Array(__S(4000, __c250, 0));
+    case 2:
+      return S.suspend(() =>
+        S.Struct({
+          data: __S(2033, __c127, 1),
+          pagination: S.optional(__S(64, __c4, 0)),
+        }),
+      ).annotate({ identifier: "StatusPageGroupList" });
+  }
+}
+function __c128(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -20580,7 +20590,7 @@ function __c129(j: number): any {
           .pipe(
             T.Http({
               method: "GET",
-              uri: "/api/v4/status-pages/{status_page_id}/resources",
+              uri: "/api/v6/status-pages/{status_page_id}/resources",
               code: 200,
             }),
           )
@@ -20594,14 +20604,47 @@ function __c129(j: number): any {
           ),
       ).annotate({ identifier: "ListStatusPageResourceRequest" });
     case 1:
-      return S.Array(__S(4082, __c255, 2));
+      return S.Array(__S(4066, __c254, 2));
     case 2:
       return S.suspend(() =>
         S.Struct({
-          data: __S(2065, __c129, 1),
-          pagination: S.optional(__S(224, __c14, 0)),
+          data: __S(2049, __c128, 1),
+          pagination: S.optional(__S(64, __c4, 0)),
         }),
       ).annotate({ identifier: "StatusPageResourceList" });
+  }
+}
+function __c129(j: number): any {
+  switch (j) {
+    case 0:
+      return S.Record(S.String, S.Unknown);
+    case 1:
+      return S.suspend(() =>
+        S.Struct({
+          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
+          summary: S.String,
+          description: S.optional(S.String),
+          requesterEmail: S.optional(S.String.pipe(T.Body("requester_email"))),
+          teamWait: S.optional(S.NullOr(S.Number).pipe(T.Body("team_wait"))),
+          name: S.optional(S.NullOr(S.String)),
+          call: S.optional(S.Boolean),
+          sms: S.optional(S.Boolean),
+          email: S.optional(S.Boolean),
+          push: S.optional(S.Boolean),
+          criticalAlert: S.optional(S.Boolean.pipe(T.Body("critical_alert"))),
+          escalationPolicyId: S.optional(S.NullOr(S.String).pipe(T.Body("escalation_policy_id"))),
+          metadata: S.optional(__S(2064, __c129, 0)),
+        })
+          .pipe(T.Http({ method: "POST", uri: "/api/v8/incidents", code: 200 }))
+          .pipe(
+            T.ResponseEnvelope({
+              kind: "item",
+              path: ["data"],
+              attributes: ["attributes"],
+              id: ["id"],
+            }),
+          ),
+      ).annotate({ identifier: "CreateIncidentRequest" });
   }
 }
 function __c130(j: number): any {
@@ -20617,7 +20660,7 @@ function __c130(j: number): any {
           .pipe(
             T.Http({
               method: "GET",
-              uri: "/api/v2/status-pages/{status_page_id}/sections",
+              uri: "/api/v3/status-pages/{status_page_id}/sections",
               code: 200,
             }),
           )
@@ -20631,12 +20674,12 @@ function __c130(j: number): any {
           ),
       ).annotate({ identifier: "ListStatusPageSectionRequest" });
     case 1:
-      return S.Array(__S(4112, __c257, 0));
+      return S.Array(__S(4096, __c256, 0));
     case 2:
       return S.suspend(() =>
         S.Struct({
           data: __S(2081, __c130, 1),
-          pagination: S.optional(__S(224, __c14, 0)),
+          pagination: S.optional(__S(64, __c4, 0)),
         }),
       ).annotate({ identifier: "StatusPageSectionList" });
   }
@@ -20654,7 +20697,7 @@ function __c131(j: number): any {
           .pipe(
             T.Http({
               method: "GET",
-              uri: "/api/v2/status-pages/{status_page_id}/subscribers",
+              uri: "/api/v3/status-pages/{status_page_id}/subscribers",
               code: 200,
             }),
           )
@@ -20668,12 +20711,12 @@ function __c131(j: number): any {
           ),
       ).annotate({ identifier: "ListStatusPageSubscriberRequest" });
     case 1:
-      return S.Array(__S(4144, __c259, 0));
+      return S.Array(__S(4128, __c258, 0));
     case 2:
       return S.suspend(() =>
         S.Struct({
           data: __S(2097, __c131, 1),
-          pagination: S.optional(__S(224, __c14, 0)),
+          pagination: S.optional(__S(64, __c4, 0)),
         }),
       ).annotate({ identifier: "StatusPageSubscriberList" });
   }
@@ -20693,7 +20736,7 @@ function __c132(j: number): any {
           .pipe(
             T.Http({
               method: "GET",
-              uri: "/api/v2/status-pages/{status_page_id}/status-reports",
+              uri: "/api/v4/status-pages/{status_page_id}/status-reports",
               code: 200,
             }),
           )
@@ -20707,13 +20750,13 @@ function __c132(j: number): any {
           ),
       ).annotate({ identifier: "ListStatusReportRequest" });
     case 1:
-      return S.Array(__S(4177, __c261, 1));
+      return S.Array(__S(4161, __c260, 1));
     case 2:
       return S.suspend(() =>
         S.Struct({
           data: __S(2113, __c132, 1),
-          pagination: S.optional(__S(224, __c14, 0)),
-          included: S.optional(__S(1168, __c73, 0)),
+          pagination: S.optional(__S(64, __c4, 0)),
+          included: S.optional(__S(1136, __c71, 0)),
         }),
       ).annotate({ identifier: "StatusReportList" });
   }
@@ -20732,7 +20775,7 @@ function __c133(j: number): any {
           .pipe(
             T.Http({
               method: "GET",
-              uri: "/api/v2/status-pages/{status_page_id}/status-reports/{status_report_id}/status-updates",
+              uri: "/api/v4/status-pages/{status_page_id}/status-reports/{status_report_id}/status-updates",
               code: 200,
             }),
           )
@@ -20746,12 +20789,12 @@ function __c133(j: number): any {
           ),
       ).annotate({ identifier: "ListStatusUpdateRequest" });
     case 1:
-      return S.Array(__S(4224, __c264, 0));
+      return S.Array(__S(4208, __c263, 0));
     case 2:
       return S.suspend(() =>
         S.Struct({
           data: __S(2129, __c133, 1),
-          pagination: S.optional(__S(224, __c14, 0)),
+          pagination: S.optional(__S(64, __c4, 0)),
         }),
       ).annotate({ identifier: "StatusUpdateList" });
   }
@@ -20783,7 +20826,7 @@ function __c134(j: number): any {
         S.Struct({
           id: S.String,
           name: S.optional(S.String),
-          aliases: S.optional(__S(4016, __c251, 0)),
+          aliases: S.optional(__S(3664, __c229, 0)),
           category: S.optional(S.String),
           status: S.optional(S.String),
           servicesNotOperational: S.optional(S.Number.pipe(T.Body("services_not_operational"))),
@@ -20799,7 +20842,7 @@ function __c134(j: number): any {
       return S.suspend(() =>
         S.Struct({
           data: __S(2146, __c134, 2),
-          pagination: S.optional(__S(224, __c14, 0)),
+          pagination: S.optional(__S(64, __c4, 0)),
         }),
       ).annotate({ identifier: "ListThirdPartyServiceResponse" });
   }
@@ -20814,7 +20857,7 @@ function __c135(j: number): any {
           perPage: S.optional(S.Number.pipe(T.Query("per_page"))),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
         })
-          .pipe(T.Http({ method: "GET", uri: "/api/v3/monitor-groups/{id}/monitors", code: 200 }))
+          .pipe(T.Http({ method: "GET", uri: "/api/v5/monitor-groups/{id}/monitors", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "list",
@@ -20835,7 +20878,7 @@ function __c136(j: number): any {
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
           reopenedBy: S.optional(S.String.pipe(T.Body("reopened_by"))),
         })
-          .pipe(T.Http({ method: "POST", uri: "/api/v6/incidents/{id}/reopen", code: 200 }))
+          .pipe(T.Http({ method: "POST", uri: "/api/v8/incidents/{id}/reopen", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -20852,7 +20895,7 @@ function __c137(j: number): any {
     case 0:
       return S.suspend(() =>
         S.Struct({
-          users: S.optional(__S(4016, __c251, 0)),
+          users: S.optional(__S(3664, __c229, 0)),
           startsAt: S.optional(S.String.pipe(T.Body("starts_at"))),
           endsAt: S.optional(S.String.pipe(T.Body("ends_at"))),
           override: S.optional(S.Boolean),
@@ -20867,7 +20910,9 @@ function __c137(j: number): any {
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
           events: __S(2193, __c137, 1),
           lastStartAt: S.optional(S.String.pipe(T.Body("last_start_at"))),
-        }).pipe(T.Http({ method: "PUT", uri: "/api/v3/on-call-schedules/{id}/events", code: 200 })),
+        })
+          .pipe(T.Http({ method: "PUT", uri: "/api/v7/on-call-schedules/{id}/events", code: 200 }))
+          .pipe(T.ResponseEnvelope({ kind: "list", path: ["events"], attributes: [], id: ["id"] })),
       ).annotate({ identifier: "ReplaceOnCallEventRequest" });
   }
 }
@@ -20880,7 +20925,7 @@ function __c138(j: number): any {
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
           resolvedBy: S.optional(S.String.pipe(T.Body("resolved_by"))),
         })
-          .pipe(T.Http({ method: "POST", uri: "/api/v6/incidents/{id}/resolve", code: 200 }))
+          .pipe(T.Http({ method: "POST", uri: "/api/v8/incidents/{id}/resolve", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -20897,41 +20942,10 @@ function __c139(j: number): any {
     case 0:
       return S.suspend(() =>
         S.Struct({
-          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-          summary: S.String,
-          description: S.optional(S.String),
-          requesterEmail: S.optional(S.String.pipe(T.Body("requester_email"))),
-          teamWait: S.optional(S.NullOr(S.Number).pipe(T.Body("team_wait"))),
-          name: S.optional(S.NullOr(S.String)),
-          call: S.optional(S.Boolean),
-          sms: S.optional(S.Boolean),
-          email: S.optional(S.Boolean),
-          push: S.optional(S.Boolean),
-          criticalAlert: S.optional(S.Boolean.pipe(T.Body("critical_alert"))),
-          escalationPolicyId: S.optional(S.NullOr(S.String).pipe(T.Body("escalation_policy_id"))),
-          metadata: S.optional(__S(3984, __c249, 0)),
-        })
-          .pipe(T.Http({ method: "POST", uri: "/api/v6/incidents", code: 200 }))
-          .pipe(
-            T.ResponseEnvelope({
-              kind: "item",
-              path: ["data"],
-              attributes: ["attributes"],
-              id: ["id"],
-            }),
-          ),
-      ).annotate({ identifier: "CreateIncidentRequest" });
-  }
-}
-function __c140(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
           id: S.String.pipe(T.Label()),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
         })
-          .pipe(T.Http({ method: "GET", uri: "/api/v3/monitors/{id}/response-times", code: 200 }))
+          .pipe(T.Http({ method: "GET", uri: "/api/v6/monitors/{id}/response-times", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -20953,26 +20967,82 @@ function __c140(j: number): any {
         }),
       ).annotate({ identifier: "ResponseTimesMonitorResponseRegionsItemResponseTimesItem" });
     case 2:
-      return S.Array(__S(2241, __c140, 1));
+      return S.Array(__S(2225, __c139, 1));
     case 3:
       return S.suspend(() =>
         S.Struct({
           region: S.optional(S.String),
-          responseTimes: S.optional(__S(2242, __c140, 2).pipe(T.Body("response_times"))),
+          responseTimes: S.optional(__S(2226, __c139, 2).pipe(T.Body("response_times"))),
         }),
       ).annotate({ identifier: "ResponseTimesMonitorResponseRegionsItem" });
     case 4:
-      return S.Array(__S(2243, __c140, 3));
+      return S.Array(__S(2227, __c139, 3));
     case 5:
       return S.suspend(() =>
         S.Struct({
           id: S.String,
-          regions: S.optional(__S(2244, __c140, 4)),
+          regions: S.optional(__S(2228, __c139, 4)),
         }),
       ).annotate({ identifier: "ResponseTimesMonitorResponse" });
   }
 }
+function __c140(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          incidentId: S.String.pipe(T.Label("incident_id")),
+          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
+          content: S.String,
+          userEmail: S.optional(S.String.pipe(T.Body("user_email"))),
+          attachmentUploadIds: S.optional(
+            __S(3664, __c229, 0).pipe(T.Body("attachment_upload_ids")),
+          ),
+          attachmentUrls: S.optional(__S(3664, __c229, 0).pipe(T.Body("attachment_urls"))),
+        })
+          .pipe(
+            T.Http({ method: "POST", uri: "/api/v8/incidents/{incident_id}/comments", code: 200 }),
+          )
+          .pipe(
+            T.ResponseEnvelope({
+              kind: "item",
+              path: ["data"],
+              attributes: ["attributes"],
+              id: ["id"],
+            }),
+          ),
+      ).annotate({ identifier: "CreateIncidentCommentRequest" });
+  }
+}
 function __c141(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          id: S.optional(S.String),
+          filename: S.optional(S.String),
+          contentType: S.optional(S.String.pipe(T.Body("content_type"))),
+          size: S.optional(S.Number),
+          url: S.optional(S.String),
+        }),
+      ).annotate({ identifier: "IncidentCommentAttachmentsItem" });
+    case 1:
+      return S.Array(__S(2256, __c141, 0));
+    case 2:
+      return S.suspend(() =>
+        S.Struct({
+          id: S.String,
+          content: S.optional(S.String),
+          userEmail: S.optional(S.String.pipe(T.Body("user_email"))),
+          attachments: S.optional(__S(2257, __c141, 1)),
+          userId: S.optional(S.String.pipe(T.Body("user_id"))),
+          createdAt: S.optional(S.String.pipe(T.Body("created_at"))),
+          updatedAt: S.optional(S.String.pipe(T.Body("updated_at"))),
+        }),
+      ).annotate({ identifier: "IncidentComment" });
+  }
+}
+function __c142(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -20996,7 +21066,7 @@ function __c141(j: number): any {
       ).annotate({ identifier: "SeveritiesSeverityGroupRequest" });
   }
 }
-function __c142(j: number): any {
+function __c143(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -21009,7 +21079,7 @@ function __c142(j: number): any {
           .pipe(
             T.Http({
               method: "GET",
-              uri: "/api/v2/status-page-groups/{id}/status-pages",
+              uri: "/api/v3/status-page-groups/{id}/status-pages",
               code: 200,
             }),
           )
@@ -21026,7 +21096,7 @@ function __c142(j: number): any {
       return S.suspend(() =>
         S.Struct({
           id: S.String,
-          organizationId: S.optional(S.Number.pipe(T.Body("organization_id"))),
+          organizationId: S.optional(S.String.pipe(T.Body("organization_id"))),
           companyName: S.optional(S.String.pipe(T.Body("company_name"))),
           companyUrl: S.optional(S.NullOr(S.String).pipe(T.Body("company_url"))),
           subdomain: S.optional(S.String),
@@ -21051,7 +21121,7 @@ function __c142(j: number): any {
           theme: S.optional(S.String),
           layout: S.optional(S.String),
           automaticReports: S.optional(S.Boolean.pipe(T.Body("automatic_reports"))),
-          statusPageGroupId: S.optional(S.NullOr(S.Number).pipe(T.Body("status_page_group_id"))),
+          statusPageGroupId: S.optional(S.NullOr(S.String).pipe(T.Body("status_page_group_id"))),
           whitelabeled: S.optional(S.Boolean),
           announcement: S.optional(S.NullOr(S.String)),
           announcementEmbedVisible: S.optional(
@@ -21063,79 +21133,22 @@ function __c142(j: number): any {
           announcementEmbedCss: S.optional(
             S.NullOr(S.String).pipe(T.Body("announcement_embed_css")),
           ),
-          navigationLinks: S.optional(__S(3873, __c242, 1).pipe(T.Body("navigation_links"))),
-          ipAllowlist: S.optional(__S(4016, __c251, 0).pipe(T.Body("ip_allowlist"))),
+          navigationLinks: S.optional(__S(3937, __c246, 1).pipe(T.Body("navigation_links"))),
+          ipAllowlist: S.optional(__S(3664, __c229, 0).pipe(T.Body("ip_allowlist"))),
           aggregateState: S.optional(S.String.pipe(T.Body("aggregate_state"))),
           createdAt: S.optional(S.String.pipe(T.Body("created_at"))),
           updatedAt: S.optional(S.String.pipe(T.Body("updated_at"))),
         }),
       ).annotate({ identifier: "StatusPagesStatusPageGroupResponseDataItem" });
     case 2:
-      return S.Array(__S(2273, __c142, 1));
-    case 3:
-      return S.suspend(() =>
-        S.Struct({
-          data: __S(2274, __c142, 2),
-          pagination: S.optional(__S(224, __c14, 0)),
-        }),
-      ).annotate({ identifier: "StatusPagesStatusPageGroupResponse" });
-  }
-}
-function __c143(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          id: S.String.pipe(T.Label()),
-          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-        })
-          .pipe(T.Http({ method: "GET", uri: "/api/v6/incidents/{id}/timeline", code: 200 }))
-          .pipe(T.ResponseEnvelope({ kind: "list", path: ["data"], attributes: [] })),
-      ).annotate({ identifier: "TimelineIncidentRequest" });
-    case 1:
-      return S.suspend(() =>
-        S.Struct({
-          filename: S.optional(S.NullOr(S.String)),
-          size: S.optional(S.Number),
-          mimeType: S.optional(S.NullOr(S.String).pipe(T.Body("mime_type"))),
-          url: S.optional(S.String),
-        }),
-      ).annotate({ identifier: "TimelineIncidentResponseDataItemAttributesDataAttachmentsItem" });
-    case 2:
       return S.Array(__S(2289, __c143, 1));
     case 3:
       return S.suspend(() =>
         S.Struct({
-          title: S.optional(S.NullOr(S.String)),
-          content: S.optional(S.Unknown),
-          links: S.optional(__S(4016, __c251, 0)),
-          attachments: S.optional(__S(2290, __c143, 2)),
+          data: __S(2290, __c143, 2),
+          pagination: S.optional(__S(64, __c4, 0)),
         }),
-      ).annotate({ identifier: "TimelineIncidentResponseDataItemAttributesData" });
-    case 4:
-      return S.suspend(() =>
-        S.Struct({
-          itemType: S.optional(S.String.pipe(T.Body("item_type"))),
-          at: S.optional(S.String),
-          data: S.optional(__S(2291, __c143, 3)),
-        }),
-      ).annotate({ identifier: "TimelineIncidentResponseDataItemAttributes" });
-    case 5:
-      return S.suspend(() =>
-        S.Struct({
-          id: S.optional(S.String),
-          type: S.optional(S.String),
-          attributes: S.optional(__S(2292, __c143, 4)),
-        }),
-      ).annotate({ identifier: "TimelineIncidentResponseDataItem" });
-    case 6:
-      return S.Array(__S(2293, __c143, 5));
-    case 7:
-      return S.suspend(() =>
-        S.Struct({
-          data: S.optional(__S(2294, __c143, 6)),
-        }),
-      ).annotate({ identifier: "TimelineIncidentResponse" });
+      ).annotate({ identifier: "StatusPagesStatusPageGroupResponse" });
   }
 }
 function __c144(j: number): any {
@@ -21145,7 +21158,65 @@ function __c144(j: number): any {
         S.Struct({
           id: S.String.pipe(T.Label()),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-          incidentIds: S.optional(__S(4016, __c251, 0).pipe(T.Body("incident_ids"))),
+        })
+          .pipe(T.Http({ method: "GET", uri: "/api/v8/incidents/{id}/timeline", code: 200 }))
+          .pipe(
+            T.ResponseEnvelope({
+              kind: "list",
+              path: ["data"],
+              attributes: ["attributes"],
+              id: ["id"],
+            }),
+          ),
+      ).annotate({ identifier: "TimelineIncidentRequest" });
+    case 1:
+      return S.suspend(() =>
+        S.Struct({
+          filename: S.optional(S.NullOr(S.String)),
+          size: S.optional(S.Number),
+          mimeType: S.optional(S.NullOr(S.String).pipe(T.Body("mime_type"))),
+          url: S.optional(S.String),
+        }),
+      ).annotate({ identifier: "TimelineIncidentResponseDataItemDataAttachmentsItem" });
+    case 2:
+      return S.Array(__S(2305, __c144, 1));
+    case 3:
+      return S.suspend(() =>
+        S.Struct({
+          title: S.optional(S.NullOr(S.String)),
+          content: S.optional(S.Unknown),
+          links: S.optional(__S(3664, __c229, 0)),
+          attachments: S.optional(__S(2306, __c144, 2)),
+        }),
+      ).annotate({ identifier: "TimelineIncidentResponseDataItemData" });
+    case 4:
+      return S.suspend(() =>
+        S.Struct({
+          id: S.String,
+          itemType: S.optional(S.String.pipe(T.Body("item_type"))),
+          at: S.optional(S.String),
+          summary: S.optional(S.String),
+          data: S.optional(__S(2307, __c144, 3)),
+        }),
+      ).annotate({ identifier: "TimelineIncidentResponseDataItem" });
+    case 5:
+      return S.Array(__S(2308, __c144, 4));
+    case 6:
+      return S.suspend(() =>
+        S.Struct({
+          data: S.optional(__S(2309, __c144, 5)),
+        }),
+      ).annotate({ identifier: "TimelineIncidentResponse" });
+  }
+}
+function __c145(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          id: S.String.pipe(T.Label()),
+          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
+          incidentIds: S.optional(__S(3664, __c229, 0).pipe(T.Body("incident_ids"))),
         })
           .pipe(T.Http({ method: "POST", uri: "/api/v6/incident-groups/{id}/ungroup", code: 200 }))
           .pipe(
@@ -21159,7 +21230,7 @@ function __c144(j: number): any {
       ).annotate({ identifier: "UngroupIncidentGroupRequest" });
   }
 }
-function __c145(j: number): any {
+function __c146(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -21189,7 +21260,7 @@ function __c145(j: number): any {
       ).annotate({ identifier: "UpdateCatalogAttributeRequest" });
   }
 }
-function __c146(j: number): any {
+function __c147(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -21197,7 +21268,7 @@ function __c146(j: number): any {
           catalogRelationId: S.String.pipe(T.Label("catalog_relation_id")),
           id: S.String.pipe(T.Label()),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-          attributes: __S(4705, __c294, 1),
+          attributes: __S(4529, __c283, 1),
         })
           .pipe(
             T.Http({
@@ -21217,7 +21288,7 @@ function __c146(j: number): any {
       ).annotate({ identifier: "UpdateCatalogRecordRequest" });
   }
 }
-function __c147(j: number): any {
+function __c148(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -21227,7 +21298,7 @@ function __c147(j: number): any {
           name: S.optional(S.String),
           description: S.optional(S.NullOr(S.String)),
           matchMode: S.optional(S.String.pipe(T.Body("match_mode"))),
-          attributes: S.optional(__S(897, __c56, 1)),
+          attributes: S.optional(__S(705, __c44, 1)),
         })
           .pipe(T.Http({ method: "PATCH", uri: "/api/v3/catalog/relations/{id}", code: 200 }))
           .pipe(
@@ -21241,7 +21312,7 @@ function __c147(j: number): any {
       ).annotate({ identifier: "UpdateCatalogRelationRequest" });
   }
 }
-function __c148(j: number): any {
+function __c149(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -21257,9 +21328,9 @@ function __c148(j: number): any {
           fallbackEscalationPolicyId: S.optional(
             S.NullOr(S.String).pipe(T.Body("fallback_escalation_policy_id")),
           ),
-          steps: S.optional(__S(1123, __c70, 3)),
+          steps: S.optional(__S(915, __c57, 3)),
         })
-          .pipe(T.Http({ method: "PATCH", uri: "/api/v5/escalation-policies/{id}", code: 200 }))
+          .pipe(T.Http({ method: "PATCH", uri: "/api/v7/escalation-policies/{id}", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -21271,7 +21342,7 @@ function __c148(j: number): any {
       ).annotate({ identifier: "UpdateEscalationPolicyRequest" });
   }
 }
-function __c149(j: number): any {
+function __c150(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -21295,63 +21366,7 @@ function __c149(j: number): any {
       ).annotate({ identifier: "UpdateEscalationPolicyGroupRequest" });
   }
 }
-function __c150(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          incidentId: S.String.pipe(T.Label("incident_id")),
-          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-          content: S.String,
-          userEmail: S.optional(S.String.pipe(T.Body("user_email"))),
-          attachmentUploadIds: S.optional(
-            __S(4016, __c251, 0).pipe(T.Body("attachment_upload_ids")),
-          ),
-          attachmentUrls: S.optional(__S(4016, __c251, 0).pipe(T.Body("attachment_urls"))),
-        })
-          .pipe(
-            T.Http({ method: "POST", uri: "/api/v6/incidents/{incident_id}/comments", code: 200 }),
-          )
-          .pipe(
-            T.ResponseEnvelope({
-              kind: "item",
-              path: ["data"],
-              attributes: ["attributes"],
-              id: ["id"],
-            }),
-          ),
-      ).annotate({ identifier: "CreateIncidentCommentRequest" });
-  }
-}
 function __c151(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          id: S.optional(S.String),
-          filename: S.optional(S.String),
-          contentType: S.optional(S.String.pipe(T.Body("content_type"))),
-          size: S.optional(S.Number),
-          url: S.optional(S.String),
-        }),
-      ).annotate({ identifier: "IncidentCommentAttachmentsItem" });
-    case 1:
-      return S.Array(__S(2416, __c151, 0));
-    case 2:
-      return S.suspend(() =>
-        S.Struct({
-          id: S.String,
-          content: S.optional(S.String),
-          userEmail: S.optional(S.String.pipe(T.Body("user_email"))),
-          attachments: S.optional(__S(2417, __c151, 1)),
-          userId: S.optional(S.String.pipe(T.Body("user_id"))),
-          createdAt: S.optional(S.String.pipe(T.Body("created_at"))),
-          updatedAt: S.optional(S.String.pipe(T.Body("updated_at"))),
-        }),
-      ).annotate({ identifier: "IncidentComment" });
-  }
-}
-function __c152(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -21375,10 +21390,10 @@ function __c152(j: number): any {
           maintenanceFrom: S.optional(S.NullOr(S.String).pipe(T.Body("maintenance_from"))),
           maintenanceTo: S.optional(S.NullOr(S.String).pipe(T.Body("maintenance_to"))),
           maintenanceTimezone: S.optional(S.NullOr(S.String).pipe(T.Body("maintenance_timezone"))),
-          maintenanceDays: S.optional(__S(4016, __c251, 0).pipe(T.Body("maintenance_days"))),
-          metadata: S.optional(__S(1808, __c113, 0)),
+          maintenanceDays: S.optional(__S(3664, __c229, 0).pipe(T.Body("maintenance_days"))),
+          metadata: S.optional(__S(1648, __c103, 0)),
         })
-          .pipe(T.Http({ method: "PATCH", uri: "/api/v3/heartbeats/{id}", code: 200 }))
+          .pipe(T.Http({ method: "PATCH", uri: "/api/v5/heartbeats/{id}", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -21390,7 +21405,48 @@ function __c152(j: number): any {
       ).annotate({ identifier: "UpdateHeartbeatRequest" });
   }
 }
+function __c152(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
+          incidentIds: S.optional(__S(3664, __c229, 0).pipe(T.Body("incident_ids"))),
+          incidentGroupIds: S.optional(__S(3664, __c229, 0).pipe(T.Body("incident_group_ids"))),
+          name: S.optional(S.NullOr(S.String)),
+        })
+          .pipe(T.Http({ method: "POST", uri: "/api/v6/incident-groups", code: 200 }))
+          .pipe(
+            T.ResponseEnvelope({
+              kind: "item",
+              path: ["data"],
+              attributes: ["attributes"],
+              id: ["id"],
+            }),
+          ),
+      ).annotate({ identifier: "CreateIncidentGroupRequest" });
+  }
+}
 function __c153(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          id: S.String,
+          name: S.optional(S.NullOr(S.String)),
+          incidentsCount: S.optional(S.Number.pipe(T.Body("incidents_count"))),
+          startedAt: S.optional(S.String.pipe(T.Body("started_at"))),
+          acknowledgedAt: S.optional(S.NullOr(S.String).pipe(T.Body("acknowledged_at"))),
+          acknowledgedBy: S.optional(
+            S.NullOr(__S(3632, __c227, 0)).pipe(T.Body("acknowledged_by")),
+          ),
+          teamId: S.optional(S.String.pipe(T.Body("team_id"))),
+          teamName: S.optional(S.String.pipe(T.Body("team_name"))),
+        }),
+      ).annotate({ identifier: "IncidentGroup" });
+  }
+}
+function __c154(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -21413,7 +21469,7 @@ function __c153(j: number): any {
       ).annotate({ identifier: "UpdateHeartbeatGroupRequest" });
   }
 }
-function __c154(j: number): any {
+function __c155(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -21433,16 +21489,18 @@ function __c154(j: number): any {
       ).annotate({ identifier: "UpdateHolidayModeRequest" });
   }
 }
-function __c155(j: number): any {
+function __c156(j: number): any {
   switch (j) {
     case 0:
+      return S.Record(S.String, S.Unknown);
+    case 1:
       return S.suspend(() =>
         S.Struct({
           id: S.String.pipe(T.Label()),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-          metadata: __S(3984, __c249, 0),
+          metadata: __S(2496, __c156, 0),
         })
-          .pipe(T.Http({ method: "PATCH", uri: "/api/v6/incidents/{id}", code: 200 }))
+          .pipe(T.Http({ method: "PATCH", uri: "/api/v8/incidents/{id}", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -21454,7 +21512,7 @@ function __c155(j: number): any {
       ).annotate({ identifier: "UpdateIncidentRequest" });
   }
 }
-function __c156(j: number): any {
+function __c157(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -21464,14 +21522,14 @@ function __c156(j: number): any {
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
           content: S.optional(S.String),
           attachmentUploadIds: S.optional(
-            __S(4016, __c251, 0).pipe(T.Body("attachment_upload_ids")),
+            __S(3664, __c229, 0).pipe(T.Body("attachment_upload_ids")),
           ),
-          attachmentUrls: S.optional(__S(4016, __c251, 0).pipe(T.Body("attachment_urls"))),
+          attachmentUrls: S.optional(__S(3664, __c229, 0).pipe(T.Body("attachment_urls"))),
         })
           .pipe(
             T.Http({
               method: "PATCH",
-              uri: "/api/v6/incidents/{incident_id}/comments/{id}",
+              uri: "/api/v8/incidents/{incident_id}/comments/{id}",
               code: 200,
             }),
           )
@@ -21486,7 +21544,7 @@ function __c156(j: number): any {
       ).annotate({ identifier: "UpdateIncidentCommentRequest" });
   }
 }
-function __c157(j: number): any {
+function __c158(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -21507,7 +21565,7 @@ function __c157(j: number): any {
       ).annotate({ identifier: "UpdateIncidentGroupRequest" });
   }
 }
-function __c158(j: number): any {
+function __c159(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -21527,30 +21585,30 @@ function __c158(j: number): any {
           startedRuleType: S.optional(S.String.pipe(T.Body("started_rule_type"))),
           acknowledgedRuleType: S.optional(S.String.pipe(T.Body("acknowledged_rule_type"))),
           resolvedRuleType: S.optional(S.String.pipe(T.Body("resolved_rule_type"))),
-          causeField: S.optional(S.NullOr(__S(2816, __c176, 0)).pipe(T.Body("cause_field"))),
-          titleField: S.optional(S.NullOr(__S(2816, __c176, 0)).pipe(T.Body("title_field"))),
+          causeField: S.optional(S.NullOr(__S(2656, __c166, 0)).pipe(T.Body("cause_field"))),
+          titleField: S.optional(S.NullOr(__S(2656, __c166, 0)).pipe(T.Body("title_field"))),
           startedAlertIdField: S.optional(
-            S.NullOr(__S(2816, __c176, 0)).pipe(T.Body("started_alert_id_field")),
+            S.NullOr(__S(2656, __c166, 0)).pipe(T.Body("started_alert_id_field")),
           ),
           acknowledgedAlertIdField: S.optional(
-            S.NullOr(__S(2816, __c176, 0)).pipe(T.Body("acknowledged_alert_id_field")),
+            S.NullOr(__S(2656, __c166, 0)).pipe(T.Body("acknowledged_alert_id_field")),
           ),
           resolvedAlertIdField: S.optional(
-            S.NullOr(__S(2816, __c176, 0)).pipe(T.Body("resolved_alert_id_field")),
+            S.NullOr(__S(2656, __c166, 0)).pipe(T.Body("resolved_alert_id_field")),
           ),
           otherStartedFields: S.optional(
-            S.NullOr(__S(2818, __c176, 2)).pipe(T.Body("other_started_fields")),
+            S.NullOr(__S(2658, __c166, 2)).pipe(T.Body("other_started_fields")),
           ),
           otherAcknowledgedFields: S.optional(
-            S.NullOr(__S(2818, __c176, 2)).pipe(T.Body("other_acknowledged_fields")),
+            S.NullOr(__S(2658, __c166, 2)).pipe(T.Body("other_acknowledged_fields")),
           ),
           otherResolvedFields: S.optional(
-            S.NullOr(__S(2818, __c176, 2)).pipe(T.Body("other_resolved_fields")),
+            S.NullOr(__S(2658, __c166, 2)).pipe(T.Body("other_resolved_fields")),
           ),
-          startedRules: S.optional(__S(2833, __c177, 1).pipe(T.Body("started_rules"))),
-          acknowledgedRules: S.optional(__S(2833, __c177, 1).pipe(T.Body("acknowledged_rules"))),
-          resolvedRules: S.optional(__S(2833, __c177, 1).pipe(T.Body("resolved_rules"))),
-          metadata: S.optional(__S(1808, __c113, 0)),
+          startedRules: S.optional(__S(2673, __c167, 1).pipe(T.Body("started_rules"))),
+          acknowledgedRules: S.optional(__S(2673, __c167, 1).pipe(T.Body("acknowledged_rules"))),
+          resolvedRules: S.optional(__S(2673, __c167, 1).pipe(T.Body("resolved_rules"))),
+          metadata: S.optional(__S(1648, __c103, 0)),
         })
           .pipe(T.Http({ method: "PATCH", uri: "/api/v3/amazon-sns-integrations/{id}", code: 200 }))
           .pipe(
@@ -21564,7 +21622,7 @@ function __c158(j: number): any {
       ).annotate({ identifier: "UpdateIncidentsAmazonSnsIntegrationRequest" });
   }
 }
-function __c159(j: number): any {
+function __c160(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -21596,7 +21654,7 @@ function __c159(j: number): any {
       ).annotate({ identifier: "UpdateIncidentsAwsCloudwatchIntegrationRequest" });
   }
 }
-function __c160(j: number): any {
+function __c161(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -21626,7 +21684,7 @@ function __c160(j: number): any {
       ).annotate({ identifier: "UpdateIncidentsAzureIntegrationRequest" });
   }
 }
-function __c161(j: number): any {
+function __c162(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -21657,48 +21715,7 @@ function __c161(j: number): any {
       ).annotate({ identifier: "UpdateIncidentsDatadogIntegrationRequest" });
   }
 }
-function __c162(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-          incidentIds: S.optional(__S(4016, __c251, 0).pipe(T.Body("incident_ids"))),
-          incidentGroupIds: S.optional(__S(4016, __c251, 0).pipe(T.Body("incident_group_ids"))),
-          name: S.optional(S.NullOr(S.String)),
-        })
-          .pipe(T.Http({ method: "POST", uri: "/api/v6/incident-groups", code: 200 }))
-          .pipe(
-            T.ResponseEnvelope({
-              kind: "item",
-              path: ["data"],
-              attributes: ["attributes"],
-              id: ["id"],
-            }),
-          ),
-      ).annotate({ identifier: "CreateIncidentGroupRequest" });
-  }
-}
 function __c163(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          id: S.String,
-          name: S.optional(S.NullOr(S.String)),
-          incidentsCount: S.optional(S.Number.pipe(T.Body("incidents_count"))),
-          startedAt: S.optional(S.String.pipe(T.Body("started_at"))),
-          acknowledgedAt: S.optional(S.NullOr(S.String).pipe(T.Body("acknowledged_at"))),
-          acknowledgedBy: S.optional(
-            S.NullOr(__S(3968, __c248, 0)).pipe(T.Body("acknowledged_by")),
-          ),
-          teamId: S.optional(S.String.pipe(T.Body("team_id"))),
-          teamName: S.optional(S.String.pipe(T.Body("team_name"))),
-        }),
-      ).annotate({ identifier: "IncidentGroup" });
-  }
-}
-function __c164(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -21728,7 +21745,182 @@ function __c164(j: number): any {
       ).annotate({ identifier: "UpdateIncidentsElasticIntegrationRequest" });
   }
 }
+function __c164(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
+          name: S.optional(S.NullOr(S.String)),
+          escalationPolicyId: S.optional(S.NullOr(S.String).pipe(T.Body("escalation_policy_id"))),
+          paused: S.optional(S.Boolean),
+          call: S.optional(S.Boolean),
+          sms: S.optional(S.Boolean),
+          email: S.optional(S.Boolean),
+          push: S.optional(S.Boolean),
+          criticalAlert: S.optional(S.Boolean.pipe(T.Body("critical_alert"))),
+          teamWait: S.optional(S.NullOr(S.Number).pipe(T.Body("team_wait"))),
+          recoveryPeriod: S.optional(S.Number.pipe(T.Body("recovery_period"))),
+          startedRuleType: S.optional(S.String.pipe(T.Body("started_rule_type"))),
+          acknowledgedRuleType: S.optional(S.String.pipe(T.Body("acknowledged_rule_type"))),
+          resolvedRuleType: S.optional(S.String.pipe(T.Body("resolved_rule_type"))),
+          causeField: S.optional(S.NullOr(__S(2656, __c166, 0)).pipe(T.Body("cause_field"))),
+          titleField: S.optional(S.NullOr(__S(2656, __c166, 0)).pipe(T.Body("title_field"))),
+          startedAlertIdField: S.optional(
+            S.NullOr(__S(2656, __c166, 0)).pipe(T.Body("started_alert_id_field")),
+          ),
+          acknowledgedAlertIdField: S.optional(
+            S.NullOr(__S(2656, __c166, 0)).pipe(T.Body("acknowledged_alert_id_field")),
+          ),
+          resolvedAlertIdField: S.optional(
+            S.NullOr(__S(2656, __c166, 0)).pipe(T.Body("resolved_alert_id_field")),
+          ),
+          otherStartedFields: S.optional(
+            S.NullOr(__S(2658, __c166, 2)).pipe(T.Body("other_started_fields")),
+          ),
+          otherAcknowledgedFields: S.optional(
+            S.NullOr(__S(2658, __c166, 2)).pipe(T.Body("other_acknowledged_fields")),
+          ),
+          otherResolvedFields: S.optional(
+            S.NullOr(__S(2658, __c166, 2)).pipe(T.Body("other_resolved_fields")),
+          ),
+          startedRules: S.optional(__S(2673, __c167, 1).pipe(T.Body("started_rules"))),
+          acknowledgedRules: S.optional(__S(2673, __c167, 1).pipe(T.Body("acknowledged_rules"))),
+          resolvedRules: S.optional(__S(2673, __c167, 1).pipe(T.Body("resolved_rules"))),
+          metadata: S.optional(__S(1648, __c103, 0)),
+        })
+          .pipe(T.Http({ method: "POST", uri: "/api/v3/amazon-sns-integrations", code: 200 }))
+          .pipe(
+            T.ResponseEnvelope({
+              kind: "item",
+              path: ["data"],
+              attributes: ["attributes"],
+              id: ["id"],
+            }),
+          ),
+      ).annotate({ identifier: "CreateIncidentsAmazonSnsIntegrationRequest" });
+  }
+}
 function __c165(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          id: S.String,
+          topicArn: S.optional(S.NullOr(S.String).pipe(T.Body("topic_arn"))),
+          subscriptionState: S.optional(S.String.pipe(T.Body("subscription_state"))),
+          name: S.optional(S.NullOr(S.String)),
+          escalationPolicyId: S.optional(S.NullOr(S.String).pipe(T.Body("escalation_policy_id"))),
+          url: S.optional(S.String.pipe(T.SensitiveValue({}))),
+          paused: S.optional(S.Boolean),
+          call: S.optional(S.Boolean),
+          sms: S.optional(S.Boolean),
+          email: S.optional(S.Boolean),
+          push: S.optional(S.Boolean),
+          criticalAlert: S.optional(S.Boolean.pipe(T.Body("critical_alert"))),
+          teamWait: S.optional(S.NullOr(S.Number).pipe(T.Body("team_wait"))),
+          recoveryPeriod: S.optional(S.Number.pipe(T.Body("recovery_period"))),
+          startedRuleType: S.optional(S.String.pipe(T.Body("started_rule_type"))),
+          acknowledgedRuleType: S.optional(S.String.pipe(T.Body("acknowledged_rule_type"))),
+          resolvedRuleType: S.optional(S.String.pipe(T.Body("resolved_rule_type"))),
+          causeField: S.optional(S.NullOr(__S(2656, __c166, 0)).pipe(T.Body("cause_field"))),
+          titleField: S.optional(S.NullOr(__S(2656, __c166, 0)).pipe(T.Body("title_field"))),
+          startedAlertIdField: S.optional(
+            S.NullOr(__S(2656, __c166, 0)).pipe(T.Body("started_alert_id_field")),
+          ),
+          acknowledgedAlertIdField: S.optional(
+            S.NullOr(__S(2656, __c166, 0)).pipe(T.Body("acknowledged_alert_id_field")),
+          ),
+          resolvedAlertIdField: S.optional(
+            S.NullOr(__S(2656, __c166, 0)).pipe(T.Body("resolved_alert_id_field")),
+          ),
+          otherStartedFields: S.optional(
+            S.NullOr(__S(2658, __c166, 2)).pipe(T.Body("other_started_fields")),
+          ),
+          otherAcknowledgedFields: S.optional(
+            S.NullOr(__S(2658, __c166, 2)).pipe(T.Body("other_acknowledged_fields")),
+          ),
+          otherResolvedFields: S.optional(
+            S.NullOr(__S(2658, __c166, 2)).pipe(T.Body("other_resolved_fields")),
+          ),
+          startedRules: S.optional(__S(2660, __c166, 4).pipe(T.Body("started_rules"))),
+          acknowledgedRules: S.optional(__S(2660, __c166, 4).pipe(T.Body("acknowledged_rules"))),
+          resolvedRules: S.optional(__S(2660, __c166, 4).pipe(T.Body("resolved_rules"))),
+          sampleQueryString: S.optional(S.NullOr(S.String).pipe(T.Body("sample_query_string"))),
+          sampleHeaders: S.optional(S.NullOr(S.String).pipe(T.Body("sample_headers"))),
+          sampleBody: S.optional(S.NullOr(S.String).pipe(T.Body("sample_body"))),
+          createdAt: S.optional(S.String.pipe(T.Body("created_at"))),
+          updatedAt: S.optional(S.String.pipe(T.Body("updated_at"))),
+          teamId: S.optional(S.String.pipe(T.Body("team_id"))),
+          teamName: S.optional(S.String.pipe(T.Body("team_name"))),
+          metadata: S.optional(__S(1648, __c103, 0)),
+        }),
+      ).annotate({ identifier: "IncidentsAmazonSnsIntegration" });
+  }
+}
+function __c166(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          name: S.optional(S.NullOr(S.String)),
+          specialType: S.optional(S.NullOr(S.String).pipe(T.Body("special_type"))),
+          fieldTarget: S.String.pipe(T.Body("field_target")),
+          targetField: S.optional(S.NullOr(S.String).pipe(T.Body("target_field"))),
+          matchType: S.String.pipe(T.Body("match_type")),
+          content: S.optional(S.NullOr(S.String)),
+          contentBefore: S.optional(S.NullOr(S.String).pipe(T.Body("content_before"))),
+          contentAfter: S.optional(S.NullOr(S.String).pipe(T.Body("content_after"))),
+        }),
+      ).annotate({ identifier: "CreateIncidentsAmazonSnsIntegrationRequestCauseField" });
+    case 1:
+      return S.suspend(() =>
+        S.Struct({
+          name: S.NullOr(S.String),
+          specialType: S.optional(S.NullOr(S.String).pipe(T.Body("special_type"))),
+          fieldTarget: S.String.pipe(T.Body("field_target")),
+          targetField: S.optional(S.NullOr(S.String).pipe(T.Body("target_field"))),
+          matchType: S.String.pipe(T.Body("match_type")),
+          content: S.optional(S.NullOr(S.String)),
+          contentBefore: S.optional(S.NullOr(S.String).pipe(T.Body("content_before"))),
+          contentAfter: S.optional(S.NullOr(S.String).pipe(T.Body("content_after"))),
+        }),
+      ).annotate({
+        identifier: "CreateIncidentsAmazonSnsIntegrationRequestOtherStartedFieldsItem",
+      });
+    case 2:
+      return S.Array(__S(2657, __c166, 1));
+    case 3:
+      return S.suspend(() =>
+        S.Struct({
+          ruleTarget: S.String.pipe(T.Body("rule_target")),
+          targetField: S.optional(S.NullOr(S.String).pipe(T.Body("target_field"))),
+          matchType: S.String.pipe(T.Body("match_type")),
+          content: S.String,
+          createdAt: S.optional(S.String.pipe(T.Body("created_at"))),
+          updatedAt: S.optional(S.String.pipe(T.Body("updated_at"))),
+        }),
+      ).annotate({ identifier: "IncidentsAmazonSnsIntegrationStartedRulesItem" });
+    case 4:
+      return S.Array(__S(2659, __c166, 3));
+  }
+}
+function __c167(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          ruleTarget: S.String.pipe(T.Body("rule_target")),
+          targetField: S.optional(S.NullOr(S.String).pipe(T.Body("target_field"))),
+          matchType: S.String.pipe(T.Body("match_type")),
+          content: S.String,
+        }),
+      ).annotate({ identifier: "CreateIncidentsAmazonSnsIntegrationRequestStartedRulesItem" });
+    case 1:
+      return S.Array(__S(2672, __c167, 0));
+  }
+}
+function __c168(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -21764,7 +21956,7 @@ function __c165(j: number): any {
       ).annotate({ identifier: "UpdateIncidentsGoogleMonitoringIntegrationRequest" });
   }
 }
-function __c166(j: number): any {
+function __c169(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -21794,7 +21986,7 @@ function __c166(j: number): any {
       ).annotate({ identifier: "UpdateIncidentsGrafanaIntegrationRequest" });
   }
 }
-function __c167(j: number): any {
+function __c170(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -21814,30 +22006,30 @@ function __c167(j: number): any {
           startedRuleType: S.optional(S.String.pipe(T.Body("started_rule_type"))),
           acknowledgedRuleType: S.optional(S.String.pipe(T.Body("acknowledged_rule_type"))),
           resolvedRuleType: S.optional(S.String.pipe(T.Body("resolved_rule_type"))),
-          causeField: S.optional(S.NullOr(__S(3296, __c206, 0)).pipe(T.Body("cause_field"))),
-          titleField: S.optional(S.NullOr(__S(3296, __c206, 0)).pipe(T.Body("title_field"))),
+          causeField: S.optional(S.NullOr(__S(3280, __c205, 0)).pipe(T.Body("cause_field"))),
+          titleField: S.optional(S.NullOr(__S(3280, __c205, 0)).pipe(T.Body("title_field"))),
           startedAlertIdField: S.optional(
-            S.NullOr(__S(3296, __c206, 0)).pipe(T.Body("started_alert_id_field")),
+            S.NullOr(__S(3280, __c205, 0)).pipe(T.Body("started_alert_id_field")),
           ),
           acknowledgedAlertIdField: S.optional(
-            S.NullOr(__S(3296, __c206, 0)).pipe(T.Body("acknowledged_alert_id_field")),
+            S.NullOr(__S(3280, __c205, 0)).pipe(T.Body("acknowledged_alert_id_field")),
           ),
           resolvedAlertIdField: S.optional(
-            S.NullOr(__S(3296, __c206, 0)).pipe(T.Body("resolved_alert_id_field")),
+            S.NullOr(__S(3280, __c205, 0)).pipe(T.Body("resolved_alert_id_field")),
           ),
           otherStartedFields: S.optional(
-            S.NullOr(__S(3298, __c206, 2)).pipe(T.Body("other_started_fields")),
+            S.NullOr(__S(3282, __c205, 2)).pipe(T.Body("other_started_fields")),
           ),
           otherAcknowledgedFields: S.optional(
-            S.NullOr(__S(3298, __c206, 2)).pipe(T.Body("other_acknowledged_fields")),
+            S.NullOr(__S(3282, __c205, 2)).pipe(T.Body("other_acknowledged_fields")),
           ),
           otherResolvedFields: S.optional(
-            S.NullOr(__S(3298, __c206, 2)).pipe(T.Body("other_resolved_fields")),
+            S.NullOr(__S(3282, __c205, 2)).pipe(T.Body("other_resolved_fields")),
           ),
-          startedRules: S.optional(__S(3313, __c207, 1).pipe(T.Body("started_rules"))),
-          acknowledgedRules: S.optional(__S(3313, __c207, 1).pipe(T.Body("acknowledged_rules"))),
-          resolvedRules: S.optional(__S(3313, __c207, 1).pipe(T.Body("resolved_rules"))),
-          metadata: S.optional(__S(1808, __c113, 0)),
+          startedRules: S.optional(__S(3297, __c206, 1).pipe(T.Body("started_rules"))),
+          acknowledgedRules: S.optional(__S(3297, __c206, 1).pipe(T.Body("acknowledged_rules"))),
+          resolvedRules: S.optional(__S(3297, __c206, 1).pipe(T.Body("resolved_rules"))),
+          metadata: S.optional(__S(1648, __c103, 0)),
         })
           .pipe(
             T.Http({ method: "PATCH", uri: "/api/v3/incoming-email-integrations/{id}", code: 200 }),
@@ -21853,7 +22045,7 @@ function __c167(j: number): any {
       ).annotate({ identifier: "UpdateIncidentsIncomingEmailIntegrationRequest" });
   }
 }
-function __c168(j: number): any {
+function __c171(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -21873,30 +22065,30 @@ function __c168(j: number): any {
           startedRuleType: S.optional(S.String.pipe(T.Body("started_rule_type"))),
           acknowledgedRuleType: S.optional(S.String.pipe(T.Body("acknowledged_rule_type"))),
           resolvedRuleType: S.optional(S.String.pipe(T.Body("resolved_rule_type"))),
-          causeField: S.optional(S.NullOr(__S(2816, __c176, 0)).pipe(T.Body("cause_field"))),
-          titleField: S.optional(S.NullOr(__S(2816, __c176, 0)).pipe(T.Body("title_field"))),
+          causeField: S.optional(S.NullOr(__S(2656, __c166, 0)).pipe(T.Body("cause_field"))),
+          titleField: S.optional(S.NullOr(__S(2656, __c166, 0)).pipe(T.Body("title_field"))),
           startedAlertIdField: S.optional(
-            S.NullOr(__S(2816, __c176, 0)).pipe(T.Body("started_alert_id_field")),
+            S.NullOr(__S(2656, __c166, 0)).pipe(T.Body("started_alert_id_field")),
           ),
           acknowledgedAlertIdField: S.optional(
-            S.NullOr(__S(2816, __c176, 0)).pipe(T.Body("acknowledged_alert_id_field")),
+            S.NullOr(__S(2656, __c166, 0)).pipe(T.Body("acknowledged_alert_id_field")),
           ),
           resolvedAlertIdField: S.optional(
-            S.NullOr(__S(2816, __c176, 0)).pipe(T.Body("resolved_alert_id_field")),
+            S.NullOr(__S(2656, __c166, 0)).pipe(T.Body("resolved_alert_id_field")),
           ),
           otherStartedFields: S.optional(
-            S.NullOr(__S(2818, __c176, 2)).pipe(T.Body("other_started_fields")),
+            S.NullOr(__S(2658, __c166, 2)).pipe(T.Body("other_started_fields")),
           ),
           otherAcknowledgedFields: S.optional(
-            S.NullOr(__S(2818, __c176, 2)).pipe(T.Body("other_acknowledged_fields")),
+            S.NullOr(__S(2658, __c166, 2)).pipe(T.Body("other_acknowledged_fields")),
           ),
           otherResolvedFields: S.optional(
-            S.NullOr(__S(2818, __c176, 2)).pipe(T.Body("other_resolved_fields")),
+            S.NullOr(__S(2658, __c166, 2)).pipe(T.Body("other_resolved_fields")),
           ),
-          startedRules: S.optional(__S(2833, __c177, 1).pipe(T.Body("started_rules"))),
-          acknowledgedRules: S.optional(__S(2833, __c177, 1).pipe(T.Body("acknowledged_rules"))),
-          resolvedRules: S.optional(__S(2833, __c177, 1).pipe(T.Body("resolved_rules"))),
-          metadata: S.optional(__S(1808, __c113, 0)),
+          startedRules: S.optional(__S(2673, __c167, 1).pipe(T.Body("started_rules"))),
+          acknowledgedRules: S.optional(__S(2673, __c167, 1).pipe(T.Body("acknowledged_rules"))),
+          resolvedRules: S.optional(__S(2673, __c167, 1).pipe(T.Body("resolved_rules"))),
+          metadata: S.optional(__S(1648, __c103, 0)),
         })
           .pipe(
             T.Http({
@@ -21916,7 +22108,7 @@ function __c168(j: number): any {
       ).annotate({ identifier: "UpdateIncidentsIncomingWebhookIntegrationRequest" });
   }
 }
-function __c169(j: number): any {
+function __c172(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -21927,7 +22119,7 @@ function __c169(j: number): any {
           automaticIssueCreation: S.optional(S.Boolean.pipe(T.Body("automatic_issue_creation"))),
           jiraProjectKey: S.optional(S.NullOr(S.String).pipe(T.Body("jira_project_key"))),
           jiraIssueTypeId: S.optional(S.NullOr(S.String).pipe(T.Body("jira_issue_type_id"))),
-          jiraFields: S.optional(__S(3984, __c249, 0).pipe(T.Body("jira_fields"))),
+          jiraFields: S.optional(__S(528, __c33, 0).pipe(T.Body("jira_fields"))),
         })
           .pipe(T.Http({ method: "PATCH", uri: "/api/v2/jira-integrations/{id}", code: 200 }))
           .pipe(
@@ -21941,7 +22133,7 @@ function __c169(j: number): any {
       ).annotate({ identifier: "UpdateIncidentsJiraIntegrationRequest" });
   }
 }
-function __c170(j: number): any {
+function __c173(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -21950,7 +22142,7 @@ function __c170(j: number): any {
         }),
       ).annotate({ identifier: "UpdateIncidentsLinearIntegrationRequestLinearLabelsItem" });
     case 1:
-      return S.Array(__S(2720, __c170, 0));
+      return S.Array(__S(2768, __c173, 0));
     case 2:
       return S.suspend(() =>
         S.Struct({
@@ -21962,7 +22154,7 @@ function __c170(j: number): any {
           linearPriority: S.optional(S.String.pipe(T.Body("linear_priority"))),
           linearStatusId: S.optional(S.NullOr(S.String).pipe(T.Body("linear_status_id"))),
           linearProjectId: S.optional(S.NullOr(S.String).pipe(T.Body("linear_project_id"))),
-          linearLabels: S.optional(__S(2721, __c170, 1).pipe(T.Body("linear_labels"))),
+          linearLabels: S.optional(__S(2769, __c173, 1).pipe(T.Body("linear_labels"))),
           automaticIssueCreation: S.optional(S.Boolean.pipe(T.Body("automatic_issue_creation"))),
           automaticIssueClosure: S.optional(S.Boolean.pipe(T.Body("automatic_issue_closure"))),
           linearResolvedStatusId: S.optional(
@@ -21981,7 +22173,7 @@ function __c170(j: number): any {
       ).annotate({ identifier: "UpdateIncidentsLinearIntegrationRequest" });
   }
 }
-function __c171(j: number): any {
+function __c174(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -22012,7 +22204,7 @@ function __c171(j: number): any {
       ).annotate({ identifier: "UpdateIncidentsNewRelicIntegrationRequest" });
   }
 }
-function __c172(j: number): any {
+function __c175(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -22020,8 +22212,8 @@ function __c172(j: number): any {
           id: S.String.pipe(T.Label()),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
           name: S.optional(S.NullOr(S.String)),
-          recipients: S.optional(__S(3441, __c215, 1)),
-          templates: S.optional(__S(3443, __c215, 3)),
+          recipients: S.optional(__S(3425, __c214, 1)),
+          templates: S.optional(__S(3427, __c214, 3)),
           onIncidentStarted: S.optional(S.Boolean.pipe(T.Body("on_incident_started"))),
           onIncidentAcknowledged: S.optional(S.Boolean.pipe(T.Body("on_incident_acknowledged"))),
           onIncidentResolved: S.optional(S.Boolean.pipe(T.Body("on_incident_resolved"))),
@@ -22045,7 +22237,7 @@ function __c172(j: number): any {
       ).annotate({ identifier: "UpdateIncidentsOutgoingEmailIntegrationRequest" });
   }
 }
-function __c173(j: number): any {
+function __c176(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -22077,195 +22269,26 @@ function __c173(j: number): any {
       ).annotate({ identifier: "UpdateIncidentsOutgoingPagerdutyIntegrationRequest" });
   }
 }
-function __c174(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-          name: S.optional(S.NullOr(S.String)),
-          escalationPolicyId: S.optional(S.NullOr(S.String).pipe(T.Body("escalation_policy_id"))),
-          paused: S.optional(S.Boolean),
-          call: S.optional(S.Boolean),
-          sms: S.optional(S.Boolean),
-          email: S.optional(S.Boolean),
-          push: S.optional(S.Boolean),
-          criticalAlert: S.optional(S.Boolean.pipe(T.Body("critical_alert"))),
-          teamWait: S.optional(S.NullOr(S.Number).pipe(T.Body("team_wait"))),
-          recoveryPeriod: S.optional(S.Number.pipe(T.Body("recovery_period"))),
-          startedRuleType: S.optional(S.String.pipe(T.Body("started_rule_type"))),
-          acknowledgedRuleType: S.optional(S.String.pipe(T.Body("acknowledged_rule_type"))),
-          resolvedRuleType: S.optional(S.String.pipe(T.Body("resolved_rule_type"))),
-          causeField: S.optional(S.NullOr(__S(2816, __c176, 0)).pipe(T.Body("cause_field"))),
-          titleField: S.optional(S.NullOr(__S(2816, __c176, 0)).pipe(T.Body("title_field"))),
-          startedAlertIdField: S.optional(
-            S.NullOr(__S(2816, __c176, 0)).pipe(T.Body("started_alert_id_field")),
-          ),
-          acknowledgedAlertIdField: S.optional(
-            S.NullOr(__S(2816, __c176, 0)).pipe(T.Body("acknowledged_alert_id_field")),
-          ),
-          resolvedAlertIdField: S.optional(
-            S.NullOr(__S(2816, __c176, 0)).pipe(T.Body("resolved_alert_id_field")),
-          ),
-          otherStartedFields: S.optional(
-            S.NullOr(__S(2818, __c176, 2)).pipe(T.Body("other_started_fields")),
-          ),
-          otherAcknowledgedFields: S.optional(
-            S.NullOr(__S(2818, __c176, 2)).pipe(T.Body("other_acknowledged_fields")),
-          ),
-          otherResolvedFields: S.optional(
-            S.NullOr(__S(2818, __c176, 2)).pipe(T.Body("other_resolved_fields")),
-          ),
-          startedRules: S.optional(__S(2833, __c177, 1).pipe(T.Body("started_rules"))),
-          acknowledgedRules: S.optional(__S(2833, __c177, 1).pipe(T.Body("acknowledged_rules"))),
-          resolvedRules: S.optional(__S(2833, __c177, 1).pipe(T.Body("resolved_rules"))),
-          metadata: S.optional(__S(1808, __c113, 0)),
-        })
-          .pipe(T.Http({ method: "POST", uri: "/api/v3/amazon-sns-integrations", code: 200 }))
-          .pipe(
-            T.ResponseEnvelope({
-              kind: "item",
-              path: ["data"],
-              attributes: ["attributes"],
-              id: ["id"],
-            }),
-          ),
-      ).annotate({ identifier: "CreateIncidentsAmazonSnsIntegrationRequest" });
-  }
-}
-function __c175(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          id: S.String,
-          topicArn: S.optional(S.NullOr(S.String).pipe(T.Body("topic_arn"))),
-          subscriptionState: S.optional(S.String.pipe(T.Body("subscription_state"))),
-          name: S.optional(S.NullOr(S.String)),
-          escalationPolicyId: S.optional(S.NullOr(S.String).pipe(T.Body("escalation_policy_id"))),
-          url: S.optional(S.String.pipe(T.SensitiveValue({}))),
-          paused: S.optional(S.Boolean),
-          call: S.optional(S.Boolean),
-          sms: S.optional(S.Boolean),
-          email: S.optional(S.Boolean),
-          push: S.optional(S.Boolean),
-          criticalAlert: S.optional(S.Boolean.pipe(T.Body("critical_alert"))),
-          teamWait: S.optional(S.NullOr(S.Number).pipe(T.Body("team_wait"))),
-          recoveryPeriod: S.optional(S.Number.pipe(T.Body("recovery_period"))),
-          startedRuleType: S.optional(S.String.pipe(T.Body("started_rule_type"))),
-          acknowledgedRuleType: S.optional(S.String.pipe(T.Body("acknowledged_rule_type"))),
-          resolvedRuleType: S.optional(S.String.pipe(T.Body("resolved_rule_type"))),
-          causeField: S.optional(S.NullOr(__S(2816, __c176, 0)).pipe(T.Body("cause_field"))),
-          titleField: S.optional(S.NullOr(__S(2816, __c176, 0)).pipe(T.Body("title_field"))),
-          startedAlertIdField: S.optional(
-            S.NullOr(__S(2816, __c176, 0)).pipe(T.Body("started_alert_id_field")),
-          ),
-          acknowledgedAlertIdField: S.optional(
-            S.NullOr(__S(2816, __c176, 0)).pipe(T.Body("acknowledged_alert_id_field")),
-          ),
-          resolvedAlertIdField: S.optional(
-            S.NullOr(__S(2816, __c176, 0)).pipe(T.Body("resolved_alert_id_field")),
-          ),
-          otherStartedFields: S.optional(
-            S.NullOr(__S(2818, __c176, 2)).pipe(T.Body("other_started_fields")),
-          ),
-          otherAcknowledgedFields: S.optional(
-            S.NullOr(__S(2818, __c176, 2)).pipe(T.Body("other_acknowledged_fields")),
-          ),
-          otherResolvedFields: S.optional(
-            S.NullOr(__S(2818, __c176, 2)).pipe(T.Body("other_resolved_fields")),
-          ),
-          startedRules: S.optional(__S(2820, __c176, 4).pipe(T.Body("started_rules"))),
-          acknowledgedRules: S.optional(__S(2820, __c176, 4).pipe(T.Body("acknowledged_rules"))),
-          resolvedRules: S.optional(__S(2820, __c176, 4).pipe(T.Body("resolved_rules"))),
-          sampleQueryString: S.optional(S.NullOr(S.String).pipe(T.Body("sample_query_string"))),
-          sampleHeaders: S.optional(S.NullOr(S.String).pipe(T.Body("sample_headers"))),
-          sampleBody: S.optional(S.NullOr(S.String).pipe(T.Body("sample_body"))),
-          createdAt: S.optional(S.String.pipe(T.Body("created_at"))),
-          updatedAt: S.optional(S.String.pipe(T.Body("updated_at"))),
-          teamId: S.optional(S.String.pipe(T.Body("team_id"))),
-          teamName: S.optional(S.String.pipe(T.Body("team_name"))),
-          metadata: S.optional(__S(1808, __c113, 0)),
-        }),
-      ).annotate({ identifier: "IncidentsAmazonSnsIntegration" });
-  }
-}
-function __c176(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          name: S.optional(S.NullOr(S.String)),
-          specialType: S.optional(S.NullOr(S.String).pipe(T.Body("special_type"))),
-          fieldTarget: S.String.pipe(T.Body("field_target")),
-          targetField: S.optional(S.NullOr(S.String).pipe(T.Body("target_field"))),
-          matchType: S.String.pipe(T.Body("match_type")),
-          content: S.optional(S.NullOr(S.String)),
-          contentBefore: S.optional(S.NullOr(S.String).pipe(T.Body("content_before"))),
-          contentAfter: S.optional(S.NullOr(S.String).pipe(T.Body("content_after"))),
-        }),
-      ).annotate({ identifier: "CreateIncidentsAmazonSnsIntegrationRequestCauseField" });
-    case 1:
-      return S.suspend(() =>
-        S.Struct({
-          name: S.NullOr(S.String),
-          specialType: S.optional(S.NullOr(S.String).pipe(T.Body("special_type"))),
-          fieldTarget: S.String.pipe(T.Body("field_target")),
-          targetField: S.optional(S.NullOr(S.String).pipe(T.Body("target_field"))),
-          matchType: S.String.pipe(T.Body("match_type")),
-          content: S.optional(S.NullOr(S.String)),
-          contentBefore: S.optional(S.NullOr(S.String).pipe(T.Body("content_before"))),
-          contentAfter: S.optional(S.NullOr(S.String).pipe(T.Body("content_after"))),
-        }),
-      ).annotate({
-        identifier: "CreateIncidentsAmazonSnsIntegrationRequestOtherStartedFieldsItem",
-      });
-    case 2:
-      return S.Array(__S(2817, __c176, 1));
-    case 3:
-      return S.suspend(() =>
-        S.Struct({
-          ruleTarget: S.String.pipe(T.Body("rule_target")),
-          targetField: S.optional(S.NullOr(S.String).pipe(T.Body("target_field"))),
-          matchType: S.String.pipe(T.Body("match_type")),
-          content: S.String,
-          createdAt: S.optional(S.String.pipe(T.Body("created_at"))),
-          updatedAt: S.optional(S.String.pipe(T.Body("updated_at"))),
-        }),
-      ).annotate({ identifier: "IncidentsAmazonSnsIntegrationStartedRulesItem" });
-    case 4:
-      return S.Array(__S(2819, __c176, 3));
-  }
-}
 function __c177(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
         S.Struct({
-          ruleTarget: S.String.pipe(T.Body("rule_target")),
-          targetField: S.optional(S.NullOr(S.String).pipe(T.Body("target_field"))),
-          matchType: S.String.pipe(T.Body("match_type")),
-          content: S.String,
-        }),
-      ).annotate({ identifier: "CreateIncidentsAmazonSnsIntegrationRequestStartedRulesItem" });
-    case 1:
-      return S.Array(__S(2832, __c177, 0));
-  }
-}
-function __c178(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
           id: S.optional(S.String),
-          httpMethod: S.optional(S.String.pipe(T.Body("http_method"))),
-          headersTemplate: S.optional(__S(3521, __c220, 1).pipe(T.Body("headers_template"))),
-          bodyTemplate: S.optional(S.Unknown.pipe(T.Body("body_template"))),
-          authUsername: S.optional(S.String.pipe(T.Body("auth_username"), T.SensitiveValue({}))),
-          authPassword: S.optional(S.String.pipe(T.Body("auth_password"), T.SensitiveValue({}))),
+          httpMethod: S.optional(S.NullOr(S.String).pipe(T.Body("http_method"))),
+          headersTemplate: S.optional(
+            S.NullOr(__S(3505, __c219, 1)).pipe(T.Body("headers_template")),
+          ),
+          bodyTemplate: S.optional(S.NullOr(S.Unknown).pipe(T.Body("body_template"))),
+          authUsername: S.optional(
+            S.NullOr(S.String).pipe(T.Body("auth_username"), T.SensitiveValue({})),
+          ),
+          authPassword: S.optional(
+            S.NullOr(S.String).pipe(T.Body("auth_password"), T.SensitiveValue({})),
+          ),
           defaultBody: S.optional(S.Boolean.pipe(T.Body("default_body"))),
-          setHeaders: S.optional(__S(3521, __c220, 1).pipe(T.Body("set_headers"))),
-          removeHeaders: S.optional(__S(4016, __c251, 0).pipe(T.Body("remove_headers"))),
+          setHeaders: S.optional(__S(3505, __c219, 1).pipe(T.Body("set_headers"))),
+          removeHeaders: S.optional(__S(3664, __c229, 0).pipe(T.Body("remove_headers"))),
         }),
       ).annotate({
         identifier:
@@ -22287,14 +22310,15 @@ function __c178(j: number): any {
           notifyAlongsidePrimaryResponder: S.optional(
             S.Boolean.pipe(T.Body("notify_alongside_primary_responder")),
           ),
+          paused: S.optional(S.Boolean),
           customWebhookTemplateAttributes: S.optional(
-            __S(2848, __c178, 0).pipe(T.Body("custom_webhook_template_attributes")),
+            S.NullOr(__S(2832, __c177, 0)).pipe(T.Body("custom_webhook_template_attributes")),
           ),
         })
           .pipe(
             T.Http({
               method: "PATCH",
-              uri: "/api/v3/outgoing-webhook-integrations/{id}",
+              uri: "/api/v4/outgoing-webhook-integrations/{id}",
               code: 200,
             }),
           )
@@ -22309,7 +22333,59 @@ function __c178(j: number): any {
       ).annotate({ identifier: "UpdateIncidentsOutgoingWebhookIntegrationRequest" });
   }
 }
+function __c178(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
+          name: S.optional(S.NullOr(S.String)),
+          escalationPolicyId: S.optional(S.NullOr(S.String).pipe(T.Body("escalation_policy_id"))),
+          paused: S.optional(S.Boolean),
+          call: S.optional(S.Boolean),
+          sms: S.optional(S.Boolean),
+          email: S.optional(S.Boolean),
+          push: S.optional(S.Boolean),
+          criticalAlert: S.optional(S.Boolean.pipe(T.Body("critical_alert"))),
+          teamWait: S.optional(S.NullOr(S.Number).pipe(T.Body("team_wait"))),
+          recoveryPeriod: S.optional(S.NullOr(S.Number).pipe(T.Body("recovery_period"))),
+        })
+          .pipe(T.Http({ method: "POST", uri: "/api/v3/aws-cloudwatch-integrations", code: 200 }))
+          .pipe(
+            T.ResponseEnvelope({
+              kind: "item",
+              path: ["data"],
+              attributes: ["attributes"],
+              id: ["id"],
+            }),
+          ),
+      ).annotate({ identifier: "CreateIncidentsAwsCloudwatchIntegrationRequest" });
+  }
+}
 function __c179(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          id: S.String,
+          name: S.optional(S.NullOr(S.String)),
+          escalationPolicyId: S.optional(S.NullOr(S.String).pipe(T.Body("escalation_policy_id"))),
+          webhookUrl: S.optional(S.String.pipe(T.Body("webhook_url"), T.SensitiveValue({}))),
+          paused: S.optional(S.Boolean),
+          call: S.optional(S.Boolean),
+          sms: S.optional(S.Boolean),
+          email: S.optional(S.Boolean),
+          push: S.optional(S.Boolean),
+          criticalAlert: S.optional(S.Boolean.pipe(T.Body("critical_alert"))),
+          teamWait: S.optional(S.NullOr(S.Number).pipe(T.Body("team_wait"))),
+          recoveryPeriod: S.optional(S.NullOr(S.Number).pipe(T.Body("recovery_period"))),
+          teamId: S.optional(S.String.pipe(T.Body("team_id"))),
+          teamName: S.optional(S.String.pipe(T.Body("team_name"))),
+        }),
+      ).annotate({ identifier: "IncidentsAwsCloudWatchIntegration" });
+  }
+}
+function __c180(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -22339,7 +22415,7 @@ function __c179(j: number): any {
       ).annotate({ identifier: "UpdateIncidentsPrometheusIntegrationRequest" });
   }
 }
-function __c180(j: number): any {
+function __c181(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -22354,7 +22430,7 @@ function __c180(j: number): any {
         }),
       ).annotate({ identifier: "UpdateIncidentsSlackIntegrationRequestAlertOptionsItem" });
     case 1:
-      return S.Array(__S(2880, __c180, 0));
+      return S.Array(__S(2896, __c181, 0));
     case 2:
       return S.suspend(() =>
         S.Struct({
@@ -22362,10 +22438,10 @@ function __c180(j: number): any {
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
           integrationType: S.optional(S.String.pipe(T.Body("integration_type"))),
           channelDisplayName: S.optional(S.NullOr(S.String).pipe(T.Body("channel_display_name"))),
-          channelInvitees: S.optional(__S(721, __c45, 1).pipe(T.Body("channel_invitees"))),
-          alertOptions: S.optional(__S(2881, __c180, 1).pipe(T.Body("alert_options"))),
+          channelInvitees: S.optional(__S(737, __c46, 1).pipe(T.Body("channel_invitees"))),
+          alertOptions: S.optional(__S(2897, __c181, 1).pipe(T.Body("alert_options"))),
           statusPageUpdateResources: S.optional(
-            __S(721, __c45, 1).pipe(T.Body("status_page_update_resources")),
+            __S(737, __c46, 1).pipe(T.Body("status_page_update_resources")),
           ),
           privateChannel: S.optional(S.Boolean.pipe(T.Body("private_channel"))),
           alertAllTeamsAndPolicies: S.optional(
@@ -22399,7 +22475,7 @@ function __c180(j: number): any {
       ).annotate({ identifier: "UpdateIncidentsSlackIntegrationRequest" });
   }
 }
-function __c181(j: number): any {
+function __c182(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -22426,7 +22502,7 @@ function __c181(j: number): any {
       ).annotate({ identifier: "UpdateIncidentsSplunkOnCallIntegrationRequest" });
   }
 }
-function __c182(j: number): any {
+function __c183(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -22436,9 +22512,9 @@ function __c182(j: number): any {
           ownerType: S.optional(S.String.pipe(T.Body("owner_type"))),
           ownerId: S.optional(S.String.pipe(T.Body("owner_id"))),
           key: S.optional(S.String),
-          values: S.optional(__S(4721, __c295, 1)),
+          values: S.optional(__S(4545, __c284, 1)),
         })
-          .pipe(T.Http({ method: "PATCH", uri: "/api/v5/metadata/{id}", code: 200 }))
+          .pipe(T.Http({ method: "PATCH", uri: "/api/v6/metadata/{id}", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -22450,7 +22526,7 @@ function __c182(j: number): any {
       ).annotate({ identifier: "UpdateMetadataRequest" });
   }
 }
-function __c183(j: number): any {
+function __c184(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -22469,9 +22545,9 @@ function __c183(j: number): any {
           requiredKeyword: S.optional(S.NullOr(S.String).pipe(T.Body("required_keyword"))),
           httpMethod: S.optional(S.String.pipe(T.Body("http_method"))),
           requestBody: S.optional(S.NullOr(S.String).pipe(T.Body("request_body"))),
-          requestHeaders: S.optional(__S(3521, __c220, 1).pipe(T.Body("request_headers"))),
+          requestHeaders: S.optional(__S(3505, __c219, 1).pipe(T.Body("request_headers"))),
           expectedStatusCodes: S.optional(
-            __S(3664, __c229, 0).pipe(T.Body("expected_status_codes")),
+            __S(3728, __c233, 0).pipe(T.Body("expected_status_codes")),
           ),
           followRedirects: S.optional(S.Boolean.pipe(T.Body("follow_redirects"))),
           rememberCookies: S.optional(S.Boolean.pipe(T.Body("remember_cookies"))),
@@ -22482,7 +22558,7 @@ function __c183(j: number): any {
           authPassword: S.optional(
             S.NullOr(S.String).pipe(T.Body("auth_password"), T.SensitiveValue({})),
           ),
-          regions: S.optional(__S(4016, __c251, 0)),
+          regions: S.optional(__S(3664, __c229, 0)),
           ipVersion: S.optional(S.NullOr(S.String).pipe(T.Body("ip_version"))),
           port: S.optional(S.NullOr(S.String)),
           proxyHost: S.optional(
@@ -22504,15 +22580,15 @@ function __c183(j: number): any {
           maintenanceFrom: S.optional(S.NullOr(S.String).pipe(T.Body("maintenance_from"))),
           maintenanceTo: S.optional(S.NullOr(S.String).pipe(T.Body("maintenance_to"))),
           maintenanceTimezone: S.optional(S.NullOr(S.String).pipe(T.Body("maintenance_timezone"))),
-          maintenanceDays: S.optional(__S(4016, __c251, 0).pipe(T.Body("maintenance_days"))),
+          maintenanceDays: S.optional(__S(3664, __c229, 0).pipe(T.Body("maintenance_days"))),
           playwrightScript: S.optional(S.NullOr(S.String).pipe(T.Body("playwright_script"))),
           scenarioName: S.optional(S.String.pipe(T.Body("scenario_name"))),
           environmentVariables: S.optional(
-            __S(3648, __c228, 0).pipe(T.Body("environment_variables")),
+            __S(3729, __c233, 1).pipe(T.Body("environment_variables")),
           ),
-          metadata: S.optional(__S(1808, __c113, 0)),
+          metadata: S.optional(__S(1648, __c103, 0)),
         })
-          .pipe(T.Http({ method: "PATCH", uri: "/api/v3/monitors/{id}", code: 200 }))
+          .pipe(T.Http({ method: "PATCH", uri: "/api/v6/monitors/{id}", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -22524,7 +22600,7 @@ function __c183(j: number): any {
       ).annotate({ identifier: "UpdateMonitorRequest" });
   }
 }
-function __c184(j: number): any {
+function __c185(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -22547,7 +22623,7 @@ function __c184(j: number): any {
       ).annotate({ identifier: "UpdateMonitorGroupRequest" });
   }
 }
-function __c185(j: number): any {
+function __c186(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -22555,21 +22631,21 @@ function __c185(j: number): any {
           id: S.String.pipe(T.Label()),
           eventId: S.String.pipe(T.Label("event_id")),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-          users: S.optional(__S(4016, __c251, 0)),
+          users: S.optional(__S(3664, __c229, 0)),
           startsAt: S.optional(S.String.pipe(T.Body("starts_at"))),
           endsAt: S.optional(S.String.pipe(T.Body("ends_at"))),
           override: S.optional(S.Boolean),
         }).pipe(
           T.Http({
             method: "PATCH",
-            uri: "/api/v3/on-call-schedules/{id}/events/{event_id}",
+            uri: "/api/v7/on-call-schedules/{id}/events/{event_id}",
             code: 200,
           }),
         ),
       ).annotate({ identifier: "UpdateOnCallEventRequest" });
   }
 }
-function __c186(j: number): any {
+function __c187(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -22580,7 +22656,7 @@ function __c186(j: number): any {
           slackGroupHandle: S.optional(S.NullOr(S.String).pipe(T.Body("slack_group_handle"))),
           useExistingSlackGroup: S.optional(S.Boolean.pipe(T.Body("use_existing_slack_group"))),
         })
-          .pipe(T.Http({ method: "PATCH", uri: "/api/v3/on-call-schedules/{id}", code: 200 }))
+          .pipe(T.Http({ method: "PATCH", uri: "/api/v7/on-call-schedules/{id}", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -22592,7 +22668,7 @@ function __c186(j: number): any {
       ).annotate({ identifier: "UpdateOnCallScheduleRequest" });
   }
 }
-function __c187(j: number): any {
+function __c188(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -22619,59 +22695,7 @@ function __c187(j: number): any {
       ).annotate({ identifier: "UpdateSeverityRequest" });
   }
 }
-function __c188(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-          name: S.optional(S.NullOr(S.String)),
-          escalationPolicyId: S.optional(S.NullOr(S.String).pipe(T.Body("escalation_policy_id"))),
-          paused: S.optional(S.Boolean),
-          call: S.optional(S.Boolean),
-          sms: S.optional(S.Boolean),
-          email: S.optional(S.Boolean),
-          push: S.optional(S.Boolean),
-          criticalAlert: S.optional(S.Boolean.pipe(T.Body("critical_alert"))),
-          teamWait: S.optional(S.NullOr(S.Number).pipe(T.Body("team_wait"))),
-          recoveryPeriod: S.optional(S.NullOr(S.Number).pipe(T.Body("recovery_period"))),
-        })
-          .pipe(T.Http({ method: "POST", uri: "/api/v3/aws-cloudwatch-integrations", code: 200 }))
-          .pipe(
-            T.ResponseEnvelope({
-              kind: "item",
-              path: ["data"],
-              attributes: ["attributes"],
-              id: ["id"],
-            }),
-          ),
-      ).annotate({ identifier: "CreateIncidentsAwsCloudwatchIntegrationRequest" });
-  }
-}
 function __c189(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          id: S.String,
-          name: S.optional(S.NullOr(S.String)),
-          escalationPolicyId: S.optional(S.NullOr(S.String).pipe(T.Body("escalation_policy_id"))),
-          webhookUrl: S.optional(S.String.pipe(T.Body("webhook_url"), T.SensitiveValue({}))),
-          paused: S.optional(S.Boolean),
-          call: S.optional(S.Boolean),
-          sms: S.optional(S.Boolean),
-          email: S.optional(S.Boolean),
-          push: S.optional(S.Boolean),
-          criticalAlert: S.optional(S.Boolean.pipe(T.Body("critical_alert"))),
-          teamWait: S.optional(S.NullOr(S.Number).pipe(T.Body("team_wait"))),
-          recoveryPeriod: S.optional(S.NullOr(S.Number).pipe(T.Body("recovery_period"))),
-          teamId: S.optional(S.String.pipe(T.Body("team_id"))),
-          teamName: S.optional(S.String.pipe(T.Body("team_name"))),
-        }),
-      ).annotate({ identifier: "IncidentsAwsCloudWatchIntegration" });
-  }
-}
-function __c190(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -22691,6 +22715,35 @@ function __c190(j: number): any {
             }),
           ),
       ).annotate({ identifier: "UpdateSeverityGroupRequest" });
+  }
+}
+function __c190(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
+          name: S.optional(S.NullOr(S.String)),
+          escalationPolicyId: S.optional(S.NullOr(S.String).pipe(T.Body("escalation_policy_id"))),
+          paused: S.optional(S.Boolean),
+          call: S.optional(S.Boolean),
+          sms: S.optional(S.Boolean),
+          email: S.optional(S.Boolean),
+          push: S.optional(S.Boolean),
+          criticalAlert: S.optional(S.Boolean.pipe(T.Body("critical_alert"))),
+          teamWait: S.optional(S.NullOr(S.Number).pipe(T.Body("team_wait"))),
+          recoveryPeriod: S.optional(S.NullOr(S.Number).pipe(T.Body("recovery_period"))),
+        })
+          .pipe(T.Http({ method: "POST", uri: "/api/v3/azure-integrations", code: 200 }))
+          .pipe(
+            T.ResponseEnvelope({
+              kind: "item",
+              path: ["data"],
+              attributes: ["attributes"],
+              id: ["id"],
+            }),
+          ),
+      ).annotate({ identifier: "CreateIncidentsAzureIntegrationRequest" });
   }
 }
 function __c191(j: number): any {
@@ -22744,11 +22797,11 @@ function __c191(j: number): any {
           announcementEmbedCss: S.optional(
             S.NullOr(S.String).pipe(T.Body("announcement_embed_css")),
           ),
-          navigationLinks: S.optional(__S(3873, __c242, 1).pipe(T.Body("navigation_links"))),
-          ipAllowlist: S.optional(__S(4016, __c251, 0).pipe(T.Body("ip_allowlist"))),
-          sections: S.optional(__S(3891, __c243, 3)),
+          navigationLinks: S.optional(__S(3937, __c246, 1).pipe(T.Body("navigation_links"))),
+          ipAllowlist: S.optional(__S(3664, __c229, 0).pipe(T.Body("ip_allowlist"))),
+          sections: S.optional(__S(3955, __c247, 3)),
         })
-          .pipe(T.Http({ method: "PATCH", uri: "/api/v5/status-pages/{id}", code: 200 }))
+          .pipe(T.Http({ method: "PATCH", uri: "/api/v8/status-pages/{id}", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -22770,7 +22823,7 @@ function __c192(j: number): any {
           name: S.optional(S.String),
           sortIndex: S.optional(S.NullOr(S.Number).pipe(T.Body("sort_index"))),
         })
-          .pipe(T.Http({ method: "PATCH", uri: "/api/v2/status-page-groups/{id}", code: 200 }))
+          .pipe(T.Http({ method: "PATCH", uri: "/api/v3/status-page-groups/{id}", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -22791,10 +22844,10 @@ function __c193(j: number): any {
           id: S.String.pipe(T.Label()),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
           statusPageSectionId: S.optional(S.String.pipe(T.Body("status_page_section_id"))),
-          resourceId: S.optional(S.String.pipe(T.Body("resource_id"))),
+          resourceId: S.optional(S.NullOr(S.String).pipe(T.Body("resource_id"))),
           resourceType: S.optional(S.String.pipe(T.Body("resource_type"))),
           catalogReference: S.optional(
-            S.NullOr(__S(3904, __c244, 0)).pipe(T.Body("catalog_reference")),
+            S.NullOr(__S(3968, __c248, 0)).pipe(T.Body("catalog_reference")),
           ),
           chartId: S.optional(S.NullOr(S.String).pipe(T.Body("chart_id"))),
           publicName: S.optional(S.String.pipe(T.Body("public_name"))),
@@ -22805,17 +22858,17 @@ function __c193(j: number): any {
           fixedPosition: S.optional(S.Boolean.pipe(T.Body("fixed_position"))),
           markAsDownFor: S.optional(S.String.pipe(T.Body("mark_as_down_for"))),
           markAsDownMetadataRule: S.optional(
-            __S(3905, __c244, 1).pipe(T.Body("mark_as_down_metadata_rule")),
+            __S(3969, __c248, 1).pipe(T.Body("mark_as_down_metadata_rule")),
           ),
           markAsDegradedFor: S.optional(S.String.pipe(T.Body("mark_as_degraded_for"))),
           markAsDegradedMetadataRule: S.optional(
-            __S(3905, __c244, 1).pipe(T.Body("mark_as_degraded_metadata_rule")),
+            __S(3969, __c248, 1).pipe(T.Body("mark_as_degraded_metadata_rule")),
           ),
         })
           .pipe(
             T.Http({
               method: "PATCH",
-              uri: "/api/v4/status-pages/{status_page_id}/resources/{id}",
+              uri: "/api/v6/status-pages/{status_page_id}/resources/{id}",
               code: 200,
             }),
           )
@@ -22845,7 +22898,7 @@ function __c194(j: number): any {
           .pipe(
             T.Http({
               method: "PATCH",
-              uri: "/api/v2/status-pages/{status_page_id}/sections/{id}",
+              uri: "/api/v3/status-pages/{status_page_id}/sections/{id}",
               code: 200,
             }),
           )
@@ -22868,12 +22921,12 @@ function __c195(j: number): any {
           statusPageId: S.String.pipe(T.Label("status_page_id")),
           id: S.String.pipe(T.Label()),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-          statusPageResourceIds: __S(4016, __c251, 0).pipe(T.Body("status_page_resource_ids")),
+          statusPageResourceIds: __S(3664, __c229, 0).pipe(T.Body("status_page_resource_ids")),
         })
           .pipe(
             T.Http({
               method: "PATCH",
-              uri: "/api/v2/status-pages/{status_page_id}/subscribers/{id}",
+              uri: "/api/v3/status-pages/{status_page_id}/subscribers/{id}",
               code: 200,
             }),
           )
@@ -22899,11 +22952,12 @@ function __c196(j: number): any {
           title: S.optional(S.String),
           startsAt: S.optional(S.String.pipe(T.Body("starts_at"))),
           endsAt: S.optional(S.NullOr(S.String).pipe(T.Body("ends_at"))),
+          affectedResources: S.optional(__S(4177, __c261, 1).pipe(T.Body("affected_resources"))),
         })
           .pipe(
             T.Http({
               method: "PATCH",
-              uri: "/api/v2/status-pages/{status_page_id}/status-reports/{id}",
+              uri: "/api/v4/status-pages/{status_page_id}/status-reports/{id}",
               code: 200,
             }),
           )
@@ -22928,14 +22982,14 @@ function __c197(j: number): any {
           id: S.String.pipe(T.Label()),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
           message: S.optional(S.String),
-          affectedResources: S.optional(__S(4193, __c262, 1).pipe(T.Body("affected_resources"))),
+          affectedResources: S.optional(__S(4177, __c261, 1).pipe(T.Body("affected_resources"))),
           publishedAt: S.optional(S.String.pipe(T.Body("published_at"))),
           notifySubscribers: S.optional(S.Boolean.pipe(T.Body("notify_subscribers"))),
         })
           .pipe(
             T.Http({
               method: "PATCH",
-              uri: "/api/v2/status-pages/{status_page_id}/status-reports/{status_report_id}/status-updates/{id}",
+              uri: "/api/v4/status-pages/{status_page_id}/status-reports/{status_report_id}/status-updates/{id}",
               code: 200,
             }),
           )
@@ -22979,35 +23033,6 @@ function __c199(j: number): any {
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
           name: S.optional(S.NullOr(S.String)),
           escalationPolicyId: S.optional(S.NullOr(S.String).pipe(T.Body("escalation_policy_id"))),
-          paused: S.optional(S.Boolean),
-          call: S.optional(S.Boolean),
-          sms: S.optional(S.Boolean),
-          email: S.optional(S.Boolean),
-          push: S.optional(S.Boolean),
-          criticalAlert: S.optional(S.Boolean.pipe(T.Body("critical_alert"))),
-          teamWait: S.optional(S.NullOr(S.Number).pipe(T.Body("team_wait"))),
-          recoveryPeriod: S.optional(S.NullOr(S.Number).pipe(T.Body("recovery_period"))),
-        })
-          .pipe(T.Http({ method: "POST", uri: "/api/v3/azure-integrations", code: 200 }))
-          .pipe(
-            T.ResponseEnvelope({
-              kind: "item",
-              path: ["data"],
-              attributes: ["attributes"],
-              id: ["id"],
-            }),
-          ),
-      ).annotate({ identifier: "CreateIncidentsAzureIntegrationRequest" });
-  }
-}
-function __c200(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-          name: S.optional(S.NullOr(S.String)),
-          escalationPolicyId: S.optional(S.NullOr(S.String).pipe(T.Body("escalation_policy_id"))),
           alertingRule: S.optional(S.String.pipe(T.Body("alerting_rule"))),
           paused: S.optional(S.Boolean),
           call: S.optional(S.Boolean),
@@ -23030,7 +23055,7 @@ function __c200(j: number): any {
       ).annotate({ identifier: "CreateIncidentsDatadogIntegrationRequest" });
   }
 }
-function __c201(j: number): any {
+function __c200(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -23054,7 +23079,7 @@ function __c201(j: number): any {
       ).annotate({ identifier: "IncidentsDatadogIntegration" });
   }
 }
-function __c202(j: number): any {
+function __c201(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -23083,7 +23108,7 @@ function __c202(j: number): any {
       ).annotate({ identifier: "CreateIncidentsElasticIntegrationRequest" });
   }
 }
-function __c203(j: number): any {
+function __c202(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -23114,7 +23139,7 @@ function __c203(j: number): any {
       ).annotate({ identifier: "CreateIncidentsGoogleMonitoringIntegrationRequest" });
   }
 }
-function __c204(j: number): any {
+function __c203(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -23143,7 +23168,7 @@ function __c204(j: number): any {
       ).annotate({ identifier: "CreateIncidentsGrafanaIntegrationRequest" });
   }
 }
-function __c205(j: number): any {
+function __c204(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -23162,30 +23187,30 @@ function __c205(j: number): any {
           startedRuleType: S.optional(S.String.pipe(T.Body("started_rule_type"))),
           acknowledgedRuleType: S.optional(S.String.pipe(T.Body("acknowledged_rule_type"))),
           resolvedRuleType: S.optional(S.String.pipe(T.Body("resolved_rule_type"))),
-          causeField: S.optional(S.NullOr(__S(3296, __c206, 0)).pipe(T.Body("cause_field"))),
-          titleField: S.optional(S.NullOr(__S(3296, __c206, 0)).pipe(T.Body("title_field"))),
+          causeField: S.optional(S.NullOr(__S(3280, __c205, 0)).pipe(T.Body("cause_field"))),
+          titleField: S.optional(S.NullOr(__S(3280, __c205, 0)).pipe(T.Body("title_field"))),
           startedAlertIdField: S.optional(
-            S.NullOr(__S(3296, __c206, 0)).pipe(T.Body("started_alert_id_field")),
+            S.NullOr(__S(3280, __c205, 0)).pipe(T.Body("started_alert_id_field")),
           ),
           acknowledgedAlertIdField: S.optional(
-            S.NullOr(__S(3296, __c206, 0)).pipe(T.Body("acknowledged_alert_id_field")),
+            S.NullOr(__S(3280, __c205, 0)).pipe(T.Body("acknowledged_alert_id_field")),
           ),
           resolvedAlertIdField: S.optional(
-            S.NullOr(__S(3296, __c206, 0)).pipe(T.Body("resolved_alert_id_field")),
+            S.NullOr(__S(3280, __c205, 0)).pipe(T.Body("resolved_alert_id_field")),
           ),
           otherStartedFields: S.optional(
-            S.NullOr(__S(3298, __c206, 2)).pipe(T.Body("other_started_fields")),
+            S.NullOr(__S(3282, __c205, 2)).pipe(T.Body("other_started_fields")),
           ),
           otherAcknowledgedFields: S.optional(
-            S.NullOr(__S(3298, __c206, 2)).pipe(T.Body("other_acknowledged_fields")),
+            S.NullOr(__S(3282, __c205, 2)).pipe(T.Body("other_acknowledged_fields")),
           ),
           otherResolvedFields: S.optional(
-            S.NullOr(__S(3298, __c206, 2)).pipe(T.Body("other_resolved_fields")),
+            S.NullOr(__S(3282, __c205, 2)).pipe(T.Body("other_resolved_fields")),
           ),
-          startedRules: S.optional(__S(3313, __c207, 1).pipe(T.Body("started_rules"))),
-          acknowledgedRules: S.optional(__S(3313, __c207, 1).pipe(T.Body("acknowledged_rules"))),
-          resolvedRules: S.optional(__S(3313, __c207, 1).pipe(T.Body("resolved_rules"))),
-          metadata: S.optional(__S(1808, __c113, 0)),
+          startedRules: S.optional(__S(3297, __c206, 1).pipe(T.Body("started_rules"))),
+          acknowledgedRules: S.optional(__S(3297, __c206, 1).pipe(T.Body("acknowledged_rules"))),
+          resolvedRules: S.optional(__S(3297, __c206, 1).pipe(T.Body("resolved_rules"))),
+          metadata: S.optional(__S(1648, __c103, 0)),
         })
           .pipe(T.Http({ method: "POST", uri: "/api/v3/incoming-email-integrations", code: 200 }))
           .pipe(
@@ -23199,7 +23224,7 @@ function __c205(j: number): any {
       ).annotate({ identifier: "CreateIncidentsIncomingEmailIntegrationRequest" });
   }
 }
-function __c206(j: number): any {
+function __c205(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -23228,7 +23253,7 @@ function __c206(j: number): any {
         identifier: "CreateIncidentsIncomingEmailIntegrationRequestOtherStartedFieldsItem",
       });
     case 2:
-      return S.Array(__S(3297, __c206, 1));
+      return S.Array(__S(3281, __c205, 1));
     case 3:
       return S.suspend(() =>
         S.Struct({
@@ -23240,7 +23265,7 @@ function __c206(j: number): any {
         }),
       ).annotate({ identifier: "IncidentsIncomingEmailIntegrationStartedRulesItem" });
     case 4:
-      return S.Array(__S(3299, __c206, 3));
+      return S.Array(__S(3283, __c205, 3));
     case 5:
       return S.suspend(() =>
         S.Struct({
@@ -23259,39 +23284,39 @@ function __c206(j: number): any {
           startedRuleType: S.optional(S.String.pipe(T.Body("started_rule_type"))),
           acknowledgedRuleType: S.optional(S.String.pipe(T.Body("acknowledged_rule_type"))),
           resolvedRuleType: S.optional(S.String.pipe(T.Body("resolved_rule_type"))),
-          causeField: S.optional(S.NullOr(__S(3296, __c206, 0)).pipe(T.Body("cause_field"))),
-          titleField: S.optional(S.NullOr(__S(3296, __c206, 0)).pipe(T.Body("title_field"))),
+          causeField: S.optional(S.NullOr(__S(3280, __c205, 0)).pipe(T.Body("cause_field"))),
+          titleField: S.optional(S.NullOr(__S(3280, __c205, 0)).pipe(T.Body("title_field"))),
           startedAlertIdField: S.optional(
-            S.NullOr(__S(3296, __c206, 0)).pipe(T.Body("started_alert_id_field")),
+            S.NullOr(__S(3280, __c205, 0)).pipe(T.Body("started_alert_id_field")),
           ),
           acknowledgedAlertIdField: S.optional(
-            S.NullOr(__S(3296, __c206, 0)).pipe(T.Body("acknowledged_alert_id_field")),
+            S.NullOr(__S(3280, __c205, 0)).pipe(T.Body("acknowledged_alert_id_field")),
           ),
           resolvedAlertIdField: S.optional(
-            S.NullOr(__S(3296, __c206, 0)).pipe(T.Body("resolved_alert_id_field")),
+            S.NullOr(__S(3280, __c205, 0)).pipe(T.Body("resolved_alert_id_field")),
           ),
           otherStartedFields: S.optional(
-            S.NullOr(__S(3298, __c206, 2)).pipe(T.Body("other_started_fields")),
+            S.NullOr(__S(3282, __c205, 2)).pipe(T.Body("other_started_fields")),
           ),
           otherAcknowledgedFields: S.optional(
-            S.NullOr(__S(3298, __c206, 2)).pipe(T.Body("other_acknowledged_fields")),
+            S.NullOr(__S(3282, __c205, 2)).pipe(T.Body("other_acknowledged_fields")),
           ),
           otherResolvedFields: S.optional(
-            S.NullOr(__S(3298, __c206, 2)).pipe(T.Body("other_resolved_fields")),
+            S.NullOr(__S(3282, __c205, 2)).pipe(T.Body("other_resolved_fields")),
           ),
-          startedRules: S.optional(__S(3300, __c206, 4).pipe(T.Body("started_rules"))),
-          acknowledgedRules: S.optional(__S(3300, __c206, 4).pipe(T.Body("acknowledged_rules"))),
-          resolvedRules: S.optional(__S(3300, __c206, 4).pipe(T.Body("resolved_rules"))),
+          startedRules: S.optional(__S(3284, __c205, 4).pipe(T.Body("started_rules"))),
+          acknowledgedRules: S.optional(__S(3284, __c205, 4).pipe(T.Body("acknowledged_rules"))),
+          resolvedRules: S.optional(__S(3284, __c205, 4).pipe(T.Body("resolved_rules"))),
           createdAt: S.optional(S.String.pipe(T.Body("created_at"))),
           updatedAt: S.optional(S.String.pipe(T.Body("updated_at"))),
           teamId: S.optional(S.String.pipe(T.Body("team_id"))),
           teamName: S.optional(S.String.pipe(T.Body("team_name"))),
-          metadata: S.optional(__S(1808, __c113, 0)),
+          metadata: S.optional(__S(1648, __c103, 0)),
         }),
       ).annotate({ identifier: "IncidentsIncomingEmailIntegration" });
   }
 }
-function __c207(j: number): any {
+function __c206(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -23302,10 +23327,10 @@ function __c207(j: number): any {
         }),
       ).annotate({ identifier: "CreateIncidentsIncomingEmailIntegrationRequestStartedRulesItem" });
     case 1:
-      return S.Array(__S(3312, __c207, 0));
+      return S.Array(__S(3296, __c206, 0));
   }
 }
-function __c208(j: number): any {
+function __c207(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -23324,30 +23349,30 @@ function __c208(j: number): any {
           startedRuleType: S.optional(S.String.pipe(T.Body("started_rule_type"))),
           acknowledgedRuleType: S.optional(S.String.pipe(T.Body("acknowledged_rule_type"))),
           resolvedRuleType: S.optional(S.String.pipe(T.Body("resolved_rule_type"))),
-          causeField: S.optional(S.NullOr(__S(2816, __c176, 0)).pipe(T.Body("cause_field"))),
-          titleField: S.optional(S.NullOr(__S(2816, __c176, 0)).pipe(T.Body("title_field"))),
+          causeField: S.optional(S.NullOr(__S(2656, __c166, 0)).pipe(T.Body("cause_field"))),
+          titleField: S.optional(S.NullOr(__S(2656, __c166, 0)).pipe(T.Body("title_field"))),
           startedAlertIdField: S.optional(
-            S.NullOr(__S(2816, __c176, 0)).pipe(T.Body("started_alert_id_field")),
+            S.NullOr(__S(2656, __c166, 0)).pipe(T.Body("started_alert_id_field")),
           ),
           acknowledgedAlertIdField: S.optional(
-            S.NullOr(__S(2816, __c176, 0)).pipe(T.Body("acknowledged_alert_id_field")),
+            S.NullOr(__S(2656, __c166, 0)).pipe(T.Body("acknowledged_alert_id_field")),
           ),
           resolvedAlertIdField: S.optional(
-            S.NullOr(__S(2816, __c176, 0)).pipe(T.Body("resolved_alert_id_field")),
+            S.NullOr(__S(2656, __c166, 0)).pipe(T.Body("resolved_alert_id_field")),
           ),
           otherStartedFields: S.optional(
-            S.NullOr(__S(2818, __c176, 2)).pipe(T.Body("other_started_fields")),
+            S.NullOr(__S(2658, __c166, 2)).pipe(T.Body("other_started_fields")),
           ),
           otherAcknowledgedFields: S.optional(
-            S.NullOr(__S(2818, __c176, 2)).pipe(T.Body("other_acknowledged_fields")),
+            S.NullOr(__S(2658, __c166, 2)).pipe(T.Body("other_acknowledged_fields")),
           ),
           otherResolvedFields: S.optional(
-            S.NullOr(__S(2818, __c176, 2)).pipe(T.Body("other_resolved_fields")),
+            S.NullOr(__S(2658, __c166, 2)).pipe(T.Body("other_resolved_fields")),
           ),
-          startedRules: S.optional(__S(2833, __c177, 1).pipe(T.Body("started_rules"))),
-          acknowledgedRules: S.optional(__S(2833, __c177, 1).pipe(T.Body("acknowledged_rules"))),
-          resolvedRules: S.optional(__S(2833, __c177, 1).pipe(T.Body("resolved_rules"))),
-          metadata: S.optional(__S(1808, __c113, 0)),
+          startedRules: S.optional(__S(2673, __c167, 1).pipe(T.Body("started_rules"))),
+          acknowledgedRules: S.optional(__S(2673, __c167, 1).pipe(T.Body("acknowledged_rules"))),
+          resolvedRules: S.optional(__S(2673, __c167, 1).pipe(T.Body("resolved_rules"))),
+          metadata: S.optional(__S(1648, __c103, 0)),
         })
           .pipe(T.Http({ method: "POST", uri: "/api/v3/incoming-webhook-integrations", code: 200 }))
           .pipe(
@@ -23361,7 +23386,7 @@ function __c208(j: number): any {
       ).annotate({ identifier: "CreateIncidentsIncomingWebhookIntegrationRequest" });
   }
 }
-function __c209(j: number): any {
+function __c208(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -23381,29 +23406,29 @@ function __c209(j: number): any {
           startedRuleType: S.optional(S.String.pipe(T.Body("started_rule_type"))),
           acknowledgedRuleType: S.optional(S.String.pipe(T.Body("acknowledged_rule_type"))),
           resolvedRuleType: S.optional(S.String.pipe(T.Body("resolved_rule_type"))),
-          causeField: S.optional(S.NullOr(__S(2816, __c176, 0)).pipe(T.Body("cause_field"))),
-          titleField: S.optional(S.NullOr(__S(2816, __c176, 0)).pipe(T.Body("title_field"))),
+          causeField: S.optional(S.NullOr(__S(2656, __c166, 0)).pipe(T.Body("cause_field"))),
+          titleField: S.optional(S.NullOr(__S(2656, __c166, 0)).pipe(T.Body("title_field"))),
           startedAlertIdField: S.optional(
-            S.NullOr(__S(2816, __c176, 0)).pipe(T.Body("started_alert_id_field")),
+            S.NullOr(__S(2656, __c166, 0)).pipe(T.Body("started_alert_id_field")),
           ),
           acknowledgedAlertIdField: S.optional(
-            S.NullOr(__S(2816, __c176, 0)).pipe(T.Body("acknowledged_alert_id_field")),
+            S.NullOr(__S(2656, __c166, 0)).pipe(T.Body("acknowledged_alert_id_field")),
           ),
           resolvedAlertIdField: S.optional(
-            S.NullOr(__S(2816, __c176, 0)).pipe(T.Body("resolved_alert_id_field")),
+            S.NullOr(__S(2656, __c166, 0)).pipe(T.Body("resolved_alert_id_field")),
           ),
           otherStartedFields: S.optional(
-            S.NullOr(__S(2818, __c176, 2)).pipe(T.Body("other_started_fields")),
+            S.NullOr(__S(2658, __c166, 2)).pipe(T.Body("other_started_fields")),
           ),
           otherAcknowledgedFields: S.optional(
-            S.NullOr(__S(2818, __c176, 2)).pipe(T.Body("other_acknowledged_fields")),
+            S.NullOr(__S(2658, __c166, 2)).pipe(T.Body("other_acknowledged_fields")),
           ),
           otherResolvedFields: S.optional(
-            S.NullOr(__S(2818, __c176, 2)).pipe(T.Body("other_resolved_fields")),
+            S.NullOr(__S(2658, __c166, 2)).pipe(T.Body("other_resolved_fields")),
           ),
-          startedRules: S.optional(__S(2820, __c176, 4).pipe(T.Body("started_rules"))),
-          acknowledgedRules: S.optional(__S(2820, __c176, 4).pipe(T.Body("acknowledged_rules"))),
-          resolvedRules: S.optional(__S(2820, __c176, 4).pipe(T.Body("resolved_rules"))),
+          startedRules: S.optional(__S(2660, __c166, 4).pipe(T.Body("started_rules"))),
+          acknowledgedRules: S.optional(__S(2660, __c166, 4).pipe(T.Body("acknowledged_rules"))),
+          resolvedRules: S.optional(__S(2660, __c166, 4).pipe(T.Body("resolved_rules"))),
           sampleQueryString: S.optional(S.NullOr(S.String).pipe(T.Body("sample_query_string"))),
           sampleHeaders: S.optional(S.NullOr(S.String).pipe(T.Body("sample_headers"))),
           sampleBody: S.optional(S.NullOr(S.String).pipe(T.Body("sample_body"))),
@@ -23411,12 +23436,12 @@ function __c209(j: number): any {
           updatedAt: S.optional(S.String.pipe(T.Body("updated_at"))),
           teamId: S.optional(S.String.pipe(T.Body("team_id"))),
           teamName: S.optional(S.String.pipe(T.Body("team_name"))),
-          metadata: S.optional(__S(1808, __c113, 0)),
+          metadata: S.optional(__S(1648, __c103, 0)),
         }),
       ).annotate({ identifier: "IncidentsIncomingWebhookIntegration" });
   }
 }
-function __c210(j: number): any {
+function __c209(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -23435,7 +23460,7 @@ function __c210(j: number): any {
       ).annotate({ identifier: "CreateIncidentsJiraIntegrationRequest" });
   }
 }
-function __c211(j: number): any {
+function __c210(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -23452,7 +23477,7 @@ function __c211(j: number): any {
       ).annotate({ identifier: "IncidentsIntegrationAuthorization" });
   }
 }
-function __c212(j: number): any {
+function __c211(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -23471,7 +23496,7 @@ function __c212(j: number): any {
       ).annotate({ identifier: "CreateIncidentsLinearIntegrationRequest" });
   }
 }
-function __c213(j: number): any {
+function __c212(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -23501,15 +23526,15 @@ function __c213(j: number): any {
       ).annotate({ identifier: "CreateIncidentsNewRelicIntegrationRequest" });
   }
 }
-function __c214(j: number): any {
+function __c213(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
         S.Struct({
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
           name: S.optional(S.NullOr(S.String)),
-          recipients: __S(3441, __c215, 1),
-          templates: S.optional(__S(3443, __c215, 3)),
+          recipients: __S(3425, __c214, 1),
+          templates: S.optional(__S(3427, __c214, 3)),
           onIncidentStarted: S.optional(S.Boolean.pipe(T.Body("on_incident_started"))),
           onIncidentAcknowledged: S.optional(S.Boolean.pipe(T.Body("on_incident_acknowledged"))),
           onIncidentResolved: S.optional(S.Boolean.pipe(T.Body("on_incident_resolved"))),
@@ -23531,7 +23556,7 @@ function __c214(j: number): any {
       ).annotate({ identifier: "CreateIncidentsOutgoingEmailIntegrationRequest" });
   }
 }
-function __c215(j: number): any {
+function __c214(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -23540,7 +23565,7 @@ function __c215(j: number): any {
         }),
       ).annotate({ identifier: "CreateIncidentsOutgoingEmailIntegrationRequestRecipientsItem" });
     case 1:
-      return S.Array(__S(3440, __c215, 0));
+      return S.Array(__S(3424, __c214, 0));
     case 2:
       return S.suspend(() =>
         S.Struct({
@@ -23551,14 +23576,14 @@ function __c215(j: number): any {
         }),
       ).annotate({ identifier: "CreateIncidentsOutgoingEmailIntegrationRequestTemplatesItem" });
     case 3:
-      return S.Array(__S(3442, __c215, 2));
+      return S.Array(__S(3426, __c214, 2));
     case 4:
       return S.suspend(() =>
         S.Struct({
           id: S.String,
           name: S.optional(S.NullOr(S.String)),
-          recipients: S.optional(__S(3441, __c215, 1)),
-          templates: S.optional(__S(3443, __c215, 3)),
+          recipients: S.optional(__S(3425, __c214, 1)),
+          templates: S.optional(__S(3427, __c214, 3)),
           onIncidentStarted: S.optional(S.Boolean.pipe(T.Body("on_incident_started"))),
           onIncidentAcknowledged: S.optional(S.Boolean.pipe(T.Body("on_incident_acknowledged"))),
           onIncidentResolved: S.optional(S.Boolean.pipe(T.Body("on_incident_resolved"))),
@@ -23574,7 +23599,7 @@ function __c215(j: number): any {
       ).annotate({ identifier: "IncidentsOutgoingEmailIntegration" });
   }
 }
-function __c216(j: number): any {
+function __c215(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -23601,7 +23626,7 @@ function __c216(j: number): any {
       ).annotate({ identifier: "CreateIncidentsOutgoingPagerdutyIntegrationRequest" });
   }
 }
-function __c217(j: number): any {
+function __c216(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -23619,19 +23644,25 @@ function __c217(j: number): any {
       ).annotate({ identifier: "IncidentsOutgoingPagerDutyIntegration" });
   }
 }
-function __c218(j: number): any {
+function __c217(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
         S.Struct({
-          httpMethod: S.optional(S.String.pipe(T.Body("http_method"))),
-          headersTemplate: S.optional(__S(3521, __c220, 1).pipe(T.Body("headers_template"))),
-          bodyTemplate: S.optional(S.Unknown.pipe(T.Body("body_template"))),
-          authUsername: S.optional(S.String.pipe(T.Body("auth_username"), T.SensitiveValue({}))),
-          authPassword: S.optional(S.String.pipe(T.Body("auth_password"), T.SensitiveValue({}))),
+          httpMethod: S.optional(S.NullOr(S.String).pipe(T.Body("http_method"))),
+          headersTemplate: S.optional(
+            S.NullOr(__S(3505, __c219, 1)).pipe(T.Body("headers_template")),
+          ),
+          bodyTemplate: S.optional(S.NullOr(S.Unknown).pipe(T.Body("body_template"))),
+          authUsername: S.optional(
+            S.NullOr(S.String).pipe(T.Body("auth_username"), T.SensitiveValue({})),
+          ),
+          authPassword: S.optional(
+            S.NullOr(S.String).pipe(T.Body("auth_password"), T.SensitiveValue({})),
+          ),
           defaultBody: S.optional(S.Boolean.pipe(T.Body("default_body"))),
-          setHeaders: S.optional(__S(3521, __c220, 1).pipe(T.Body("set_headers"))),
-          removeHeaders: S.optional(__S(4016, __c251, 0).pipe(T.Body("remove_headers"))),
+          setHeaders: S.optional(__S(3505, __c219, 1).pipe(T.Body("set_headers"))),
+          removeHeaders: S.optional(__S(3664, __c229, 0).pipe(T.Body("remove_headers"))),
         }),
       ).annotate({
         identifier:
@@ -23653,11 +23684,12 @@ function __c218(j: number): any {
           notifyAlongsidePrimaryResponder: S.optional(
             S.Boolean.pipe(T.Body("notify_alongside_primary_responder")),
           ),
+          paused: S.optional(S.Boolean),
           customWebhookTemplateAttributes: S.optional(
-            __S(3488, __c218, 0).pipe(T.Body("custom_webhook_template_attributes")),
+            __S(3472, __c217, 0).pipe(T.Body("custom_webhook_template_attributes")),
           ),
         })
-          .pipe(T.Http({ method: "POST", uri: "/api/v3/outgoing-webhook-integrations", code: 200 }))
+          .pipe(T.Http({ method: "POST", uri: "/api/v4/outgoing-webhook-integrations", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -23669,13 +23701,13 @@ function __c218(j: number): any {
       ).annotate({ identifier: "CreateIncidentsOutgoingWebhookIntegrationRequest" });
   }
 }
-function __c219(j: number): any {
+function __c218(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
         S.Struct({
           customWebhookTemplate: S.optional(
-            __S(3952, __c247, 0).pipe(T.Body("custom_webhook_template")),
+            __S(3616, __c226, 0).pipe(T.Body("custom_webhook_template")),
           ),
         }),
       ).annotate({ identifier: "IncidentsOutgoingWebhookIntegrationRelationships" });
@@ -23698,12 +23730,12 @@ function __c219(j: number): any {
           paused: S.optional(S.Boolean),
           teamId: S.optional(S.String.pipe(T.Body("team_id"))),
           teamName: S.optional(S.String.pipe(T.Body("team_name"))),
-          relationships: S.optional(__S(3504, __c219, 0)),
+          relationships: S.optional(__S(3488, __c218, 0)),
         }),
       ).annotate({ identifier: "IncidentsOutgoingWebhookIntegration" });
   }
 }
-function __c220(j: number): any {
+function __c219(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -23716,10 +23748,10 @@ function __c220(j: number): any {
           "CreateIncidentsOutgoingWebhookIntegrationRequestCustomWebhookTemplateAttributesHeadersTemplateItem",
       });
     case 1:
-      return S.Array(__S(3520, __c220, 0));
+      return S.Array(__S(3504, __c219, 0));
   }
 }
-function __c221(j: number): any {
+function __c220(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -23748,7 +23780,7 @@ function __c221(j: number): any {
       ).annotate({ identifier: "CreateIncidentsPrometheusIntegrationRequest" });
   }
 }
-function __c222(j: number): any {
+function __c221(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -23767,7 +23799,7 @@ function __c222(j: number): any {
       ).annotate({ identifier: "CreateIncidentsSlackIntegrationRequest" });
   }
 }
-function __c223(j: number): any {
+function __c222(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -23791,7 +23823,7 @@ function __c223(j: number): any {
       ).annotate({ identifier: "CreateIncidentsSplunkOnCallIntegrationRequest" });
   }
 }
-function __c224(j: number): any {
+function __c223(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -23809,7 +23841,119 @@ function __c224(j: number): any {
       ).annotate({ identifier: "IncidentsSplunkOnCallIntegration" });
   }
 }
+function __c224(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          id: S.String.pipe(T.Label()),
+          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
+          acknowledgedBy: S.optional(S.String.pipe(T.Body("acknowledged_by"))),
+        })
+          .pipe(T.Http({ method: "POST", uri: "/api/v8/incidents/{id}/acknowledge", code: 200 }))
+          .pipe(
+            T.ResponseEnvelope({
+              kind: "item",
+              path: ["data"],
+              attributes: ["attributes"],
+              id: ["id"],
+            }),
+          ),
+      ).annotate({ identifier: "AcknowledgeIncidentRequest" });
+  }
+}
 function __c225(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          id: S.String,
+          type: S.String,
+        }),
+      ).annotate({ identifier: "IncidentRelationshipsMonitorData" });
+  }
+}
+function __c226(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          data: S.optional(S.NullOr(__S(3600, __c225, 0))),
+        }),
+      ).annotate({ identifier: "IncidentRelationshipsMonitor" });
+  }
+}
+function __c227(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          name: S.optional(S.String),
+          email: S.optional(S.NullOr(S.String)),
+        }),
+      ).annotate({ identifier: "IncidentAcknowledgedBy" });
+  }
+}
+function __c228(j: number): any {
+  switch (j) {
+    case 0:
+      return S.Record(S.String, S.Unknown);
+    case 1:
+      return S.suspend(() =>
+        S.Struct({
+          monitor: S.optional(__S(3616, __c226, 0)),
+          heartbeat: S.optional(__S(3616, __c226, 0)),
+        }),
+      ).annotate({ identifier: "IncidentRelationships" });
+    case 2:
+      return S.suspend(() =>
+        S.Struct({
+          id: S.String,
+          name: S.optional(S.NullOr(S.String)),
+          call: S.optional(S.Boolean),
+          sms: S.optional(S.Boolean),
+          email: S.optional(S.Boolean),
+          push: S.optional(S.Boolean),
+          criticalAlert: S.optional(S.Boolean.pipe(T.Body("critical_alert"))),
+          cause: S.optional(S.NullOr(S.String)),
+          status: S.optional(S.String),
+          shared: S.optional(S.Boolean),
+          escalationPolicyId: S.optional(S.NullOr(S.String).pipe(T.Body("escalation_policy_id"))),
+          incidentGroupId: S.optional(S.NullOr(S.String).pipe(T.Body("incident_group_id"))),
+          url: S.optional(S.NullOr(S.String)),
+          httpMethod: S.optional(S.NullOr(S.String).pipe(T.Body("http_method"))),
+          regions: S.optional(S.NullOr(__S(3664, __c229, 0))),
+          responseContent: S.optional(S.NullOr(S.String).pipe(T.Body("response_content"))),
+          responseOptions: S.optional(S.NullOr(S.String).pipe(T.Body("response_options"))),
+          responseUrl: S.optional(S.NullOr(S.String).pipe(T.Body("response_url"))),
+          screenshotUrl: S.optional(S.NullOr(S.String).pipe(T.Body("screenshot_url"))),
+          originUrl: S.optional(S.NullOr(S.String).pipe(T.Body("origin_url"))),
+          slackChannels: S.optional(__S(3664, __c229, 0).pipe(T.Body("slack_channels"))),
+          startedAt: S.optional(S.NullOr(S.String).pipe(T.Body("started_at"))),
+          acknowledgedAt: S.optional(S.NullOr(S.String).pipe(T.Body("acknowledged_at"))),
+          acknowledgedBy: S.optional(
+            S.NullOr(__S(3632, __c227, 0)).pipe(T.Body("acknowledged_by")),
+          ),
+          resolvedAt: S.optional(S.NullOr(S.String).pipe(T.Body("resolved_at"))),
+          resolvedBy: S.optional(S.NullOr(__S(3632, __c227, 0)).pipe(T.Body("resolved_by"))),
+          domainExpiresAt: S.optional(S.String.pipe(T.Body("domain_expires_at"))),
+          sslCertificateExpiresAt: S.optional(S.String.pipe(T.Body("ssl_certificate_expires_at"))),
+          webUrl: S.optional(S.String.pipe(T.Body("web_url"))),
+          metadata: S.optional(__S(3648, __c228, 0)),
+          teamId: S.optional(S.String.pipe(T.Body("team_id"))),
+          teamName: S.optional(S.String.pipe(T.Body("team_name"))),
+          relationships: S.optional(__S(3649, __c228, 1)),
+        }),
+      ).annotate({ identifier: "Incident" });
+  }
+}
+function __c229(j: number): any {
+  switch (j) {
+    case 0:
+      return S.Array(S.String);
+  }
+}
+function __c230(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -23818,10 +23962,10 @@ function __c225(j: number): any {
           ownerType: S.String.pipe(T.Body("owner_type")),
           ownerId: S.String.pipe(T.Body("owner_id")),
           key: S.String,
-          values: __S(4721, __c295, 1),
+          values: __S(4545, __c284, 1),
           mode: S.optional(S.String),
         })
-          .pipe(T.Http({ method: "POST", uri: "/api/v5/metadata", code: 200 }))
+          .pipe(T.Http({ method: "POST", uri: "/api/v6/metadata", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -23833,7 +23977,7 @@ function __c225(j: number): any {
       ).annotate({ identifier: "CreateMetadataRequest" });
   }
 }
-function __c226(j: number): any {
+function __c231(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -23845,13 +23989,13 @@ function __c226(j: number): any {
     case 1:
       return S.suspend(() =>
         S.Struct({
-          data: S.optional(__S(3616, __c226, 0)),
+          data: S.optional(__S(3696, __c231, 0)),
         }),
       ).annotate({ identifier: "MetadataRelationshipsOwner" });
     case 2:
       return S.suspend(() =>
         S.Struct({
-          owner: S.optional(__S(3617, __c226, 1)),
+          owner: S.optional(__S(3697, __c231, 1)),
         }),
       ).annotate({ identifier: "MetadataRelationships" });
     case 3:
@@ -23861,15 +24005,15 @@ function __c226(j: number): any {
           ownerType: S.optional(S.String.pipe(T.Body("owner_type"))),
           ownerId: S.optional(S.String.pipe(T.Body("owner_id"))),
           key: S.optional(S.String),
-          values: S.optional(__S(4721, __c295, 1)),
+          values: S.optional(__S(4545, __c284, 1)),
           teamId: S.optional(S.String.pipe(T.Body("team_id"))),
           teamName: S.optional(S.String.pipe(T.Body("team_name"))),
-          relationships: S.optional(__S(3618, __c226, 2)),
+          relationships: S.optional(__S(3698, __c231, 2)),
         }),
       ).annotate({ identifier: "Metadata" });
   }
 }
-function __c227(j: number): any {
+function __c232(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -23887,9 +24031,9 @@ function __c227(j: number): any {
           requiredKeyword: S.optional(S.NullOr(S.String).pipe(T.Body("required_keyword"))),
           httpMethod: S.optional(S.String.pipe(T.Body("http_method"))),
           requestBody: S.optional(S.NullOr(S.String).pipe(T.Body("request_body"))),
-          requestHeaders: S.optional(__S(3521, __c220, 1).pipe(T.Body("request_headers"))),
+          requestHeaders: S.optional(__S(3505, __c219, 1).pipe(T.Body("request_headers"))),
           expectedStatusCodes: S.optional(
-            __S(3664, __c229, 0).pipe(T.Body("expected_status_codes")),
+            __S(3728, __c233, 0).pipe(T.Body("expected_status_codes")),
           ),
           followRedirects: S.optional(S.Boolean.pipe(T.Body("follow_redirects"))),
           rememberCookies: S.optional(S.Boolean.pipe(T.Body("remember_cookies"))),
@@ -23900,7 +24044,7 @@ function __c227(j: number): any {
           authPassword: S.optional(
             S.NullOr(S.String).pipe(T.Body("auth_password"), T.SensitiveValue({})),
           ),
-          regions: S.optional(__S(4016, __c251, 0)),
+          regions: S.optional(__S(3664, __c229, 0)),
           ipVersion: S.optional(S.NullOr(S.String).pipe(T.Body("ip_version"))),
           port: S.optional(S.NullOr(S.String)),
           proxyHost: S.optional(
@@ -23922,15 +24066,15 @@ function __c227(j: number): any {
           maintenanceFrom: S.optional(S.NullOr(S.String).pipe(T.Body("maintenance_from"))),
           maintenanceTo: S.optional(S.NullOr(S.String).pipe(T.Body("maintenance_to"))),
           maintenanceTimezone: S.optional(S.NullOr(S.String).pipe(T.Body("maintenance_timezone"))),
-          maintenanceDays: S.optional(__S(4016, __c251, 0).pipe(T.Body("maintenance_days"))),
+          maintenanceDays: S.optional(__S(3664, __c229, 0).pipe(T.Body("maintenance_days"))),
           playwrightScript: S.optional(S.NullOr(S.String).pipe(T.Body("playwright_script"))),
           scenarioName: S.optional(S.String.pipe(T.Body("scenario_name"))),
           environmentVariables: S.optional(
-            __S(3648, __c228, 0).pipe(T.Body("environment_variables")),
+            __S(3729, __c233, 1).pipe(T.Body("environment_variables")),
           ),
-          metadata: S.optional(__S(1808, __c113, 0)),
+          metadata: S.optional(__S(1648, __c103, 0)),
         })
-          .pipe(T.Http({ method: "POST", uri: "/api/v3/monitors", code: 200 }))
+          .pipe(T.Http({ method: "POST", uri: "/api/v6/monitors", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -23942,14 +24086,16 @@ function __c227(j: number): any {
       ).annotate({ identifier: "CreateMonitorRequest" });
   }
 }
-function __c228(j: number): any {
+function __c233(j: number): any {
   switch (j) {
     case 0:
+      return S.Array(S.Number);
+    case 1:
       return S.Record(
         S.String,
         /*@__PURE__*/ S.NullOr(S.String).pipe(/*@__PURE__*/ T.SensitiveValue({})),
       );
-    case 1:
+    case 2:
       return S.suspend(() =>
         S.Struct({
           id: S.optional(S.String),
@@ -23957,18 +24103,18 @@ function __c228(j: number): any {
           value: S.optional(S.String.pipe(T.SensitiveValue({}))),
         }),
       ).annotate({ identifier: "MonitorRequestHeadersItem" });
-    case 2:
-      return S.Array(__S(3649, __c228, 1));
     case 3:
+      return S.Array(__S(3730, __c233, 2));
+    case 4:
       return S.suspend(() =>
         S.Struct({
-          escalationPolicy: S.optional(__S(3952, __c247, 0).pipe(T.Body("escalation_policy"))),
+          escalationPolicy: S.optional(__S(3616, __c226, 0).pipe(T.Body("escalation_policy"))),
           expirationEscalationPolicy: S.optional(
-            __S(3952, __c247, 0).pipe(T.Body("expiration_escalation_policy")),
+            __S(3616, __c226, 0).pipe(T.Body("expiration_escalation_policy")),
           ),
         }),
       ).annotate({ identifier: "MonitorRelationships" });
-    case 4:
+    case 5:
       return S.suspend(() =>
         S.Struct({
           id: S.String,
@@ -23988,9 +24134,9 @@ function __c228(j: number): any {
           requiredKeyword: S.optional(S.NullOr(S.String).pipe(T.Body("required_keyword"))),
           httpMethod: S.optional(S.String.pipe(T.Body("http_method"))),
           requestBody: S.optional(S.NullOr(S.String).pipe(T.Body("request_body"))),
-          requestHeaders: S.optional(__S(3650, __c228, 2).pipe(T.Body("request_headers"))),
+          requestHeaders: S.optional(__S(3731, __c233, 3).pipe(T.Body("request_headers"))),
           expectedStatusCodes: S.optional(
-            __S(3664, __c229, 0).pipe(T.Body("expected_status_codes")),
+            __S(3728, __c233, 0).pipe(T.Body("expected_status_codes")),
           ),
           followRedirects: S.optional(S.Boolean.pipe(T.Body("follow_redirects"))),
           rememberCookies: S.optional(S.Boolean.pipe(T.Body("remember_cookies"))),
@@ -23998,7 +24144,7 @@ function __c228(j: number): any {
           authUsername: S.optional(
             S.NullOr(S.String).pipe(T.Body("auth_username"), T.SensitiveValue({})),
           ),
-          regions: S.optional(__S(4016, __c251, 0)),
+          regions: S.optional(__S(3664, __c229, 0)),
           ipVersion: S.optional(S.NullOr(S.String).pipe(T.Body("ip_version"))),
           port: S.optional(S.NullOr(S.String)),
           proxyHost: S.optional(
@@ -24020,11 +24166,11 @@ function __c228(j: number): any {
           maintenanceFrom: S.optional(S.NullOr(S.String).pipe(T.Body("maintenance_from"))),
           maintenanceTo: S.optional(S.NullOr(S.String).pipe(T.Body("maintenance_to"))),
           maintenanceTimezone: S.optional(S.NullOr(S.String).pipe(T.Body("maintenance_timezone"))),
-          maintenanceDays: S.optional(__S(4016, __c251, 0).pipe(T.Body("maintenance_days"))),
+          maintenanceDays: S.optional(__S(3664, __c229, 0).pipe(T.Body("maintenance_days"))),
           playwrightScript: S.optional(S.NullOr(S.String).pipe(T.Body("playwright_script"))),
           scenarioName: S.optional(S.String.pipe(T.Body("scenario_name"))),
           environmentVariables: S.optional(
-            __S(3648, __c228, 0).pipe(T.Body("environment_variables")),
+            __S(3729, __c233, 1).pipe(T.Body("environment_variables")),
           ),
           status: S.optional(S.String),
           lastCheckedAt: S.optional(S.NullOr(S.String).pipe(T.Body("last_checked_at"))),
@@ -24032,21 +24178,16 @@ function __c228(j: number): any {
           checksVersion: S.optional(S.String.pipe(T.Body("checks_version"))),
           createdAt: S.optional(S.String.pipe(T.Body("created_at"))),
           updatedAt: S.optional(S.String.pipe(T.Body("updated_at"))),
+          webUrl: S.optional(S.String.pipe(T.Body("web_url"))),
           teamId: S.optional(S.String.pipe(T.Body("team_id"))),
           teamName: S.optional(S.String.pipe(T.Body("team_name"))),
-          metadata: S.optional(__S(1808, __c113, 0)),
-          relationships: S.optional(__S(3651, __c228, 3)),
+          metadata: S.optional(__S(1648, __c103, 0)),
+          relationships: S.optional(__S(3732, __c233, 4)),
         }),
       ).annotate({ identifier: "Monitor" });
   }
 }
-function __c229(j: number): any {
-  switch (j) {
-    case 0:
-      return S.Array(S.Number);
-  }
-}
-function __c230(j: number): any {
+function __c234(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -24067,30 +24208,30 @@ function __c230(j: number): any {
       ).annotate({ identifier: "CreateMonitorGroupRequest" });
   }
 }
-function __c231(j: number): any {
+function __c235(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
         S.Struct({
           id: S.String.pipe(T.Label()),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-          users: __S(4016, __c251, 0),
+          users: __S(3664, __c229, 0),
           startsAt: S.String.pipe(T.Body("starts_at")),
           endsAt: S.String.pipe(T.Body("ends_at")),
           override: S.optional(S.Boolean),
         }).pipe(
-          T.Http({ method: "POST", uri: "/api/v3/on-call-schedules/{id}/events", code: 200 }),
+          T.Http({ method: "POST", uri: "/api/v7/on-call-schedules/{id}/events", code: 200 }),
         ),
       ).annotate({ identifier: "CreateOnCallEventRequest" });
   }
 }
-function __c232(j: number): any {
+function __c236(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
         S.Struct({
           id: S.optional(S.String),
-          users: S.optional(__S(4016, __c251, 0)),
+          users: S.optional(__S(3664, __c229, 0)),
           startsAt: S.optional(S.String.pipe(T.Body("starts_at"))),
           endsAt: S.optional(S.String.pipe(T.Body("ends_at"))),
           override: S.optional(S.Boolean),
@@ -24098,14 +24239,14 @@ function __c232(j: number): any {
       ).annotate({ identifier: "OnCallEvent" });
   }
 }
-function __c233(j: number): any {
+function __c237(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
         S.Struct({
           id: S.String.pipe(T.Label()),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-          users: __S(4016, __c251, 0),
+          users: __S(3664, __c229, 0),
           rotationLength: S.Number.pipe(T.Body("rotation_length")),
           rotationInterval: S.String.pipe(T.Body("rotation_interval")),
           startRotationsAt: S.String.pipe(T.Body("start_rotations_at")),
@@ -24113,14 +24254,14 @@ function __c233(j: number): any {
           timezone: S.optional(S.NullOr(S.String)),
           applyFrom: S.optional(S.String.pipe(T.Body("apply_from"))),
           applyFromTimezone: S.optional(S.String.pipe(T.Body("apply_from_timezone"))),
-          workingHours: S.optional(__S(3745, __c234, 1).pipe(T.Body("working_hours"))),
+          workingHours: S.optional(__S(3809, __c238, 1).pipe(T.Body("working_hours"))),
         }).pipe(
-          T.Http({ method: "POST", uri: "/api/v3/on-call-schedules/{id}/rotation", code: 200 }),
+          T.Http({ method: "POST", uri: "/api/v7/on-call-schedules/{id}/rotation", code: 200 }),
         ),
       ).annotate({ identifier: "CreateOnCallRotationRequest" });
   }
 }
-function __c234(j: number): any {
+function __c238(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -24131,25 +24272,25 @@ function __c234(j: number): any {
         }),
       ).annotate({ identifier: "CreateOnCallRotationRequestWorkingHoursItem" });
     case 1:
-      return S.Array(__S(3744, __c234, 0));
+      return S.Array(__S(3808, __c238, 0));
     case 2:
       return S.suspend(() =>
         S.Struct({
           id: S.optional(S.String),
-          users: S.optional(__S(4016, __c251, 0)),
+          users: S.optional(__S(3664, __c229, 0)),
           rotationLength: S.optional(S.Number.pipe(T.Body("rotation_length"))),
           rotationInterval: S.optional(S.String.pipe(T.Body("rotation_interval"))),
           startRotationsAt: S.optional(S.String.pipe(T.Body("start_rotations_at"))),
           endRotationsAt: S.optional(S.String.pipe(T.Body("end_rotations_at"))),
           timezone: S.optional(S.NullOr(S.String)),
           effectiveTimezone: S.optional(S.String.pipe(T.Body("effective_timezone"))),
-          workingHours: S.optional(__S(3745, __c234, 1).pipe(T.Body("working_hours"))),
+          workingHours: S.optional(__S(3809, __c238, 1).pipe(T.Body("working_hours"))),
           teamId: S.optional(S.String.pipe(T.Body("team_id"))),
         }),
       ).annotate({ identifier: "OnCallRotation" });
   }
 }
-function __c235(j: number): any {
+function __c239(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -24159,7 +24300,7 @@ function __c235(j: number): any {
           slackGroupHandle: S.optional(S.NullOr(S.String).pipe(T.Body("slack_group_handle"))),
           useExistingSlackGroup: S.optional(S.Boolean.pipe(T.Body("use_existing_slack_group"))),
         })
-          .pipe(T.Http({ method: "POST", uri: "/api/v3/on-call-schedules", code: 200 }))
+          .pipe(T.Http({ method: "POST", uri: "/api/v7/on-call-schedules", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -24171,7 +24312,7 @@ function __c235(j: number): any {
       ).annotate({ identifier: "CreateOnCallScheduleRequest" });
   }
 }
-function __c236(j: number): any {
+function __c240(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -24183,7 +24324,7 @@ function __c236(j: number): any {
         }),
       ).annotate({ identifier: "OnCallScheduleSlackGroupsItemUnconnectedUsersItem" });
     case 1:
-      return S.Array(__S(3776, __c236, 0));
+      return S.Array(__S(3840, __c240, 0));
     case 2:
       return S.suspend(() =>
         S.Struct({
@@ -24191,11 +24332,11 @@ function __c236(j: number): any {
           slackWorkspaceName: S.optional(S.String.pipe(T.Body("slack_workspace_name"))),
           status: S.optional(S.String),
           error: S.optional(S.NullOr(S.String)),
-          unconnectedUsers: S.optional(__S(3777, __c236, 1).pipe(T.Body("unconnected_users"))),
+          unconnectedUsers: S.optional(__S(3841, __c240, 1).pipe(T.Body("unconnected_users"))),
         }),
       ).annotate({ identifier: "OnCallScheduleSlackGroupsItem" });
     case 3:
-      return S.Array(__S(3778, __c236, 2));
+      return S.Array(__S(3842, __c240, 2));
     case 4:
       return S.suspend(() =>
         S.Struct({
@@ -24203,13 +24344,13 @@ function __c236(j: number): any {
           firstName: S.optional(S.NullOr(S.String).pipe(T.Body("first_name"))),
           lastName: S.optional(S.NullOr(S.String).pipe(T.Body("last_name"))),
           email: S.optional(S.String),
-          phoneNumbers: S.optional(__S(4016, __c251, 0).pipe(T.Body("phone_numbers"))),
+          phoneNumbers: S.optional(__S(3664, __c229, 0).pipe(T.Body("phone_numbers"))),
           onHoliday: S.optional(S.Boolean.pipe(T.Body("on_holiday"))),
           holidayEndsAt: S.optional(S.NullOr(S.String).pipe(T.Body("holiday_ends_at"))),
         }),
       ).annotate({ identifier: "OnCallScheduleShiftsItemUsersItem" });
     case 5:
-      return S.Array(__S(3780, __c236, 4));
+      return S.Array(__S(3844, __c240, 4));
     case 6:
       return S.suspend(() =>
         S.Struct({
@@ -24217,15 +24358,15 @@ function __c236(j: number): any {
           endsAt: S.optional(S.String.pipe(T.Body("ends_at"))),
           override: S.optional(S.Boolean),
           overrideId: S.optional(S.NullOr(S.String).pipe(T.Body("override_id"))),
-          users: S.optional(__S(3781, __c236, 5)),
+          users: S.optional(__S(3845, __c240, 5)),
         }),
       ).annotate({ identifier: "OnCallScheduleShiftsItem" });
     case 7:
-      return S.Array(__S(3782, __c236, 6));
+      return S.Array(__S(3846, __c240, 6));
     case 8:
       return S.suspend(() =>
         S.Struct({
-          onCallUsers: S.optional(__S(3793, __c237, 1).pipe(T.Body("on_call_users"))),
+          onCallUsers: S.optional(__S(3857, __c241, 1).pipe(T.Body("on_call_users"))),
         }),
       ).annotate({ identifier: "OnCallScheduleRelationships" });
     case 9:
@@ -24236,28 +24377,29 @@ function __c236(j: number): any {
           defaultSchedule: S.optional(S.Boolean.pipe(T.Body("default_schedule"))),
           slackGroupHandle: S.optional(S.NullOr(S.String).pipe(T.Body("slack_group_handle"))),
           useExistingSlackGroup: S.optional(S.Boolean.pipe(T.Body("use_existing_slack_group"))),
-          slackGroups: S.optional(__S(3779, __c236, 3).pipe(T.Body("slack_groups"))),
-          shifts: S.optional(__S(3783, __c236, 7)),
+          slackGroups: S.optional(__S(3843, __c240, 3).pipe(T.Body("slack_groups"))),
+          shifts: S.optional(__S(3847, __c240, 7)),
+          webUrl: S.optional(S.String.pipe(T.Body("web_url"))),
           teamId: S.optional(S.String.pipe(T.Body("team_id"))),
           teamName: S.optional(S.String.pipe(T.Body("team_name"))),
-          relationships: S.optional(__S(3784, __c236, 8)),
+          relationships: S.optional(__S(3848, __c240, 8)),
         }),
       ).annotate({ identifier: "OnCallSchedule" });
   }
 }
-function __c237(j: number): any {
+function __c241(j: number): any {
   switch (j) {
     case 0:
-      return S.Array(__S(3936, __c246, 0));
+      return S.Array(__S(3600, __c225, 0));
     case 1:
       return S.suspend(() =>
         S.Struct({
-          data: S.optional(__S(3792, __c237, 0)),
+          data: S.optional(__S(3856, __c241, 0)),
         }),
       ).annotate({ identifier: "OnCallScheduleRelationshipsOnCallUsers" });
   }
 }
-function __c238(j: number): any {
+function __c242(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -24283,7 +24425,7 @@ function __c238(j: number): any {
       ).annotate({ identifier: "CreateSeverityRequest" });
   }
 }
-function __c239(j: number): any {
+function __c243(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -24302,7 +24444,7 @@ function __c239(j: number): any {
       ).annotate({ identifier: "Severity" });
   }
 }
-function __c240(j: number): any {
+function __c244(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -24323,7 +24465,7 @@ function __c240(j: number): any {
       ).annotate({ identifier: "CreateSeverityGroupRequest" });
   }
 }
-function __c241(j: number): any {
+function __c245(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -24374,10 +24516,10 @@ function __c241(j: number): any {
           announcementEmbedCss: S.optional(
             S.NullOr(S.String).pipe(T.Body("announcement_embed_css")),
           ),
-          navigationLinks: S.optional(__S(3873, __c242, 1).pipe(T.Body("navigation_links"))),
-          ipAllowlist: S.optional(__S(4016, __c251, 0).pipe(T.Body("ip_allowlist"))),
+          navigationLinks: S.optional(__S(3937, __c246, 1).pipe(T.Body("navigation_links"))),
+          ipAllowlist: S.optional(__S(3664, __c229, 0).pipe(T.Body("ip_allowlist"))),
         })
-          .pipe(T.Http({ method: "POST", uri: "/api/v5/status-pages", code: 200 }))
+          .pipe(T.Http({ method: "POST", uri: "/api/v8/status-pages", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -24389,7 +24531,7 @@ function __c241(j: number): any {
       ).annotate({ identifier: "CreateStatusPageRequest" });
   }
 }
-function __c242(j: number): any {
+function __c246(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -24399,19 +24541,19 @@ function __c242(j: number): any {
         }),
       ).annotate({ identifier: "CreateStatusPageRequestNavigationLinksItem" });
     case 1:
-      return S.Array(__S(3872, __c242, 0));
+      return S.Array(__S(3936, __c246, 0));
   }
 }
-function __c243(j: number): any {
+function __c247(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
         S.Struct({
           id: S.optional(S.String),
           resourceType: S.optional(S.String.pipe(T.Body("resource_type"))),
-          resourceId: S.optional(S.String.pipe(T.Body("resource_id"))),
+          resourceId: S.optional(S.NullOr(S.String).pipe(T.Body("resource_id"))),
           catalogReference: S.optional(
-            S.NullOr(__S(3904, __c244, 0)).pipe(T.Body("catalog_reference")),
+            S.NullOr(__S(3968, __c248, 0)).pipe(T.Body("catalog_reference")),
           ),
           chartId: S.optional(S.NullOr(S.String).pipe(T.Body("chart_id"))),
           publicName: S.optional(S.String.pipe(T.Body("public_name"))),
@@ -24419,26 +24561,26 @@ function __c243(j: number): any {
           widgetType: S.optional(S.String.pipe(T.Body("widget_type"))),
           markAsDownFor: S.optional(S.String.pipe(T.Body("mark_as_down_for"))),
           markAsDownMetadataRule: S.optional(
-            __S(3905, __c244, 1).pipe(T.Body("mark_as_down_metadata_rule")),
+            __S(3969, __c248, 1).pipe(T.Body("mark_as_down_metadata_rule")),
           ),
           markAsDegradedFor: S.optional(S.String.pipe(T.Body("mark_as_degraded_for"))),
           markAsDegradedMetadataRule: S.optional(
-            __S(3905, __c244, 1).pipe(T.Body("mark_as_degraded_metadata_rule")),
+            __S(3969, __c248, 1).pipe(T.Body("mark_as_degraded_metadata_rule")),
           ),
         }),
       ).annotate({ identifier: "StatusPageSectionsItemResourcesItem" });
     case 1:
-      return S.Array(__S(3888, __c243, 0));
+      return S.Array(__S(3952, __c247, 0));
     case 2:
       return S.suspend(() =>
         S.Struct({
           id: S.optional(S.String),
           name: S.optional(S.NullOr(S.String)),
-          resources: S.optional(__S(3889, __c243, 1)),
+          resources: S.optional(__S(3953, __c247, 1)),
         }),
       ).annotate({ identifier: "StatusPageSectionsItem" });
     case 3:
-      return S.Array(__S(3890, __c243, 2));
+      return S.Array(__S(3954, __c247, 2));
     case 4:
       return S.suspend(() =>
         S.Struct({
@@ -24485,9 +24627,9 @@ function __c243(j: number): any {
           announcementEmbedCss: S.optional(
             S.NullOr(S.String).pipe(T.Body("announcement_embed_css")),
           ),
-          navigationLinks: S.optional(__S(3873, __c242, 1).pipe(T.Body("navigation_links"))),
-          ipAllowlist: S.optional(__S(4016, __c251, 0).pipe(T.Body("ip_allowlist"))),
-          sections: S.optional(__S(3891, __c243, 3)),
+          navigationLinks: S.optional(__S(3937, __c246, 1).pipe(T.Body("navigation_links"))),
+          ipAllowlist: S.optional(__S(3664, __c229, 0).pipe(T.Body("ip_allowlist"))),
+          sections: S.optional(__S(3955, __c247, 3)),
           aggregateState: S.optional(S.String.pipe(T.Body("aggregate_state"))),
           publicUrl: S.optional(S.String.pipe(T.Body("public_url"))),
           createdAt: S.optional(S.String.pipe(T.Body("created_at"))),
@@ -24496,140 +24638,25 @@ function __c243(j: number): any {
       ).annotate({ identifier: "StatusPage" });
   }
 }
-function __c244(j: number): any {
+function __c248(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
         S.Struct({
           key: S.optional(S.String),
-          value: S.optional(__S(4944, __c309, 0)),
+          value: S.optional(__S(4752, __c297, 0)),
         }),
       ).annotate({ identifier: "StatusPageSectionsItemResourcesItemCatalogReference" });
     case 1:
       return S.suspend(() =>
         S.Struct({
           key: S.optional(S.String),
-          values: S.optional(__S(4945, __c309, 1)),
+          values: S.optional(__S(4753, __c297, 1)),
         }),
       ).annotate({ identifier: "StatusPageSectionsItemResourcesItemMarkAsDownMetadataRule" });
   }
 }
-function __c245(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          id: S.String.pipe(T.Label()),
-          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-          acknowledgedBy: S.optional(S.String.pipe(T.Body("acknowledged_by"))),
-        })
-          .pipe(T.Http({ method: "POST", uri: "/api/v6/incidents/{id}/acknowledge", code: 200 }))
-          .pipe(
-            T.ResponseEnvelope({
-              kind: "item",
-              path: ["data"],
-              attributes: ["attributes"],
-              id: ["id"],
-            }),
-          ),
-      ).annotate({ identifier: "AcknowledgeIncidentRequest" });
-  }
-}
-function __c246(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          id: S.String,
-          type: S.String,
-        }),
-      ).annotate({ identifier: "IncidentRelationshipsMonitorData" });
-  }
-}
-function __c247(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          data: S.optional(S.NullOr(__S(3936, __c246, 0))),
-        }),
-      ).annotate({ identifier: "IncidentRelationshipsMonitor" });
-  }
-}
-function __c248(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          name: S.optional(S.String),
-          email: S.optional(S.NullOr(S.String)),
-        }),
-      ).annotate({ identifier: "IncidentAcknowledgedBy" });
-  }
-}
 function __c249(j: number): any {
-  switch (j) {
-    case 0:
-      return S.Record(S.String, S.Unknown);
-  }
-}
-function __c250(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          monitor: S.optional(__S(3952, __c247, 0)),
-          heartbeat: S.optional(__S(3952, __c247, 0)),
-        }),
-      ).annotate({ identifier: "IncidentRelationships" });
-    case 1:
-      return S.suspend(() =>
-        S.Struct({
-          id: S.String,
-          name: S.optional(S.NullOr(S.String)),
-          call: S.optional(S.Boolean),
-          sms: S.optional(S.Boolean),
-          email: S.optional(S.Boolean),
-          push: S.optional(S.Boolean),
-          criticalAlert: S.optional(S.Boolean.pipe(T.Body("critical_alert"))),
-          cause: S.optional(S.NullOr(S.String)),
-          status: S.optional(S.String),
-          shared: S.optional(S.Boolean),
-          escalationPolicyId: S.optional(S.NullOr(S.String).pipe(T.Body("escalation_policy_id"))),
-          incidentGroupId: S.optional(S.NullOr(S.String).pipe(T.Body("incident_group_id"))),
-          url: S.optional(S.NullOr(S.String)),
-          httpMethod: S.optional(S.NullOr(S.String).pipe(T.Body("http_method"))),
-          regions: S.optional(S.NullOr(__S(4016, __c251, 0))),
-          responseContent: S.optional(S.NullOr(S.String).pipe(T.Body("response_content"))),
-          responseOptions: S.optional(S.NullOr(S.String).pipe(T.Body("response_options"))),
-          responseUrl: S.optional(S.NullOr(S.String).pipe(T.Body("response_url"))),
-          screenshotUrl: S.optional(S.NullOr(S.String).pipe(T.Body("screenshot_url"))),
-          originUrl: S.optional(S.NullOr(S.String).pipe(T.Body("origin_url"))),
-          slackChannels: S.optional(__S(4016, __c251, 0).pipe(T.Body("slack_channels"))),
-          startedAt: S.optional(S.NullOr(S.String).pipe(T.Body("started_at"))),
-          acknowledgedAt: S.optional(S.NullOr(S.String).pipe(T.Body("acknowledged_at"))),
-          acknowledgedBy: S.optional(
-            S.NullOr(__S(3968, __c248, 0)).pipe(T.Body("acknowledged_by")),
-          ),
-          resolvedAt: S.optional(S.NullOr(S.String).pipe(T.Body("resolved_at"))),
-          resolvedBy: S.optional(S.NullOr(__S(3968, __c248, 0)).pipe(T.Body("resolved_by"))),
-          domainExpiresAt: S.optional(S.String.pipe(T.Body("domain_expires_at"))),
-          sslCertificateExpiresAt: S.optional(S.String.pipe(T.Body("ssl_certificate_expires_at"))),
-          metadata: S.optional(__S(3984, __c249, 0)),
-          teamId: S.optional(S.String.pipe(T.Body("team_id"))),
-          teamName: S.optional(S.String.pipe(T.Body("team_name"))),
-          relationships: S.optional(__S(4000, __c250, 0)),
-        }),
-      ).annotate({ identifier: "Incident" });
-  }
-}
-function __c251(j: number): any {
-  switch (j) {
-    case 0:
-      return S.Array(S.String);
-  }
-}
-function __c252(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -24639,7 +24666,7 @@ function __c252(j: number): any {
           name: S.String,
           sortIndex: S.optional(S.NullOr(S.Number).pipe(T.Body("sort_index"))),
         })
-          .pipe(T.Http({ method: "POST", uri: "/api/v2/status-page-groups", code: 200 }))
+          .pipe(T.Http({ method: "POST", uri: "/api/v3/status-page-groups", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -24651,7 +24678,7 @@ function __c252(j: number): any {
       ).annotate({ identifier: "CreateStatusPageGroupRequest" });
   }
 }
-function __c253(j: number): any {
+function __c250(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -24665,7 +24692,44 @@ function __c253(j: number): any {
       ).annotate({ identifier: "StatusPageGroup" });
   }
 }
-function __c254(j: number): any {
+function __c251(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          id: S.String.pipe(T.Label()),
+          from: S.optional(S.String.pipe(T.Query())),
+          to: S.optional(S.String.pipe(T.Query())),
+          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
+        })
+          .pipe(T.Http({ method: "GET", uri: "/api/v5/heartbeats/{id}/availability", code: 200 }))
+          .pipe(
+            T.ResponseEnvelope({
+              kind: "item",
+              path: ["data"],
+              attributes: ["attributes"],
+              id: ["id"],
+            }),
+          ),
+      ).annotate({ identifier: "AvailabilityHeartbeatRequest" });
+  }
+}
+function __c252(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          id: S.String,
+          availability: S.optional(S.Number),
+          totalDowntime: S.optional(S.Number.pipe(T.Body("total_downtime"))),
+          numberOfIncidents: S.optional(S.Number.pipe(T.Body("number_of_incidents"))),
+          longestIncident: S.optional(S.Number.pipe(T.Body("longest_incident"))),
+          averageIncident: S.optional(S.Number.pipe(T.Body("average_incident"))),
+        }),
+      ).annotate({ identifier: "AvailabilityHeartbeatResponse" });
+  }
+}
+function __c253(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -24673,10 +24737,10 @@ function __c254(j: number): any {
           statusPageId: S.String.pipe(T.Label("status_page_id")),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
           statusPageSectionId: S.optional(S.String.pipe(T.Body("status_page_section_id"))),
-          resourceId: S.optional(S.String.pipe(T.Body("resource_id"))),
+          resourceId: S.optional(S.NullOr(S.String).pipe(T.Body("resource_id"))),
           resourceType: S.String.pipe(T.Body("resource_type")),
           catalogReference: S.optional(
-            S.NullOr(__S(3904, __c244, 0)).pipe(T.Body("catalog_reference")),
+            S.NullOr(__S(3968, __c248, 0)).pipe(T.Body("catalog_reference")),
           ),
           chartId: S.optional(S.NullOr(S.String).pipe(T.Body("chart_id"))),
           publicName: S.String.pipe(T.Body("public_name")),
@@ -24687,17 +24751,17 @@ function __c254(j: number): any {
           fixedPosition: S.optional(S.Boolean.pipe(T.Body("fixed_position"))),
           markAsDownFor: S.optional(S.String.pipe(T.Body("mark_as_down_for"))),
           markAsDownMetadataRule: S.optional(
-            __S(3905, __c244, 1).pipe(T.Body("mark_as_down_metadata_rule")),
+            __S(3969, __c248, 1).pipe(T.Body("mark_as_down_metadata_rule")),
           ),
           markAsDegradedFor: S.optional(S.String.pipe(T.Body("mark_as_degraded_for"))),
           markAsDegradedMetadataRule: S.optional(
-            __S(3905, __c244, 1).pipe(T.Body("mark_as_degraded_metadata_rule")),
+            __S(3969, __c248, 1).pipe(T.Body("mark_as_degraded_metadata_rule")),
           ),
         })
           .pipe(
             T.Http({
               method: "POST",
-              uri: "/api/v4/status-pages/{status_page_id}/resources",
+              uri: "/api/v6/status-pages/{status_page_id}/resources",
               code: 200,
             }),
           )
@@ -24712,7 +24776,7 @@ function __c254(j: number): any {
       ).annotate({ identifier: "CreateStatusPageResourceRequest" });
   }
 }
-function __c255(j: number): any {
+function __c254(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -24720,20 +24784,21 @@ function __c255(j: number): any {
           day: S.optional(S.String),
           status: S.optional(S.String),
           downtimeDuration: S.optional(S.Number.pipe(T.Body("downtime_duration"))),
+          degradedDuration: S.optional(S.Number.pipe(T.Body("degraded_duration"))),
           maintenanceDuration: S.optional(S.Number.pipe(T.Body("maintenance_duration"))),
         }),
       ).annotate({ identifier: "StatusPageResourceStatusHistoryItem" });
     case 1:
-      return S.Array(__S(4080, __c255, 0));
+      return S.Array(__S(4064, __c254, 0));
     case 2:
       return S.suspend(() =>
         S.Struct({
           id: S.String,
           statusPageSectionId: S.optional(S.String.pipe(T.Body("status_page_section_id"))),
-          resourceId: S.optional(S.String.pipe(T.Body("resource_id"))),
+          resourceId: S.optional(S.NullOr(S.String).pipe(T.Body("resource_id"))),
           resourceType: S.optional(S.String.pipe(T.Body("resource_type"))),
           catalogReference: S.optional(
-            S.NullOr(__S(3904, __c244, 0)).pipe(T.Body("catalog_reference")),
+            S.NullOr(__S(3968, __c248, 0)).pipe(T.Body("catalog_reference")),
           ),
           chartId: S.optional(S.NullOr(S.String).pipe(T.Body("chart_id"))),
           publicName: S.optional(S.String.pipe(T.Body("public_name"))),
@@ -24743,21 +24808,21 @@ function __c255(j: number): any {
           position: S.optional(S.Number),
           markAsDownFor: S.optional(S.String.pipe(T.Body("mark_as_down_for"))),
           markAsDownMetadataRule: S.optional(
-            __S(3905, __c244, 1).pipe(T.Body("mark_as_down_metadata_rule")),
+            __S(3969, __c248, 1).pipe(T.Body("mark_as_down_metadata_rule")),
           ),
           markAsDegradedFor: S.optional(S.String.pipe(T.Body("mark_as_degraded_for"))),
           markAsDegradedMetadataRule: S.optional(
-            __S(3905, __c244, 1).pipe(T.Body("mark_as_degraded_metadata_rule")),
+            __S(3969, __c248, 1).pipe(T.Body("mark_as_degraded_metadata_rule")),
           ),
           availability: S.optional(S.Number),
           status: S.optional(S.String),
           ongoingIncidentIds: S.optional(__S(3664, __c229, 0).pipe(T.Body("ongoing_incident_ids"))),
-          statusHistory: S.optional(__S(4081, __c255, 1).pipe(T.Body("status_history"))),
+          statusHistory: S.optional(__S(4065, __c254, 1).pipe(T.Body("status_history"))),
         }),
       ).annotate({ identifier: "StatusPageResource" });
   }
 }
-function __c256(j: number): any {
+function __c255(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -24771,7 +24836,7 @@ function __c256(j: number): any {
           .pipe(
             T.Http({
               method: "POST",
-              uri: "/api/v2/status-pages/{status_page_id}/sections",
+              uri: "/api/v3/status-pages/{status_page_id}/sections",
               code: 200,
             }),
           )
@@ -24786,7 +24851,7 @@ function __c256(j: number): any {
       ).annotate({ identifier: "CreateStatusPageSectionRequest" });
   }
 }
-function __c257(j: number): any {
+function __c256(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -24794,12 +24859,12 @@ function __c257(j: number): any {
           id: S.String,
           name: S.optional(S.NullOr(S.String)),
           position: S.optional(S.Number),
-          statusPageId: S.optional(S.Number.pipe(T.Body("status_page_id"))),
+          statusPageId: S.optional(S.String.pipe(T.Body("status_page_id"))),
         }),
       ).annotate({ identifier: "StatusPageSection" });
   }
 }
-function __c258(j: number): any {
+function __c257(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -24808,13 +24873,13 @@ function __c258(j: number): any {
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
           email: S.String,
           statusPageResourceIds: S.optional(
-            __S(4016, __c251, 0).pipe(T.Body("status_page_resource_ids")),
+            __S(3664, __c229, 0).pipe(T.Body("status_page_resource_ids")),
           ),
         })
           .pipe(
             T.Http({
               method: "POST",
-              uri: "/api/v2/status-pages/{status_page_id}/subscribers",
+              uri: "/api/v3/status-pages/{status_page_id}/subscribers",
               code: 200,
             }),
           )
@@ -24829,13 +24894,13 @@ function __c258(j: number): any {
       ).annotate({ identifier: "CreateStatusPageSubscriberRequest" });
   }
 }
-function __c259(j: number): any {
+function __c258(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
         S.Struct({
           id: S.String,
-          statusPageId: S.optional(S.Number.pipe(T.Body("status_page_id"))),
+          statusPageId: S.optional(S.String.pipe(T.Body("status_page_id"))),
           email: S.optional(S.String),
           statusPageResourceIds: S.optional(
             __S(3664, __c229, 0).pipe(T.Body("status_page_resource_ids")),
@@ -24847,7 +24912,7 @@ function __c259(j: number): any {
       ).annotate({ identifier: "StatusPageSubscriber" });
   }
 }
-function __c260(j: number): any {
+function __c259(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -24858,7 +24923,7 @@ function __c260(j: number): any {
           reportType: S.optional(S.String.pipe(T.Body("report_type"))),
           startsAt: S.optional(S.String.pipe(T.Body("starts_at"))),
           endsAt: S.optional(S.NullOr(S.String).pipe(T.Body("ends_at"))),
-          affectedResources: S.optional(__S(4193, __c262, 1).pipe(T.Body("affected_resources"))),
+          affectedResources: S.optional(__S(4177, __c261, 1).pipe(T.Body("affected_resources"))),
           message: S.String,
           publishedAt: S.optional(S.String.pipe(T.Body("published_at"))),
           notifySubscribers: S.optional(S.Boolean.pipe(T.Body("notify_subscribers"))),
@@ -24866,7 +24931,7 @@ function __c260(j: number): any {
           .pipe(
             T.Http({
               method: "POST",
-              uri: "/api/v2/status-pages/{status_page_id}/status-reports",
+              uri: "/api/v4/status-pages/{status_page_id}/status-reports",
               code: 200,
             }),
           )
@@ -24881,31 +24946,31 @@ function __c260(j: number): any {
       ).annotate({ identifier: "CreateStatusReportRequest" });
   }
 }
-function __c261(j: number): any {
+function __c260(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
         S.Struct({
-          statusUpdates: S.optional(__S(3793, __c237, 1).pipe(T.Body("status_updates"))),
+          statusUpdates: S.optional(__S(3857, __c241, 1).pipe(T.Body("status_updates"))),
         }),
       ).annotate({ identifier: "StatusReportRelationships" });
     case 1:
       return S.suspend(() =>
         S.Struct({
           id: S.String,
-          statusPageId: S.optional(S.Number.pipe(T.Body("status_page_id"))),
+          statusPageId: S.optional(S.String.pipe(T.Body("status_page_id"))),
           title: S.optional(S.String),
           reportType: S.optional(S.String.pipe(T.Body("report_type"))),
           startsAt: S.optional(S.String.pipe(T.Body("starts_at"))),
           endsAt: S.optional(S.NullOr(S.String).pipe(T.Body("ends_at"))),
-          affectedResources: S.optional(__S(4193, __c262, 1).pipe(T.Body("affected_resources"))),
+          affectedResources: S.optional(__S(4177, __c261, 1).pipe(T.Body("affected_resources"))),
           aggregateState: S.optional(S.String.pipe(T.Body("aggregate_state"))),
-          relationships: S.optional(__S(4176, __c261, 0)),
+          relationships: S.optional(__S(4160, __c260, 0)),
         }),
       ).annotate({ identifier: "StatusReport" });
   }
 }
-function __c262(j: number): any {
+function __c261(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -24915,10 +24980,10 @@ function __c262(j: number): any {
         }),
       ).annotate({ identifier: "CreateStatusReportRequestAffectedResourcesItem" });
     case 1:
-      return S.Array(__S(4192, __c262, 0));
+      return S.Array(__S(4176, __c261, 0));
   }
 }
-function __c263(j: number): any {
+function __c262(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -24927,14 +24992,14 @@ function __c263(j: number): any {
           statusReportId: S.String.pipe(T.Label("status_report_id")),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
           message: S.String,
-          affectedResources: S.optional(__S(4193, __c262, 1).pipe(T.Body("affected_resources"))),
+          affectedResources: S.optional(__S(4177, __c261, 1).pipe(T.Body("affected_resources"))),
           publishedAt: S.optional(S.String.pipe(T.Body("published_at"))),
           notifySubscribers: S.optional(S.Boolean.pipe(T.Body("notify_subscribers"))),
         })
           .pipe(
             T.Http({
               method: "POST",
-              uri: "/api/v2/status-pages/{status_page_id}/status-reports/{status_report_id}/status-updates",
+              uri: "/api/v4/status-pages/{status_page_id}/status-reports/{status_report_id}/status-updates",
               code: 200,
             }),
           )
@@ -24949,15 +25014,15 @@ function __c263(j: number): any {
       ).annotate({ identifier: "CreateStatusUpdateRequest" });
   }
 }
-function __c264(j: number): any {
+function __c263(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
         S.Struct({
           id: S.String,
-          statusReportId: S.optional(S.Number.pipe(T.Body("status_report_id"))),
+          statusReportId: S.optional(S.String.pipe(T.Body("status_report_id"))),
           message: S.optional(S.String),
-          affectedResources: S.optional(__S(4193, __c262, 1).pipe(T.Body("affected_resources"))),
+          affectedResources: S.optional(__S(4177, __c261, 1).pipe(T.Body("affected_resources"))),
           publishedAt: S.optional(S.String.pipe(T.Body("published_at"))),
           publishedAtTimezone: S.optional(S.NullOr(S.String).pipe(T.Body("published_at_timezone"))),
           notifySubscribers: S.optional(S.Boolean.pipe(T.Body("notify_subscribers"))),
@@ -24965,7 +25030,7 @@ function __c264(j: number): any {
       ).annotate({ identifier: "StatusUpdate" });
   }
 }
-function __c265(j: number): any {
+function __c264(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -24976,14 +25041,14 @@ function __c265(j: number): any {
         }).pipe(
           T.Http({
             method: "DELETE",
-            uri: "/api/v2/status-pages/{status_page_id}/subscribers",
+            uri: "/api/v3/status-pages/{status_page_id}/subscribers",
             code: 200,
           }),
         ),
       ).annotate({ identifier: "DeleteByEmailStatusPageSubscriberRequest" });
   }
 }
-function __c266(j: number): any {
+function __c265(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -25001,7 +25066,7 @@ function __c266(j: number): any {
       ).annotate({ identifier: "DeleteCatalogAttributeRequest" });
   }
 }
-function __c267(j: number): any {
+function __c266(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -25019,7 +25084,7 @@ function __c267(j: number): any {
       ).annotate({ identifier: "DeleteCatalogRecordRequest" });
   }
 }
-function __c268(j: number): any {
+function __c267(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -25028,6 +25093,17 @@ function __c268(j: number): any {
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
         }).pipe(T.Http({ method: "DELETE", uri: "/api/v3/catalog/relations/{id}", code: 200 })),
       ).annotate({ identifier: "DeleteCatalogRelationRequest" });
+  }
+}
+function __c268(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          id: S.String.pipe(T.Label()),
+          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
+        }).pipe(T.Http({ method: "DELETE", uri: "/api/v7/escalation-policies/{id}", code: 200 })),
+      ).annotate({ identifier: "DeleteEscalationPolicyRequest" });
   }
 }
 function __c269(j: number): any {
@@ -25040,7 +25116,7 @@ function __c269(j: number): any {
           to: S.optional(S.String.pipe(T.Query())),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
         })
-          .pipe(T.Http({ method: "GET", uri: "/api/v3/heartbeats/{id}/availability", code: 200 }))
+          .pipe(T.Http({ method: "GET", uri: "/api/v6/monitors/{id}/sla", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -25049,36 +25125,10 @@ function __c269(j: number): any {
               id: ["id"],
             }),
           ),
-      ).annotate({ identifier: "AvailabilityHeartbeatRequest" });
+      ).annotate({ identifier: "AvailabilityMonitorRequest" });
   }
 }
 function __c270(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          id: S.String,
-          availability: S.optional(S.Number),
-          totalDowntime: S.optional(S.Number.pipe(T.Body("total_downtime"))),
-          numberOfIncidents: S.optional(S.Number.pipe(T.Body("number_of_incidents"))),
-          longestIncident: S.optional(S.Number.pipe(T.Body("longest_incident"))),
-          averageIncident: S.optional(S.Number.pipe(T.Body("average_incident"))),
-        }),
-      ).annotate({ identifier: "AvailabilityHeartbeatResponse" });
-  }
-}
-function __c271(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          id: S.String.pipe(T.Label()),
-          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-        }).pipe(T.Http({ method: "DELETE", uri: "/api/v5/escalation-policies/{id}", code: 200 })),
-      ).annotate({ identifier: "DeleteEscalationPolicyRequest" });
-  }
-}
-function __c272(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -25091,18 +25141,18 @@ function __c272(j: number): any {
       ).annotate({ identifier: "DeleteEscalationPolicyGroupRequest" });
   }
 }
-function __c273(j: number): any {
+function __c271(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
         S.Struct({
           id: S.String.pipe(T.Label()),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-        }).pipe(T.Http({ method: "DELETE", uri: "/api/v3/heartbeats/{id}", code: 200 })),
+        }).pipe(T.Http({ method: "DELETE", uri: "/api/v5/heartbeats/{id}", code: 200 })),
       ).annotate({ identifier: "DeleteHeartbeatRequest" });
   }
 }
-function __c274(j: number): any {
+function __c272(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -25113,7 +25163,7 @@ function __c274(j: number): any {
       ).annotate({ identifier: "DeleteHeartbeatGroupRequest" });
   }
 }
-function __c275(j: number): any {
+function __c273(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -25123,18 +25173,18 @@ function __c275(j: number): any {
       ).annotate({ identifier: "DeleteHolidayModeRequest" });
   }
 }
-function __c276(j: number): any {
+function __c274(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
         S.Struct({
           id: S.String.pipe(T.Label()),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-        }).pipe(T.Http({ method: "DELETE", uri: "/api/v6/incidents/{id}", code: 200 })),
+        }).pipe(T.Http({ method: "DELETE", uri: "/api/v8/incidents/{id}", code: 200 })),
       ).annotate({ identifier: "DeleteIncidentRequest" });
   }
 }
-function __c277(j: number): any {
+function __c275(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -25145,14 +25195,14 @@ function __c277(j: number): any {
         }).pipe(
           T.Http({
             method: "DELETE",
-            uri: "/api/v6/incidents/{incident_id}/comments/{id}",
+            uri: "/api/v8/incidents/{incident_id}/comments/{id}",
             code: 200,
           }),
         ),
       ).annotate({ identifier: "DeleteIncidentCommentRequest" });
   }
 }
-function __c278(j: number): any {
+function __c276(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -25165,7 +25215,7 @@ function __c278(j: number): any {
       ).annotate({ identifier: "DeleteIncidentsAmazonSnsIntegrationRequest" });
   }
 }
-function __c279(j: number): any {
+function __c277(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -25178,7 +25228,7 @@ function __c279(j: number): any {
       ).annotate({ identifier: "DeleteIncidentsAwsCloudwatchIntegrationRequest" });
   }
 }
-function __c280(j: number): any {
+function __c278(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -25189,29 +25239,7 @@ function __c280(j: number): any {
       ).annotate({ identifier: "DeleteIncidentsAzureIntegrationRequest" });
   }
 }
-function __c281(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          id: S.String.pipe(T.Label()),
-          from: S.optional(S.String.pipe(T.Query())),
-          to: S.optional(S.String.pipe(T.Query())),
-          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-        })
-          .pipe(T.Http({ method: "GET", uri: "/api/v3/monitors/{id}/sla", code: 200 }))
-          .pipe(
-            T.ResponseEnvelope({
-              kind: "item",
-              path: ["data"],
-              attributes: ["attributes"],
-              id: ["id"],
-            }),
-          ),
-      ).annotate({ identifier: "AvailabilityMonitorRequest" });
-  }
-}
-function __c282(j: number): any {
+function __c279(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -25222,7 +25250,85 @@ function __c282(j: number): any {
       ).annotate({ identifier: "DeleteIncidentsDatadogIntegrationRequest" });
   }
 }
+function __c280(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          catalogRelationId: S.String.pipe(T.Label("catalog_relation_id")),
+          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
+          body: __S(4513, __c282, 1).pipe(T.HttpBody()),
+        }).pipe(
+          T.Http({
+            method: "POST",
+            uri: "/api/v4/catalog/relations/{catalog_relation_id}/records/batch",
+            code: 200,
+          }),
+        ),
+      ).annotate({ identifier: "BatchCreateCatalogRecordRequest" });
+  }
+}
+function __c281(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          id: S.optional(S.String),
+          name: S.optional(S.String),
+        }),
+      ).annotate({ identifier: "CatalogRecordCreateAttributesAttributesItemAttribute" });
+  }
+}
+function __c282(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          attributes: __S(4529, __c283, 1),
+        }),
+      ).annotate({ identifier: "CatalogRecordCreateAttributes" });
+    case 1:
+      return S.Array(__S(4512, __c282, 0));
+  }
+}
 function __c283(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          attribute: __S(4496, __c281, 0),
+          values: __S(4545, __c284, 1),
+        }),
+      ).annotate({ identifier: "CatalogRecordCreateAttributesAttributesItem" });
+    case 1:
+      return S.Array(__S(4528, __c283, 0));
+  }
+}
+function __c284(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          type: S.optional(S.String),
+          value: S.optional(S.String),
+          itemId: S.optional(S.String.pipe(T.Body("item_id"))),
+          name: S.optional(S.NullOr(S.String)),
+          email: S.optional(S.String),
+        }),
+      ).annotate({ identifier: "IncidentMetadataValueCase1ItemCase1" });
+    case 1:
+      return S.Array(__S(4544, __c284, 0));
+  }
+}
+function __c285(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() => S.Struct({})).annotate({
+        identifier: "BatchCreateCatalogRecordResponse",
+      });
+  }
+}
+function __c286(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -25233,7 +25339,7 @@ function __c283(j: number): any {
       ).annotate({ identifier: "DeleteIncidentsElasticIntegrationRequest" });
   }
 }
-function __c284(j: number): any {
+function __c287(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -25250,7 +25356,7 @@ function __c284(j: number): any {
       ).annotate({ identifier: "DeleteIncidentsGoogleMonitoringIntegrationRequest" });
   }
 }
-function __c285(j: number): any {
+function __c288(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -25261,7 +25367,7 @@ function __c285(j: number): any {
       ).annotate({ identifier: "DeleteIncidentsGrafanaIntegrationRequest" });
   }
 }
-function __c286(j: number): any {
+function __c289(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -25274,7 +25380,7 @@ function __c286(j: number): any {
       ).annotate({ identifier: "DeleteIncidentsIncomingEmailIntegrationRequest" });
   }
 }
-function __c287(j: number): any {
+function __c290(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -25291,7 +25397,7 @@ function __c287(j: number): any {
       ).annotate({ identifier: "DeleteIncidentsIncomingWebhookIntegrationRequest" });
   }
 }
-function __c288(j: number): any {
+function __c291(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -25304,7 +25410,7 @@ function __c288(j: number): any {
       ).annotate({ identifier: "DeleteIncidentsNewRelicIntegrationRequest" });
   }
 }
-function __c289(j: number): any {
+function __c292(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -25317,7 +25423,7 @@ function __c289(j: number): any {
       ).annotate({ identifier: "DeleteIncidentsOutgoingEmailIntegrationRequest" });
   }
 }
-function __c290(j: number): any {
+function __c293(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -25334,7 +25440,7 @@ function __c290(j: number): any {
       ).annotate({ identifier: "DeleteIncidentsOutgoingPagerdutyIntegrationRequest" });
   }
 }
-function __c291(j: number): any {
+function __c294(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -25344,92 +25450,14 @@ function __c291(j: number): any {
         }).pipe(
           T.Http({
             method: "DELETE",
-            uri: "/api/v3/outgoing-webhook-integrations/{id}",
+            uri: "/api/v4/outgoing-webhook-integrations/{id}",
             code: 200,
           }),
         ),
       ).annotate({ identifier: "DeleteIncidentsOutgoingWebhookIntegrationRequest" });
   }
 }
-function __c292(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          catalogRelationId: S.String.pipe(T.Label("catalog_relation_id")),
-          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-          body: __S(4689, __c293, 1).pipe(T.HttpBody()),
-        }).pipe(
-          T.Http({
-            method: "POST",
-            uri: "/api/v4/catalog/relations/{catalog_relation_id}/records/batch",
-            code: 200,
-          }),
-        ),
-      ).annotate({ identifier: "BatchCreateCatalogRecordRequest" });
-  }
-}
-function __c293(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          attributes: __S(4705, __c294, 1),
-        }),
-      ).annotate({ identifier: "CatalogRecordCreateAttributes" });
-    case 1:
-      return S.Array(__S(4688, __c293, 0));
-  }
-}
-function __c294(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          attribute: __S(4752, __c297, 0),
-          values: __S(4721, __c295, 1),
-        }),
-      ).annotate({ identifier: "CatalogRecordCreateAttributesAttributesItem" });
-    case 1:
-      return S.Array(__S(4704, __c294, 0));
-  }
-}
 function __c295(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          type: S.optional(S.String),
-          value: S.optional(S.String),
-          itemId: S.optional(S.String.pipe(T.Body("item_id"))),
-          name: S.optional(S.NullOr(S.String)),
-          email: S.optional(S.String),
-        }),
-      ).annotate({ identifier: "CatalogRecordCreateAttributesAttributesItemValuesItem" });
-    case 1:
-      return S.Array(__S(4720, __c295, 0));
-  }
-}
-function __c296(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() => S.Struct({})).annotate({
-        identifier: "BatchCreateCatalogRecordResponse",
-      });
-  }
-}
-function __c297(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          id: S.optional(S.String),
-          name: S.optional(S.String),
-        }),
-      ).annotate({ identifier: "CatalogRecordCreateAttributesAttributesItemAttribute" });
-  }
-}
-function __c298(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -25442,141 +25470,31 @@ function __c298(j: number): any {
       ).annotate({ identifier: "DeleteIncidentsPrometheusIntegrationRequest" });
   }
 }
-function __c299(j: number): any {
+function __c296(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
         S.Struct({
-          id: S.String.pipe(T.Label()),
-          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-        }).pipe(
-          T.Http({ method: "DELETE", uri: "/api/v3/splunk-on-call-integrations/{id}", code: 200 }),
-        ),
-      ).annotate({ identifier: "DeleteIncidentsSplunkOnCallIntegrationRequest" });
-  }
-}
-function __c300(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          id: S.String.pipe(T.Label()),
-          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-        }).pipe(T.Http({ method: "DELETE", uri: "/api/v5/metadata/{id}", code: 200 })),
-      ).annotate({ identifier: "DeleteMetadataRequest" });
-  }
-}
-function __c301(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          id: S.String.pipe(T.Label()),
-          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-        }).pipe(T.Http({ method: "DELETE", uri: "/api/v3/monitors/{id}", code: 200 })),
-      ).annotate({ identifier: "DeleteMonitorRequest" });
-  }
-}
-function __c302(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          id: S.String.pipe(T.Label()),
-          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-        }).pipe(T.Http({ method: "DELETE", uri: "/api/v3/monitor-groups/{id}", code: 200 })),
-      ).annotate({ identifier: "DeleteMonitorGroupRequest" });
-  }
-}
-function __c303(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          id: S.String.pipe(T.Label()),
-          eventId: S.String.pipe(T.Label("event_id")),
-          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-        }).pipe(
-          T.Http({
-            method: "DELETE",
-            uri: "/api/v3/on-call-schedules/{id}/events/{event_id}",
-            code: 200,
-          }),
-        ),
-      ).annotate({ identifier: "DeleteOnCallEventRequest" });
-  }
-}
-function __c304(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          id: S.String.pipe(T.Label()),
-          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-        }).pipe(
-          T.Http({ method: "DELETE", uri: "/api/v3/on-call-schedules/{id}/rotation", code: 200 }),
-        ),
-      ).annotate({ identifier: "DeleteOnCallRotationRequest" });
-  }
-}
-function __c305(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          id: S.String.pipe(T.Label()),
-          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-        }).pipe(T.Http({ method: "DELETE", uri: "/api/v3/on-call-schedules/{id}", code: 200 })),
-      ).annotate({ identifier: "DeleteOnCallScheduleRequest" });
-  }
-}
-function __c306(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          id: S.String.pipe(T.Label()),
-          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-        }).pipe(T.Http({ method: "DELETE", uri: "/api/v3/severities/{id}", code: 200 })),
-      ).annotate({ identifier: "DeleteSeverityRequest" });
-  }
-}
-function __c307(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          id: S.String.pipe(T.Label()),
-          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-        }).pipe(T.Http({ method: "DELETE", uri: "/api/v3/severity-groups/{id}", code: 200 })),
-      ).annotate({ identifier: "DeleteSeverityGroupRequest" });
-  }
-}
-function __c308(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          attribute: __S(4752, __c297, 0),
-          values: __S(4945, __c309, 1),
+          attribute: __S(4496, __c281, 0),
+          values: __S(4753, __c297, 1),
         }),
       ).annotate({ identifier: "BatchDeleteCatalogRecordRequestRecordsItemAttributesItem" });
     case 1:
-      return S.Array(__S(4928, __c308, 0));
+      return S.Array(__S(4736, __c296, 0));
     case 2:
       return S.suspend(() =>
         S.Struct({
-          attributes: S.optional(__S(4929, __c308, 1)),
+          attributes: S.optional(__S(4737, __c296, 1)),
         }),
       ).annotate({ identifier: "BatchDeleteCatalogRecordRequestRecordsItem" });
     case 3:
-      return S.Array(__S(4930, __c308, 2));
+      return S.Array(__S(4738, __c296, 2));
     case 4:
       return S.suspend(() =>
         S.Struct({
           catalogRelationId: S.String.pipe(T.Label("catalog_relation_id")),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-          records: S.optional(__S(4931, __c308, 3)),
+          records: S.optional(__S(4739, __c296, 3)),
           all: S.optional(S.Boolean),
         }).pipe(
           T.Http({
@@ -25590,27 +25508,27 @@ function __c308(j: number): any {
       return S.suspend(() =>
         S.Struct({
           result: S.optional(S.String),
-          recordIds: S.optional(__S(4016, __c251, 0).pipe(T.Body("record_ids"))),
+          recordIds: S.optional(__S(3664, __c229, 0).pipe(T.Body("record_ids"))),
         }),
       ).annotate({ identifier: "BatchDeleteCatalogRecordResponseMetaRowsItem" });
     case 6:
-      return S.Array(__S(4933, __c308, 5));
+      return S.Array(__S(4741, __c296, 5));
     case 7:
       return S.suspend(() =>
         S.Struct({
           removedCount: S.optional(S.Number.pipe(T.Body("removed_count"))),
-          rows: S.optional(__S(4934, __c308, 6)),
+          rows: S.optional(__S(4742, __c296, 6)),
         }),
       ).annotate({ identifier: "BatchDeleteCatalogRecordResponseMeta" });
     case 8:
       return S.suspend(() =>
         S.Struct({
-          meta: S.optional(__S(4935, __c308, 7)),
+          meta: S.optional(__S(4743, __c296, 7)),
         }),
       ).annotate({ identifier: "BatchDeleteCatalogRecordResponse" });
   }
 }
-function __c309(j: number): any {
+function __c297(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -25625,7 +25543,157 @@ function __c309(j: number): any {
         identifier: "BatchDeleteCatalogRecordRequestRecordsItemAttributesItemValuesItem",
       });
     case 1:
-      return S.Array(__S(4944, __c309, 0));
+      return S.Array(__S(4752, __c297, 0));
+  }
+}
+function __c298(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          id: S.String.pipe(T.Label()),
+          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
+        }).pipe(
+          T.Http({ method: "DELETE", uri: "/api/v3/splunk-on-call-integrations/{id}", code: 200 }),
+        ),
+      ).annotate({ identifier: "DeleteIncidentsSplunkOnCallIntegrationRequest" });
+  }
+}
+function __c299(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          id: S.String.pipe(T.Label()),
+          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
+        }).pipe(T.Http({ method: "DELETE", uri: "/api/v6/metadata/{id}", code: 200 })),
+      ).annotate({ identifier: "DeleteMetadataRequest" });
+  }
+}
+function __c300(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          id: S.String.pipe(T.Label()),
+          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
+        }).pipe(T.Http({ method: "DELETE", uri: "/api/v6/monitors/{id}", code: 200 })),
+      ).annotate({ identifier: "DeleteMonitorRequest" });
+  }
+}
+function __c301(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          id: S.String.pipe(T.Label()),
+          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
+        }).pipe(T.Http({ method: "DELETE", uri: "/api/v3/monitor-groups/{id}", code: 200 })),
+      ).annotate({ identifier: "DeleteMonitorGroupRequest" });
+  }
+}
+function __c302(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          id: S.String.pipe(T.Label()),
+          eventId: S.String.pipe(T.Label("event_id")),
+          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
+        }).pipe(
+          T.Http({
+            method: "DELETE",
+            uri: "/api/v7/on-call-schedules/{id}/events/{event_id}",
+            code: 200,
+          }),
+        ),
+      ).annotate({ identifier: "DeleteOnCallEventRequest" });
+  }
+}
+function __c303(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          id: S.String.pipe(T.Label()),
+          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
+        }).pipe(
+          T.Http({ method: "DELETE", uri: "/api/v7/on-call-schedules/{id}/rotation", code: 200 }),
+        ),
+      ).annotate({ identifier: "DeleteOnCallRotationRequest" });
+  }
+}
+function __c304(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          id: S.String.pipe(T.Label()),
+          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
+        }).pipe(T.Http({ method: "DELETE", uri: "/api/v7/on-call-schedules/{id}", code: 200 })),
+      ).annotate({ identifier: "DeleteOnCallScheduleRequest" });
+  }
+}
+function __c305(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          id: S.String.pipe(T.Label()),
+          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
+        }).pipe(T.Http({ method: "DELETE", uri: "/api/v3/severities/{id}", code: 200 })),
+      ).annotate({ identifier: "DeleteSeverityRequest" });
+  }
+}
+function __c306(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          id: S.String.pipe(T.Label()),
+          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
+        }).pipe(T.Http({ method: "DELETE", uri: "/api/v3/severity-groups/{id}", code: 200 })),
+      ).annotate({ identifier: "DeleteSeverityGroupRequest" });
+  }
+}
+function __c307(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          id: S.String.pipe(T.Label()),
+          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
+        }).pipe(T.Http({ method: "DELETE", uri: "/api/v8/status-pages/{id}", code: 200 })),
+      ).annotate({ identifier: "DeleteStatusPageRequest" });
+  }
+}
+function __c308(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          catalogRelationId: S.String.pipe(T.Label("catalog_relation_id")),
+          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
+          body: __S(4513, __c282, 1).pipe(T.HttpBody()),
+        }).pipe(
+          T.Http({
+            method: "PUT",
+            uri: "/api/v4/catalog/relations/{catalog_relation_id}/records/batch",
+            code: 200,
+          }),
+        ),
+      ).annotate({ identifier: "BatchReplaceCatalogRecordRequest" });
+  }
+}
+function __c309(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          id: S.String.pipe(T.Label()),
+          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
+        }).pipe(T.Http({ method: "DELETE", uri: "/api/v3/status-page-groups/{id}", code: 200 })),
+      ).annotate({ identifier: "DeleteStatusPageGroupRequest" });
   }
 }
 function __c310(j: number): any {
@@ -25633,10 +25701,17 @@ function __c310(j: number): any {
     case 0:
       return S.suspend(() =>
         S.Struct({
+          statusPageId: S.String.pipe(T.Label("status_page_id")),
           id: S.String.pipe(T.Label()),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-        }).pipe(T.Http({ method: "DELETE", uri: "/api/v5/status-pages/{id}", code: 200 })),
-      ).annotate({ identifier: "DeleteStatusPageRequest" });
+        }).pipe(
+          T.Http({
+            method: "DELETE",
+            uri: "/api/v6/status-pages/{status_page_id}/resources/{id}",
+            code: 200,
+          }),
+        ),
+      ).annotate({ identifier: "DeleteStatusPageResourceRequest" });
   }
 }
 function __c311(j: number): any {
@@ -25644,10 +25719,17 @@ function __c311(j: number): any {
     case 0:
       return S.suspend(() =>
         S.Struct({
+          statusPageId: S.String.pipe(T.Label("status_page_id")),
           id: S.String.pipe(T.Label()),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-        }).pipe(T.Http({ method: "DELETE", uri: "/api/v2/status-page-groups/{id}", code: 200 })),
-      ).annotate({ identifier: "DeleteStatusPageGroupRequest" });
+        }).pipe(
+          T.Http({
+            method: "DELETE",
+            uri: "/api/v3/status-pages/{status_page_id}/sections/{id}",
+            code: 200,
+          }),
+        ),
+      ).annotate({ identifier: "DeleteStatusPageSectionRequest" });
   }
 }
 function __c312(j: number): any {
@@ -25661,11 +25743,11 @@ function __c312(j: number): any {
         }).pipe(
           T.Http({
             method: "DELETE",
-            uri: "/api/v4/status-pages/{status_page_id}/resources/{id}",
+            uri: "/api/v3/status-pages/{status_page_id}/subscribers/{id}",
             code: 200,
           }),
         ),
-      ).annotate({ identifier: "DeleteStatusPageResourceRequest" });
+      ).annotate({ identifier: "DeleteStatusPageSubscriberRequest" });
   }
 }
 function __c313(j: number): any {
@@ -25679,50 +25761,14 @@ function __c313(j: number): any {
         }).pipe(
           T.Http({
             method: "DELETE",
-            uri: "/api/v2/status-pages/{status_page_id}/sections/{id}",
-            code: 200,
-          }),
-        ),
-      ).annotate({ identifier: "DeleteStatusPageSectionRequest" });
-  }
-}
-function __c314(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          statusPageId: S.String.pipe(T.Label("status_page_id")),
-          id: S.String.pipe(T.Label()),
-          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-        }).pipe(
-          T.Http({
-            method: "DELETE",
-            uri: "/api/v2/status-pages/{status_page_id}/subscribers/{id}",
-            code: 200,
-          }),
-        ),
-      ).annotate({ identifier: "DeleteStatusPageSubscriberRequest" });
-  }
-}
-function __c315(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          statusPageId: S.String.pipe(T.Label("status_page_id")),
-          id: S.String.pipe(T.Label()),
-          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-        }).pipe(
-          T.Http({
-            method: "DELETE",
-            uri: "/api/v2/status-pages/{status_page_id}/status-reports/{id}",
+            uri: "/api/v4/status-pages/{status_page_id}/status-reports/{id}",
             code: 200,
           }),
         ),
       ).annotate({ identifier: "DeleteStatusReportRequest" });
   }
 }
-function __c316(j: number): any {
+function __c314(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -25734,14 +25780,14 @@ function __c316(j: number): any {
         }).pipe(
           T.Http({
             method: "DELETE",
-            uri: "/api/v2/status-pages/{status_page_id}/status-reports/{status_report_id}/status-updates/{id}",
+            uri: "/api/v4/status-pages/{status_page_id}/status-reports/{status_report_id}/status-updates/{id}",
             code: 200,
           }),
         ),
       ).annotate({ identifier: "DeleteStatusUpdateRequest" });
   }
 }
-function __c317(j: number): any {
+function __c315(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -25751,16 +25797,19 @@ function __c317(j: number): any {
       ).annotate({ identifier: "DeleteTeamMaintenanceRequest" });
   }
 }
-function __c318(j: number): any {
+function __c316(j: number): any {
   switch (j) {
     case 0:
+      return S.Record(S.String, S.Unknown);
+    case 1:
       return S.suspend(() =>
         S.Struct({
           id: S.String.pipe(T.Label()),
+          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
           escalationType: S.String.pipe(T.Body("escalation_type")),
           userId: S.optional(S.String.pipe(T.Body("user_id"))),
           userEmail: S.optional(S.String.pipe(T.Body("user_email"))),
-          teamId: S.optional(S.String.pipe(T.Body("team_id"))),
+          targetTeamId: S.optional(S.String.pipe(T.Body("target_team_id"))),
           escalationPolicyId: S.optional(S.String.pipe(T.Body("escalation_policy_id"))),
           scheduleId: S.optional(S.String.pipe(T.Body("schedule_id"))),
           call: S.optional(S.Boolean),
@@ -25769,9 +25818,9 @@ function __c318(j: number): any {
           push: S.optional(S.Boolean),
           criticalAlert: S.optional(S.Boolean.pipe(T.Body("critical_alert"))),
           escalatedBy: S.optional(S.String.pipe(T.Body("escalated_by"))),
-          metadata: S.optional(__S(3984, __c249, 0)),
+          metadata: S.optional(__S(5056, __c316, 0)),
         })
-          .pipe(T.Http({ method: "POST", uri: "/api/v6/incidents/{id}/escalate", code: 200 }))
+          .pipe(T.Http({ method: "POST", uri: "/api/v8/incidents/{id}/escalate", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -25783,7 +25832,7 @@ function __c318(j: number): any {
       ).annotate({ identifier: "EscalateIncidentRequest" });
   }
 }
-function __c319(j: number): any {
+function __c317(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -25794,9 +25843,9 @@ function __c319(j: number): any {
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
         })
           .pipe(
-            T.Http({ method: "GET", uri: "/api/v6/incidents/{id}/escalation-options", code: 200 }),
+            T.Http({ method: "GET", uri: "/api/v8/incidents/{id}/escalation-options", code: 200 }),
           )
-          .pipe(T.ResponseEnvelope({ kind: "list", path: ["data"], attributes: [] })),
+          .pipe(T.ResponseEnvelope({ kind: "list", path: ["data"], attributes: ["attributes"] })),
       ).annotate({ identifier: "EscalationOptionsIncidentRequest" });
     case 1:
       return S.suspend(() =>
@@ -25805,28 +25854,62 @@ function __c319(j: number): any {
           name: S.optional(S.String),
           userId: S.optional(S.NullOr(S.String).pipe(T.Body("user_id"))),
           userEmail: S.optional(S.String.pipe(T.Body("user_email"))),
-          teamId: S.optional(S.String.pipe(T.Body("team_id"))),
-          teamName: S.optional(S.String.pipe(T.Body("team_name"))),
+          targetTeamId: S.optional(S.String.pipe(T.Body("target_team_id"))),
+          targetTeamName: S.optional(S.String.pipe(T.Body("target_team_name"))),
           escalationPolicyId: S.optional(S.String.pipe(T.Body("escalation_policy_id"))),
           scheduleId: S.optional(S.String.pipe(T.Body("schedule_id"))),
           defaultSchedule: S.optional(S.Boolean.pipe(T.Body("default_schedule"))),
         }),
-      ).annotate({ identifier: "EscalationOptionsIncidentResponseDataItemAttributes" });
-    case 2:
-      return S.suspend(() =>
-        S.Struct({
-          type: S.optional(S.String),
-          attributes: S.optional(__S(5105, __c319, 1)),
-        }),
       ).annotate({ identifier: "EscalationOptionsIncidentResponseDataItem" });
+    case 2:
+      return S.Array(__S(5073, __c317, 1));
     case 3:
-      return S.Array(__S(5106, __c319, 2));
-    case 4:
       return S.suspend(() =>
         S.Struct({
-          data: S.optional(__S(5107, __c319, 3)),
+          data: S.optional(__S(5074, __c317, 2)),
         }),
       ).annotate({ identifier: "EscalationOptionsIncidentResponse" });
+  }
+}
+function __c318(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          id: S.String.pipe(T.Label()),
+          page: S.optional(S.Number.pipe(T.Query())),
+          perPage: S.optional(S.Number.pipe(T.Query("per_page"))),
+          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
+        })
+          .pipe(
+            T.Http({
+              method: "GET",
+              uri: "/api/v7/escalation-policy-groups/{id}/escalation-policies",
+              code: 200,
+            }),
+          )
+          .pipe(
+            T.ResponseEnvelope({
+              kind: "list",
+              path: ["data"],
+              attributes: ["attributes"],
+              id: ["id"],
+            }),
+          ),
+      ).annotate({ identifier: "EscalationPoliciesEscalationPolicyGroupRequest" });
+  }
+}
+function __c319(j: number): any {
+  switch (j) {
+    case 0:
+      return S.Array(__S(916, __c57, 4));
+    case 1:
+      return S.suspend(() =>
+        S.Struct({
+          data: __S(5104, __c319, 0),
+          pagination: S.optional(__S(64, __c4, 0)),
+        }),
+      ).annotate({ identifier: "EscalationPolicyList" });
   }
 }
 // Schema table: entry i is schema j of builder f, made on first reach.

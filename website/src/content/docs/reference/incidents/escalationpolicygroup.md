@@ -39,7 +39,7 @@ yield* BetterStack.Incidents.EscalationPolicy("payments-on-call", {
 </div>
 <div class="ref-param" id="prop-sortindex">
 <p class="ref-param__head"><code class="ref-param__name">sortIndex</code> <code class="ref-param__type">number | null</code></p>
-<p class="ref-param__desc">The group's position in your list of escalation policy groups, lower values first. <code>null</code> when no position was set. Requests can also name it <code>position</code>.</p>
+<p class="ref-param__desc">The group's position in your list of escalation policy groups, lower values first. <code>null</code> when no position was set.</p>
 </div>
 <div class="ref-param" id="prop-teamid">
 <p class="ref-param__head"><code class="ref-param__name">teamId</code> <code class="ref-param__type">string</code></p>

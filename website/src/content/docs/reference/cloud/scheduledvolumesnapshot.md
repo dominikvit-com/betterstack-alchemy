@@ -38,7 +38,7 @@ yield* BetterStack.Cloud.ScheduledVolumeSnapshot("weekly", {
 </div>
 <div class="ref-param" id="prop-volumeid">
 <p class="ref-param__head"><code class="ref-param__name">volumeId</code> <code class="ref-param__type">string</code> <span class="ref-param__flag">required</span></p>
-<p class="ref-param__desc">The ID of the volume the schedule creates snapshots of. Can't be changed after the schedule is created.</p>
+<p class="ref-param__desc">The ID of the volume the schedule creates snapshots of. Get it via <a href="https://betterstack.com/docs/cloud/api/volumes/list-volumes/">List volumes</a>. Can't be changed after the schedule is created.</p>
 </div>
 <div class="ref-param" id="prop-availabilityzone">
 <p class="ref-param__head"><code class="ref-param__name">availabilityZone</code> <code class="ref-param__type">string</code></p>
@@ -75,7 +75,7 @@ yield* BetterStack.Cloud.ScheduledVolumeSnapshot("weekly", {
 </div>
 <div class="ref-param" id="attr-volumeid">
 <p class="ref-param__head"><code class="ref-param__name">volumeId</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The ID of the volume the schedule creates snapshots of. Can't be changed after the schedule is created.</p>
+<p class="ref-param__desc">The ID of the volume the schedule creates snapshots of. Get it via <a href="https://betterstack.com/docs/cloud/api/volumes/list-volumes/">List volumes</a>.</p>
 </div>
 </div>
 

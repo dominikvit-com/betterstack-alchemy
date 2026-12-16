@@ -67,7 +67,7 @@ const existing = BetterStack.Cloud.Otlp.lookup({ id: "42" });
 </div>
 <div class="ref-param" id="prop-resourcetypes">
 <p class="ref-param__head"><code class="ref-param__name">resourceTypes</code> <code class="ref-param__type">string[]</code> <span class="ref-param__flag">required</span></p>
-<p class="ref-param__desc">What the export sends metrics of. Use <code>server</code>. Can't be empty.</p>
+<p class="ref-param__desc">The kinds of resources the export sends metrics of. Use <code>server</code>. Can't be empty.</p>
 </div>
 <div class="ref-param" id="prop-availabilityzone">
 <p class="ref-param__head"><code class="ref-param__name">availabilityZone</code> <code class="ref-param__type">string</code></p>
@@ -83,7 +83,7 @@ const existing = BetterStack.Cloud.Otlp.lookup({ id: "42" });
 </div>
 <div class="ref-param" id="prop-status">
 <p class="ref-param__head"><code class="ref-param__name">status</code> <code class="ref-param__type">&quot;active&quot; | &quot;paused&quot; | string</code></p>
-<p class="ref-param__desc">Whether the export is sending. A paused export set to <code>active</code> again sends metrics from that moment on. - <code>active</code>: The export sends metrics every minute. - <code>paused</code>: The export sends nothing.</p>
+<p class="ref-param__desc">Whether the export is sending. A paused export set to <code>active</code> again sends metrics from that moment on.</p>
 </div>
 <div class="ref-param" id="prop-teamid">
 <p class="ref-param__head"><code class="ref-param__name">teamId</code> <code class="ref-param__type">string</code></p>
@@ -91,7 +91,7 @@ const existing = BetterStack.Cloud.Otlp.lookup({ id: "42" });
 </div>
 <div class="ref-param" id="prop-temporality">
 <p class="ref-param__head"><code class="ref-param__name">temporality</code> <code class="ref-param__type">&quot;cumulative&quot; | &quot;delta&quot; | string</code></p>
-<p class="ref-param__desc">How we send the byte counters. Defaults to <code>cumulative</code>. - <code>cumulative</code>: Each data point holds the total since the series started. - <code>delta</code>: Each data point holds the bytes of one interval. Prometheus-based backends refuse <code>delta</code>.</p>
+<p class="ref-param__desc">How we send the byte counters. Defaults to <code>cumulative</code>.</p>
 </div>
 </div>
 
@@ -112,7 +112,7 @@ const existing = BetterStack.Cloud.Otlp.lookup({ id: "42" });
 </div>
 <div class="ref-param" id="attr-endpoint">
 <p class="ref-param__head"><code class="ref-param__name">endpoint</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The base URL of your OTLP receiver over HTTP, such as <code>https://otlp.example.com</code>. We add <code>/v1/metrics</code> unless the URL already ends with it. Must use <code>https</code> and have up to 2048 characters. Can't include credentials, a query string or a fragment. An IP address in a private, loopback, link-local or multicast range is refused.</p>
+<p class="ref-param__desc">The base URL of your OTLP receiver over HTTP, such as <code>https://otlp.example.com</code>. We add <code>/v1/metrics</code> unless the URL already ends with it.</p>
 </div>
 <div class="ref-param" id="attr-headernames">
 <p class="ref-param__head"><code class="ref-param__name">headerNames</code> <code class="ref-param__type">string[]</code></p>
@@ -130,33 +130,29 @@ const existing = BetterStack.Cloud.Otlp.lookup({ id: "42" });
 <p class="ref-param__head"><code class="ref-param__name">lastErrorAt</code> <code class="ref-param__type">string | null</code></p>
 <p class="ref-param__desc">When the error in <code>last_error</code> happened.</p>
 </div>
-<div class="ref-param" id="attr-meta">
-<p class="ref-param__head"><code class="ref-param__name">meta</code> <code class="ref-param__type">OtlpMeta</code></p>
-
-</div>
 <div class="ref-param" id="attr-name">
 <p class="ref-param__head"><code class="ref-param__name">name</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The export's name, up to 255 characters. Must be unique in the organization.</p>
+<p class="ref-param__desc">The export's name, up to 255 characters.</p>
 </div>
 <div class="ref-param" id="attr-pausedreason">
-<p class="ref-param__head"><code class="ref-param__name">pausedReason</code> <code class="ref-param__type">string | null</code></p>
-<p class="ref-param__desc">Why we paused the export, or <code>null</code> while the export is active or when you paused it. - <code>delivery_failed</code>: No request reached the receiver for 24 hours. - <code>destination_refused</code>: The endpoint's hostname resolved to a private or otherwise refused address.</p>
+<p class="ref-param__head"><code class="ref-param__name">pausedReason</code> <code class="ref-param__type">&quot;delivery_failed&quot; | &quot;destination_refused&quot; | null</code></p>
+<p class="ref-param__desc">Why we paused the export, or <code>null</code> while the export is active or when you paused it.</p>
 </div>
 <div class="ref-param" id="attr-resourcetypes">
 <p class="ref-param__head"><code class="ref-param__name">resourceTypes</code> <code class="ref-param__type">string[]</code></p>
-<p class="ref-param__desc">What the export sends metrics of. Use <code>server</code>. Can't be empty.</p>
+<p class="ref-param__desc">The kinds of resources the export sends metrics of. Use <code>server</code>.</p>
 </div>
 <div class="ref-param" id="attr-status">
 <p class="ref-param__head"><code class="ref-param__name">status</code> <code class="ref-param__type">&quot;active&quot; | &quot;paused&quot;</code></p>
-<p class="ref-param__desc">Whether the export is sending. A paused export set to <code>active</code> again sends metrics from that moment on. - <code>active</code>: The export sends metrics every minute. - <code>paused</code>: The export sends nothing.</p>
+<p class="ref-param__desc">Whether the export is sending. A paused export set to <code>active</code> again sends metrics from that moment on.</p>
 </div>
 <div class="ref-param" id="attr-teamid">
 <p class="ref-param__head"><code class="ref-param__name">teamId</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The ID of the team whose metrics the export sends. <code>betterstack team list</code> shows it.</p>
+<p class="ref-param__desc">The ID of the team whose metrics the export sends. Get the team ID via <a href="https://betterstack.com/docs/uptime/api/teams/list/">List teams</a>.</p>
 </div>
 <div class="ref-param" id="attr-temporality">
 <p class="ref-param__head"><code class="ref-param__name">temporality</code> <code class="ref-param__type">&quot;cumulative&quot; | &quot;delta&quot;</code></p>
-<p class="ref-param__desc">How we send the byte counters. Defaults to <code>cumulative</code>. - <code>cumulative</code>: Each data point holds the total since the series started. - <code>delta</code>: Each data point holds the bytes of one interval. Prometheus-based backends refuse <code>delta</code>.</p>
+<p class="ref-param__desc">How we send the byte counters. Defaults to <code>cumulative</code>.</p>
 </div>
 <div class="ref-param" id="attr-updatedat">
 <p class="ref-param__head"><code class="ref-param__name">updatedAt</code> <code class="ref-param__type">string</code></p>

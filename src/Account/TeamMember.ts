@@ -2,7 +2,6 @@ import { Unowned } from "alchemy/AdoptPolicy";
 import { isResolved } from "alchemy/Diff";
 import * as Provider from "alchemy/Provider";
 import { Resource } from "alchemy/Resource";
-import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import * as Stream from "effect/Stream";
 import type { TeamProp } from "../internal/scope.ts";
@@ -36,12 +35,6 @@ export type TeamMember = Resource<
   TeamMemberLookup
 >;
 
-/** `role` names no role of the organization (from `GET /api/v2/roles`). */
-export class RoleNotFound extends Data.TaggedError("RoleNotFound")<{
-  readonly message: string;
-  readonly role: string;
-}> {}
-
 /**
  * A member of a team, or a pending invitation to join it, with the member's
  * role (or the role the invitation gives).
@@ -50,9 +43,8 @@ export class RoleNotFound extends Data.TaggedError("RoleNotFound")<{
  * it (someone already in another team of the organization joins at once).
  * A member is identified by `email`: changing `email` or `teamId` replaces
  * it (the old membership is removed). `role` or `roleId` change in place
- * through the change-role endpoint; with only `role`, its id is looked up in
- * the organization's roles. With neither, an invitation gets the responder
- * role. An existing member with the same e-mail is adopted with `--adopt`
+ * through the change-role endpoint. With neither, an invitation gets the
+ * responder role. An existing member with the same e-mail is adopted with `--adopt`
  * (the API's create would otherwise answer the existing member unchanged).
  *
  * Destroying the resource removes the person from the team (or withdraws the
@@ -113,26 +105,16 @@ const observe = (email: string, teamId: string | undefined) =>
     Effect.catchTag("NotFound", () => Effect.succeed(undefined)),
   );
 
-/** The role id the props ask for: `roleId`, else the id of the built-in `role`. */
-const desiredRoleId = (props: TeamMemberProps) =>
-  Effect.gen(function* () {
-    if (props.roleId !== undefined) return props.roleId;
-    const role = props.role!;
-    const roles = yield* Account.listRole({});
-    const found = (roles.data ?? []).find((r) => r.role === role);
-    if (found === undefined) {
-      return yield* new RoleNotFound({
-        message: `Account.TeamMember: the organization has no role "${role}"`,
-        role,
-      });
-    }
-    return found.id;
-  });
+/** The role the props ask for, if any. */
+const roleOf = ({ role, roleId }: TeamMemberProps) => ({
+  ...((role ?? undefined) === undefined ? {} : { role: role! }),
+  ...((roleId ?? undefined) === undefined ? {} : { roleId: roleId! }),
+});
 
 /** Whether the member's role differs from what the props ask for. */
 const roleDiffers = (props: TeamMemberProps, member: Account.TeamMember) =>
-  (props.roleId !== undefined && member.roleId !== props.roleId) ||
-  (props.role !== undefined && member.role !== props.role);
+  ((props.roleId ?? undefined) !== undefined && member.roleId !== props.roleId) ||
+  ((props.role ?? undefined) !== undefined && member.role !== props.role);
 
 export const TeamMemberProvider = () =>
   Provider.effect(
@@ -178,8 +160,7 @@ export const TeamMemberProvider = () =>
         if (member === undefined) {
           const created = yield* Account.createTeamMember({
             email: news.email,
-            ...(news.role !== undefined ? { role: news.role } : {}),
-            ...(news.roleId !== undefined ? { roleId: news.roleId } : {}),
+            ...roleOf(news),
             ...scoped(teamId),
           });
           member = toAttrs(created, news.email, teamId);
@@ -187,11 +168,10 @@ export const TeamMemberProvider = () =>
         // Sync: create answers an existing member unchanged, so the role is
         // checked after create too.
         if (roleDiffers(news, member)) {
-          const roleId = yield* desiredRoleId(news);
-          yield* Account.updateTeamMember({
-            email: member.email,
-            roleId,
-            ...(news.role !== undefined ? { role: news.role } : {}),
+          // An e-mail works as the id, for a member and for a pending invitation.
+          yield* Account.changeTeamMemberRole({
+            id: member.email,
+            ...roleOf(news),
             ...scoped(teamId),
           });
           member = (yield* observe(member.email, teamId)) ?? member;
@@ -200,7 +180,10 @@ export const TeamMemberProvider = () =>
       }),
 
       delete: Effect.fn(function* ({ output }) {
-        yield* Account.deleteTeamMember({ email: output.email, ...scoped(output.teamId) }).pipe(
+        yield* Account.deleteByEmailTeamMember({
+          email: output.email,
+          ...scoped(output.teamId),
+        }).pipe(
           Effect.catchTag("NotFound", () => Effect.void),
           Effect.asVoid,
         );

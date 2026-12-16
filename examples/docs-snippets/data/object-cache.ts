@@ -29,7 +29,7 @@ export default Alchemy.Stack(
 
     // #region bucket
     yield* BetterStack.Cloud.ObjectCacheBucket("media", {
-      objectProxyId: cache.id,
+      objectCacheId: cache.id,
       originEndpoint: "https://s3.us-west-2.amazonaws.com",
       originBucket: "my-media",
       originRegion: "us-west-2",

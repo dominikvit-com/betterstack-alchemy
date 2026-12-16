@@ -46,9 +46,9 @@ export type Exploration = Resource<
  * {@link Chart} helper's chart into its `chart` and `queries`. An
  * {@link Alert} can watch it through `explorationId`.
  *
- * `name` defaults to a generated unique name. A funnel's `sourceId` and
- * `sourceType` are create-only and never returned: changing one replaces
- * the exploration. `chart` and `queries` are compared member by member
+ * `name` defaults to a generated unique name. `sourceId` and `sourceType`
+ * are never returned by the API: changes are detected against the previous
+ * deploy and switch the source in place. `chart` and `queries` are compared member by member
  * with the live exploration, so what the API fills in (the chart's name,
  * setting defaults) is not a change; `variables` are matched by name,
  * ignoring the built-in variables it adds. An update replaces each of them
@@ -102,6 +102,7 @@ export const ExplorationProvider = () =>
     key: (exploration) => ({ id: exploration.id }),
     physicalName: { prop: "name" },
     nullOnRemove: ["explorationGroupId"],
+    sentWith: { sourceType: "sourceId" },
     // Compared member by member with the live value: the API answers them with the
     // chart's name, setting defaults and the built-in variables filled in.
     inPlace: {

@@ -87,7 +87,7 @@ const line = crontab(inbox.emailAddress ?? "");
 </div>
 <div class="ref-param" id="prop-escalationpolicyid">
 <p class="ref-param__head"><code class="ref-param__name">escalationPolicyId</code> <code class="ref-param__type">string | null</code></p>
-<p class="ref-param__desc">ID of the escalation policy for alerts, or <code>null</code> to alert the current on-call person directly. Returned as a string.</p>
+<p class="ref-param__desc">ID of the escalation policy for alerts, or <code>null</code> to alert the current on-call person directly.</p>
 </div>
 <div class="ref-param" id="prop-metadata">
 <p class="ref-param__head"><code class="ref-param__name">metadata</code> <code class="ref-param__type">CreateIncidentsIncomingEmailIntegrationRequestMetadataMap</code></p>
@@ -208,7 +208,7 @@ const line = crontab(inbox.emailAddress ?? "");
 </div>
 <div class="ref-param" id="attr-escalationpolicyid">
 <p class="ref-param__head"><code class="ref-param__name">escalationPolicyId</code> <code class="ref-param__type">string | null</code></p>
-<p class="ref-param__desc">ID of the escalation policy for alerts, or <code>null</code> to alert the current on-call person directly. Returned as a string.</p>
+<p class="ref-param__desc">ID of the escalation policy for alerts, or <code>null</code> to alert the current on-call person directly.</p>
 </div>
 <div class="ref-param" id="attr-metadata">
 <p class="ref-param__head"><code class="ref-param__name">metadata</code> <code class="ref-param__type">IncidentsIncomingEmailIntegrationMetadataMap</code></p>

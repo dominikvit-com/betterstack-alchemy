@@ -19,7 +19,7 @@ Every setting updates in place; removing `logoRemoteUrl` removes the logo.
 `name` defaults to a generated unique name; an existing team with the same
 explicit name (ignoring case) is adopted with `--adopt`.
 
-**Retained by default.** Deleting a team (`DELETE /api/v3/teams/{id}`)
+**Retained by default.** Deleting a team (`DELETE /api/v4/teams/{id}`)
 deletes everything in it for good, so `alchemy destroy` and removing the
 declaration leave the team in Better Stack and only forget it (Terraform's
 `deletion_protection`, as a removal policy). Opt into deletion with
@@ -55,16 +55,16 @@ yield* BetterStack.Account.Team("preview", { name: "Preview team" }).pipe(
 
 <div class="ref-params">
 <div class="ref-param" id="prop-incidentgroupingmetadatascope">
-<p class="ref-param__head"><code class="ref-param__name">incidentGroupingMetadataScope</code> <code class="ref-param__type">string[]</code></p>
+<p class="ref-param__head"><code class="ref-param__name">incidentGroupingMetadataScope</code> <code class="ref-param__type">string[] | null</code></p>
 <p class="ref-param__desc">Metadata keys whose values must match for incidents to be grouped. New teams start with <code>[&quot;Origin&quot;]</code>. <code>null</code> groups the same way as <code>[&quot;Origin&quot;]</code>.</p>
 </div>
 <div class="ref-param" id="prop-incidentgroupingperiod">
 <p class="ref-param__head"><code class="ref-param__name">incidentGroupingPeriod</code> <code class="ref-param__type">number</code></p>
-<p class="ref-param__desc">Seconds within which a new incident is grouped with an earlier one that's still open, for example <code>300</code> for 5 minutes. <code>0</code> never groups incidents. From <code>0</code> to <code>2147483647</code>, and new teams start at <code>300</code>.</p>
+<p class="ref-param__desc">Seconds within which a new incident is grouped with an earlier one that's still open, for example <code>300</code> for 5 minutes. <code>0</code> never groups incidents. Defaults to <code>300</code>.</p>
 </div>
 <div class="ref-param" id="prop-logoremoteurl">
-<p class="ref-param__head"><code class="ref-param__name">logoRemoteUrl</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The URL the team's logo was fetched from. Accepts an image URL, and we fetch the logo from it. Remove the argument to remove the logo.</p>
+<p class="ref-param__head"><code class="ref-param__name">logoRemoteUrl</code> <code class="ref-param__type">string | null</code></p>
+<p class="ref-param__desc">The URL the team's logo was fetched from. Accepts an image URL, and we fetch the logo from it. Send <code>null</code> to remove the logo. When <code>logo_url</code> is also sent, a value equal to what a read returns is unchanged, so a team read and sent back keeps its logo. Two different new values are refused.</p>
 </div>
 <div class="ref-param" id="prop-logourl">
 <p class="ref-param__head"><code class="ref-param__name">logoUrl</code> <code class="ref-param__type">string | null</code></p>
@@ -125,15 +125,15 @@ yield* BetterStack.Account.Team("preview", { name: "Preview team" }).pipe(
 </div>
 <div class="ref-param" id="attr-incidentgroupingperiod">
 <p class="ref-param__head"><code class="ref-param__name">incidentGroupingPeriod</code> <code class="ref-param__type">number</code></p>
-<p class="ref-param__desc">Seconds within which a new incident is grouped with an earlier one that's still open, for example <code>300</code> for 5 minutes. <code>0</code> never groups incidents. From <code>0</code> to <code>2147483647</code>, and new teams start at <code>300</code>.</p>
+<p class="ref-param__desc">Seconds within which a new incident is grouped with an earlier one that's still open, for example <code>300</code> for 5 minutes. <code>0</code> never groups incidents. Defaults to <code>300</code>.</p>
 </div>
 <div class="ref-param" id="attr-logoremoteurl">
 <p class="ref-param__head"><code class="ref-param__name">logoRemoteUrl</code> <code class="ref-param__type">string | null</code></p>
-<p class="ref-param__desc">The URL the team's logo was fetched from. Accepts an image URL, and we fetch the logo from it. Remove the argument to remove the logo.</p>
+<p class="ref-param__desc">The URL the team's logo was fetched from.</p>
 </div>
 <div class="ref-param" id="attr-logourl">
 <p class="ref-param__head"><code class="ref-param__name">logoUrl</code> <code class="ref-param__type">string | null</code></p>
-<p class="ref-param__desc">URL of the team's logo, or <code>null</code> when it has none.</p>
+<p class="ref-param__desc">The team's logo. Send the URL of a jpg, png, webp or gif image under 20 MB, and we fetch the logo from it. Responses return the URL of the stored logo. Send <code>null</code> to remove the logo.</p>
 </div>
 <div class="ref-param" id="attr-name">
 <p class="ref-param__head"><code class="ref-param__name">name</code> <code class="ref-param__type">string</code></p>

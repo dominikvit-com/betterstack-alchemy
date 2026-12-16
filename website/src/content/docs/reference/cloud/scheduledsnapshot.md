@@ -44,7 +44,7 @@ yield* BetterStack.Cloud.ScheduledSnapshot("nightly", {
 </div>
 <div class="ref-param" id="prop-serverid">
 <p class="ref-param__head"><code class="ref-param__name">serverId</code> <code class="ref-param__type">string</code> <span class="ref-param__flag">required</span></p>
-<p class="ref-param__desc">The ID of the server the schedule creates snapshots of. Can't be changed after the schedule is created.</p>
+<p class="ref-param__desc">The ID of the server the schedule creates snapshots of. Get it via <a href="https://betterstack.com/docs/cloud/api/servers/list-servers/">List servers</a>. Can't be changed after the schedule is created.</p>
 </div>
 <div class="ref-param" id="prop-availabilityzone">
 <p class="ref-param__head"><code class="ref-param__name">availabilityZone</code> <code class="ref-param__type">string</code></p>
@@ -77,7 +77,7 @@ yield* BetterStack.Cloud.ScheduledSnapshot("nightly", {
 </div>
 <div class="ref-param" id="attr-serverid">
 <p class="ref-param__head"><code class="ref-param__name">serverId</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The ID of the server the schedule creates snapshots of. Can't be changed after the schedule is created.</p>
+<p class="ref-param__desc">The ID of the server the schedule creates snapshots of. Get it via <a href="https://betterstack.com/docs/cloud/api/servers/list-servers/">List servers</a>.</p>
 </div>
 <div class="ref-param" id="attr-updatedat">
 <p class="ref-param__head"><code class="ref-param__name">updatedAt</code> <code class="ref-param__type">string</code></p>

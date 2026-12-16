@@ -196,7 +196,7 @@ export const unwrapEnvelope =
     const found = getIn(body, envelope.path);
     if (envelope.kind === "list") {
       // A list filtered down to one match can answer a single resource
-      // document (`GET /api/v3/team-members?email=...` answers
+      // document (`GET /api/v4/team-members?email=...` answers
       // `{ data: { id, type, attributes } }`): read it as a one-item list.
       if (isSingleResource(found, envelope)) {
         return replaceIn(body, envelope.path, [flattenResource(found, envelope)]);

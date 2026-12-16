@@ -110,7 +110,7 @@ export interface ServerTypeAvailabilityOptions extends ZoneOptions {
 export const serverTypeAvailability = (
   options?: ServerTypeAvailabilityOptions,
 ): Effect.Effect<
-  Array<Cloud.ServerTypeAvailability>,
+  Array<Cloud.ServerTypeAvailability2>,
   Cloud.ListServerTypeAvailabilityError,
   BetterStackOpContext
 > =>

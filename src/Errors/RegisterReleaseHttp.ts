@@ -38,7 +38,7 @@ export const RegisterReleaseHttp = Layer.succeed(
       Effect.flatMap(applicationId, (id) =>
         create({
           version: request.version,
-          applications: [Number(id)],
+          applications: [id],
           ...(request.environment !== undefined ? { environment: [...request.environment] } : {}),
         }),
       );

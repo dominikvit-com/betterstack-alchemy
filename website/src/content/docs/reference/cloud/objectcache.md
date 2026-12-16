@@ -126,7 +126,7 @@ const byName = BetterStack.Cloud.ObjectCache.lookup({ name: "assets-cache" });
 </div>
 <div class="ref-param" id="prop-evictionpolicy">
 <p class="ref-param__head"><code class="ref-param__name">evictionPolicy</code> <code class="ref-param__type">&quot;least_frequently_used&quot; | &quot;least_recently_used&quot; | string</code></p>
-<p class="ref-param__desc">Which cached objects we remove first when the cache is full. - <code>least_frequently_used</code>: Removes the objects read least often, so a frequently read object survives a flood of one-off reads. - <code>least_recently_used</code>: Removes the objects read longest ago, which suits workloads that scan through data.</p>
+<p class="ref-param__desc">Which cached objects we remove first when the cache is full.</p>
 </div>
 <div class="ref-param" id="prop-firewallids">
 <p class="ref-param__head"><code class="ref-param__name">firewallIds</code> <code class="ref-param__type">string[]</code></p>
@@ -134,7 +134,7 @@ const byName = BetterStack.Cloud.ObjectCache.lookup({ name: "assets-cache" });
 </div>
 <div class="ref-param" id="prop-fsync">
 <p class="ref-param__head"><code class="ref-param__name">fsync</code> <code class="ref-param__type">boolean</code></p>
-<p class="ref-param__desc">Whether a write waits for the origin. With <code>true</code>, we confirm a write once the origin stored it. With <code>false</code>, we confirm it once it's in the object cache's journal and upload it to the origin later.</p>
+<p class="ref-param__desc">Whether a write waits until your storage provider has stored the object. With <code>false</code>, a write is confirmed once the object cache has saved it to its own disk, and the object is uploaded to your storage provider later.</p>
 </div>
 <div class="ref-param" id="prop-listingcachettlseconds">
 <p class="ref-param__head"><code class="ref-param__name">listingCacheTtlSeconds</code> <code class="ref-param__type">number</code></p>
@@ -142,11 +142,11 @@ const byName = BetterStack.Cloud.ObjectCache.lookup({ name: "assets-cache" });
 </div>
 <div class="ref-param" id="prop-maxcapacitygb">
 <p class="ref-param__head"><code class="ref-param__name">maxCapacityGb</code> <code class="ref-param__type">number</code></p>
-<p class="ref-param__desc">The cache space to use, in GB, from 10 to <code>usable_cache_gb</code>. Defaults to <code>usable_cache_gb</code> on create.</p>
+<p class="ref-param__desc">The cache space to use, in GB, from 10 to the type's <code>usable_cache_gb</code>. Defaults to the type's <code>usable_cache_gb</code>.</p>
 </div>
 <div class="ref-param" id="prop-metadata">
 <p class="ref-param__head"><code class="ref-param__name">metadata</code> <code class="ref-param__type">CreateObjectCacheRequestMetadataMap</code></p>
-<p class="ref-param__desc">Your tags, as an object of string keys and values. An update replaces every tag.</p>
+<p class="ref-param__desc">Your own tags, as string keys and values. At most 10.</p>
 </div>
 <div class="ref-param" id="prop-name">
 <p class="ref-param__head"><code class="ref-param__name">name</code> <code class="ref-param__type">string</code></p>
@@ -158,15 +158,15 @@ const byName = BetterStack.Cloud.ObjectCache.lookup({ name: "assets-cache" });
 </div>
 <div class="ref-param" id="prop-placementgroupid">
 <p class="ref-param__head"><code class="ref-param__name">placementGroupId</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The ID of your placement group the object cache was created in, or <code>null</code> when the object cache is in none. Can't be changed after the object cache is created.</p>
+<p class="ref-param__desc">The ID of your placement group to create the object cache in. Must be in the object cache's team. Get it via <a href="https://betterstack.com/docs/cloud/api/placement-groups/list-placement-groups/">List placement groups</a>.</p>
 </div>
 <div class="ref-param" id="prop-publicaccess">
 <p class="ref-param__head"><code class="ref-param__name">publicAccess</code> <code class="ref-param__type">boolean</code></p>
-<p class="ref-param__desc">Whether the object cache also has a public HTTPS endpoint. We apply a change in the background.</p>
+<p class="ref-param__desc">Whether the object cache also gets a public HTTPS endpoint.</p>
 </div>
 <div class="ref-param" id="prop-publicipv4">
 <p class="ref-param__head"><code class="ref-param__name">publicIpv4</code> <code class="ref-param__type">boolean</code></p>
-<p class="ref-param__desc">Whether the object cache has a public IPv4 address. Can't be changed after the object cache is created.</p>
+<p class="ref-param__desc">Whether the object cache gets a public IPv4 address. Can't be changed later.</p>
 </div>
 <div class="ref-param" id="prop-rotatecredentials">
 <p class="ref-param__head"><code class="ref-param__name">rotateCredentials</code> <code class="ref-param__type">string</code></p>
@@ -203,10 +203,10 @@ const byName = BetterStack.Cloud.ObjectCache.lookup({ name: "assets-cache" });
 </div>
 <div class="ref-param" id="attr-id">
 <p class="ref-param__head"><code class="ref-param__name">id</code> <code class="ref-param__type">string</code> <span class="ref-param__flag">always set</span></p>
-<p class="ref-param__desc">The object cache's ID. Pass it to [<code>ObjectCacheBucket</code>](/reference/cloud/objectcachebucket/) as <code>objectProxyId</code>.</p>
+<p class="ref-param__desc">The object cache's ID. Pass it to [<code>ObjectCacheBucket</code>](/reference/cloud/objectcachebucket/) as <code>objectCacheId</code>.</p>
 </div>
 <div class="ref-param" id="attr-previousaccesskeyid">
-<p class="ref-param__head"><code class="ref-param__name">previousAccessKeyId</code> <code class="ref-param__type">string</code> <span class="ref-param__flag">always set</span></p>
+<p class="ref-param__head"><code class="ref-param__name">previousAccessKeyId</code> <code class="ref-param__type">Redacted&lt;string&gt;</code> <span class="ref-param__flag">always set</span></p>
 <p class="ref-param__desc">After a rotation: the previous access key ID, still valid until <code>rotatingUntil</code>.</p>
 </div>
 <div class="ref-param" id="attr-rotatinguntil">
@@ -219,7 +219,7 @@ const byName = BetterStack.Cloud.ObjectCache.lookup({ name: "assets-cache" });
 </div>
 <div class="ref-param" id="attr-buckets">
 <p class="ref-param__head"><code class="ref-param__name">buckets</code> <code class="ref-param__type">ObjectCacheBucketsItem[]</code></p>
-<p class="ref-param__desc">The buckets to serve, from 1 to 20. Each maps a bucket name to a bucket at your storage provider and its keys. We never return the keys.</p>
+<p class="ref-param__desc">The buckets the object cache serves. Each bucket maps to a bucket at your storage provider.</p>
 </div>
 <div class="ref-param" id="attr-cachettlseconds">
 <p class="ref-param__head"><code class="ref-param__name">cacheTtlSeconds</code> <code class="ref-param__type">number</code></p>
@@ -231,7 +231,7 @@ const byName = BetterStack.Cloud.ObjectCache.lookup({ name: "assets-cache" });
 </div>
 <div class="ref-param" id="attr-configappliedat">
 <p class="ref-param__head"><code class="ref-param__name">configAppliedAt</code> <code class="ref-param__type">string | null</code></p>
-<p class="ref-param__desc">When we last applied the configuration to the object cache. Once <code>config_applied_at</code> is later than your update, the update is in effect. Stays <code>null</code> until we first apply the configuration.</p>
+<p class="ref-param__desc">When the object cache last applied its settings. An update is in effect once <code>config_applied_at</code> is later than the update. <code>null</code> until the settings are first applied.</p>
 </div>
 <div class="ref-param" id="attr-createdat">
 <p class="ref-param__head"><code class="ref-param__name">createdAt</code> <code class="ref-param__type">string</code></p>
@@ -239,11 +239,11 @@ const byName = BetterStack.Cloud.ObjectCache.lookup({ name: "assets-cache" });
 </div>
 <div class="ref-param" id="attr-endpoints">
 <p class="ref-param__head"><code class="ref-param__name">endpoints</code> <code class="ref-param__type">ObjectCacheEndpoints</code></p>
-<p class="ref-param__desc">Where S3 clients connect, an HTTP endpoint in each attached network and the public HTTPS endpoint when <code>public_access</code> is on. Clients must use path-style addressing and sign requests with SigV4.</p>
+<p class="ref-param__desc">Where S3 clients connect. Clients must use path-style addressing and sign requests with SigV4.</p>
 </div>
 <div class="ref-param" id="attr-evictionpolicy">
 <p class="ref-param__head"><code class="ref-param__name">evictionPolicy</code> <code class="ref-param__type">&quot;least_frequently_used&quot; | &quot;least_recently_used&quot;</code></p>
-<p class="ref-param__desc">Which cached objects we remove first when the cache is full. - <code>least_frequently_used</code>: Removes the objects read least often, so a frequently read object survives a flood of one-off reads. - <code>least_recently_used</code>: Removes the objects read longest ago, which suits workloads that scan through data.</p>
+<p class="ref-param__desc">Which cached objects we remove first when the cache is full.</p>
 </div>
 <div class="ref-param" id="attr-firewallids">
 <p class="ref-param__head"><code class="ref-param__name">firewallIds</code> <code class="ref-param__type">string[]</code></p>
@@ -251,7 +251,7 @@ const byName = BetterStack.Cloud.ObjectCache.lookup({ name: "assets-cache" });
 </div>
 <div class="ref-param" id="attr-fsync">
 <p class="ref-param__head"><code class="ref-param__name">fsync</code> <code class="ref-param__type">boolean</code></p>
-<p class="ref-param__desc">Whether a write waits for the origin. With <code>true</code>, we confirm a write once the origin stored it. With <code>false</code>, we confirm it once it's in the object cache's journal and upload it to the origin later.</p>
+<p class="ref-param__desc">Whether a write waits until your storage provider has stored the object. With <code>false</code>, a write is confirmed once the object cache has saved it to its own disk, and the object is uploaded to your storage provider later.</p>
 </div>
 <div class="ref-param" id="attr-listingcachettlseconds">
 <p class="ref-param__head"><code class="ref-param__name">listingCacheTtlSeconds</code> <code class="ref-param__type">number</code></p>
@@ -259,35 +259,35 @@ const byName = BetterStack.Cloud.ObjectCache.lookup({ name: "assets-cache" });
 </div>
 <div class="ref-param" id="attr-maxcapacitygb">
 <p class="ref-param__head"><code class="ref-param__name">maxCapacityGb</code> <code class="ref-param__type">number</code></p>
-<p class="ref-param__desc">The cache space to use, in GB, from 10 to <code>usable_cache_gb</code>. Defaults to <code>usable_cache_gb</code> on create.</p>
+<p class="ref-param__desc">The cache space to use, in GB, from 10 to <code>usable_cache_gb</code>.</p>
 </div>
 <div class="ref-param" id="attr-metadata">
 <p class="ref-param__head"><code class="ref-param__name">metadata</code> <code class="ref-param__type">ObjectCacheMetadataMap</code></p>
-<p class="ref-param__desc">Your tags, as an object of string keys and values. An update replaces every tag.</p>
+<p class="ref-param__desc">Your own tags, as string keys and values. At most 10.</p>
 </div>
 <div class="ref-param" id="attr-name">
 <p class="ref-param__head"><code class="ref-param__name">name</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The object cache's name, at most 255 characters.</p>
+<p class="ref-param__desc">The object cache's name, at most 255 characters. Must be unique among your organization's object caches that aren't <code>failed</code> or <code>destroyed</code>.</p>
 </div>
 <div class="ref-param" id="attr-networkids">
 <p class="ref-param__head"><code class="ref-param__name">networkIds</code> <code class="ref-param__type">string[]</code></p>
-<p class="ref-param__desc">The IDs of the networks attached to the object cache.</p>
+<p class="ref-param__desc">The IDs of the networks attached to the object cache. Order doesn't matter.</p>
 </div>
 <div class="ref-param" id="attr-placementgroupid">
 <p class="ref-param__head"><code class="ref-param__name">placementGroupId</code> <code class="ref-param__type">string | null</code></p>
-<p class="ref-param__desc">The ID of your placement group the object cache was created in, or <code>null</code> when the object cache is in none. Can't be changed after the object cache is created.</p>
+<p class="ref-param__desc">The ID of your placement group the object cache was created in, or <code>null</code> when the object cache is in none.</p>
 </div>
 <div class="ref-param" id="attr-publicaccess">
 <p class="ref-param__head"><code class="ref-param__name">publicAccess</code> <code class="ref-param__type">boolean</code></p>
-<p class="ref-param__desc">Whether the object cache also has a public HTTPS endpoint. We apply a change in the background.</p>
+<p class="ref-param__desc">Whether the object cache also has a public HTTPS endpoint.</p>
 </div>
 <div class="ref-param" id="attr-publicipv4">
 <p class="ref-param__head"><code class="ref-param__name">publicIpv4</code> <code class="ref-param__type">boolean</code></p>
-<p class="ref-param__desc">Whether the object cache has a public IPv4 address. Can't be changed after the object cache is created.</p>
+<p class="ref-param__desc">Whether the object cache has a public IPv4 address.</p>
 </div>
 <div class="ref-param" id="attr-status">
-<p class="ref-param__head"><code class="ref-param__name">status</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The object cache's state. - <code>provisioning</code>: We're starting the object cache. - <code>running</code>: The object cache is ready. - <code>degraded</code>: Part of the object cache isn't working. <code>status_message</code> says why. An original bucket that is down leaves the object cache <code>running</code>. - <code>rescaling</code>: We're changing the object cache's type. - <code>failed</code>: We couldn't create the object cache. <code>status_message</code> says why. Create a new one instead. - <code>destroyed</code>: The object cache is destroyed.</p>
+<p class="ref-param__head"><code class="ref-param__name">status</code> <code class="ref-param__type">&quot;failed&quot; | &quot;provisioning&quot; | &quot;running&quot; | &quot;degraded&quot; | &quot;rescaling&quot; | &quot;destroyed&quot;</code></p>
+<p class="ref-param__desc">The object cache's state.</p>
 </div>
 <div class="ref-param" id="attr-statusmessage">
 <p class="ref-param__head"><code class="ref-param__name">statusMessage</code> <code class="ref-param__type">string | null</code></p>
@@ -295,11 +295,11 @@ const byName = BetterStack.Cloud.ObjectCache.lookup({ name: "assets-cache" });
 </div>
 <div class="ref-param" id="attr-teamid">
 <p class="ref-param__head"><code class="ref-param__name">teamId</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The ID of the team that owns the object cache. Can't be changed after the object cache is created.</p>
+<p class="ref-param__desc">The ID of the team that owns the object cache.</p>
 </div>
 <div class="ref-param" id="attr-term">
 <p class="ref-param__head"><code class="ref-param__name">term</code> <code class="ref-param__type">&quot;monthly&quot; | &quot;annual&quot;</code></p>
-<p class="ref-param__desc">The billing term. Defaults to <code>monthly</code>. A change applies at once, from <code>monthly</code> to <code>annual</code> or back. Billing ends the current term and starts the new one. Sending the current term changes nothing. - <code>monthly</code>: Billed every month. - <code>annual</code>: Paid for a year.</p>
+<p class="ref-param__desc">The billing term.</p>
 </div>
 <div class="ref-param" id="attr-type">
 <p class="ref-param__head"><code class="ref-param__name">type</code> <code class="ref-param__type">string</code></p>

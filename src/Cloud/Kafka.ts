@@ -8,8 +8,9 @@ import * as Cloud from "../sdk/services/cloud.ts";
 
 /** Props of {@link Kafka}. */
 export interface KafkaProps
+  // `topics`: `Cloud.KafkaTopic`.
   extends
-    Omit<Cloud.CreateKafkaRequest, "teamId" | "availabilityZone" | "name">,
+    Omit<Cloud.CreateKafkaRequest, "teamId" | "availabilityZone" | "name" | "topics">,
     TeamProp,
     ZoneProp,
     RotateCredentialsProp {
@@ -232,15 +233,15 @@ export const KafkaProvider = () =>
     },
     networks: {
       add: ({ id, availabilityZone }, networkId) =>
-        Cloud.addKafkaNetwork({ id, availabilityZone, networkId }),
+        Cloud.attachKafkaNetwork({ id, availabilityZone, networkId }),
       remove: ({ id, availabilityZone }, networkId) =>
-        Cloud.removeKafkaNetwork({ id, availabilityZone, networkId }),
+        Cloud.detachKafkaNetwork({ id, availabilityZone, networkId }),
     },
     firewalls: {
       add: ({ id, availabilityZone }, firewallId) =>
-        Cloud.addKafkaFirewall({ id, availabilityZone, firewallId }),
+        Cloud.attachKafkaFirewall({ id, availabilityZone, firewallId }),
       remove: ({ id, availabilityZone }, firewallId) =>
-        Cloud.removeKafkaFirewall({ id, availabilityZone, firewallId }),
+        Cloud.detachKafkaFirewall({ id, availabilityZone, firewallId }),
     },
     limits: {
       create: budget("30 minutes", "10 seconds"),
@@ -252,7 +253,7 @@ export const KafkaProvider = () =>
     stables: ["id", "teamId", "availabilityZone", "brokerCount", "createdAt"],
     credentials: {
       fetch: ({ id, availabilityZone }) => Cloud.credentialsKafka({ id, availabilityZone }),
-      rotate: ({ id, availabilityZone }) => Cloud.rotateCredentialsKafka({ id, availabilityZone }),
+      rotate: ({ id, availabilityZone }) => Cloud.rotateKafkaCredentials({ id, availabilityZone }),
       keys: KAFKA_CREDENTIAL_KEYS,
       toAttributes: kafkaCredentials,
     },

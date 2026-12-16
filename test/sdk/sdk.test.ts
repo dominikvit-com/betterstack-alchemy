@@ -42,7 +42,7 @@ it.live(
       const monitors = new Map<string, Record<string, unknown>>();
       let nextId = 100;
       const { url, requests } = yield* stub((req) => {
-        const match = /^\/api\/v3\/monitors(?:\/(\w+))?$/.exec(req.path);
+        const match = /^\/api\/v6\/monitors(?:\/(\w+))?$/.exec(req.path);
         if (!match) return undefined;
         const id = match[1];
         if (req.method === "POST" && id === undefined) {
@@ -118,7 +118,7 @@ it.live(
       // The wire: flat snake_case JSON at the body root, bearer auth, the secret unwrapped.
       const [create, get, update, del] = requests as [Recorded, Recorded, Recorded, Recorded];
       expect(create.method).toEqual("POST");
-      expect(create.path).toEqual("/api/v3/monitors");
+      expect(create.path).toEqual("/api/v6/monitors");
       expect(create.headers.authorization).toEqual("Bearer test-token");
       expect(create.body).toEqual({
         url: "https://example.com/health",
@@ -129,12 +129,12 @@ it.live(
         auth_password: "hunter2",
       });
       expect(get.method).toEqual("GET");
-      expect(get.path).toEqual("/api/v3/monitors/100");
+      expect(get.path).toEqual("/api/v6/monitors/100");
       expect(update.method).toEqual("PATCH");
-      expect(update.path).toEqual("/api/v3/monitors/100");
+      expect(update.path).toEqual("/api/v6/monitors/100");
       expect(update.body).toEqual({ paused: true, check_frequency: 120 });
       expect(del.method).toEqual("DELETE");
-      expect(del.path).toEqual("/api/v3/monitors/100");
+      expect(del.path).toEqual("/api/v6/monitors/100");
       expect(requests.length).toEqual(5);
     }),
   options,
@@ -150,13 +150,13 @@ it.live(
     Effect.gen(function* () {
       const all = ["1", "2", "3", "4", "5"];
       const { url, requests } = yield* stub((req) => {
-        if (req.method !== "GET" || req.path !== "/api/v3/monitors") return undefined;
+        if (req.method !== "GET" || req.path !== "/api/v6/monitors") return undefined;
         const page = Number(req.query.page ?? "1");
         const perPage = Number(req.query.per_page ?? "50");
         const ids = all.slice((page - 1) * perPage, page * perPage);
         const last = Math.ceil(all.length / perPage);
         const link = (p: number) =>
-          `https://uptime.betterstack.com/api/v3/monitors?page=${p}&per_page=${perPage}`;
+          `https://uptime.betterstack.com/api/v6/monitors?page=${p}&per_page=${perPage}`;
         return json(200, {
           data: ids.map((id) =>
             resource("monitor", id, { pronounceable_name: `Monitor ${id}`, check_frequency: 30 }),
@@ -188,7 +188,7 @@ it.live(
       );
       expect(first.data.map((m) => m.id)).toEqual(["1", "2"]);
       expect(first.pagination?.next).toEqual(
-        "https://uptime.betterstack.com/api/v3/monitors?page=2&per_page=2",
+        "https://uptime.betterstack.com/api/v6/monitors?page=2&per_page=2",
       );
     }),
   options,
@@ -203,17 +203,17 @@ it.live(
   () =>
     Effect.gen(function* () {
       const { url } = yield* stub((req) => {
-        if (req.path === "/api/v3/monitors/404") {
+        if (req.path === "/api/v6/monitors/404") {
           return json(404, { errors: "Resource with provided ID was not found" });
         }
-        if (req.path === "/api/v3/monitors" && req.method === "POST") {
+        if (req.path === "/api/v6/monitors" && req.method === "POST") {
           return json(422, {
             errors: { url: ["is invalid"], base: ["Check frequency is too low"] },
             invalid_attributes: ["url"],
             required_attributes: ["monitor_type"],
           });
         }
-        if (req.path === "/api/v3/monitors/401") {
+        if (req.path === "/api/v6/monitors/401") {
           return json(401, { errors: "Invalid Team API token." });
         }
         return undefined;
@@ -253,7 +253,7 @@ it.live(
     Effect.gen(function* () {
       let calls = 0;
       const { url } = yield* stub((req) => {
-        if (req.path !== "/api/v3/monitors/7") return undefined;
+        if (req.path !== "/api/v6/monitors/7") return undefined;
         calls++;
         return calls % 2 === 1
           ? json(429, { errors: "Too many requests" }, { "retry-after": "0" })
@@ -288,7 +288,7 @@ it.live(
   () =>
     Effect.gen(function* () {
       const { url, requests } = yield* stub((req) =>
-        req.path === "/api/v3/monitors/1"
+        req.path === "/api/v6/monitors/1"
           ? json(200, { data: resource("monitor", "1", {}) })
           : undefined,
       );
@@ -315,7 +315,7 @@ it.live(
   () =>
     Effect.gen(function* () {
       const { url } = yield* stub((req) =>
-        req.path === "/api/v4/sources/42"
+        req.path === "/api/v6/sources/42"
           ? json(200, {
               data: resource("source", "42", {
                 name: "app logs",
@@ -488,7 +488,7 @@ it.live(
       const teams = Array.from({ length: 7 }, (_, i) => String(i + 1));
       let base = "";
       const { url, requests } = yield* stub((req) => {
-        if (req.path !== "/api/v3/teams") return undefined;
+        if (req.path !== "/api/v4/teams") return undefined;
         const page = Number(req.query.page ?? "1");
         const perPage = Number(req.query.per_page ?? "3");
         const ids = teams.slice((page - 1) * perPage, page * perPage);
@@ -496,7 +496,7 @@ it.live(
         return json(200, {
           data: ids.map((id) => resource("team", id, { name: `Team ${id}` })),
           pagination: {
-            next: page < last ? `${base}/api/v3/teams?page=${page + 1}&per_page=${perPage}` : null,
+            next: page < last ? `${base}/api/v4/teams?page=${page + 1}&per_page=${perPage}` : null,
           },
         });
       });
@@ -600,7 +600,7 @@ it.live(
   () =>
     Effect.gen(function* () {
       const { url, requests } = yield* stub((req) => {
-        if (req.path !== "/api/v3/team-members") return undefined;
+        if (req.path !== "/api/v4/team-members") return undefined;
         // `?email=` answers ONE document, not a list.
         return req.query.email !== undefined
           ? json(200, {

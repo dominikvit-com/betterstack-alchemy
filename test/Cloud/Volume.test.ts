@@ -72,6 +72,9 @@ run(
       expect(volume.status).toEqual("attached");
       expect(volume.serverId).toEqual(server.id);
       expect(volume.sizeGb).toEqual(10);
+      // The server's team: a global API token must name it.
+      const sent = mock.requests({ operationId: "create_volume" }).at(-1);
+      expect((sent?.body as { team_id?: string } | undefined)?.team_id).toEqual("t1");
       expect((yield* getVolume(volume.id))?.status).toEqual("attached");
 
       // No-op

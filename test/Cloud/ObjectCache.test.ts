@@ -416,7 +416,7 @@ export const documented = (bucket: BetterStack.Cloud.ObjectCacheBucketSpec) =>
         publicAccess: true,
       });
       yield* BetterStack.Cloud.ObjectCacheBucket("media", {
-        objectProxyId: cache.id,
+        objectCacheId: cache.id,
         originEndpoint: "https://s3.us-west-2.amazonaws.com",
         originBucket: "my-media",
         originRegion: "us-west-2",
@@ -424,7 +424,7 @@ export const documented = (bucket: BetterStack.Cloud.ObjectCacheBucketSpec) =>
         originSecretAccessKey: Redacted.make(process.env.AWS_SECRET_ACCESS_KEY!),
       });
       yield* BetterStack.Cloud.ObjectCacheBucket("tenant-a", {
-        objectProxyId: cache.id,
+        objectCacheId: cache.id,
         name: "tenant-a",
         originEndpoint: "https://s3.us-west-2.amazonaws.com",
         originBucket: "my-media",
@@ -446,7 +446,7 @@ export const documented = (bucket: BetterStack.Cloud.ObjectCacheBucketSpec) =>
       });
       const existing = BetterStack.Cloud.ObjectCache.lookup({ id: "42" });
       const existingBucket = BetterStack.Cloud.ObjectCacheBucket.lookup({
-        objectProxyId: "42",
+        objectCacheId: "42",
         id: "7",
       });
       return { cache, existing, existingBucket };
@@ -541,7 +541,7 @@ run(
       const created = yield* stack.deploy(credsStack("elsewhere"));
       const before = credsReveal(credsSecrets(created, {})[0]![1]);
       // Rotated in the console / CLI: the props didn't change.
-      yield* sdk(Cloud.rotateCredentialsObjectCache({ id: created.id }));
+      yield* sdk(Cloud.rotateObjectCacheCredentials({ id: created.id }));
       const plan = yield* stack.plan(credsStack("elsewhere"));
       expect((plan.resources as Record<string, { action?: string }>).Creds?.action).toEqual(
         "update",
@@ -581,7 +581,7 @@ run(
       const rotations = () =>
         mode === "offline"
           ? credsCalls({ mock }, path, mark).filter(
-              (op) => op === "rotate_credentials_object_cache",
+              (op) => op === "rotate_object_cache_credentials",
             ).length
           : undefined;
       if (mode === "offline") expect(rotations()).toEqual(0);

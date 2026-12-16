@@ -91,11 +91,13 @@ run(
           props({
             url: "https://example.com/alchemy-test/outgoing-webhook-2",
             onIncidentComment: true,
+            paused: true,
           }),
         ),
       );
       expect(updated.id).toEqual(created.id);
       const live = yield* getIntegration(created.id);
+      expect(live?.paused).toEqual(true);
       expect(live?.url).toEqual("https://example.com/alchemy-test/outgoing-webhook-2");
       expect(live?.onIncidentComment).toEqual(true);
 

@@ -89,7 +89,7 @@ yield* BetterStack.Incidents.StatusPageResource("backup-item", {
 </div>
 <div class="ref-param" id="prop-chartid">
 <p class="ref-param__head"><code class="ref-param__name">chartId</code> <code class="ref-param__type">string | null</code></p>
-<p class="ref-param__desc">For a <code>LogsChart</code> resource, the ID of the dashboard chart it shows. Send it in place of <code>resource_id</code>. Responses then return a <code>resource_id</code> of the resource's own, not the chart's ID. The chart must be on one of your organization's dashboards. The chart can't be a table, live tail, text or funnel chart. <code>null</code> for every other type.</p>
+<p class="ref-param__desc">For a <code>LogsChart</code> resource, the ID of the dashboard chart it shows. Send it in place of <code>resource_id</code>. The chart must be on one of your organization's dashboards. The chart can't be a table, live tail, text or funnel chart. <code>null</code> for every other type.</p>
 </div>
 <div class="ref-param" id="prop-explanation">
 <p class="ref-param__head"><code class="ref-param__name">explanation</code> <code class="ref-param__type">string | null</code></p>
@@ -124,8 +124,8 @@ yield* BetterStack.Incidents.StatusPageResource("backup-item", {
 <p class="ref-param__desc">Where the resource sits in its section, counted from zero. Sending a position moves the resources at or after it down by one, and a position past the end puts it last. Leave it out to add a new resource at the end. With <code>fixed_position</code> the position is saved as given and nothing moves.</p>
 </div>
 <div class="ref-param" id="prop-resourceid">
-<p class="ref-param__head"><code class="ref-param__name">resourceId</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">ID of the monitor, heartbeat or group to show. Send <code>resource_type</code> with it. Required for every type except <code>ManuallyTrackedItem</code>, a <code>LogsChart</code> sent with <code>chart_id</code> and a <code>CatalogReference</code> sent with <code>catalog_reference</code>. Leave it out for a manually tracked item to create a new one.</p>
+<p class="ref-param__head"><code class="ref-param__name">resourceId</code> <code class="ref-param__type">string | null</code></p>
+<p class="ref-param__desc">ID of the monitor, heartbeat or group to show. <code>null</code> for a <code>LogsChart</code> or <code>CatalogReference</code> resource. Send <code>resource_type</code> with it. Required for every type except <code>ManuallyTrackedItem</code>, <code>LogsChart</code> and <code>CatalogReference</code>. Leave it out for a manually tracked item to create a new one. Send <code>chart_id</code> for a <code>LogsChart</code> resource and <code>catalog_reference</code> for a <code>CatalogReference</code> resource instead. A <code>resource_id</code> sent for either is refused.</p>
 </div>
 <div class="ref-param" id="prop-statuspagesectionid">
 <p class="ref-param__head"><code class="ref-param__name">statusPageSectionId</code> <code class="ref-param__type">string</code></p>
@@ -162,7 +162,7 @@ yield* BetterStack.Incidents.StatusPageResource("backup-item", {
 </div>
 <div class="ref-param" id="attr-chartid">
 <p class="ref-param__head"><code class="ref-param__name">chartId</code> <code class="ref-param__type">string | null</code></p>
-<p class="ref-param__desc">For a <code>LogsChart</code> resource, the ID of the dashboard chart it shows. Send it in place of <code>resource_id</code>. Responses then return a <code>resource_id</code> of the resource's own, not the chart's ID. The chart must be on one of your organization's dashboards. The chart can't be a table, live tail, text or funnel chart. <code>null</code> for every other type.</p>
+<p class="ref-param__desc">For a <code>LogsChart</code> resource, the ID of the dashboard chart it shows. Send it in place of <code>resource_id</code>. The chart must be on one of your organization's dashboards. The chart can't be a table, live tail, text or funnel chart. <code>null</code> for every other type.</p>
 </div>
 <div class="ref-param" id="attr-explanation">
 <p class="ref-param__head"><code class="ref-param__name">explanation</code> <code class="ref-param__type">string | null</code></p>
@@ -189,7 +189,7 @@ yield* BetterStack.Incidents.StatusPageResource("backup-item", {
 <p class="ref-param__desc">The incident metadata rule used when <code>mark_as_down_for</code> is <code>incident_matching_metadata</code>. Send a user's <code>item_id</code> as <code>u123</code> or their e-mail. Responses return it as <code>u123</code>, or as <code>null</code> once the user has left the organization. A team's <code>item_id</code> is <code>t123</code>, and other items' IDs are numbers. Get a user's ID via <a href="https://betterstack.com/docs/uptime/api/team-members/list/">List team members</a>, and a team's ID via <a href="https://betterstack.com/docs/uptime/api/teams/list/">List teams</a>. Returned only when <code>mark_as_down_for</code> is <code>incident_matching_metadata</code>. A <code>ManuallyTrackedItem</code> has no incidents, so the rule has no effect on one.</p>
 </div>
 <div class="ref-param" id="attr-ongoingincidentids">
-<p class="ref-param__head"><code class="ref-param__name">ongoingIncidentIds</code> <code class="ref-param__type">number[]</code></p>
+<p class="ref-param__head"><code class="ref-param__name">ongoingIncidentIds</code> <code class="ref-param__type">string[]</code></p>
 <p class="ref-param__desc">IDs of the ongoing incidents of the monitor, heartbeat or group the resource shows, including incidents that don't change its <code>status</code>. An incident is listed once it has lasted the status page's <code>min_incident_length</code>. Get one with <a href="https://betterstack.com/docs/uptime/api/list-a-single-incident/">Get an incident</a>.</p>
 </div>
 <div class="ref-param" id="attr-position">
@@ -201,15 +201,15 @@ yield* BetterStack.Incidents.StatusPageResource("backup-item", {
 <p class="ref-param__desc">The name shown publicly on the status page.</p>
 </div>
 <div class="ref-param" id="attr-resourceid">
-<p class="ref-param__head"><code class="ref-param__name">resourceId</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">ID of the monitor, heartbeat or group to show.</p>
+<p class="ref-param__head"><code class="ref-param__name">resourceId</code> <code class="ref-param__type">string | null</code></p>
+<p class="ref-param__desc">ID of the monitor, heartbeat or group to show. <code>null</code> for a <code>LogsChart</code> or <code>CatalogReference</code> resource.</p>
 </div>
 <div class="ref-param" id="attr-resourcetype">
 <p class="ref-param__head"><code class="ref-param__name">resourceType</code> <code class="ref-param__type">&quot;Monitor&quot; | &quot;MonitorGroup&quot; | &quot;Heartbeat&quot; | &quot;HeartbeatGroup&quot; | &quot;WebhookIntegration&quot; | &quot;EmailIntegration&quot; | &quot;IncomingWebhook&quot; | &quot;AmazonSnsIntegration&quot; | &quot;Manuall…</code></p>
 <p class="ref-param__desc">Type of the resource to show. Responses return a group as a monitor group or a heartbeat group, depending on what it groups.</p>
 </div>
 <div class="ref-param" id="attr-status">
-<p class="ref-param__head"><code class="ref-param__name">status</code> <code class="ref-param__type">&quot;maintenance&quot; | &quot;operational&quot; | &quot;degraded&quot; | &quot;downtime&quot; | &quot;not_monitored&quot;</code></p>
+<p class="ref-param__head"><code class="ref-param__name">status</code> <code class="ref-param__type">&quot;degraded&quot; | &quot;maintenance&quot; | &quot;operational&quot; | &quot;downtime&quot; | &quot;not_monitored&quot;</code></p>
 <p class="ref-param__desc">The resource's current status.</p>
 </div>
 <div class="ref-param" id="attr-statushistory">

@@ -109,7 +109,7 @@ yield* BetterStack.Incidents.OnCallRotation("support-rotation", {
 </div>
 <div class="ref-param" id="prop-timezone">
 <p class="ref-param__head"><code class="ref-param__name">timezone</code> <code class="ref-param__type">string | null</code></p>
-<p class="ref-param__desc">Time zone for <code>working_hours</code> and for handovers across daylight saving changes. A new rotation with <code>working_hours</code> defaults to UTC. Leave it out to keep the previous time zone.</p>
+<p class="ref-param__desc">Time zone for <code>working_hours</code> and for handovers across daylight saving changes, as an IANA name such as <code>Europe/Prague</code>. A short name such as <code>Prague</code> is also accepted. <code>null</code> when the rotation uses the schedule's time zone. The time zone in use is returned as <code>effective_timezone</code>. Leave it out to keep the previous time zone.</p>
 </div>
 <div class="ref-param" id="prop-workinghours">
 <p class="ref-param__head"><code class="ref-param__name">workingHours</code> <code class="ref-param__type">CreateOnCallRotationRequestWorkingHoursItem[]</code></p>
@@ -134,7 +134,7 @@ yield* BetterStack.Incidents.OnCallRotation("support-rotation", {
 </div>
 <div class="ref-param" id="attr-effectivetimezone">
 <p class="ref-param__head"><code class="ref-param__name">effectiveTimezone</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The time zone <code>working_hours</code> are read in. Same as <code>timezone</code> when it's set, otherwise the schedule's default time zone, or <code>UTC</code> when neither is set.</p>
+<p class="ref-param__desc">The time zone <code>working_hours</code> are read in, as an IANA name such as <code>Europe/Prague</code>.</p>
 </div>
 <div class="ref-param" id="attr-endrotationsat">
 <p class="ref-param__head"><code class="ref-param__name">endRotationsAt</code> <code class="ref-param__type">string</code></p>
@@ -158,7 +158,7 @@ yield* BetterStack.Incidents.OnCallRotation("support-rotation", {
 </div>
 <div class="ref-param" id="attr-timezone">
 <p class="ref-param__head"><code class="ref-param__name">timezone</code> <code class="ref-param__type">string | null</code></p>
-<p class="ref-param__desc">Time zone for <code>working_hours</code> and for handovers across daylight saving changes. A new rotation with <code>working_hours</code> defaults to UTC.</p>
+<p class="ref-param__desc">Time zone for <code>working_hours</code> and for handovers across daylight saving changes, as an IANA name such as <code>Europe/Prague</code>. A short name such as <code>Prague</code> is also accepted. <code>null</code> when the rotation uses the schedule's time zone. The time zone in use is returned as <code>effective_timezone</code>.</p>
 </div>
 <div class="ref-param" id="attr-users">
 <p class="ref-param__head"><code class="ref-param__name">users</code> <code class="ref-param__type">string[]</code></p>

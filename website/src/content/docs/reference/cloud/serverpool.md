@@ -48,31 +48,31 @@ yield* BetterStack.Cloud.ServerPool("workers", {
 </div>
 <div class="ref-param" id="prop-defaults">
 <p class="ref-param__head"><code class="ref-param__name">defaults</code> <code class="ref-param__type">CreateServerPoolRequestDefaults</code></p>
-<p class="ref-param__desc">What every warm server gets when it boots, such as <code>ssh_keys</code>, firewalls, private networks and tags. When a claim adds nothing to these, the server is ready as soon as the claim returns.</p>
+<p class="ref-param__desc">What every spare server gets when it boots, such as <code>ssh_keys</code>, firewalls, private networks and tags. Any other key is refused.</p>
 </div>
 <div class="ref-param" id="prop-enabled">
 <p class="ref-param__head"><code class="ref-param__name">enabled</code> <code class="ref-param__type">boolean</code></p>
-<p class="ref-param__desc">Whether the pool keeps warm servers. A disabled pool removes all its warm servers and keeps its settings. A claim on a disabled pool is refused.</p>
+<p class="ref-param__desc">Whether the pool keeps spare servers. Send <code>false</code> to create the pool without spare servers.</p>
 </div>
 <div class="ref-param" id="prop-growthmultiplier">
 <p class="ref-param__head"><code class="ref-param__name">growthMultiplier</code> <code class="ref-param__type">number</code></p>
-<p class="ref-param__desc">The factor <code>target_size</code> is multiplied by when a claim finds the pool empty, from 1 to 10. <code>1</code> turns growing off.</p>
+<p class="ref-param__desc">How much the pool grows when you claim a server from an empty pool. <code>target_size</code> is multiplied by this factor, from 1 to 10. <code>1</code> turns growing off.</p>
 </div>
 <div class="ref-param" id="prop-idleminutes">
 <p class="ref-param__head"><code class="ref-param__name">idleMinutes</code> <code class="ref-param__type">number</code></p>
-<p class="ref-param__desc">Minutes without a claim before the pool shrinks, from 1 to 1440.</p>
+<p class="ref-param__desc">How many minutes without a claim before the pool shrinks, from 1 to 1440.</p>
 </div>
 <div class="ref-param" id="prop-image">
 <p class="ref-param__head"><code class="ref-param__name">image</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The slug of the base image the warm servers boot from, or <code>null</code> for a pool that boots from a snapshot. Can't be changed after the pool is created. At least one of <code>image</code> or <code>snapshot_id</code> must be configured.</p>
+<p class="ref-param__desc">The <code>slug</code> of the image to boot from. Get the images via <a href="https://betterstack.com/docs/cloud/api/images/list-images/">List images</a>. Send a <code>server_type</code> with <code>image</code>. Can't be changed after the pool is created.</p>
 </div>
 <div class="ref-param" id="prop-maxsize">
 <p class="ref-param__head"><code class="ref-param__name">maxSize</code> <code class="ref-param__type">number</code></p>
-<p class="ref-param__desc">The most warm servers the pool aims for. Together, the <code>max_size</code> of all the organization's pools can't be more than its <code>server_pool_size</code> quota.</p>
+<p class="ref-param__desc">The most spare servers the pool keeps. Counts toward your organization's <code>server_pool_size</code> quota.</p>
 </div>
 <div class="ref-param" id="prop-minsize">
 <p class="ref-param__head"><code class="ref-param__name">minSize</code> <code class="ref-param__type">number</code></p>
-<p class="ref-param__desc">The fewest warm servers the pool aims for, from 0 up to <code>max_size</code>.</p>
+<p class="ref-param__desc">The fewest spare servers the pool keeps.</p>
 </div>
 <div class="ref-param" id="prop-name">
 <p class="ref-param__head"><code class="ref-param__name">name</code> <code class="ref-param__type">string</code></p>
@@ -80,19 +80,19 @@ yield* BetterStack.Cloud.ServerPool("workers", {
 </div>
 <div class="ref-param" id="prop-publicipv4">
 <p class="ref-param__head"><code class="ref-param__name">publicIpv4</code> <code class="ref-param__type">boolean</code></p>
-<p class="ref-param__desc">Whether the warm servers get a public IPv4 address. A warm server without one has only IPv6. Can't be changed after the pool is created.</p>
+<p class="ref-param__desc">Whether the spare servers get a public IPv4 address. A server without one has only IPv6. Can't be changed after the pool is created.</p>
 </div>
 <div class="ref-param" id="prop-servertype">
 <p class="ref-param__head"><code class="ref-param__name">serverType</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The server type of the warm servers. For a pool that boots from a snapshot, it's the snapshot's type. Can't be changed after the pool is created.</p>
+<p class="ref-param__desc">The server type of the spare servers. Get the types via <a href="https://betterstack.com/docs/cloud/api/server-types/list-server-types/">List server types</a>. Required with <code>image</code>. With <code>snapshot_id</code>, leave it out or send the snapshot's type. Can't be changed after the pool is created.</p>
 </div>
 <div class="ref-param" id="prop-shrinkmultiplier">
 <p class="ref-param__head"><code class="ref-param__name">shrinkMultiplier</code> <code class="ref-param__type">number</code></p>
-<p class="ref-param__desc">The factor <code>target_size</code> is multiplied by each minute while the pool is full and has had no claim for <code>idle_minutes</code>. More than 0 and at most 1. <code>1</code> turns shrinking off.</p>
+<p class="ref-param__desc">How much the pool shrinks while it's full and nobody has claimed a server for <code>idle_minutes</code>. Each minute, <code>target_size</code> is multiplied by this factor, which is more than 0 and at most 1. <code>1</code> turns shrinking off.</p>
 </div>
 <div class="ref-param" id="prop-snapshotid">
 <p class="ref-param__head"><code class="ref-param__name">snapshotId</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The ID of the snapshot the warm servers boot from, or <code>null</code> for a pool that boots from an image. Can't be changed after the pool is created. At least one of <code>image</code> or <code>snapshot_id</code> must be configured.</p>
+<p class="ref-param__desc">The ID of one of the team's snapshots to boot from. The snapshot must be <code>available</code>. The spare servers get the snapshot's server type. Can't be changed after the pool is created.</p>
 </div>
 <div class="ref-param" id="prop-teamid">
 <p class="ref-param__head"><code class="ref-param__name">teamId</code> <code class="ref-param__type">string</code></p>
@@ -113,11 +113,11 @@ yield* BetterStack.Cloud.ServerPool("workers", {
 </div>
 <div class="ref-param" id="attr-available">
 <p class="ref-param__head"><code class="ref-param__name">available</code> <code class="ref-param__type">number</code></p>
-<p class="ref-param__desc">How many warm servers a claim can get now.</p>
+<p class="ref-param__desc">How many spare servers are ready to claim right away.</p>
 </div>
 <div class="ref-param" id="attr-claimstotal">
 <p class="ref-param__head"><code class="ref-param__name">claimsTotal</code> <code class="ref-param__type">number</code></p>
-<p class="ref-param__desc">How many claims the pool has served.</p>
+<p class="ref-param__desc">How many servers have been claimed from the pool.</p>
 </div>
 <div class="ref-param" id="attr-createdat">
 <p class="ref-param__head"><code class="ref-param__name">createdAt</code> <code class="ref-param__type">string</code></p>
@@ -125,55 +125,55 @@ yield* BetterStack.Cloud.ServerPool("workers", {
 </div>
 <div class="ref-param" id="attr-defaults">
 <p class="ref-param__head"><code class="ref-param__name">defaults</code> <code class="ref-param__type">ServerPoolDefaults</code></p>
-<p class="ref-param__desc">What every warm server gets when it boots, such as <code>ssh_keys</code>, firewalls, private networks and tags. When a claim adds nothing to these, the server is ready as soon as the claim returns.</p>
+<p class="ref-param__desc">What every spare server gets when it boots, such as <code>ssh_keys</code>, firewalls, private networks and tags. When you claim a server and add nothing to these, the server is ready as soon as the request returns.</p>
 </div>
 <div class="ref-param" id="attr-enabled">
 <p class="ref-param__head"><code class="ref-param__name">enabled</code> <code class="ref-param__type">boolean</code></p>
-<p class="ref-param__desc">Whether the pool keeps warm servers. A disabled pool removes all its warm servers and keeps its settings. A claim on a disabled pool is refused.</p>
+<p class="ref-param__desc">Whether the pool keeps spare servers. A disabled pool removes all its spare servers and keeps its settings. Claiming from a disabled pool is refused.</p>
 </div>
 <div class="ref-param" id="attr-growthmultiplier">
 <p class="ref-param__head"><code class="ref-param__name">growthMultiplier</code> <code class="ref-param__type">number</code></p>
-<p class="ref-param__desc">The factor <code>target_size</code> is multiplied by when a claim finds the pool empty, from 1 to 10. <code>1</code> turns growing off.</p>
+<p class="ref-param__desc">How much the pool grows when you claim a server from an empty pool. <code>target_size</code> is multiplied by this factor, from 1 to 10. <code>1</code> turns growing off.</p>
 </div>
 <div class="ref-param" id="attr-idleminutes">
 <p class="ref-param__head"><code class="ref-param__name">idleMinutes</code> <code class="ref-param__type">number</code></p>
-<p class="ref-param__desc">Minutes without a claim before the pool shrinks, from 1 to 1440.</p>
+<p class="ref-param__desc">How many minutes without a claim before the pool shrinks, from 1 to 1440.</p>
 </div>
 <div class="ref-param" id="attr-image">
 <p class="ref-param__head"><code class="ref-param__name">image</code> <code class="ref-param__type">string | null</code></p>
-<p class="ref-param__desc">The slug of the base image the warm servers boot from, or <code>null</code> for a pool that boots from a snapshot. Can't be changed after the pool is created. At least one of <code>image</code> or <code>snapshot_id</code> must be configured.</p>
+<p class="ref-param__desc">The <code>slug</code> of the image the spare servers boot from. <code>null</code> for a pool that boots from a snapshot.</p>
 </div>
 <div class="ref-param" id="attr-maxsize">
 <p class="ref-param__head"><code class="ref-param__name">maxSize</code> <code class="ref-param__type">number</code></p>
-<p class="ref-param__desc">The most warm servers the pool aims for. Together, the <code>max_size</code> of all the organization's pools can't be more than its <code>server_pool_size</code> quota.</p>
+<p class="ref-param__desc">The most spare servers the pool keeps. The <code>max_size</code> of all your organization's pools together can't be more than its <code>server_pool_size</code> quota.</p>
 </div>
 <div class="ref-param" id="attr-minsize">
 <p class="ref-param__head"><code class="ref-param__name">minSize</code> <code class="ref-param__type">number</code></p>
-<p class="ref-param__desc">The fewest warm servers the pool aims for, from 0 up to <code>max_size</code>.</p>
+<p class="ref-param__desc">The fewest spare servers the pool keeps, from 0 up to <code>max_size</code>.</p>
 </div>
 <div class="ref-param" id="attr-name">
 <p class="ref-param__head"><code class="ref-param__name">name</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The pool's name, unique in the team. Up to 63 lowercase letters, digits and hyphens, starting and ending with a letter or digit. Warm servers are named after the pool, with 6 hex characters added, until a claim renames them.</p>
+<p class="ref-param__desc">The pool's name. Must be unique in the team, with up to 63 lowercase letters, digits and hyphens, and start and end with a letter or digit.</p>
 </div>
 <div class="ref-param" id="attr-publicipv4">
 <p class="ref-param__head"><code class="ref-param__name">publicIpv4</code> <code class="ref-param__type">boolean</code></p>
-<p class="ref-param__desc">Whether the warm servers get a public IPv4 address. A warm server without one has only IPv6. Can't be changed after the pool is created.</p>
+<p class="ref-param__desc">Whether the spare servers get a public IPv4 address. A server without one has only IPv6.</p>
 </div>
 <div class="ref-param" id="attr-servertype">
 <p class="ref-param__head"><code class="ref-param__name">serverType</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The server type of the warm servers. For a pool that boots from a snapshot, it's the snapshot's type. Can't be changed after the pool is created.</p>
+<p class="ref-param__desc">The server type of the spare servers. For a pool that boots from a snapshot, the snapshot's server type.</p>
 </div>
 <div class="ref-param" id="attr-shrinkmultiplier">
 <p class="ref-param__head"><code class="ref-param__name">shrinkMultiplier</code> <code class="ref-param__type">number</code></p>
-<p class="ref-param__desc">The factor <code>target_size</code> is multiplied by each minute while the pool is full and has had no claim for <code>idle_minutes</code>. More than 0 and at most 1. <code>1</code> turns shrinking off.</p>
+<p class="ref-param__desc">How much the pool shrinks while it's full and nobody has claimed a server for <code>idle_minutes</code>. Each minute, <code>target_size</code> is multiplied by this factor, which is more than 0 and at most 1. <code>1</code> turns shrinking off.</p>
 </div>
 <div class="ref-param" id="attr-snapshotid">
 <p class="ref-param__head"><code class="ref-param__name">snapshotId</code> <code class="ref-param__type">string | null</code></p>
-<p class="ref-param__desc">The ID of the snapshot the warm servers boot from, or <code>null</code> for a pool that boots from an image. Can't be changed after the pool is created. At least one of <code>image</code> or <code>snapshot_id</code> must be configured.</p>
+<p class="ref-param__desc">The ID of the snapshot the spare servers boot from. <code>null</code> for a pool that boots from an image.</p>
 </div>
 <div class="ref-param" id="attr-targetsize">
 <p class="ref-param__head"><code class="ref-param__name">targetSize</code> <code class="ref-param__type">number</code></p>
-<p class="ref-param__desc">The number of warm servers the pool aims for, from <code>min_size</code> to <code>max_size</code>. The target changes as claims come in, and is 0 while the pool is disabled.</p>
+<p class="ref-param__desc">The number of spare servers the pool currently aims for, from <code>min_size</code> to <code>max_size</code>. The target grows and shrinks as servers are claimed, and is 0 while the pool is disabled.</p>
 </div>
 <div class="ref-param" id="attr-teamid">
 <p class="ref-param__head"><code class="ref-param__name">teamId</code> <code class="ref-param__type">string</code></p>
@@ -185,7 +185,7 @@ yield* BetterStack.Cloud.ServerPool("workers", {
 </div>
 <div class="ref-param" id="attr-warming">
 <p class="ref-param__head"><code class="ref-param__name">warming</code> <code class="ref-param__type">number</code></p>
-<p class="ref-param__desc">How many warm servers are still booting.</p>
+<p class="ref-param__desc">How many spare servers are still booting.</p>
 </div>
 </div>
 

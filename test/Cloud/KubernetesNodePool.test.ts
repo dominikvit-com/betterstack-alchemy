@@ -284,7 +284,7 @@ rejected.test.provider.skipIf(!enabled.cloudBillable)(
           }),
         ),
       );
-      expect(error._tag).toEqual("UnprocessableEntity");
+      expect(error._tag).toEqual("ValidationFailed");
       yield* stack.destroy();
     }),
   options,
@@ -386,6 +386,7 @@ test.provider.skipIf(mode !== "offline")(
           status: 422,
           body: {
             error: {
+              code: "validation_failed",
               message: "Name has already been taken",
               details: { name: ["has already been taken"] },
             },
@@ -410,7 +411,7 @@ test.provider.skipIf(mode !== "offline")(
           }),
         ),
       );
-      expect(error._tag).toEqual("UnprocessableEntity");
+      expect(error._tag).toEqual("ValidationFailed");
       // One create, refused, and no retry: the name belongs to a live pool.
       const since = mock.requests({ since: mark });
       expect(poolCalls("create_kubernetes_node_pool", cluster.id, since)).toHaveLength(1);
@@ -435,7 +436,11 @@ listRefused.test.provider.skipIf(mode !== "offline")(
         {
           status: 422,
           body: {
-            error: { message: "Name has already been taken", details: { name: ["taken"] } },
+            error: {
+              code: "validation_failed",
+              message: "Name has already been taken",
+              details: { name: ["taken"] },
+            },
           },
         },
       );
@@ -461,7 +466,7 @@ listRefused.test.provider.skipIf(mode !== "offline")(
           }),
         ),
       );
-      expect(error._tag).toEqual("UnprocessableEntity");
+      expect(error._tag).toEqual("ValidationFailed");
       const creates = listRefused.mock
         .requests({ since: mark })
         .filter(

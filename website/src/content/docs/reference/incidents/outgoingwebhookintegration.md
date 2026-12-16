@@ -22,7 +22,7 @@ updates in place. The API never returns the template, so changes to
 `customWebhookTemplateAttributes` are detected against the previous
 deploy and the saved template is edited in place (its id is sent along);
 removing the template from the config keeps the saved one. `name`
-defaults to a generated unique name; `paused` is read-only here.
+defaults to a generated unique name. `paused: true` stops its requests.
 
 Header values and `authUsername` are plain strings in the SDK (the API
 description does not mark them sensitive): keep secrets in `authPassword`.
@@ -75,11 +75,11 @@ yield* BetterStack.Incidents.OutgoingWebhookIntegration("on-call", {
 </div>
 <div class="ref-param" id="prop-customwebhooktemplateattributes">
 <p class="ref-param__head"><code class="ref-param__name">customWebhookTemplateAttributes</code> <code class="ref-param__type">CreateIncidentsOutgoingWebhookIntegrationRequestCustomWebhookTemplateAttributes</code></p>
-<p class="ref-param__desc">Custom request method, headers, body and basic authentication. Without a custom template, an <code>incident_change</code> or <code>monitor_change</code> webhook sends the incident or monitor under <code>data</code>, with what happened in <code>event</code>, such as <code>started</code> or <code>created</code>. Without a custom template, an <code>on_call_change</code> webhook sends the on-call schedule's <code>message</code>, <code>emails</code>, <code>on_holiday_emails</code>, <code>change</code>, <code>calendar_id</code>, <code>calendar_name</code> and <code>primary_calendar</code> under <code>data</code>. Returned as <code>custom_webhook_template</code>.</p>
+<p class="ref-param__desc">Custom request method, headers, body and basic authentication. Without a custom template, an <code>incident_change</code> or <code>monitor_change</code> webhook sends the incident or monitor under <code>data</code>, with what happened in <code>event</code>, such as <code>started</code> or <code>created</code>. Without a custom template, an <code>on_call_change</code> webhook sends the on-call schedule's <code>message</code>, <code>emails</code>, <code>on_holiday_emails</code>, <code>change</code>, <code>calendar_id</code>, <code>calendar_name</code> and <code>primary_calendar</code> under <code>data</code>. Returned as <code>custom_webhook_template</code>. Change headers by name with <code>set_headers</code> and <code>remove_headers</code>. Send <code>null</code> in place of the object to remove the template, so the webhook sends its standard body.</p>
 </div>
 <div class="ref-param" id="prop-metadataapiversion">
-<p class="ref-param__head"><code class="ref-param__name">metadataApiVersion</code> <code class="ref-param__type">&quot;v2&quot; | &quot;v3&quot; | string</code></p>
-<p class="ref-param__desc">How the <code>$METADATA</code> variables in the URL and <code>body_template</code> render.</p>
+<p class="ref-param__head"><code class="ref-param__name">metadataApiVersion</code> <code class="ref-param__type">&quot;v2&quot; | &quot;v3&quot; | &quot;v4&quot; | string</code></p>
+<p class="ref-param__desc">How metadata, and team and user IDs, render in the URL, in <code>body_template</code> and in the body sent without a template. Leave it out to start a new webhook on <code>v4</code>.</p>
 </div>
 <div class="ref-param" id="prop-name">
 <p class="ref-param__head"><code class="ref-param__name">name</code> <code class="ref-param__type">string</code></p>
@@ -109,6 +109,10 @@ yield* BetterStack.Incidents.OutgoingWebhookIntegration("on-call", {
 <p class="ref-param__head"><code class="ref-param__name">onIncidentStarted</code> <code class="ref-param__type">boolean</code></p>
 <p class="ref-param__desc">Whether to send the webhook when an incident starts. Only for an <code>incident_change</code> webhook.</p>
 </div>
+<div class="ref-param" id="prop-paused">
+<p class="ref-param__head"><code class="ref-param__name">paused</code> <code class="ref-param__type">boolean</code></p>
+<p class="ref-param__desc">Whether the integration is paused. A paused integration sends no webhooks. The integration pauses itself when your URL keeps refusing webhooks or says it's gone. Send <code>true</code> to pause it.</p>
+</div>
 <div class="ref-param" id="prop-teamid">
 <p class="ref-param__head"><code class="ref-param__name">teamId</code> <code class="ref-param__type">string</code></p>
 <p class="ref-param__desc">Team that owns the resource, such as <code>t123</code>. Defaults to the credentials' team (<code>BETTERSTACK_TEAM_ID</code>, or the profile's team). Changing it replaces the resource.</p>
@@ -127,8 +131,8 @@ yield* BetterStack.Incidents.OutgoingWebhookIntegration("on-call", {
 <p class="ref-param__desc">Id of the saved custom request template, <code>undefined</code> when the webhook sends the default body.</p>
 </div>
 <div class="ref-param" id="attr-metadataapiversion">
-<p class="ref-param__head"><code class="ref-param__name">metadataApiVersion</code> <code class="ref-param__type">&quot;v2&quot; | &quot;v3&quot;</code></p>
-<p class="ref-param__desc">How the <code>$METADATA</code> variables in the URL and <code>body_template</code> render.</p>
+<p class="ref-param__head"><code class="ref-param__name">metadataApiVersion</code> <code class="ref-param__type">&quot;v2&quot; | &quot;v3&quot; | &quot;v4&quot;</code></p>
+<p class="ref-param__desc">How metadata, and team and user IDs, render in the URL, in <code>body_template</code> and in the body sent without a template.</p>
 </div>
 <div class="ref-param" id="attr-name">
 <p class="ref-param__head"><code class="ref-param__name">name</code> <code class="ref-param__type">string | null</code></p>
@@ -160,7 +164,7 @@ yield* BetterStack.Incidents.OutgoingWebhookIntegration("on-call", {
 </div>
 <div class="ref-param" id="attr-paused">
 <p class="ref-param__head"><code class="ref-param__name">paused</code> <code class="ref-param__type">boolean</code></p>
-<p class="ref-param__desc">Whether the integration is paused. A paused integration sends no webhooks.</p>
+<p class="ref-param__desc">Whether the integration is paused. A paused integration sends no webhooks. The integration pauses itself when your URL keeps refusing webhooks or says it's gone.</p>
 </div>
 <div class="ref-param" id="attr-teamid">
 <p class="ref-param__head"><code class="ref-param__name">teamId</code> <code class="ref-param__type">string</code></p>

@@ -11,7 +11,7 @@ export interface ClickHouseScheduledSnapshotProps
 
 /** Attributes of {@link ClickHouseScheduledSnapshot}: the schedule as the API returns it. */
 export interface ClickHouseScheduledSnapshotAttributes
-  extends Omit<Cloud.ClickhouseScheduledSnapshot, "id" | "clickhouseId">, ZoneAttribute {
+  extends Omit<Cloud.ClickHouseScheduledSnapshot, "id" | "clickhouseId">, ZoneAttribute {
   /** The schedule's ID. */
   id: string;
   /** The ID of the ClickHouse instance the schedule belongs to. */

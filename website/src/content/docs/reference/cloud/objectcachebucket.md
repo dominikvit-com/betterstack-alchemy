@@ -13,7 +13,7 @@ it by `name` (defaults to `originBucket`); its origin is a bucket on your
 own S3-compatible storage.
 
 `name`, `originBucket`, `originEndpoint`, `originPrefix` and
-`objectProxyId` replace the bucket. The origin keys, `originRegion` and
+`objectCacheId` replace the bucket. The origin keys, `originRegion` and
 `originForcePathStyle` change in place. The keys are write-only: the API
 stores them encrypted and never returns them, so they are compared with
 the previous deploy, never with the API, and never cause a perpetual
@@ -39,7 +39,7 @@ parent.availabilityZone`), or every call for it answers `NotFound`.
 
 ```typescript
 yield* BetterStack.Cloud.ObjectCacheBucket("media", {
-  objectProxyId: cache.id,
+  objectCacheId: cache.id,
   originEndpoint: "https://s3.us-west-2.amazonaws.com",
   originBucket: "my-media",
   originRegion: "us-west-2",
@@ -52,7 +52,7 @@ yield* BetterStack.Cloud.ObjectCacheBucket("media", {
 
 ```typescript
 yield* BetterStack.Cloud.ObjectCacheBucket("tenant-a", {
-  objectProxyId: cache.id,
+  objectCacheId: cache.id,
   name: "tenant-a",
   originEndpoint: "https://s3.us-west-2.amazonaws.com",
   originBucket: "my-media",
@@ -67,14 +67,14 @@ yield* BetterStack.Cloud.ObjectCacheBucket("tenant-a", {
 **By object cache and id**
 
 ```typescript
-const existing = BetterStack.Cloud.ObjectCacheBucket.lookup({ objectProxyId: "42", id: "7" });
+const existing = BetterStack.Cloud.ObjectCacheBucket.lookup({ objectCacheId: "42", id: "7" });
 ```
 
 ## Props
 
 <div class="ref-params">
-<div class="ref-param" id="prop-objectproxyid">
-<p class="ref-param__head"><code class="ref-param__name">objectProxyId</code> <code class="ref-param__type">string</code> <span class="ref-param__flag">required</span></p>
+<div class="ref-param" id="prop-objectcacheid">
+<p class="ref-param__head"><code class="ref-param__name">objectCacheId</code> <code class="ref-param__type">string</code> <span class="ref-param__flag">required</span></p>
 <p class="ref-param__desc">The object cache that serves the bucket (<code>cache.id</code>; the API calls an object cache an &quot;object proxy&quot;). Changing it replaces the bucket.</p>
 </div>
 <div class="ref-param" id="prop-originaccesskeyid">
@@ -83,11 +83,11 @@ const existing = BetterStack.Cloud.ObjectCacheBucket.lookup({ objectProxyId: "42
 </div>
 <div class="ref-param" id="prop-originbucket">
 <p class="ref-param__head"><code class="ref-param__name">originBucket</code> <code class="ref-param__type">string</code> <span class="ref-param__flag">required</span></p>
-<p class="ref-param__desc">The name of the bucket at the origin, at most 255 characters. Can't be changed after the bucket is added.</p>
+<p class="ref-param__desc">The name of the bucket at your storage provider, at most 255 characters. Can't be changed after the bucket is added.</p>
 </div>
 <div class="ref-param" id="prop-originendpoint">
 <p class="ref-param__head"><code class="ref-param__name">originEndpoint</code> <code class="ref-param__type">string</code> <span class="ref-param__flag">required</span></p>
-<p class="ref-param__desc">The HTTPS URL of the origin's storage service, such as <code>https://s3.us-east-1.amazonaws.com</code>. Must use a hostname, not an IP address, and have no credentials, path, query or fragment. Can't be changed after the bucket is added.</p>
+<p class="ref-param__desc">The HTTPS URL of your storage provider's S3 endpoint, such as <code>https://s3.us-east-1.amazonaws.com</code>. Must use a hostname, not an IP address. Can't have credentials, a path, a query or a fragment. Can't be changed after the bucket is added.</p>
 </div>
 <div class="ref-param" id="prop-originsecretaccesskey">
 <p class="ref-param__head"><code class="ref-param__name">originSecretAccessKey</code> <code class="ref-param__type">Redacted&lt;string&gt;</code> <span class="ref-param__flag">required</span></p>
@@ -103,15 +103,15 @@ const existing = BetterStack.Cloud.ObjectCacheBucket.lookup({ objectProxyId: "42
 </div>
 <div class="ref-param" id="prop-originforcepathstyle">
 <p class="ref-param__head"><code class="ref-param__name">originForcePathStyle</code> <code class="ref-param__type">boolean</code></p>
-<p class="ref-param__desc">Whether we send the bucket name in the URL path to the origin, instead of in the hostname. Defaults to <code>true</code>.</p>
+<p class="ref-param__desc">Whether we send the bucket name in the URL path to your storage provider, instead of in the hostname.</p>
 </div>
 <div class="ref-param" id="prop-originprefix">
 <p class="ref-param__head"><code class="ref-param__name">originPrefix</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">A folder in the bucket at the origin to serve as the whole bucket, such as <code>tenant-a/</code>. Clients see only the objects under it. Leave it out to serve the whole bucket. Can't be changed after the bucket is added.</p>
+<p class="ref-param__desc">A folder in the bucket at your storage provider to serve as the whole bucket, such as <code>tenant-a/</code>. Clients see only the objects under it. Leave it out to serve the whole bucket. Can't be changed after the bucket is added.</p>
 </div>
 <div class="ref-param" id="prop-originregion">
 <p class="ref-param__head"><code class="ref-param__name">originRegion</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The origin's region, such as <code>us-east-1</code> or <code>auto</code>. Defaults to <code>us-east-1</code>.</p>
+<p class="ref-param__desc">The region of your storage provider, such as <code>us-east-1</code> or <code>auto</code>.</p>
 </div>
 <div class="ref-param" id="prop-rotatecredentials">
 <p class="ref-param__head"><code class="ref-param__name">rotateCredentials</code> <code class="ref-param__type">string</code></p>
@@ -142,12 +142,12 @@ const existing = BetterStack.Cloud.ObjectCacheBucket.lookup({ objectProxyId: "42
 <p class="ref-param__head"><code class="ref-param__name">id</code> <code class="ref-param__type">string</code> <span class="ref-param__flag">always set</span></p>
 <p class="ref-param__desc">The bucket's ID.</p>
 </div>
-<div class="ref-param" id="attr-objectproxyid">
-<p class="ref-param__head"><code class="ref-param__name">objectProxyId</code> <code class="ref-param__type">string</code> <span class="ref-param__flag">always set</span></p>
+<div class="ref-param" id="attr-objectcacheid">
+<p class="ref-param__head"><code class="ref-param__name">objectCacheId</code> <code class="ref-param__type">string</code> <span class="ref-param__flag">always set</span></p>
 <p class="ref-param__desc">The object cache that serves the bucket.</p>
 </div>
 <div class="ref-param" id="attr-previousaccesskeyid">
-<p class="ref-param__head"><code class="ref-param__name">previousAccessKeyId</code> <code class="ref-param__type">string</code> <span class="ref-param__flag">always set</span></p>
+<p class="ref-param__head"><code class="ref-param__name">previousAccessKeyId</code> <code class="ref-param__type">Redacted&lt;string&gt;</code> <span class="ref-param__flag">always set</span></p>
 <p class="ref-param__desc">After a rotation: the previous access key ID, still valid until <code>rotatingUntil</code>.</p>
 </div>
 <div class="ref-param" id="attr-rotatinguntil">
@@ -164,35 +164,35 @@ const existing = BetterStack.Cloud.ObjectCacheBucket.lookup({ objectProxyId: "42
 </div>
 <div class="ref-param" id="attr-name">
 <p class="ref-param__head"><code class="ref-param__name">name</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The bucket name clients use with the object cache, 3-63 lowercase letters, digits, dots and hyphens, starting and ending with a letter or digit. Must be unique in the object cache. Defaults to <code>origin_bucket</code>. Can't be changed after the bucket is added.</p>
+<p class="ref-param__desc">The bucket name clients use with the object cache, 3-63 lowercase letters, digits, dots and hyphens, starting and ending with a letter or digit.</p>
 </div>
 <div class="ref-param" id="attr-originbucket">
 <p class="ref-param__head"><code class="ref-param__name">originBucket</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The name of the bucket at the origin, at most 255 characters. Can't be changed after the bucket is added.</p>
+<p class="ref-param__desc">The name of the bucket at your storage provider, at most 255 characters.</p>
 </div>
 <div class="ref-param" id="attr-origincreationdate">
 <p class="ref-param__head"><code class="ref-param__name">originCreationDate</code> <code class="ref-param__type">string | null</code></p>
-<p class="ref-param__desc">When the bucket at the origin was created, as the origin reports it.</p>
+<p class="ref-param__desc">When the bucket at your storage provider was created, as your storage provider reports it.</p>
 </div>
 <div class="ref-param" id="attr-originendpoint">
 <p class="ref-param__head"><code class="ref-param__name">originEndpoint</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The HTTPS URL of the origin's storage service, such as <code>https://s3.us-east-1.amazonaws.com</code>. Must use a hostname, not an IP address, and have no credentials, path, query or fragment. Can't be changed after the bucket is added.</p>
+<p class="ref-param__desc">The HTTPS URL of your storage provider's S3 endpoint, such as <code>https://s3.us-east-1.amazonaws.com</code>.</p>
 </div>
 <div class="ref-param" id="attr-originforcepathstyle">
 <p class="ref-param__head"><code class="ref-param__name">originForcePathStyle</code> <code class="ref-param__type">boolean</code></p>
-<p class="ref-param__desc">Whether we send the bucket name in the URL path to the origin, instead of in the hostname. Defaults to <code>true</code>.</p>
+<p class="ref-param__desc">Whether we send the bucket name in the URL path to your storage provider, instead of in the hostname.</p>
 </div>
 <div class="ref-param" id="attr-originprefix">
 <p class="ref-param__head"><code class="ref-param__name">originPrefix</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">A folder in the bucket at the origin to serve as the whole bucket, such as <code>tenant-a/</code>. Clients see only the objects under it. Leave it out to serve the whole bucket. Can't be changed after the bucket is added.</p>
+<p class="ref-param__desc">A folder in the bucket at your storage provider to serve as the whole bucket, such as <code>tenant-a/</code>. Clients see only the objects under it.</p>
 </div>
 <div class="ref-param" id="attr-originregion">
 <p class="ref-param__head"><code class="ref-param__name">originRegion</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The origin's region, such as <code>us-east-1</code> or <code>auto</code>. Defaults to <code>us-east-1</code>.</p>
+<p class="ref-param__desc">The region of your storage provider, such as <code>us-east-1</code> or <code>auto</code>.</p>
 </div>
 <div class="ref-param" id="attr-scopedcredentials">
 <p class="ref-param__head"><code class="ref-param__name">scopedCredentials</code> <code class="ref-param__type">boolean</code></p>
-<p class="ref-param__desc">Whether the bucket has its own access keys. When it's <code>false</code>, rotate the bucket's keys to create them.</p>
+<p class="ref-param__desc">Whether the bucket has its own access keys. When it's <code>false</code>, create them with <a href="https://betterstack.com/docs/cloud/api/object-cache-buckets/rotate-object-cache-bucket-credentials/">Rotate an object cache bucket's credentials</a>.</p>
 </div>
 </div>
 
@@ -205,8 +205,8 @@ const existing = BetterStack.Cloud.ObjectCacheBucket.lookup({ objectProxyId: "42
 <p class="ref-param__head"><code class="ref-param__name">id</code> <code class="ref-param__type">string</code> <span class="ref-param__flag">required</span></p>
 <p class="ref-param__desc">The bucket's ID.</p>
 </div>
-<div class="ref-param" id="lookup-objectproxyid">
-<p class="ref-param__head"><code class="ref-param__name">objectProxyId</code> <code class="ref-param__type">string</code> <span class="ref-param__flag">required</span></p>
+<div class="ref-param" id="lookup-objectcacheid">
+<p class="ref-param__head"><code class="ref-param__name">objectCacheId</code> <code class="ref-param__type">string</code> <span class="ref-param__flag">required</span></p>
 <p class="ref-param__desc">The object cache that serves the bucket.</p>
 </div>
 <div class="ref-param" id="lookup-availabilityzone">

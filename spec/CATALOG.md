@@ -51,9 +51,9 @@ Resources: 102 (Incidents 35, Telemetry 16, Errors 7, Cloud 42, Account 2). Data
 | `betterstack_incidents_splunk_on_call_integration` | `BetterStack.Incidents.SplunkOnCallIntegration` | blocked: plan | incidents | CRUDL |  |
 | `betterstack_status_page` | `BetterStack.Incidents.StatusPage` | tested-live | incidents | CRUDL | deletion_protection, write-only(password) |
 | `betterstack_status_page_group` | `BetterStack.Incidents.StatusPageGroup` | tested-live | incidents | CRUDL | write-only(organization_id) |
-| (no Terraform resource; official) | `BetterStack.Incidents.StatusPageResource` | tested-live | incidents | CRUDL | parent(status_page_id) |
-| (no Terraform resource; official) | `BetterStack.Incidents.StatusPageSection` | tested-live | incidents | CRUDL | parent(status_page_id) |
-| (no Terraform resource; official) | `BetterStack.Incidents.StatusPageSubscriber` | tested-offline | incidents | CRUDL | parent(status_page_id), extra(delete_by_email_status_page_subscriber) |
+| (no Terraform resource) | `BetterStack.Incidents.StatusPageResource` | tested-live | incidents | CRUDL | parent(status_page_id) |
+| (no Terraform resource) | `BetterStack.Incidents.StatusPageSection` | tested-live | incidents | CRUDL | parent(status_page_id) |
+| (no Terraform resource) | `BetterStack.Incidents.StatusPageSubscriber` | tested-offline | incidents | CRUDL | parent(status_page_id), extra(delete_by_email_status_page_subscriber) |
 
 ## Telemetry
 
@@ -85,62 +85,62 @@ Resources: 102 (Incidents 35, Telemetry 16, Errors 7, Cloud 42, Account 2). Data
 | `betterstack_errors_jira_integration` | `BetterStack.Errors.JiraIntegration` | tested-offline | errors | -RU-L | adopt, noRemoteDelete |
 | `betterstack_errors_linear_integration` | `BetterStack.Errors.LinearIntegration` | tested-offline | errors | -RU-L | adopt, noRemoteDelete |
 | `betterstack_errors_microsoft_teams_integration` | `BetterStack.Errors.MicrosoftTeamsIntegration` | tested-offline | errors | -RU-L | adopt, noRemoteDelete |
-| `betterstack_release` | `BetterStack.Errors.Release` | tested-live | errors | CR-DL | noUpdate, write-only(environment,team_id), 2 disagreement(s) |
+| `betterstack_release` | `BetterStack.Errors.Release` | tested-live | errors | CR-DL | noUpdate, write-only(environment,team_id), 1 disagreement(s) |
 | `betterstack_errors_slack_integration` | `BetterStack.Errors.SlackIntegration` | tested-offline | errors | -RU-L | adopt, noRemoteDelete |
 
 ## Cloud
 
 | Resource | Type id | Status | API | Ops | Notable |
 | --- | --- | --- | --- | --- | --- |
-| `betterstack_certificate` | `BetterStack.Cloud.Certificate` | tested-live | cloud (manual) | CRUDL | write-only(private_key) |
-| `betterstack_clickhouse` | `BetterStack.Cloud.ClickHouse` | blocked: cost | cloud (manual) | CRUDL | waits(create), in-place(type,engine_version,network_ids,firewall_ids), goneWhen, deletion_protection, costly, extra(credentials_clickhouse,metrics_clickhouse,restore_clickhouse,rotate_credentials_clickhouse) |
-| `betterstack_clickhouse_scheduled_snapshot` | `BetterStack.Cloud.ClickHouseScheduledSnapshot` | blocked: cost | cloud (manual) | CRUDL | goneWithParent, parent(clickhouse_id) |
-| (no Terraform resource; docs) | `BetterStack.Cloud.ClickHouseSnapshot` | blocked: cost | cloud | CR-DL | noUpdate, parent(clickhouse_id), extra(create_flat_clickhouse_snapshot,delete_flat_clickhouse_snapshot,get_flat_clickhouse_snapshot,list_flat_clickhouse_snapshot,restore_clickhouse_snapshot,restore_flat_clickhouse_snapshot) |
-| `betterstack_firewall` | `BetterStack.Cloud.Firewall` | tested-live | cloud (manual) | CRUDL |  |
-| `betterstack_firewall_rule` | `BetterStack.Cloud.FirewallRule` | tested-live | cloud (manual) | C--DL | readViaList, noUpdate, parent(firewall_id) |
-| `betterstack_kafka` | `BetterStack.Cloud.Kafka` | blocked: cost | cloud (manual) | CRUDL | waits(create), in-place(type,engine_version,network_ids,firewall_ids), goneWhen, deletion_protection, costly, extra(consumer_groups_kafka,credentials_kafka,metrics_kafka,rotate_credentials_kafka) |
-| `betterstack_kafka_topic` | `BetterStack.Cloud.KafkaTopic` | blocked: cost | cloud (manual) | CRUDL | goneWithParent, deletion_protection, parent(kafka_id) |
-| `betterstack_kafka_user` | `BetterStack.Cloud.KafkaUser` | blocked: cost | cloud (manual) | CRUDL | goneWithParent, parent(kafka_id), extra(credentials_kafka_user,reset_password_kafka_user) |
-| `betterstack_kubernetes_cluster` | `BetterStack.Cloud.KubernetesCluster` | blocked: cost | cloud (manual) | CRUDL | waits(create), in-place(version,network_ids,firewall_ids), goneWhen, deletion_protection, write-only(api_allowed_cidrs), costly, extra(kubeconfig_kubernetes_cluster,metrics_kubernetes_cluster,restore_kubernetes_cluster,rotate_kubeconfig_kubernetes_cluster) |
-| `betterstack_kubernetes_node_pool` | `BetterStack.Cloud.KubernetesNodePool` | blocked: cost | cloud (manual) | CRUDL | waits(create,update), goneWhen, goneWithParent, reservedAfterDelete, parent(kubernetes_cluster_id), costly, extra(recycle_kubernetes_node_pool) |
-| `betterstack_kubernetes_scheduled_snapshot` | `BetterStack.Cloud.KubernetesScheduledSnapshot` | blocked: cost | cloud (manual) | C-UDL | readViaList, goneWithParent, parent(kubernetes_cluster_id) |
-| `betterstack_load_balancer` | `BetterStack.Cloud.LoadBalancer` | blocked: cost | cloud (manual) | CRUDL | waits(create), in-place(type,network_ids,firewall_ids), goneWhen, costly, extra(metrics_load_balancer) |
-| `betterstack_load_balancer_service` | `BetterStack.Cloud.LoadBalancerService` | blocked: cost | cloud (manual) | C-UDL | readViaList, goneWithParent, parent(load_balancer_id) |
-| `betterstack_load_balancer_target` | `BetterStack.Cloud.LoadBalancerTarget` | blocked: cost | cloud (manual) | C--DL | readViaList, noUpdate, goneWithParent, parent(load_balancer_id) |
-| `betterstack_mysql` | `BetterStack.Cloud.MySQL` | blocked: cost | cloud (manual) | CRUDL | waits(create), in-place(type,engine_version,network_ids,firewall_ids), goneWhen, deletion_protection, costly, extra(credentials_mysql,failover_mysql,metrics_mysql,restore_mysql,rotate_credentials_mysql) |
-| `betterstack_mysql_scheduled_snapshot` | `BetterStack.Cloud.MySQLScheduledSnapshot` | blocked: cost | cloud (manual) | CRUDL | goneWithParent, parent(mysql_id) |
-| (no Terraform resource; docs) | `BetterStack.Cloud.MySQLSnapshot` | blocked: cost | cloud | CR-DL | noUpdate, parent(mysql_id), extra(create_flat_mysql_snapshot,delete_flat_mysql_snapshot,get_flat_mysql_snapshot,list_flat_mysql_snapshot,restore_flat_mysql_snapshot,restore_mysql_snapshot) |
-| `betterstack_network` | `BetterStack.Cloud.Network` | tested-live | cloud (manual) | CRUDL |  |
-| `betterstack_object_cache` | `BetterStack.Cloud.ObjectCache` | blocked: cost | cloud (manual) | CRUDL | waits(create), in-place(type,network_ids,firewall_ids), goneWhen, write-only(firewall_ids), costly, extra(credentials_object_cache,purge_object_cache,rotate_credentials_object_cache) |
-| `betterstack_object_cache_bucket` | `BetterStack.Cloud.ObjectCacheBucket` | blocked: cost | cloud (manual) | C-UDL | readViaList, goneWithParent, write-only(origin_access_key_id,origin_secret_access_key), parent(object_proxy_id), extra(credentials_object_cache_bucket,rotate_credentials_object_cache_bucket) |
-| `betterstack_otlp` | `BetterStack.Cloud.Otlp` | blocked: cost | cloud (manual) | CRUDL | write-only(headers), extra(test_otlp) |
-| `betterstack_placement_group` | `BetterStack.Cloud.PlacementGroup` | tested-live | cloud (manual) | CRUDL |  |
-| `betterstack_postgres` | `BetterStack.Cloud.Postgres` | blocked: cost | cloud (manual) | CRUDL | waits(create), in-place(type,engine_version,network_ids,firewall_ids), goneWhen, deletion_protection, write-only(database), costly, extra(credentials_postgres,failover_postgres,metrics_postgres,restore_postgres,rotate_credentials_postgres) |
-| `betterstack_postgres_database` | `BetterStack.Cloud.PostgresDatabase` | blocked: cost | cloud (manual) | C--DL | readViaList, noUpdate, goneWithParent, deletion_protection, parent(postgres_id) |
-| `betterstack_postgres_scheduled_snapshot` | `BetterStack.Cloud.PostgresScheduledSnapshot` | blocked: cost | cloud (manual) | CRUDL | goneWithParent, parent(postgres_id) |
-| (no Terraform resource; docs) | `BetterStack.Cloud.PostgresSnapshot` | blocked: cost | cloud | CR-DL | noUpdate, parent(postgres_id), extra(create_flat_postgres_snapshot,delete_flat_postgres_snapshot,get_flat_postgres_snapshot,list_flat_postgres_snapshot,restore_flat_postgres_snapshot,restore_postgres_snapshot) |
-| `betterstack_postgres_user` | `BetterStack.Cloud.PostgresUser` | blocked: cost | cloud (manual) | C-UDL | readViaList, goneWithParent, parent(postgres_id), extra(credentials_postgres_user,reset_password_postgres_user) |
-| `betterstack_reserved_ip` | `BetterStack.Cloud.ReservedIp` | blocked: cost | cloud (manual) | CRUDL | deleteRetryCodes, costly, extra(promote_reserved_ip) |
-| `betterstack_scheduled_snapshot` | `BetterStack.Cloud.ScheduledSnapshot` | blocked: cost | cloud (manual) | CRUDL |  |
-| `betterstack_scheduled_volume_snapshot` | `BetterStack.Cloud.ScheduledVolumeSnapshot` | blocked: cost | cloud (manual) | CRUDL |  |
-| `betterstack_server` | `BetterStack.Cloud.Server` | blocked: cost | cloud (manual) | CRUDL | waits(create), in-place(server_type,network_ids,firewall_ids,ssh_keys,reserved_ip_ids), goneWhen, reservedAfterDelete, releaseBeforeDelete, deletion_protection, write-only(public_ipv4,reserved_ip_ids,user_data), costly, extra(enter_rescue_server,exit_rescue_server,metrics_server,restart_server,restore_server,security_scan_server,start_server,stop_server) |
-| `betterstack_server_pool` | `BetterStack.Cloud.ServerPool` | blocked: cost | cloud (manual) | CRUDL | costly, extra(claim_server_pool) |
-| `betterstack_server_private_ip` | `BetterStack.Cloud.ServerPrivateIp` | blocked: cost | cloud (manual) | C--DL | readViaList, noUpdate, goneWithParent, parent(server_id) |
-| (no Terraform resource; docs) | `BetterStack.Cloud.Snapshot` | blocked: cost | cloud | CRUDL | extra(restore_snapshot) |
-| `betterstack_ssh_key` | `BetterStack.Cloud.SshKey` | tested-live | cloud (manual) | CRUDL | in-place(server_ids), reservedAfterDelete, write-only(server_ids) |
-| `betterstack_valkey` | `BetterStack.Cloud.Valkey` | blocked: cost | cloud (manual) | CRUDL | waits(create), in-place(type,engine_version,network_ids,firewall_ids), goneWhen, deletion_protection, costly, extra(credentials_valkey,failover_valkey,metrics_valkey,restore_valkey,rotate_credentials_valkey) |
-| `betterstack_valkey_scheduled_snapshot` | `BetterStack.Cloud.ValkeyScheduledSnapshot` | blocked: cost | cloud (manual) | CRUDL | goneWithParent, parent(valkey_id) |
-| (no Terraform resource; docs) | `BetterStack.Cloud.ValkeySnapshot` | blocked: cost | cloud | CR-DL | noUpdate, parent(valkey_id), extra(create_flat_valkey_snapshot,delete_flat_valkey_snapshot,get_flat_valkey_snapshot,list_flat_valkey_snapshot,restore_flat_valkey_snapshot,restore_valkey_snapshot) |
-| `betterstack_volume` | `BetterStack.Cloud.Volume` | blocked: cost | cloud (manual) | CRUDL | waits(create,delete), in-place(size_gb,server_id), goneWhen, releaseBeforeDelete, deletion_protection, costly |
-| (no Terraform resource; docs) | `BetterStack.Cloud.VolumeSnapshot` | blocked: cost | cloud | CRUDL | extra(restore_volume_snapshot) |
-| `betterstack_webhook` | `BetterStack.Cloud.Webhook` | tested-live | cloud (manual) | CRUDL | extra(test_webhook) |
+| `betterstack_certificate` | `BetterStack.Cloud.Certificate` | tested-live | cloud | CRUDL | write-only(private_key) |
+| `betterstack_clickhouse` | `BetterStack.Cloud.ClickHouse` | blocked: cost | cloud | CRUDL | waits(create), in-place(type,engine_version,network_ids,firewall_ids), goneWhen, deletion_protection, costly, extra(credentials_clickhouse,metrics_clickhouse,restore_clickhouse,rotate_clickhouse_credentials) |
+| `betterstack_clickhouse_scheduled_snapshot` | `BetterStack.Cloud.ClickHouseScheduledSnapshot` | blocked: cost | cloud | CRUDL | goneWithParent, parent(clickhouse_id) |
+| (no Terraform resource) | `BetterStack.Cloud.ClickHouseSnapshot` | blocked: cost | cloud | CR-DL | noUpdate, parent(clickhouse_id), extra(create_flat_clickhouse_snapshot,delete_flat_clickhouse_snapshot,get_flat_clickhouse_snapshot,list_flat_clickhouse_snapshot,restore_clickhouse_snapshot,restore_flat_clickhouse_snapshot) |
+| `betterstack_firewall` | `BetterStack.Cloud.Firewall` | tested-live | cloud | CRUDL | extra(attach_firewall,detach_firewall) |
+| `betterstack_firewall_rule` | `BetterStack.Cloud.FirewallRule` | tested-live | cloud | C--DL | readViaList, noUpdate, parent(firewall_id) |
+| `betterstack_kafka` | `BetterStack.Cloud.Kafka` | blocked: cost | cloud | CRUDL | waits(create), in-place(type,engine_version,network_ids,firewall_ids), goneWhen, deletion_protection, costly, extra(consumer_groups_kafka,credentials_kafka,metrics_kafka,rotate_kafka_credentials) |
+| `betterstack_kafka_topic` | `BetterStack.Cloud.KafkaTopic` | blocked: cost | cloud | CRUDL | goneWithParent, deletion_protection, parent(kafka_id) |
+| `betterstack_kafka_user` | `BetterStack.Cloud.KafkaUser` | blocked: cost | cloud | CRUDL | goneWithParent, parent(kafka_id), extra(credentials_kafka_user,reset_kafka_user_password) |
+| `betterstack_kubernetes_cluster` | `BetterStack.Cloud.KubernetesCluster` | blocked: cost | cloud | CRUDL | waits(create), in-place(version,network_ids,firewall_ids), goneWhen, deletion_protection, write-only(api_allowed_cidrs), costly, extra(kubeconfig_kubernetes_cluster,metrics_kubernetes_cluster,restore_kubernetes_cluster,rotate_kubernetes_cluster_kubeconfig) |
+| `betterstack_kubernetes_node_pool` | `BetterStack.Cloud.KubernetesNodePool` | blocked: cost | cloud | CRUDL | waits(create,delete,update), goneWhen, goneWithParent, reservedAfterDelete, parent(kubernetes_cluster_id), costly, extra(recycle_kubernetes_node_pool) |
+| `betterstack_kubernetes_scheduled_snapshot` | `BetterStack.Cloud.KubernetesScheduledSnapshot` | blocked: cost | cloud | C-UDL | readViaList, goneWithParent, parent(kubernetes_cluster_id) |
+| `betterstack_load_balancer` | `BetterStack.Cloud.LoadBalancer` | blocked: cost | cloud | CRUDL | waits(create), in-place(type,network_ids,firewall_ids), goneWhen, costly, extra(metrics_load_balancer) |
+| `betterstack_load_balancer_service` | `BetterStack.Cloud.LoadBalancerService` | blocked: cost | cloud | C-UDL | readViaList, goneWithParent, parent(load_balancer_id) |
+| `betterstack_load_balancer_target` | `BetterStack.Cloud.LoadBalancerTarget` | blocked: cost | cloud | C--DL | readViaList, noUpdate, goneWithParent, parent(load_balancer_id) |
+| `betterstack_mysql` | `BetterStack.Cloud.MySQL` | blocked: cost | cloud | CRUDL | waits(create,update), in-place(type,engine_version,network_ids,firewall_ids), goneWhen, deletion_protection, costly, extra(credentials_mysql,failover_mysql,metrics_mysql,restore_mysql,rotate_mysql_credentials) |
+| `betterstack_mysql_scheduled_snapshot` | `BetterStack.Cloud.MySQLScheduledSnapshot` | blocked: cost | cloud | CRUDL | goneWithParent, parent(mysql_id) |
+| (no Terraform resource) | `BetterStack.Cloud.MySQLSnapshot` | blocked: cost | cloud | CR-DL | noUpdate, parent(mysql_id), extra(create_flat_mysql_snapshot,delete_flat_mysql_snapshot,get_flat_mysql_snapshot,list_flat_mysql_snapshot,restore_flat_mysql_snapshot,restore_mysql_snapshot) |
+| `betterstack_network` | `BetterStack.Cloud.Network` | tested-live | cloud | CRUDL | extra(attach_network,detach_network) |
+| `betterstack_object_cache` | `BetterStack.Cloud.ObjectCache` | blocked: cost | cloud | CRUDL | waits(create), in-place(type,network_ids,firewall_ids), goneWhen, write-only(firewall_ids), costly, extra(credentials_object_cache,purge_object_cache,rotate_object_cache_credentials) |
+| `betterstack_object_cache_bucket` | `BetterStack.Cloud.ObjectCacheBucket` | blocked: cost | cloud | C-UDL | readViaList, goneWithParent, write-only(origin_access_key_id,origin_secret_access_key), parent(object_cache_id), extra(credentials_object_cache_bucket,rotate_object_cache_bucket_credentials) |
+| `betterstack_otlp` | `BetterStack.Cloud.Otlp` | blocked: cost | cloud | CRUDL | write-only(headers), extra(test_otlp) |
+| `betterstack_placement_group` | `BetterStack.Cloud.PlacementGroup` | tested-live | cloud | CRUDL |  |
+| `betterstack_postgres` | `BetterStack.Cloud.Postgres` | blocked: cost | cloud | CRUDL | waits(create,update), in-place(type,engine_version,network_ids,firewall_ids), goneWhen, deletion_protection, write-only(database), costly, extra(credentials_postgres,failover_postgres,metrics_postgres,restore_postgres,rotate_postgres_credentials) |
+| `betterstack_postgres_database` | `BetterStack.Cloud.PostgresDatabase` | blocked: cost | cloud | C--DL | readViaList, noUpdate, goneWithParent, deletion_protection, parent(postgres_id) |
+| `betterstack_postgres_scheduled_snapshot` | `BetterStack.Cloud.PostgresScheduledSnapshot` | blocked: cost | cloud | CRUDL | goneWithParent, parent(postgres_id) |
+| (no Terraform resource) | `BetterStack.Cloud.PostgresSnapshot` | blocked: cost | cloud | CR-DL | noUpdate, parent(postgres_id), extra(create_flat_postgres_snapshot,delete_flat_postgres_snapshot,get_flat_postgres_snapshot,list_flat_postgres_snapshot,restore_flat_postgres_snapshot,restore_postgres_snapshot) |
+| `betterstack_postgres_user` | `BetterStack.Cloud.PostgresUser` | blocked: cost | cloud | C-UDL | readViaList, goneWithParent, parent(postgres_id), extra(credentials_postgres_user,reset_postgres_user_password) |
+| `betterstack_reserved_ip` | `BetterStack.Cloud.ReservedIp` | blocked: cost | cloud | CRUDL | deleteRetryCodes, costly, extra(assign_reserved_ip,promote_reserved_ip,unassign_reserved_ip) |
+| `betterstack_scheduled_snapshot` | `BetterStack.Cloud.ScheduledSnapshot` | blocked: cost | cloud | CRUDL |  |
+| `betterstack_scheduled_volume_snapshot` | `BetterStack.Cloud.ScheduledVolumeSnapshot` | blocked: cost | cloud | CRUDL |  |
+| `betterstack_server` | `BetterStack.Cloud.Server` | blocked: cost | cloud | CRUDL | waits(create,delete), in-place(server_type,network_ids,firewall_ids,ssh_keys,reserved_ip_ids), goneWhen, reservedAfterDelete, releaseBeforeDelete, deletion_protection, write-only(public_ipv4,reserved_ip_ids,user_data), costly, extra(enter_server_rescue,exit_server_rescue,metrics_server,restart_server,restore_server,security_scan_server,start_server,stop_server), 1 disagreement(s) |
+| `betterstack_server_pool` | `BetterStack.Cloud.ServerPool` | blocked: cost | cloud | CRUDL | costly, extra(claim_server_pool) |
+| `betterstack_server_private_ip` | `BetterStack.Cloud.ServerPrivateIp` | blocked: cost | cloud | C--DL | readViaList, noUpdate, goneWithParent, parent(server_id) |
+| (no Terraform resource) | `BetterStack.Cloud.Snapshot` | blocked: cost | cloud | CRUDL | extra(restore_snapshot) |
+| `betterstack_ssh_key` | `BetterStack.Cloud.SshKey` | tested-live | cloud | CRUDL | in-place(server_ids), reservedAfterDelete, write-only(server_ids) |
+| `betterstack_valkey` | `BetterStack.Cloud.Valkey` | blocked: cost | cloud | CRUDL | waits(create,update), in-place(type,engine_version,network_ids,firewall_ids), goneWhen, deletion_protection, costly, extra(credentials_valkey,failover_valkey,metrics_valkey,restore_valkey,rotate_valkey_credentials) |
+| `betterstack_valkey_scheduled_snapshot` | `BetterStack.Cloud.ValkeyScheduledSnapshot` | blocked: cost | cloud | CRUDL | goneWithParent, parent(valkey_id) |
+| (no Terraform resource) | `BetterStack.Cloud.ValkeySnapshot` | blocked: cost | cloud | CR-DL | noUpdate, parent(valkey_id), extra(create_flat_valkey_snapshot,delete_flat_valkey_snapshot,get_flat_valkey_snapshot,list_flat_valkey_snapshot,restore_flat_valkey_snapshot,restore_valkey_snapshot) |
+| `betterstack_volume` | `BetterStack.Cloud.Volume` | blocked: cost | cloud | CRUDL | waits(create,delete), in-place(size_gb,server_id), goneWhen, releaseBeforeDelete, deletion_protection, costly |
+| (no Terraform resource) | `BetterStack.Cloud.VolumeSnapshot` | blocked: cost | cloud | CRUDL | extra(restore_volume_snapshot) |
+| `betterstack_webhook` | `BetterStack.Cloud.Webhook` | tested-live | cloud | CRUDL | extra(test_webhook) |
 
 ## Account
 
 | Resource | Type id | Status | API | Ops | Notable |
 | --- | --- | --- | --- | --- | --- |
-| `betterstack_team` | `BetterStack.Account.Team` | blocked: notifies | account (manual) | CRUDL | deletion_protection |
-| `betterstack_team_member` | `BetterStack.Account.TeamMember` | blocked: notifies | account (manual) | CRUDL | keyedBy, createReturnsExisting, deletion_protection, extra(delete_team_member_by_id,get_team_member,update_team_member_by_id) |
+| `betterstack_team` | `BetterStack.Account.Team` | blocked: notifies | account | CRUDL | deletion_protection |
+| `betterstack_team_member` | `BetterStack.Account.TeamMember` | blocked: notifies | account | CRUDL | keyedBy, createReturnsExisting, deletion_protection, extra(delete_team_member,get_team_member,update_team_member), 1 disagreement(s) |
 
 Ops: C=create R=read U=update D=delete L=list, `-` = the API has none.
 
@@ -154,11 +154,11 @@ Ops: C=create R=read U=update D=delete L=list, `-` = the API has none.
 | `betterstack_aws_log_group_subscription` | `Telemetry.AwsLogGroupSubscription` | telemetry | `get_aws_log_group_subscription` | `list_aws_log_group_subscription` |
 | `betterstack_catalog_record` | `Incidents.CatalogRecord` | incidents | `get_catalog_record` | `list_catalog_record` |
 | `betterstack_catalog_relation` | `Incidents.CatalogRelation` | incidents | `get_catalog_relation` | `list_catalog_relation` |
-| `betterstack_certificate` | `Cloud.Certificate` | cloud (manual) | `get_certificate` | `list_certificate` |
-| `betterstack_clickhouse` | `Cloud.ClickHouse` | cloud (manual) | `get_clickhouse` | `list_clickhouse` |
-| `betterstack_clickhouse_scheduled_snapshot` | `Cloud.ClickHouseScheduledSnapshot` | cloud (manual) | `get_clickhouse_scheduled_snapshot` | `list_clickhouse_scheduled_snapshot` |
-| `betterstack_clickhouse_type` | `Cloud.ClickHouseType` | cloud (manual) | `get_clickhouse_type` | `list_clickhouse_type` |
-| `betterstack_clickhouse_version` | `Cloud.ClickHouseVersion` | cloud (manual) | - | `list_clickhouse_version` |
+| `betterstack_certificate` | `Cloud.Certificate` | cloud | `get_certificate` | `list_certificate` |
+| `betterstack_clickhouse` | `Cloud.ClickHouse` | cloud | `get_clickhouse` | `list_clickhouse` |
+| `betterstack_clickhouse_scheduled_snapshot` | `Cloud.ClickHouseScheduledSnapshot` | cloud | `get_clickhouse_scheduled_snapshot` | `list_clickhouse_scheduled_snapshot` |
+| `betterstack_clickhouse_type` | `Cloud.ClickHouseType` | cloud | `get_clickhouse_type` | `list_clickhouse_type` |
+| `betterstack_clickhouse_version` | `Cloud.ClickHouseVersion` | cloud | - | `list_clickhouse_version` |
 | `betterstack_collector` | `Telemetry.Collector` | telemetry | `get_collector` | `list_collector` |
 | `betterstack_collector_target` | `Telemetry.CollectorTarget` | telemetry | `get_collector_target` | `list_collector_target` |
 | `betterstack_connection` | `Telemetry.Connection` | telemetry | `get_connection` | `list_connection` |
@@ -177,12 +177,12 @@ Ops: C=create R=read U=update D=delete L=list, `-` = the API has none.
 | `betterstack_exploration` | `Telemetry.Exploration` | telemetry | `get_exploration` | `list_exploration` |
 | `betterstack_exploration_group` | `Telemetry.ExplorationGroup` | telemetry | `get_exploration_group` | `list_exploration_group` |
 | `betterstack_extracted_metric` | `Telemetry.ExtractedMetric` | telemetry | - | `list_extracted_metric` |
-| `betterstack_firewall` | `Cloud.Firewall` | cloud (manual) | `get_firewall` | `list_firewall` |
-| `betterstack_firewall_rule` | `Cloud.FirewallRule` | cloud (manual) | - | `list_firewall_rule` |
+| `betterstack_firewall` | `Cloud.Firewall` | cloud | `get_firewall` | `list_firewall` |
+| `betterstack_firewall_rule` | `Cloud.FirewallRule` | cloud | - | `list_firewall_rule` |
 | `betterstack_gcp_metric` | `Telemetry.GcpMetric` | telemetry | - | `list_gcp_metric` |
 | `betterstack_heartbeat` | `Incidents.Heartbeat` | incidents | `get_heartbeat` | `list_heartbeat` |
 | `betterstack_heartbeat_group` | `Incidents.HeartbeatGroup` | incidents | `get_heartbeat_group` | `list_heartbeat_group` |
-| `betterstack_image` | `Cloud.Image` | cloud (manual) | `get_image` | `list_image` |
+| `betterstack_image` | `Cloud.Image` | cloud | `get_image` | `list_image` |
 | `betterstack_incidents_amazon_sns_integration` | `Incidents.AmazonSnsIntegration` | incidents | `get_incidents_amazon_sns_integration` | `list_incidents_amazon_sns_integration` |
 | `betterstack_incidents_aws_cloudwatch_integration` | `Incidents.AwsCloudWatchIntegration` | incidents | `get_incidents_aws_cloudwatch_integration` | `list_incidents_aws_cloudwatch_integration` |
 | `betterstack_incidents_azure_integration` | `Incidents.AzureIntegration` | incidents | `get_incidents_azure_integration` | `list_incidents_azure_integration` |
@@ -202,120 +202,62 @@ Ops: C=create R=read U=update D=delete L=list, `-` = the API has none.
 | `betterstack_incidents_slack_integration` | `Incidents.SlackIntegration` | incidents | `get_incidents_slack_integration` | `list_incidents_slack_integration` |
 | `betterstack_incidents_splunk_on_call_integration` | `Incidents.SplunkOnCallIntegration` | incidents | `get_incidents_splunk_on_call_integration` | `list_incidents_splunk_on_call_integration` |
 | `betterstack_ip_list` | `Incidents.IpList` | incidents | `ip_list` | - |
-| `betterstack_kafka` | `Cloud.Kafka` | cloud (manual) | `get_kafka` | `list_kafka` |
-| `betterstack_kafka_topic` | `Cloud.KafkaTopic` | cloud (manual) | `get_kafka_topic` | `list_kafka_topic` |
-| `betterstack_kafka_type` | `Cloud.KafkaType` | cloud (manual) | `get_kafka_type` | `list_kafka_type` |
-| `betterstack_kafka_user` | `Cloud.KafkaUser` | cloud (manual) | `get_kafka_user` | `list_kafka_user` |
-| `betterstack_kafka_version` | `Cloud.KafkaVersion` | cloud (manual) | - | `list_kafka_version` |
-| `betterstack_kubernetes_cluster` | `Cloud.KubernetesCluster` | cloud (manual) | `get_kubernetes_cluster` | `list_kubernetes_cluster` |
-| `betterstack_kubernetes_node_pool` | `Cloud.KubernetesNodePool` | cloud (manual) | `get_kubernetes_node_pool` | `list_kubernetes_node_pool` |
-| `betterstack_kubernetes_scheduled_snapshot` | `Cloud.KubernetesScheduledSnapshot` | cloud (manual) | - | `list_kubernetes_scheduled_snapshot` |
-| `betterstack_kubernetes_version` | `Cloud.KubernetesVersion` | cloud (manual) | - | `list_kubernetes_version` |
-| `betterstack_load_balancer` | `Cloud.LoadBalancer` | cloud (manual) | `get_load_balancer` | `list_load_balancer` |
-| `betterstack_load_balancer_service` | `Cloud.LoadBalancerService` | cloud (manual) | - | `list_load_balancer_service` |
-| `betterstack_load_balancer_target` | `Cloud.LoadBalancerTarget` | cloud (manual) | - | `list_load_balancer_target` |
-| `betterstack_load_balancer_type` | `Cloud.LoadBalancerType` | cloud (manual) | `get_load_balancer_type` | `list_load_balancer_type` |
+| `betterstack_kafka` | `Cloud.Kafka` | cloud | `get_kafka` | `list_kafka` |
+| `betterstack_kafka_topic` | `Cloud.KafkaTopic` | cloud | `get_kafka_topic` | `list_kafka_topic` |
+| `betterstack_kafka_type` | `Cloud.KafkaType` | cloud | `get_kafka_type` | `list_kafka_type` |
+| `betterstack_kafka_user` | `Cloud.KafkaUser` | cloud | `get_kafka_user` | `list_kafka_user` |
+| `betterstack_kafka_version` | `Cloud.KafkaVersion` | cloud | - | `list_kafka_version` |
+| `betterstack_kubernetes_cluster` | `Cloud.KubernetesCluster` | cloud | `get_kubernetes_cluster` | `list_kubernetes_cluster` |
+| `betterstack_kubernetes_node_pool` | `Cloud.KubernetesNodePool` | cloud | `get_kubernetes_node_pool` | `list_kubernetes_node_pool` |
+| `betterstack_kubernetes_scheduled_snapshot` | `Cloud.KubernetesScheduledSnapshot` | cloud | - | `list_kubernetes_scheduled_snapshot` |
+| `betterstack_kubernetes_version` | `Cloud.KubernetesVersion` | cloud | - | `list_kubernetes_version` |
+| `betterstack_load_balancer` | `Cloud.LoadBalancer` | cloud | `get_load_balancer` | `list_load_balancer` |
+| `betterstack_load_balancer_service` | `Cloud.LoadBalancerService` | cloud | - | `list_load_balancer_service` |
+| `betterstack_load_balancer_target` | `Cloud.LoadBalancerTarget` | cloud | - | `list_load_balancer_target` |
+| `betterstack_load_balancer_type` | `Cloud.LoadBalancerType` | cloud | `get_load_balancer_type` | `list_load_balancer_type` |
 | `betterstack_metadata` | `Incidents.Metadata` | incidents | `get_metadata` | `list_metadata` |
 | `betterstack_monitor` | `Incidents.Monitor` | incidents | `get_monitor` | `list_monitor` |
 | `betterstack_monitor_group` | `Incidents.MonitorGroup` | incidents | `get_monitor_group` | `list_monitor_group` |
-| `betterstack_mysql` | `Cloud.MySQL` | cloud (manual) | `get_mysql` | `list_mysql` |
-| `betterstack_mysql_scheduled_snapshot` | `Cloud.MySQLScheduledSnapshot` | cloud (manual) | `get_mysql_scheduled_snapshot` | `list_mysql_scheduled_snapshot` |
-| `betterstack_mysql_type` | `Cloud.MySQLType` | cloud (manual) | `get_mysql_type` | `list_mysql_type` |
-| `betterstack_mysql_version` | `Cloud.MySQLVersion` | cloud (manual) | - | `list_mysql_version` |
-| `betterstack_network` | `Cloud.Network` | cloud (manual) | `get_network` | `list_network` |
-| `betterstack_object_cache` | `Cloud.ObjectCache` | cloud (manual) | `get_object_cache` | `list_object_cache` |
-| `betterstack_object_cache_bucket` | `Cloud.ObjectCacheBucket` | cloud (manual) | - | `list_object_cache_bucket` |
-| `betterstack_object_cache_type` | `Cloud.ObjectCacheType` | cloud (manual) | `get_object_cache_type` | `list_object_cache_type` |
+| `betterstack_mysql` | `Cloud.MySQL` | cloud | `get_mysql` | `list_mysql` |
+| `betterstack_mysql_scheduled_snapshot` | `Cloud.MySQLScheduledSnapshot` | cloud | `get_mysql_scheduled_snapshot` | `list_mysql_scheduled_snapshot` |
+| `betterstack_mysql_type` | `Cloud.MySQLType` | cloud | `get_mysql_type` | `list_mysql_type` |
+| `betterstack_mysql_version` | `Cloud.MySQLVersion` | cloud | - | `list_mysql_version` |
+| `betterstack_network` | `Cloud.Network` | cloud | `get_network` | `list_network` |
+| `betterstack_object_cache` | `Cloud.ObjectCache` | cloud | `get_object_cache` | `list_object_cache` |
+| `betterstack_object_cache_bucket` | `Cloud.ObjectCacheBucket` | cloud | - | `list_object_cache_bucket` |
+| `betterstack_object_cache_type` | `Cloud.ObjectCacheType` | cloud | `get_object_cache_type` | `list_object_cache_type` |
 | `betterstack_on_call_rotation` | `Incidents.OnCallRotation` | incidents | `get_on_call_rotation` | - |
 | `betterstack_on_call_schedule` | `Incidents.OnCallSchedule` | incidents | `get_on_call_schedule` | `list_on_call_schedule` |
-| `betterstack_otlp` | `Cloud.Otlp` | cloud (manual) | `get_otlp` | `list_otlp` |
-| `betterstack_placement_group` | `Cloud.PlacementGroup` | cloud (manual) | `get_placement_group` | `list_placement_group` |
-| `betterstack_postgres` | `Cloud.Postgres` | cloud (manual) | `get_postgres` | `list_postgres` |
-| `betterstack_postgres_database` | `Cloud.PostgresDatabase` | cloud (manual) | - | `list_postgres_database` |
-| `betterstack_postgres_scheduled_snapshot` | `Cloud.PostgresScheduledSnapshot` | cloud (manual) | `get_postgres_scheduled_snapshot` | `list_postgres_scheduled_snapshot` |
-| `betterstack_postgres_type` | `Cloud.PostgresType` | cloud (manual) | `get_postgres_type` | `list_postgres_type` |
-| `betterstack_postgres_user` | `Cloud.PostgresUser` | cloud (manual) | - | `list_postgres_user` |
-| `betterstack_postgres_version` | `Cloud.PostgresVersion` | cloud (manual) | - | `list_postgres_version` |
-| `betterstack_quota` | `Cloud.Quota` | cloud (manual) | `get_quota` | - |
+| `betterstack_otlp` | `Cloud.Otlp` | cloud | `get_otlp` | `list_otlp` |
+| `betterstack_placement_group` | `Cloud.PlacementGroup` | cloud | `get_placement_group` | `list_placement_group` |
+| `betterstack_postgres` | `Cloud.Postgres` | cloud | `get_postgres` | `list_postgres` |
+| `betterstack_postgres_database` | `Cloud.PostgresDatabase` | cloud | - | `list_postgres_database` |
+| `betterstack_postgres_scheduled_snapshot` | `Cloud.PostgresScheduledSnapshot` | cloud | `get_postgres_scheduled_snapshot` | `list_postgres_scheduled_snapshot` |
+| `betterstack_postgres_type` | `Cloud.PostgresType` | cloud | `get_postgres_type` | `list_postgres_type` |
+| `betterstack_postgres_user` | `Cloud.PostgresUser` | cloud | - | `list_postgres_user` |
+| `betterstack_postgres_version` | `Cloud.PostgresVersion` | cloud | - | `list_postgres_version` |
+| `betterstack_quota` | `Cloud.Quota` | cloud | `get_quota` | - |
 | `betterstack_release` | `Errors.Release` | errors | `get_release` | `list_release` |
-| `betterstack_reserved_ip` | `Cloud.ReservedIp` | cloud (manual) | `get_reserved_ip` | `list_reserved_ip` |
-| `betterstack_role` | `Account.Role` | account (manual) | - | `list_role` |
-| `betterstack_scheduled_snapshot` | `Cloud.ScheduledSnapshot` | cloud (manual) | `get_scheduled_snapshot` | `list_scheduled_snapshot` |
-| `betterstack_scheduled_volume_snapshot` | `Cloud.ScheduledVolumeSnapshot` | cloud (manual) | `get_scheduled_volume_snapshot` | `list_scheduled_volume_snapshot` |
-| `betterstack_server` | `Cloud.Server` | cloud (manual) | `get_server` | `list_server` |
-| `betterstack_server_pool` | `Cloud.ServerPool` | cloud (manual) | `get_server_pool` | `list_server_pool` |
-| `betterstack_server_private_ip` | `Cloud.ServerPrivateIp` | cloud (manual) | - | `list_server_private_ip` |
-| `betterstack_server_type` | `Cloud.ServerType` | cloud (manual) | `get_server_type` | `list_server_type` |
+| `betterstack_reserved_ip` | `Cloud.ReservedIp` | cloud | `get_reserved_ip` | `list_reserved_ip` |
+| `betterstack_role` | `Account.Role` | account | - | `list_role` |
+| `betterstack_scheduled_snapshot` | `Cloud.ScheduledSnapshot` | cloud | `get_scheduled_snapshot` | `list_scheduled_snapshot` |
+| `betterstack_scheduled_volume_snapshot` | `Cloud.ScheduledVolumeSnapshot` | cloud | `get_scheduled_volume_snapshot` | `list_scheduled_volume_snapshot` |
+| `betterstack_server` | `Cloud.Server` | cloud | `get_server` | `list_server` |
+| `betterstack_server_pool` | `Cloud.ServerPool` | cloud | `get_server_pool` | `list_server_pool` |
+| `betterstack_server_private_ip` | `Cloud.ServerPrivateIp` | cloud | - | `list_server_private_ip` |
+| `betterstack_server_type` | `Cloud.ServerType` | cloud | `get_server_type` | `list_server_type` |
 | `betterstack_severity` | `Incidents.Severity` | incidents | `get_severity` | `list_severity` |
 | `betterstack_severity_group` | `Incidents.SeverityGroup` | incidents | `get_severity_group` | `list_severity_group` |
 | `betterstack_source` | `Telemetry.Source` | telemetry | `get_source` | `list_source` |
 | `betterstack_source_group` | `Telemetry.SourceGroup` | telemetry | `get_source_group` | `list_source_group` |
-| `betterstack_ssh_key` | `Cloud.SshKey` | cloud (manual) | `get_ssh_key` | `list_ssh_key` |
+| `betterstack_ssh_key` | `Cloud.SshKey` | cloud | `get_ssh_key` | `list_ssh_key` |
 | `betterstack_status_page` | `Incidents.StatusPage` | incidents | `get_status_page` | `list_status_page` |
 | `betterstack_status_page_group` | `Incidents.StatusPageGroup` | incidents | `get_status_page_group` | `list_status_page_group` |
-| `betterstack_team` | `Account.Team` | account (manual) | `get_team` | `list_team` |
-| `betterstack_team_member` | `Account.TeamMember` | account (manual) | `list_team_member` | `list_team_member` |
-| `betterstack_valkey` | `Cloud.Valkey` | cloud (manual) | `get_valkey` | `list_valkey` |
-| `betterstack_valkey_scheduled_snapshot` | `Cloud.ValkeyScheduledSnapshot` | cloud (manual) | `get_valkey_scheduled_snapshot` | `list_valkey_scheduled_snapshot` |
-| `betterstack_valkey_type` | `Cloud.ValkeyType` | cloud (manual) | `get_valkey_type` | `list_valkey_type` |
-| `betterstack_valkey_version` | `Cloud.ValkeyVersion` | cloud (manual) | - | `list_valkey_version` |
-| `betterstack_volume` | `Cloud.Volume` | cloud (manual) | `get_volume` | `list_volume` |
-| `betterstack_webhook` | `Cloud.Webhook` | cloud (manual) | `get_webhook` | `list_webhook` |
-
-## Bindings without an official OpenAPI description
-
-- `certificate` (cloud)
-- `clickhouse` (cloud)
-- `clickhouse_scheduled_snapshot` (cloud)
-- `clickhouse_type` (cloud)
-- `clickhouse_version` (cloud)
-- `firewall` (cloud)
-- `firewall_rule` (cloud)
-- `image` (cloud)
-- `kafka` (cloud)
-- `kafka_topic` (cloud)
-- `kafka_type` (cloud)
-- `kafka_user` (cloud)
-- `kafka_version` (cloud)
-- `kubernetes_cluster` (cloud)
-- `kubernetes_node_pool` (cloud)
-- `kubernetes_scheduled_snapshot` (cloud)
-- `kubernetes_version` (cloud)
-- `load_balancer` (cloud)
-- `load_balancer_service` (cloud)
-- `load_balancer_target` (cloud)
-- `load_balancer_type` (cloud)
-- `mysql` (cloud)
-- `mysql_scheduled_snapshot` (cloud)
-- `mysql_type` (cloud)
-- `mysql_version` (cloud)
-- `network` (cloud)
-- `object_cache` (cloud)
-- `object_cache_bucket` (cloud)
-- `object_cache_type` (cloud)
-- `otlp` (cloud)
-- `placement_group` (cloud)
-- `postgres` (cloud)
-- `postgres_database` (cloud)
-- `postgres_scheduled_snapshot` (cloud)
-- `postgres_type` (cloud)
-- `postgres_user` (cloud)
-- `postgres_version` (cloud)
-- `quota` (cloud)
-- `reserved_ip` (cloud)
-- `role` (account)
-- `scheduled_snapshot` (cloud)
-- `scheduled_volume_snapshot` (cloud)
-- `server` (cloud)
-- `server_pool` (cloud)
-- `server_private_ip` (cloud)
-- `server_type` (cloud)
-- `ssh_key` (cloud)
-- `team` (account)
-- `team_member` (account)
-- `valkey` (cloud)
-- `valkey_scheduled_snapshot` (cloud)
-- `valkey_type` (cloud)
-- `valkey_version` (cloud)
-- `volume` (cloud)
-- `webhook` (cloud)
+| `betterstack_team` | `Account.Team` | account | `get_team` | `list_team` |
+| `betterstack_team_member` | `Account.TeamMember` | account | `list_team_member` | `list_team_member` |
+| `betterstack_valkey` | `Cloud.Valkey` | cloud | `get_valkey` | `list_valkey` |
+| `betterstack_valkey_scheduled_snapshot` | `Cloud.ValkeyScheduledSnapshot` | cloud | `get_valkey_scheduled_snapshot` | `list_valkey_scheduled_snapshot` |
+| `betterstack_valkey_type` | `Cloud.ValkeyType` | cloud | `get_valkey_type` | `list_valkey_type` |
+| `betterstack_valkey_version` | `Cloud.ValkeyVersion` | cloud | - | `list_valkey_version` |
+| `betterstack_volume` | `Cloud.Volume` | cloud | `get_volume` | `list_volume` |
+| `betterstack_webhook` | `Cloud.Webhook` | cloud | `get_webhook` | `list_webhook` |

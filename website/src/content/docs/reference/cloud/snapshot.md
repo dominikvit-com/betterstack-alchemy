@@ -69,7 +69,7 @@ yield* BetterStack.Cloud.ServerPool("web-pool", {
 <div class="ref-params">
 <div class="ref-param" id="prop-serverid">
 <p class="ref-param__head"><code class="ref-param__name">serverId</code> <code class="ref-param__type">string</code> <span class="ref-param__flag">required</span></p>
-<p class="ref-param__desc">The ID of the server to create a snapshot of.</p>
+<p class="ref-param__desc">The ID of the server to create a snapshot of. Get it via <a href="https://betterstack.com/docs/cloud/api/servers/list-servers/">List servers</a>.</p>
 </div>
 <div class="ref-param" id="prop-availabilityzone">
 <p class="ref-param__head"><code class="ref-param__name">availabilityZone</code> <code class="ref-param__type">string</code></p>
@@ -98,7 +98,7 @@ yield* BetterStack.Cloud.ServerPool("web-pool", {
 </div>
 <div class="ref-param" id="attr-createdat">
 <p class="ref-param__head"><code class="ref-param__name">createdAt</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">When the snapshot was taken. In ISO 8601 format, such as <code>2026-07-01T12:00:00Z</code>.</p>
+<p class="ref-param__desc">When the snapshot was taken.</p>
 </div>
 <div class="ref-param" id="attr-failurereason">
 <p class="ref-param__head"><code class="ref-param__name">failureReason</code> <code class="ref-param__type">string | null</code></p>
@@ -106,11 +106,11 @@ yield* BetterStack.Cloud.ServerPool("web-pool", {
 </div>
 <div class="ref-param" id="attr-lock">
 <p class="ref-param__head"><code class="ref-param__name">lock</code> <code class="ref-param__type">SnapshotLock | null</code></p>
-<p class="ref-param__desc">Our lock on the snapshot, or <code>null</code> unless we've locked it. A locked snapshot can't be changed, deleted or restored.</p>
+<p class="ref-param__desc">Why and when we locked the snapshot. <code>null</code> unless we've locked it. A locked snapshot can't be changed, deleted or restored.</p>
 </div>
 <div class="ref-param" id="attr-metadata">
-<p class="ref-param__head"><code class="ref-param__name">metadata</code> <code class="ref-param__type">unknown</code></p>
-<p class="ref-param__desc">Your own tags, as string keys and values.</p>
+<p class="ref-param__head"><code class="ref-param__name">metadata</code> <code class="ref-param__type">SnapshotMetadataMap</code></p>
+<p class="ref-param__desc">Your own tags, as string keys and values. At most 10.</p>
 </div>
 <div class="ref-param" id="attr-name">
 <p class="ref-param__head"><code class="ref-param__name">name</code> <code class="ref-param__type">string</code></p>
@@ -122,19 +122,19 @@ yield* BetterStack.Cloud.ServerPool("web-pool", {
 </div>
 <div class="ref-param" id="attr-sizebytes">
 <p class="ref-param__head"><code class="ref-param__name">sizeBytes</code> <code class="ref-param__type">number | null</code></p>
-<p class="ref-param__desc">The size of the server's root disk when the snapshot was taken, in bytes. We bill by this size. Is <code>null</code> until the snapshot is taken.</p>
+<p class="ref-param__desc">The size of the server's root disk when the snapshot was taken, in bytes. We bill by this size. <code>null</code> until the snapshot is taken.</p>
 </div>
 <div class="ref-param" id="attr-snapshottype">
 <p class="ref-param__head"><code class="ref-param__name">snapshotType</code> <code class="ref-param__type">&quot;manual&quot; | &quot;scheduled&quot;</code></p>
-<p class="ref-param__desc">Whether the snapshot was taken on request or by a schedule. Possible values: <code>manual</code>, <code>scheduled</code>.</p>
+<p class="ref-param__desc">Whether the snapshot was taken on request or by a schedule.</p>
 </div>
 <div class="ref-param" id="attr-status">
-<p class="ref-param__head"><code class="ref-param__name">status</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The snapshot's status. After you create a snapshot, get it until its <code>status</code> is <code>available</code>. Only an <code>available</code> snapshot can be restored.&lt;br/&gt;Valid values:&lt;br/&gt;<code>pending</code>: We're creating the snapshot.&lt;br/&gt;<code>available</code>: The snapshot is ready, and you can restore it.&lt;br/&gt;<code>failed</code>: Creating the snapshot failed. <code>failure_reason</code> says why.&lt;br/&gt;<code>deleting</code>: We're deleting the snapshot.</p>
+<p class="ref-param__head"><code class="ref-param__name">status</code> <code class="ref-param__type">&quot;pending&quot; | &quot;failed&quot; | &quot;available&quot; | &quot;deleting&quot;</code></p>
+<p class="ref-param__desc">The snapshot's status. After you create a snapshot, get it until its <code>status</code> is <code>available</code>. Only an <code>available</code> snapshot can be restored.</p>
 </div>
 <div class="ref-param" id="attr-updatedat">
 <p class="ref-param__head"><code class="ref-param__name">updatedAt</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">When the snapshot was last updated. In ISO 8601 format, such as <code>2026-07-01T12:00:00Z</code>.</p>
+<p class="ref-param__desc">When the snapshot was last updated.</p>
 </div>
 </div>
 

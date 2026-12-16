@@ -138,6 +138,12 @@ const roundTrip = (
   return out;
 };
 
+/**
+ * Children a parent's create takes inline (a load balancer's `services`). The resources leave
+ * them to the child resources, so the mock makes none from them.
+ */
+const INLINE_CHILDREN = ["buckets", "node_pools", "services", "targets", "topics"];
+
 /** Run the sweep for one resource; [] when every step passed. */
 export const sweepResource = (resource: CatalogResource) =>
   Effect.gen(function* () {
@@ -356,6 +362,9 @@ const sweepPass = (
           // the live API (a cluster's networks and firewalls, which only its workers take).
           new Set([
             ...resource.writeOnlyFields,
+            ...INLINE_CHILDREN,
+            // Answered as the DNS records made from them.
+            "cloudflare_records",
             ...(APPLIED_TO_WORKERS[create?.operationId.replace(/^create_/, "") ?? ""] ?? []),
           ]),
         );
@@ -611,6 +620,9 @@ export const sweepExtras = (resource: CatalogResource) =>
       .filter((op): op is OperationSpec => op !== undefined)
       // Deletes last: the other operations need the object.
       .sort((a, b) => Number(a.verb === "delete") - Number(b.verb === "delete"));
+    // An address is assigned, and a network or firewall attached, to a server that exists.
+    const SERVER = "BetterStack.Cloud.Server";
+    let server: string | undefined;
     for (const op of extras) {
       const body = sample(schemas, op.requestSchema ?? {}, false, {
         unique: `x${++n}`,
@@ -637,6 +649,13 @@ export const sweepExtras = (resource: CatalogResource) =>
             ? owner?.id
             : undefined) ??
           `n${++n}`;
+      }
+      const named =
+        op.vars.includes("server_id") ||
+        "server_id" in objectView(schemas, op.requestSchema ?? {}).properties;
+      if (named && resource.typeId !== SERVER && owner?.vars.server_id === undefined) {
+        server ??= (yield* ensure(SERVER))?.id;
+        input.serverId = server;
       }
       if (op.verb === "create" && owner !== undefined) {
         // The flat create of a snapshot of the owner's parent instance.

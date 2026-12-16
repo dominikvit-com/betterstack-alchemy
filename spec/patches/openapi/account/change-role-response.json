@@ -1,0 +1,12 @@
+{
+  "description": "The 200 of `change_team_member_role` is a `oneOf` of the same schema twice (a member, a pending invitation), so no answer can match exactly one; answer the schema itself.",
+  "patches": [
+    {
+      "op": "replace",
+      "path": "/paths/~1api~1v4~1team-members~1{id}~1change-role/post/responses/200/content/application~1json/schema",
+      "value": {
+        "$ref": "#/components/schemas/TeamMemberDocument"
+      }
+    }
+  ]
+}

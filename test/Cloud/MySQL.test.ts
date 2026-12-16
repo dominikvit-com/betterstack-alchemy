@@ -83,16 +83,20 @@ run(
 
       // Update in place
       const updated = yield* stack.deploy(
-        BetterStack.Cloud.MySQL("Db", { ...props, sqlMode: undefined, defaultTimeZone: "UTC" }),
+        BetterStack.Cloud.MySQL("Db", {
+          ...props,
+          sqlMode: undefined,
+          defaultTimeZone: "Europe/Prague",
+        }),
       );
       expect(updated.id).toEqual(created.id);
       const live = yield* getMySQL(created.id);
-      expect(live?.defaultTimeZone).toEqual("UTC");
+      expect(live?.defaultTimeZone).toEqual("Europe/Prague");
       // `sqlMode` removed from the config: reset to MySQL's defaults with null.
       expect(live?.sqlMode ?? null).toBeNull();
       if (mode === "offline") {
         const [update] = mock.requests({ operationId: "update_mysql" }).slice(-1);
-        expect(update!.body).toEqual({ default_time_zone: "UTC", sql_mode: null });
+        expect(update!.body).toEqual({ default_time_zone: "Europe/Prague", sql_mode: null });
       }
 
       // Rescale and upgrade in place, each waited on until running with the new value
@@ -101,7 +105,7 @@ run(
         BetterStack.Cloud.MySQL("Db", {
           ...props,
           sqlMode: undefined,
-          defaultTimeZone: "UTC",
+          defaultTimeZone: "Europe/Prague",
           type: "MY2",
           engineVersion: "8.4",
         }),
@@ -480,7 +484,7 @@ run(
       const created = yield* stack.deploy(credsStack("elsewhere"));
       const before = credsReveal(credsSecrets(created, {})[0]![1]);
       // Rotated in the console / CLI: the props didn't change.
-      yield* sdk(Cloud.rotateCredentialsMysql({ id: created.id }));
+      yield* sdk(Cloud.rotateMysqlCredentials({ id: created.id }));
       const plan = yield* stack.plan(credsStack("elsewhere"));
       expect((plan.resources as Record<string, { action?: string }>).Creds?.action).toEqual(
         "update",
@@ -519,7 +523,7 @@ run(
       const path = `/v1/mysql/${created.id}`;
       const rotations = () =>
         mode === "offline"
-          ? credsCalls({ mock }, path, mark).filter((op) => op === "rotate_credentials_mysql")
+          ? credsCalls({ mock }, path, mark).filter((op) => op === "rotate_mysql_credentials")
               .length
           : undefined;
       if (mode === "offline") expect(rotations()).toEqual(0);

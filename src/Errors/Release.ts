@@ -174,11 +174,11 @@ export const ReleaseProvider = () =>
           // Nothing to sync: every prop change is a replace.
           if (found !== undefined) return toAttrs(found, news);
         }
-        // The official create_release schema takes `applications` (integer ids);
+        // The official create_release schema takes `applications` (a list of ids);
         // the Terraform provider sends `application_id` instead (catalog disagreement).
         const created = yield* Errors.createRelease({
           version: news.version,
-          applications: [Number(news.applicationId)],
+          applications: [news.applicationId],
           ...(news.environment !== undefined ? { environment: news.environment } : {}),
           ...(news.teamId !== undefined ? { teamId: news.teamId } : {}),
         });

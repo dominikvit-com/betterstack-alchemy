@@ -12,7 +12,7 @@ export interface MySQLScheduledSnapshotProps
 
 /** Attributes of {@link MySQLScheduledSnapshot}. */
 export interface MySQLScheduledSnapshotAttributes
-  extends Omit<Cloud.MysqlScheduledSnapshot, "id" | "mysqlId">, ZoneAttribute {
+  extends Omit<Cloud.MySQLScheduledSnapshot, "id" | "mysqlId">, ZoneAttribute {
   /** The schedule's ID. */
   id: string;
   /** The ID of the {@link MySQL} instance it snapshots. */

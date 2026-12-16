@@ -57,15 +57,16 @@ run(
       );
       expect(writes()).toEqual(before);
 
-      // Role change in place: POST /team-members/{email}/change-role/{role_id}
+      // Role change in place: POST /team-members/{email}/change-role
       const updated = yield* stack.deploy(
         BetterStack.Account.TeamMember("Member", { email: address, roleId: "42" }),
       );
       expect(updated.id).toEqual(created.id);
       expect((yield* getMember(address))?.roleId).toEqual("42");
-      const change = mock.requests({ operationId: "update_team_member" }).at(-1);
+      const change = mock.requests({ operationId: "change_team_member_role" }).at(-1);
       expect(change?.method).toEqual("POST");
-      expect(change?.path).toContain(`/change-role/42`);
+      expect(change?.path).toMatch(/\/change-role$/);
+      expect(change?.body).toEqual({ role_id: "42" });
 
       // list and lookup (by e-mail, ignoring case)
       const provider = yield* Provider.findProvider(BetterStack.Account.TeamMember);
@@ -75,7 +76,9 @@ run(
       // Remove: DELETE /team-members?email=
       yield* stack.destroy();
       expect(yield* getMember(address)).toBeUndefined();
-      expect(mock.requests({ operationId: "delete_team_member" }).at(-1)?.query).toMatchObject({
+      expect(
+        mock.requests({ operationId: "delete_by_email_team_member" }).at(-1)?.query,
+      ).toMatchObject({
         email: address,
       });
     }),
@@ -83,12 +86,10 @@ run(
 );
 
 run(
-  "a built-in role is resolved to its id for the change-role call",
+  "a built-in role changes by name",
   (stack) =>
     Effect.gen(function* () {
       yield* stack.destroy();
-      const lead = mock.seed("account", "role", { name: "Team lead", role: "team_lead" }).id;
-      mock.seed("account", "role", { name: "Responder", role: "responder" });
       const address = email("role");
       yield* stack.deploy(
         BetterStack.Account.TeamMember("Member", { email: address, role: "responder" }),
@@ -96,9 +97,9 @@ run(
       const updated = yield* stack.deploy(
         BetterStack.Account.TeamMember("Member", { email: address, role: "team_lead" }),
       );
-      expect(updated.roleId).toEqual(lead);
-      const change = mock.requests({ operationId: "update_team_member" }).at(-1);
-      expect(change?.path).toContain(`/change-role/${lead}`);
+      expect(updated.role).toEqual("team_lead");
+      const change = mock.requests({ operationId: "change_team_member_role" }).at(-1);
+      expect(change?.body).toEqual({ role: "team_lead" });
       yield* stack.destroy();
     }),
   options,
@@ -139,7 +140,7 @@ test.provider.skipIf(mode !== "offline")(
       // API's is per team), so check the wire: an invite into t1002, then the
       // t1001 membership removed.
       const wire = mock
-        .requests({ operationId: /^(create|delete)_team_member$/ })
+        .requests({ operationId: /^(create|delete_by_email)_team_member$/ })
         .filter(
           (r) =>
             (r.body as { email?: string } | undefined)?.email === address ||
@@ -149,7 +150,7 @@ test.provider.skipIf(mode !== "offline")(
       expect(wire).toEqual([
         "create_team_member t1001",
         "create_team_member t1002",
-        "delete_team_member t1001",
+        "delete_by_email_team_member t1001",
       ]);
       yield* stack.destroy();
     }),
@@ -165,7 +166,7 @@ run(
       const first = yield* stack.deploy(
         BetterStack.Account.TeamMember("Member", { email: address, roleId: "11" }),
       );
-      yield* sdk(Account.deleteTeamMember({ email: address }));
+      yield* sdk(Account.deleteByEmailTeamMember({ email: address }));
       const again = yield* stack.deploy(
         BetterStack.Account.TeamMember("Member", { email: address, roleId: "42" }),
       );
@@ -188,7 +189,7 @@ run(
       );
       expect(error._tag).toEqual("OwnedBySomeoneElse");
       expect((yield* getMember(address))?.roleId).toEqual("11");
-      yield* sdk(Account.deleteTeamMember({ email: address }));
+      yield* sdk(Account.deleteByEmailTeamMember({ email: address }));
     }),
   options,
 );
@@ -207,25 +208,6 @@ adopting.test.provider.skipIf(mode !== "offline")(
       expect((yield* getMember(address))?.roleId).toEqual("42");
       yield* stack.destroy();
       expect(yield* getMember(address)).toBeUndefined();
-    }),
-  options,
-);
-
-run(
-  "a role the organization doesn't have fails with a typed RoleNotFound",
-  (stack) =>
-    Effect.gen(function* () {
-      yield* stack.destroy();
-      const address = email("norole");
-      // Invited as responder first; then a role with no id to change to.
-      yield* stack.deploy(BetterStack.Account.TeamMember("Member", { email: address }));
-      const error = yield* Effect.flip(
-        stack.deploy(
-          BetterStack.Account.TeamMember("Member", { email: address, role: "billing_admin" }),
-        ),
-      );
-      expect(error._tag).toEqual("RoleNotFound");
-      yield* stack.destroy();
     }),
   options,
 );

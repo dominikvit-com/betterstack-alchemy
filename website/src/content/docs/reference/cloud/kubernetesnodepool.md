@@ -75,19 +75,19 @@ const existing = BetterStack.Cloud.KubernetesNodePool.lookup({
 <div class="ref-params">
 <div class="ref-param" id="prop-kubernetesclusterid">
 <p class="ref-param__head"><code class="ref-param__name">kubernetesClusterId</code> <code class="ref-param__type">string</code> <span class="ref-param__flag">required</span></p>
-<p class="ref-param__desc">The ID of the parent this kubernetes cluster belongs to.</p>
+<p class="ref-param__desc">The ID of the Kubernetes cluster. Get it via <a href="https://betterstack.com/docs/cloud/api/kubernetes-clusters/list-kubernetes-clusters/">List Kubernetes clusters</a>.</p>
 </div>
 <div class="ref-param" id="prop-servertype">
 <p class="ref-param__head"><code class="ref-param__name">serverType</code> <code class="ref-param__type">string</code> <span class="ref-param__flag">required</span></p>
-<p class="ref-param__desc">The server type of the workers. List the server types with <code>betterstack server-type list</code>. The server type can't be changed after the node pool is created.</p>
+<p class="ref-param__desc">The server type of the workers. Get the types via <a href="https://betterstack.com/docs/cloud/api/server-types/list-server-types/">List server types</a>.</p>
 </div>
 <div class="ref-param" id="prop-availabilityzone">
 <p class="ref-param__head"><code class="ref-param__name">availabilityZone</code> <code class="ref-param__type">string</code></p>
 <p class="ref-param__desc">Availability zone the resource lives in, such as <code>us-west-2a</code>. Defaults to the credentials' zone (<code>BETTERSTACK_AVAILABILITY_ZONE</code>, or the profile's). Changing it replaces the resource. A child of a resource in another zone (a firewall rule, a node pool, a snapshot of an instance outside the credentials' zone) must repeat the parent's <code>availabilityZone</code>: it receives only the parent's id, so its zone cannot be derived.</p>
 </div>
 <div class="ref-param" id="prop-labels">
-<p class="ref-param__head"><code class="ref-param__name">labels</code> <code class="ref-param__type">CreateKubernetesNodePoolRequestLabelsMap</code></p>
-<p class="ref-param__desc">The Kubernetes labels of the workers, as string pairs, or an empty object when there are none.</p>
+<p class="ref-param__head"><code class="ref-param__name">labels</code> <code class="ref-param__type">CreateKubernetesNodePoolRequestLabelsMap | null</code></p>
+<p class="ref-param__desc">The Kubernetes labels of the workers, up to 10 string pairs. Keys and values are up to 63 characters. Leave it out, or send <code>null</code>, for no labels.</p>
 </div>
 <div class="ref-param" id="prop-name">
 <p class="ref-param__head"><code class="ref-param__name">name</code> <code class="ref-param__type">string</code></p>
@@ -95,11 +95,11 @@ const existing = BetterStack.Cloud.KubernetesNodePool.lookup({
 </div>
 <div class="ref-param" id="prop-nodecount">
 <p class="ref-param__head"><code class="ref-param__name">nodeCount</code> <code class="ref-param__type">number</code></p>
-<p class="ref-param__desc">How many workers the node pool should have, from 0 to 100. The node pools of a cluster can have 100 workers in total. <code>nodes</code> lists the workers the node pool has now.</p>
+<p class="ref-param__desc">How many workers the node pool should have, from 0 to 100. The node pools of a cluster can have 100 workers in total.</p>
 </div>
 <div class="ref-param" id="prop-taints">
-<p class="ref-param__head"><code class="ref-param__name">taints</code> <code class="ref-param__type">CreateKubernetesNodePoolRequestTaintsItem[]</code></p>
-<p class="ref-param__desc">The Kubernetes taints of the workers, or an empty list when there are none.</p>
+<p class="ref-param__head"><code class="ref-param__name">taints</code> <code class="ref-param__type">CreateKubernetesNodePoolRequestTaintsItem[] | null</code></p>
+<p class="ref-param__desc">The Kubernetes taints of the workers, up to 10. Leave it out, or send <code>null</code>, for no taints.</p>
 </div>
 </div>
 
@@ -132,27 +132,27 @@ const existing = BetterStack.Cloud.KubernetesNodePool.lookup({
 </div>
 <div class="ref-param" id="attr-nodes">
 <p class="ref-param__head"><code class="ref-param__name">nodes</code> <code class="ref-param__type">KubernetesNodePoolNodesItem[]</code></p>
-<p class="ref-param__desc">The node pool's workers, sorted by <code>name</code>. New workers show up at once as <code>queued</code>, then go through <code>provisioning</code> and <code>joining</code> to <code>ready</code>.</p>
+<p class="ref-param__desc">The node pool's workers. New workers show up at once as <code>queued</code>, then go through <code>provisioning</code> and <code>joining</code> to <code>ready</code>.</p>
 </div>
 <div class="ref-param" id="attr-nodesready">
 <p class="ref-param__head"><code class="ref-param__name">nodesReady</code> <code class="ref-param__type">number</code></p>
 <p class="ref-param__desc">How many workers of the node pool are <code>ready</code>.</p>
 </div>
 <div class="ref-param" id="attr-scaling">
-<p class="ref-param__head"><code class="ref-param__name">scaling</code> <code class="ref-param__type">KubernetesNodePoolScaling | null</code></p>
+<p class="ref-param__head"><code class="ref-param__name">scaling</code> <code class="ref-param__type">KubernetesClusterNodePoolsItemScaling | null</code></p>
 <p class="ref-param__desc">How a change of size is going while <code>status</code> is <code>scaling</code>, or <code>null</code> otherwise.</p>
 </div>
 <div class="ref-param" id="attr-servertype">
 <p class="ref-param__head"><code class="ref-param__name">serverType</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The server type of the workers. List the server types with <code>betterstack server-type list</code>. The server type can't be changed after the node pool is created.</p>
+<p class="ref-param__desc">The server type of the workers.</p>
 </div>
 <div class="ref-param" id="attr-status">
-<p class="ref-param__head"><code class="ref-param__name">status</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The node pool's state. The node pool is ready when the cluster is <code>running</code> and every worker of the node pool is <code>ready</code>. - <code>active</code>: The node pool isn't changing size. The node pool's workers can still be joining or being replaced. - <code>scaling</code>: We're adding or removing workers to reach <code>node_count</code>. Scaling happens after you change <code>node_count</code>, or when the node pool has more or fewer workers than <code>node_count</code>. - <code>deleting</code>: We're removing the node pool. - <code>destroyed</code>: The node pool is deleted.</p>
+<p class="ref-param__head"><code class="ref-param__name">status</code> <code class="ref-param__type">&quot;destroyed&quot; | &quot;deleting&quot; | &quot;scaling&quot; | &quot;active&quot;</code></p>
+<p class="ref-param__desc">The node pool's state. The node pool is ready when the cluster is <code>running</code> and every worker of the node pool is <code>ready</code>.</p>
 </div>
 <div class="ref-param" id="attr-statusmessage">
 <p class="ref-param__head"><code class="ref-param__name">statusMessage</code> <code class="ref-param__type">string | null</code></p>
-<p class="ref-param__desc">Why the node pool has fewer workers than <code>node_count</code>, such as a quota limit, no capacity for the server type in the zone, or a server we couldn't create. Is <code>null</code> again once the node pool reaches <code>node_count</code>.</p>
+<p class="ref-param__desc">Why the node pool has fewer workers than <code>node_count</code>, such as a quota limit, no capacity for the server type in the zone, or a server we couldn't create. <code>null</code> again once the node pool reaches <code>node_count</code>.</p>
 </div>
 <div class="ref-param" id="attr-taints">
 <p class="ref-param__head"><code class="ref-param__name">taints</code> <code class="ref-param__type">KubernetesNodePoolTaintsItem[]</code></p>

@@ -22,7 +22,7 @@ const options = { tags: ["unit", "provider:betterstack:mock"], timeout: 30_000 }
 
 const sshKey = (slug: string) =>
   Cloud.createSshKey({ slug, publicKey: "ssh-ed25519 AAAA test", teamId: "t1" });
-const server = (name: string, sshKeys: string[] = []) =>
+const server = (name: string, sshKeys: string[] = ["k0"]) =>
   Cloud.createServer({ name, image: "ubuntu-24.04", serverType: "AM1", sshKeys, teamId: "t1" });
 
 // ---------------------------------------------------------------------------
@@ -187,7 +187,7 @@ it.live(
       const { server, token, tenant } = freshTenant("unknown");
       const post = () =>
         Effect.promise(() =>
-          fetch(`${server.endpoints().incidents}/api/v3/monitors`, {
+          fetch(`${server.endpoints().incidents}/api/v6/monitors`, {
             method: "POST",
             headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
             body: JSON.stringify({ url: "https://example.com", colour: "red" }),
@@ -345,8 +345,8 @@ it.live(
         "inbound/tcp",
       ]);
       expect(listA.data.map((r) => r.id)).toContain(ruleA.id);
-      // Rule responses never carry `firewall_id` (live), though the spec declares it.
-      expect(listA.data.every((r) => r.firewallId === undefined)).toEqual(true);
+      // Rule responses never carry `firewall_id`.
+      expect(listA.data.every((r) => !("firewallId" in r))).toEqual(true);
       // The parent derives its read-only `rules` from the children.
       const fwA = yield* run(Cloud.getFirewall({ id: String(a.id) }));
       expect(fwA.rules?.map((r) => r.portFrom)).toEqual([0, 22]);
@@ -560,7 +560,7 @@ it.live(
           name: "web",
           image: "u",
           serverType: "AM1",
-          sshKeys: [],
+          sshKeys: ["k0"],
           teamId: "t1",
           reservedIpIds: [ip],
         }),
@@ -574,7 +574,7 @@ it.live(
             name: "web2",
             image: "u",
             serverType: "AM1",
-            sshKeys: [],
+            sshKeys: ["k0"],
             teamId: "t1",
             reservedIpIds: [ip],
           }),
@@ -656,7 +656,7 @@ it.live(
             name: "p",
             image: "u",
             serverType: "AM1",
-            sshKeys: [],
+            sshKeys: ["k0"],
             teamId: "t1",
             placementGroupId: pg,
           }),
@@ -716,9 +716,9 @@ it.live(
 
       const found = yield* run(Account.listTeamMember({ email: "ADA@example.com" }));
       expect(found.data.map((m) => m.id)).toEqual([first.id]);
-      yield* run(Account.updateTeamMember({ email: "ada@example.com", roleId: "42" }));
+      yield* run(Account.changeTeamMemberRole({ id: "ada@example.com", roleId: "42" }));
       expect(tenant.get("account", "team_member", first.id)?.attributes.role_id).toEqual("42");
-      yield* run(Account.deleteTeamMember({ email: "ada@example.com" }));
+      yield* run(Account.deleteByEmailTeamMember({ email: "ada@example.com" }));
       // `?email=` answers the one member (`{ data: {...} }`), or 404 once it is gone.
       const [gone] = yield* failureOf(run(Account.listTeamMember({ email: "ada@example.com" })));
       expect(gone._tag).toEqual("NotFound");
@@ -850,7 +850,7 @@ it.live(
       yield* run(Incidents.updateMonitor({ id: monitor.id, paused: true }));
       const writes = tenant.requests({ since: mark, writes: true });
       expect(writes.map((r) => [r.method, r.path, r.operationId, r.resource, r.api])).toEqual([
-        ["PATCH", `/api/v3/monitors/${monitor.id}`, "update_monitor", "monitor", "incidents"],
+        ["PATCH", `/api/v6/monitors/${monitor.id}`, "update_monitor", "monitor", "incidents"],
       ]);
       expect(writes[0]!.body).toEqual({ paused: true });
       tenant.reset();

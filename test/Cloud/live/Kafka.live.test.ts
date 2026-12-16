@@ -254,9 +254,7 @@ const checkChildren = (
     expect(liveTopic.retentionMs).toEqual(updated ? 2 * DAY : DAY);
     expect(topic.partitions).toEqual(liveTopic.partitions);
     const liveUser = yield* sdk(Cloud.getKafkaUser({ kafkaId: kafka.id, id: user.id }));
-    yield* Effect.logInfo(
-      `[kafka] user API: ${JSON.stringify({ ...liveUser, password: liveUser.password === undefined ? undefined : "<present>" })}`,
-    );
+    yield* Effect.logInfo(`[kafka] user API: ${JSON.stringify(Object.keys(liveUser))}`);
     expect(liveUser.username).toEqual(USER);
     expect(liveUser.privileges).toEqual(
       updated

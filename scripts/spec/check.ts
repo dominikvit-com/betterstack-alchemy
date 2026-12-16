@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
- * check -- sanity checks on spec/catalog.json and the manual OpenAPI documents, then an OpenAPI 3.1
- * lint of spec/manual/*.json with Redocly (`bunx @redocly/cli`; set SKIP_LINT=1 to skip offline).
+ * check -- sanity checks on spec/catalog.json and the OpenAPI documents as the package reads them
+ * (`documents.ts`: published, patched, annotated).
  *
  *   bun scripts/spec/check.ts
  *
@@ -9,28 +9,24 @@
  * - resource counts per namespace differ from the Terraform README (Cloud 36, Incidents 32,
  *   Telemetry 16, Errors 7, Teams and account 2 = 93), or data sources != 113
  * - an operationId in the catalog does not exist in the catalog entry's `spec` document
- * - a duplicate typeId, or a duplicate operationId inside a manual document
- * - a $ref in a manual document that does not resolve
- * - a manual operation without exactly one tag, x-api, x-access or x-response-envelope
+ * - a duplicate typeId, or a duplicate operationId inside a document
+ * - a $ref that does not resolve, an undeclared path variable, an operation without exactly one tag
+ * - an operation no rule classifies
  * - generated files out of date (`generate.ts --check`)
- * - Redocly lint errors
  */
-import * as fs from "node:fs";
 import * as path from "node:path";
+import { APIS } from "../sdk/apis.ts";
+import { loadDocument } from "./documents.ts";
 import { deriveStatus, HTTP_METHODS, readJson, root } from "./lib.ts";
 
 const errors: string[] = [];
 const fail = (m: string) => errors.push(m);
 
 const catalog = readJson(path.join(root, "spec/catalog.json"));
-const docCache = new Map<string, any>();
-const doc = (rel: string) => {
-  if (!docCache.has(rel)) docCache.set(rel, readJson(path.join(root, rel)));
-  return docCache.get(rel);
-};
+const docs = new Map<string, any>(APIS.map((api) => [api.spec, loadDocument(api).doc]));
 const opIds = (rel: string) => {
   const ids = new Set<string>();
-  for (const item of Object.values<any>(doc(rel).paths))
+  for (const item of Object.values<any>(docs.get(rel).paths))
     for (const m of HTTP_METHODS) if (item[m]) ids.add(item[m].operationId);
   return ids;
 };
@@ -101,7 +97,7 @@ for (const r of catalog.resources) {
     );
 }
 
-// 3b. Brand casing, cloudCore, Cloud error codes
+// 3b. Brand casing, cloudCore
 for (const e of [...catalog.resources, ...catalog.dataSources]) {
   if (/Clickhouse|Mysql|Cloudwatch|Pagerduty|Github|Newrelic/.test(e.name))
     fail(`${e.tfName}: name ${e.name} loses brand casing`);
@@ -120,36 +116,29 @@ for (const c of catalog.cloudCore ?? []) {
 }
 if ((catalog.cloudCore ?? []).length !== 14)
   fail(`cloudCore has ${(catalog.cloudCore ?? []).length} entries, expected 14`);
-const codes = doc("spec/manual/cloud.json")["x-error-codes"];
-if (!Array.isArray(codes) || !codes.length) fail("cloud.json has no x-error-codes");
-else
-  for (const c of codes)
-    if (!c.code || !c.meaning || typeof c.retryable !== "boolean" || !c.source?.length)
-      fail(`x-error-codes entry ${JSON.stringify(c)} incomplete`);
 
-let manualOps = 0;
-for (const rel of ["spec/manual/cloud.json", "spec/manual/account.json"]) {
-  const d = doc(rel);
-  if (d.openapi !== "3.1.0") fail(`${rel}: openapi ${d.openapi}`);
+// 4. The documents themselves
+let checkedDocOps = 0;
+for (const api of APIS) {
+  const d = docs.get(api.spec);
   const ids = new Set<string>();
   const tags = new Set<string>((d.tags ?? []).map((t: any) => t.name));
   for (const [p, item] of Object.entries<any>(d.paths)) {
     for (const m of HTTP_METHODS) {
       const op = item[m];
       if (!op) continue;
-      manualOps++;
-      const where = `${rel} ${m.toUpperCase()} ${p}`;
+      checkedDocOps++;
+      const where = `${api.spec} ${m.toUpperCase()} ${p}`;
       if (ids.has(op.operationId)) fail(`${where}: duplicate operationId ${op.operationId}`);
       ids.add(op.operationId);
-      if (!/^[a-z]+_[a-z0-9_]+$/.test(op.operationId))
-        fail(`${where}: operationId ${op.operationId} is not verb_resource`);
-      if (op.tags?.length !== 1) fail(`${where}: ${op.tags?.length ?? 0} tags`);
+      // The data plane's documents are ours and untagged.
+      if (!api.spec.startsWith("spec/openapi/")) {
+        // (no tags)
+      } else if (op.tags?.length !== 1) fail(`${where}: ${op.tags?.length ?? 0} tags`);
       else if (!tags.has(op.tags[0])) fail(`${where}: tag ${op.tags[0]} not declared`);
-      for (const ext of ["x-api", "x-access", "x-endpoint", "x-response-envelope"])
-        if (op[ext] === undefined) fail(`${where}: no ${ext}`);
-      const vars = [...p.matchAll(/\{([^}]+)\}/g)].map((x) => x[1]);
-      for (const v of vars)
-        if (!(op.parameters ?? []).some((q: any) => q.in === "path" && q.name === v))
+      const parameters = [...(item.parameters ?? []), ...(op.parameters ?? [])];
+      for (const [, v] of p.matchAll(/\{([^}]+)\}/g))
+        if (!parameters.some((q: any) => q.in === "path" && q.name === v))
           fail(`${where}: path variable ${v} undeclared`);
     }
   }
@@ -161,27 +150,24 @@ for (const rel of ["spec/manual/cloud.json", "spec/manual/account.json"]) {
         .replace(/^#\//, "")
         .split("/")
         .reduce((acc: any, k: string) => acc?.[k], d);
-      if (target === undefined) fail(`${rel}: unresolved ${node.$ref}`);
+      if (target === undefined) fail(`${api.spec}: unresolved ${node.$ref}`);
     }
     for (const v of Object.values(node)) walk(v);
   };
   walk(d);
 }
 
-// 5b. Every operation of every spec document is classified (scripts/spec/operations.ts)
+// 5. Every operation of every spec document is classified (scripts/spec/operations.ts)
 {
   const classified = new Map<string, any>(
     (catalog.operations ?? []).map((o: any) => [`${o.spec} ${o.operationId}`, o]),
   );
-  for (const dir of ["spec/openapi", "spec/manual"])
-    for (const file of fs.readdirSync(path.join(root, dir)).filter((f) => f.endsWith(".json"))) {
-      const rel = `${dir}/${file}`;
-      for (const id of opIds(rel)) {
-        const entry = classified.get(`${rel} ${id}`);
-        if (entry === undefined) fail(`${rel} ${id}: not in catalog.operations (regenerate)`);
-        else if (!entry.class)
-          fail(`${rel} ${id}: unclassified operation: add a rule in scripts/spec/operations.ts`);
-      }
+  for (const rel of docs.keys())
+    for (const id of opIds(rel)) {
+      const entry = classified.get(`${rel} ${id}`);
+      if (entry === undefined) fail(`${rel} ${id}: not in catalog.operations (regenerate)`);
+      else if (!entry.class)
+        fail(`${rel} ${id}: unclassified operation: add a rule in scripts/spec/operations.ts`);
     }
 }
 
@@ -193,32 +179,8 @@ const gen = Bun.spawnSync(["bun", path.join(import.meta.dirname, "generate.ts"),
 });
 if (gen.exitCode !== 0) fail(`generate.ts --check: ${gen.stderr.toString().trim()}`);
 
-// 7. Lint
-if (!process.env.SKIP_LINT) {
-  const lint = Bun.spawnSync(
-    [
-      "bunx",
-      "@redocly/cli@1.34.5",
-      "lint",
-      "--format=summary",
-      path.join(root, "spec/manual/cloud.json"),
-      path.join(root, "spec/manual/account.json"),
-    ],
-    { cwd: root, stdout: "pipe", stderr: "pipe" },
-  );
-  const out = lint.stdout.toString() + lint.stderr.toString();
-  if (lint.exitCode !== 0) fail(`redocly lint failed:\n${out}`);
-  else
-    console.log(
-      out
-        .split("\n")
-        .filter((l) => /warning|error|valid/i.test(l))
-        .join("\n"),
-    );
-}
-
 console.log(
-  `checked ${catalog.resources.length} resources, ${catalog.dataSources.length} data sources, ${checkedOps} catalog operation references, ${manualOps} manual operations`,
+  `checked ${catalog.resources.length} resources, ${catalog.dataSources.length} data sources, ${checkedOps} catalog operation references, ${checkedDocOps} operations`,
 );
 if (errors.length) {
   for (const e of errors) console.error(`FAIL ${e}`);

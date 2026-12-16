@@ -74,7 +74,7 @@ run(
       expect((yield* provider.list()).map((t) => t.id)).toContain(created.id);
       expect((yield* provider.lookup!({ id: created.id }))?.name).toEqual(teamName);
 
-      // Delete: RemovalPolicy.destroy() opts into DELETE /api/v3/teams/{id}.
+      // Delete: RemovalPolicy.destroy() opts into DELETE /api/v4/teams/{id}.
       yield* stack.destroy();
       expect(yield* getTeam(created.id)).toBeUndefined();
       expect(mock.requests({ operationId: "delete_team" }).length).toBeGreaterThan(0);

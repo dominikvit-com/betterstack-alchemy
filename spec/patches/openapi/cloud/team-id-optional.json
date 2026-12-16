@@ -1,16 +1,16 @@
 {
-  "description": "Creates mark team_id required, but the live API accepts a create without it from a team-scoped token (the token's team is used; coordinator's live observation, 2026-12-01). Make it optional so a resource can leave it to the token.",
+  "description": "Creates list team_id as required, while its own description says a team API token uses its own team when it is left out (also observed live, 2026-12-01). Make it optional so a resource can leave it to the token.",
   "patches": [
     {
       "op": "replace",
-      "path": "/components/schemas/CertificateCreate/required",
+      "path": "/components/schemas/CertificateCreateAttributes/required",
       "value": [
         "name"
       ]
     },
     {
       "op": "replace",
-      "path": "/components/schemas/ClickhouseCreate/required",
+      "path": "/components/schemas/ClickHouseCreateAttributes/required",
       "value": [
         "name",
         "type"
@@ -18,14 +18,14 @@
     },
     {
       "op": "replace",
-      "path": "/components/schemas/FirewallCreate/required",
+      "path": "/components/schemas/FirewallCreateAttributes/required",
       "value": [
         "name"
       ]
     },
     {
       "op": "replace",
-      "path": "/components/schemas/KafkaCreate/required",
+      "path": "/paths/~1v1~1kafka/post/requestBody/content/application~1json/schema/required",
       "value": [
         "name",
         "type"
@@ -33,14 +33,14 @@
     },
     {
       "op": "replace",
-      "path": "/components/schemas/KubernetesClusterCreate/required",
+      "path": "/paths/~1v1~1kubernetes-clusters/post/requestBody/content/application~1json/schema/required",
       "value": [
         "name"
       ]
     },
     {
       "op": "replace",
-      "path": "/components/schemas/LoadBalancerCreate/required",
+      "path": "/paths/~1v1~1load-balancers/post/requestBody/content/application~1json/schema/required",
       "value": [
         "name",
         "type"
@@ -48,7 +48,7 @@
     },
     {
       "op": "replace",
-      "path": "/components/schemas/MysqlCreate/required",
+      "path": "/components/schemas/MySQLCreateAttributes/required",
       "value": [
         "name",
         "type"
@@ -56,34 +56,34 @@
     },
     {
       "op": "replace",
-      "path": "/components/schemas/NetworkCreate/required",
+      "path": "/components/schemas/NetworkCreateAttributes/required",
       "value": [
+        "name",
         "ip_prefix",
-        "ip_prefix_length",
-        "name"
+        "ip_prefix_length"
       ]
     },
     {
       "op": "replace",
-      "path": "/components/schemas/ObjectCacheCreate/required",
+      "path": "/paths/~1v1~1object-proxies/post/requestBody/content/application~1json/schema/required",
       "value": [
-        "buckets",
         "name",
-        "type"
+        "type",
+        "buckets"
       ]
     },
     {
       "op": "replace",
-      "path": "/components/schemas/OtlpCreate/required",
+      "path": "/components/schemas/OtlpCreateAttributes/required",
       "value": [
+        "name",
         "endpoint",
-        "name",
         "resource_types"
       ]
     },
     {
       "op": "replace",
-      "path": "/components/schemas/PlacementGroupCreate/required",
+      "path": "/components/schemas/PlacementGroupCreateAttributes/required",
       "value": [
         "name",
         "placement_type"
@@ -91,7 +91,7 @@
     },
     {
       "op": "replace",
-      "path": "/components/schemas/PostgresCreate/required",
+      "path": "/components/schemas/PostgresCreateAttributes/required",
       "value": [
         "name",
         "type"
@@ -99,39 +99,38 @@
     },
     {
       "op": "replace",
-      "path": "/components/schemas/ReservedIpCreate/required",
+      "path": "/paths/~1v1~1reserved-ips/post/requestBody/content/application~1json/schema/required",
       "value": [
         "type"
       ]
     },
     {
       "op": "replace",
-      "path": "/components/schemas/ServerCreate/required",
+      "path": "/paths/~1v1~1servers/post/requestBody/content/application~1json/schema/required",
       "value": [
-        "image",
         "name",
         "server_type",
-        "ssh_keys"
+        "image"
       ]
     },
     {
       "op": "replace",
-      "path": "/components/schemas/ServerPoolCreate/required",
+      "path": "/paths/~1v1~1servers~1pools/post/requestBody/content/application~1json/schema/required",
       "value": [
         "name"
       ]
     },
     {
       "op": "replace",
-      "path": "/components/schemas/SshKeyCreate/required",
+      "path": "/components/schemas/SshKeyCreateAttributes/required",
       "value": [
-        "public_key",
-        "slug"
+        "slug",
+        "public_key"
       ]
     },
     {
       "op": "replace",
-      "path": "/components/schemas/ValkeyCreate/required",
+      "path": "/paths/~1v1~1valkey/post/requestBody/content/application~1json/schema/required",
       "value": [
         "name",
         "type"
@@ -139,7 +138,7 @@
     },
     {
       "op": "replace",
-      "path": "/components/schemas/WebhookCreate/required",
+      "path": "/components/schemas/WebhookCreateAttributes/required",
       "value": [
         "name",
         "url",

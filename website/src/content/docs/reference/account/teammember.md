@@ -16,9 +16,8 @@ Creating one **e-mails an invitation**; the person joins once they accept
 it (someone already in another team of the organization joins at once).
 A member is identified by `email`: changing `email` or `teamId` replaces
 it (the old membership is removed). `role` or `roleId` change in place
-through the change-role endpoint; with only `role`, its id is looked up in
-the organization's roles. With neither, an invitation gets the responder
-role. An existing member with the same e-mail is adopted with `--adopt`
+through the change-role endpoint. With neither, an invitation gets the
+responder role. An existing member with the same e-mail is adopted with `--adopt`
 (the API's create would otherwise answer the existing member unchanged).
 
 Destroying the resource removes the person from the team (or withdraws the
@@ -64,11 +63,11 @@ const existing = BetterStack.Account.TeamMember.lookup({ email: "ada@example.com
 <p class="ref-param__desc">The organization to use, such as <code>123</code>. Required when you sign in with OAuth and can access more than one organization. Get the ID from <code>organization_id</code> in <a href="https://betterstack.com/docs/uptime/api/teams/list/">List teams</a>.</p>
 </div>
 <div class="ref-param" id="prop-role">
-<p class="ref-param__head"><code class="ref-param__name">role</code> <code class="ref-param__type">&quot;admin&quot; | &quot;billing_admin&quot; | &quot;team_lead&quot; | &quot;responder&quot; | &quot;member&quot; | &quot;custom&quot; | string</code></p>
-<p class="ref-param__desc">The member's built-in role in this team. A user can have a different role in each team. <code>null</code> on an invitation to a custom role. With neither <code>role</code> nor <code>role_id</code>, an invitation gets the responder role. - <code>admin</code>: Can access every feature in every team, including billing, organization settings and API tokens. The API never assigns it. - <code>billing_admin</code>: Can manage subscriptions, invoices and payment settings for the whole organization, without access to operational features. - <code>team_lead</code>: Can access monitors, incidents, on-call, status pages, telemetry and AI SRE, invite team members and change their roles. - <code>responder</code>: Can access monitors, incidents, on-call, status pages, telemetry and AI SRE, and invite team members. - <code>member</code>: Can access sources, Live tail, dashboards, error tracking, session replays and AI SRE, without monitors, incidents or on-call. - <code>custom</code>: The member has a custom role. Assign one with <code>role_id</code> instead.</p>
+<p class="ref-param__head"><code class="ref-param__name">role</code> <code class="ref-param__type">&quot;admin&quot; | &quot;billing_admin&quot; | &quot;team_lead&quot; | &quot;responder&quot; | &quot;member&quot; | &quot;custom&quot; | string | null</code></p>
+<p class="ref-param__desc">The member's built-in role in this team. A user can have a different role in each team. <code>null</code> on an invitation to a custom role. With neither <code>role</code> nor <code>role_id</code>, an invitation gets the responder role.</p>
 </div>
 <div class="ref-param" id="prop-roleid">
-<p class="ref-param__head"><code class="ref-param__name">roleId</code> <code class="ref-param__type">string</code></p>
+<p class="ref-param__head"><code class="ref-param__name">roleId</code> <code class="ref-param__type">string | null</code></p>
 <p class="ref-param__desc">ID of the member's role, or of the role an invitation gives, custom roles included. Get the IDs via <a href="https://betterstack.com/docs/uptime/api/roles/list/">List roles</a>. When <code>role</code> is also given, both must name the same role.</p>
 </div>
 <div class="ref-param" id="prop-teamid">
@@ -104,21 +103,17 @@ const existing = BetterStack.Account.TeamMember.lookup({ email: "ada@example.com
 <p class="ref-param__head"><code class="ref-param__name">lastName</code> <code class="ref-param__type">string | null</code></p>
 <p class="ref-param__desc">The member's last name, or <code>null</code> when they haven't set one. Absent on a pending invitation.</p>
 </div>
-<div class="ref-param" id="attr-message">
-<p class="ref-param__head"><code class="ref-param__name">message</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">What happened, in a sentence, either <code>Invitation sent</code>, or <code>User is already a member of the team</code> when the address already belongs to a member.</p>
-</div>
 <div class="ref-param" id="attr-mobileappplatforms">
 <p class="ref-param__head"><code class="ref-param__name">mobileAppPlatforms</code> <code class="ref-param__type">string[]</code></p>
 <p class="ref-param__desc">The platforms the member's mobile apps receive push notifications on, <code>ios</code> and <code>android</code>, or empty when none. Absent on a pending invitation.</p>
 </div>
 <div class="ref-param" id="attr-phonenumbers">
-<p class="ref-param__head"><code class="ref-param__name">phoneNumbers</code> <code class="ref-param__type">unknown[]</code></p>
-<p class="ref-param__desc">The member's phone numbers. Always empty on the accounts observed, so the item shape is unverified.</p>
+<p class="ref-param__head"><code class="ref-param__name">phoneNumbers</code> <code class="ref-param__type">string[]</code></p>
+<p class="ref-param__desc">The member's phone numbers in international format, like <code>+14155550123</code>, sorted. Absent on a pending invitation. An update replaces the whole list, and <code>[]</code> removes every number.</p>
 </div>
 <div class="ref-param" id="attr-role">
 <p class="ref-param__head"><code class="ref-param__name">role</code> <code class="ref-param__type">&quot;admin&quot; | &quot;billing_admin&quot; | &quot;team_lead&quot; | &quot;responder&quot; | &quot;member&quot; | &quot;custom&quot; | null</code></p>
-<p class="ref-param__desc">The member's built-in role in this team. A user can have a different role in each team. <code>null</code> on an invitation to a custom role. With neither <code>role</code> nor <code>role_id</code>, an invitation gets the responder role. - <code>admin</code>: Can access every feature in every team, including billing, organization settings and API tokens. The API never assigns it. - <code>billing_admin</code>: Can manage subscriptions, invoices and payment settings for the whole organization, without access to operational features. - <code>team_lead</code>: Can access monitors, incidents, on-call, status pages, telemetry and AI SRE, invite team members and change their roles. - <code>responder</code>: Can access monitors, incidents, on-call, status pages, telemetry and AI SRE, and invite team members. - <code>member</code>: Can access sources, Live tail, dashboards, error tracking, session replays and AI SRE, without monitors, incidents or on-call. - <code>custom</code>: The member has a custom role. Assign one with <code>role_id</code> instead.</p>
+<p class="ref-param__desc">The member's built-in role in this team. A user can have a different role in each team. <code>null</code> on an invitation to a custom role. With neither <code>role</code> nor <code>role_id</code>, an invitation gets the responder role.</p>
 </div>
 <div class="ref-param" id="attr-roleid">
 <p class="ref-param__head"><code class="ref-param__name">roleId</code> <code class="ref-param__type">string | null</code></p>
@@ -126,7 +121,11 @@ const existing = BetterStack.Account.TeamMember.lookup({ email: "ada@example.com
 </div>
 <div class="ref-param" id="attr-teamid">
 <p class="ref-param__head"><code class="ref-param__name">teamId</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">Team the membership is in, such as <code>t123</code>. Defaults to the provider's <code>team_id</code>. Set it to create this object in another team. Changing it replaces the resource, because an object can't move to another team.</p>
+<p class="ref-param__desc">Team the membership is in, such as <code>t123</code>.</p>
+</div>
+<div class="ref-param" id="attr-timezone">
+<p class="ref-param__head"><code class="ref-param__name">timeZone</code> <code class="ref-param__type">string | null</code></p>
+<p class="ref-param__desc">The member's time zone as an IANA name, such as <code>Europe/Prague</code>, or <code>null</code> when it isn't known. Absent on a pending invitation.</p>
 </div>
 </div>
 

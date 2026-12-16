@@ -141,7 +141,8 @@ changing its `image`.
 ## Plain servers
 
 If you provision servers with your own tooling, `bootstrap: false` skips the
-deploy key, the bootstrap script and the SSH check:
+deploy key, the bootstrap script and the SSH check. Bring at least one SSH key
+of your own, because the API creates no server without one:
 
 <Snippet file="compute/servers.ts" region="plain" />
 

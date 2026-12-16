@@ -73,8 +73,8 @@ const EXPECTED: Record<string, string> = {
 
 /** Query members a read needs from a parent list: `list_metric` needs a source. */
 const SCOPED: Record<string, { readonly member: string; readonly collection: string }> = {
-  listMetric: { member: "sourceId", collection: "/api/v4/sources" },
-  getMetric: { member: "sourceId", collection: "/api/v4/sources" },
+  listMetric: { member: "sourceId", collection: "/api/v6/sources" },
+  getMetric: { member: "sourceId", collection: "/api/v6/sources" },
 };
 
 interface ReadOp {

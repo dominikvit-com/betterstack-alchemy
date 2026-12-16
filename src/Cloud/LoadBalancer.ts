@@ -15,7 +15,16 @@ export interface LoadBalancerProps
   extends
     Omit<
       Cloud.CreateLoadBalancerRequest,
-      "teamId" | "availabilityZone" | "name" | "type" | "term" | "networkIds" | "firewallIds"
+      | "teamId"
+      | "availabilityZone"
+      | "name"
+      | "type"
+      | "term"
+      | "networkIds"
+      | "firewallIds"
+      // `Cloud.LoadBalancerService` and `Cloud.LoadBalancerTarget`.
+      | "services"
+      | "targets"
     >,
     TeamProp,
     ZoneProp {
@@ -286,13 +295,13 @@ export const LoadBalancerProvider = () =>
                 current: lb.networkIds ?? previous,
                 desired: networkIds,
                 attach: (networkId) =>
-                  Cloud.addLoadBalancerNetwork({
+                  Cloud.attachLoadBalancerNetwork({
                     id: lb.id,
                     availabilityZone: lb.availabilityZone,
                     networkId,
                   }),
                 detach: (networkId) =>
-                  Cloud.removeLoadBalancerNetwork({
+                  Cloud.detachLoadBalancerNetwork({
                     id: lb.id,
                     availabilityZone: lb.availabilityZone,
                     networkId,
@@ -306,13 +315,13 @@ export const LoadBalancerProvider = () =>
                 current: lb.firewallIds ?? previous,
                 desired: firewallIds,
                 attach: (firewallId) =>
-                  Cloud.addLoadBalancerFirewall({
+                  Cloud.attachLoadBalancerFirewall({
                     id: lb.id,
                     availabilityZone: lb.availabilityZone,
                     firewallId,
                   }),
                 detach: (firewallId) =>
-                  Cloud.removeLoadBalancerFirewall({
+                  Cloud.detachLoadBalancerFirewall({
                     id: lb.id,
                     availabilityZone: lb.availabilityZone,
                     firewallId,

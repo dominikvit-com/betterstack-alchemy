@@ -172,7 +172,7 @@ const byTable = BetterStack.Telemetry.Source.lookup({ tableName: "production" })
 </div>
 <div class="ref-param" id="prop-dataregion">
 <p class="ref-param__head"><code class="ref-param__name">dataRegion</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The data region, <code>europe</code>, <code>us</code>, <code>singapore</code> or a dedicated cluster's name from <a href="https://betterstack.com/docs/logs/api/data-regions/">List data regions</a>. Can't be changed after the source is created. Defaults to the organization's default data region.</p>
+<p class="ref-param__desc">The data region, <code>europe</code>, <code>us</code>, <code>singapore</code> or a dedicated cluster's name from <a href="https://betterstack.com/docs/logs/api/data-regions/">List data regions</a>. Can't be changed after the source is created. Defaults to the organization's default data region. A DigitalOcean source must be in the EU, so leave <code>data_region</code> out or set it to <code>europe</code>.</p>
 </div>
 <div class="ref-param" id="prop-gcpmetricsfilters">
 <p class="ref-param__head"><code class="ref-param__name">gcpMetricsFilters</code> <code class="ref-param__type">CreateSourceRequestGcpMetricsFiltersItem[]</code></p>
@@ -271,6 +271,10 @@ const byTable = BetterStack.Telemetry.Source.lookup({ tableName: "production" })
 <p class="ref-param__head"><code class="ref-param__name">cluster</code> <code class="ref-param__type">string</code></p>
 <p class="ref-param__desc">The cluster the source's data is stored on, by its name. To connect Grafana to this data, send it as the <code>cluster</code> of <a href="https://betterstack.com/docs/logs/api/connections/create/">Create a connection</a>.</p>
 </div>
+<div class="ref-param" id="attr-collectorid">
+<p class="ref-param__head"><code class="ref-param__name">collectorId</code> <code class="ref-param__type">string | null</code></p>
+<p class="ref-param__desc">The ID of the collector this source belongs to, or <code>null</code>. Get and change a collector's settings with <a href="https://betterstack.com/docs/logs/api/get-a-single-collector/">Get a collector</a> and <a href="https://betterstack.com/docs/logs/api/update-a-collector/">Update a collector</a>.</p>
+</div>
 <div class="ref-param" id="attr-connectedsourceids">
 <p class="ref-param__head"><code class="ref-param__name">connectedSourceIds</code> <code class="ref-param__type">string[]</code></p>
 <p class="ref-param__desc">IDs of the sources connected to this one, so you can correlate their logs and traces. Connections go both ways. The source is connected to each listed source and to every source those are already connected to.</p>
@@ -303,9 +307,13 @@ const byTable = BetterStack.Telemetry.Source.lookup({ tableName: "production" })
 <p class="ref-param__head"><code class="ref-param__name">ingestingPaused</code> <code class="ref-param__type">boolean</code></p>
 <p class="ref-param__desc">Whether ingestion is paused for this source.</p>
 </div>
+<div class="ref-param" id="attr-installationguideurl">
+<p class="ref-param__head"><code class="ref-param__name">installationGuideUrl</code> <code class="ref-param__type">string | null</code></p>
+<p class="ref-param__desc">Link to the installation guide for the source's platform, with the steps to send it data. <code>null</code> for a platform without a guide.</p>
+</div>
 <div class="ref-param" id="attr-lastdataon">
 <p class="ref-param__head"><code class="ref-param__name">lastDataOn</code> <code class="ref-param__type">string | null</code></p>
-<p class="ref-param__desc">The last day the source received data, in UTC, such as <code>2026-06-11</code>. <code>null</code> when the source received no data in the last 30 days. The date can be up to about 15 minutes behind.</p>
+<p class="ref-param__desc">The last day the source received data, in UTC, such as <code>2026-06-11</code>. <code>null</code> when the source received no data in the last 30 days. To check that new data arrived, count the source's events from the last 5 minutes with <a href="https://betterstack.com/docs/logs/api/query/">Run a query</a>.</p>
 </div>
 <div class="ref-param" id="attr-livetailpattern">
 <p class="ref-param__head"><code class="ref-param__name">liveTailPattern</code> <code class="ref-param__type">string | null</code></p>

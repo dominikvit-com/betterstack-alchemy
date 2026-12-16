@@ -48,7 +48,7 @@ const ip = yield* BetterStack.Cloud.ServerPrivateIp("web-ip", {
 </div>
 <div class="ref-param" id="prop-serverid">
 <p class="ref-param__head"><code class="ref-param__name">serverId</code> <code class="ref-param__type">string</code> <span class="ref-param__flag">required</span></p>
-<p class="ref-param__desc">The ID of the server that has the address.</p>
+<p class="ref-param__desc">The ID of the server to add the address to. Get it via <a href="https://betterstack.com/docs/cloud/api/servers/list-servers/">List servers</a>.</p>
 </div>
 <div class="ref-param" id="prop-availabilityzone">
 <p class="ref-param__head"><code class="ref-param__name">availabilityZone</code> <code class="ref-param__type">string</code></p>
@@ -56,7 +56,7 @@ const ip = yield* BetterStack.Cloud.ServerPrivateIp("web-ip", {
 </div>
 <div class="ref-param" id="prop-ipaddress">
 <p class="ref-param__head"><code class="ref-param__name">ipAddress</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The private IP address. Must be inside the network's CIDR. Leave it out to get the next free address.</p>
+<p class="ref-param__desc">The private IP address. Must be in the network's IP range. Leave it out to get the next free address.</p>
 </div>
 </div>
 
@@ -81,11 +81,11 @@ const ip = yield* BetterStack.Cloud.ServerPrivateIp("web-ip", {
 </div>
 <div class="ref-param" id="attr-ipaddress">
 <p class="ref-param__head"><code class="ref-param__name">ipAddress</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The private IP address. Must be inside the network's CIDR. Leave it out to get the next free address.</p>
+<p class="ref-param__desc">The private IP address.</p>
 </div>
 <div class="ref-param" id="attr-networkid">
 <p class="ref-param__head"><code class="ref-param__name">networkId</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The ID of the private network the address is in. The server must already be attached to the network.</p>
+<p class="ref-param__desc">The ID of the private network the address is in.</p>
 </div>
 <div class="ref-param" id="attr-updatedat">
 <p class="ref-param__head"><code class="ref-param__name">updatedAt</code> <code class="ref-param__type">string</code></p>

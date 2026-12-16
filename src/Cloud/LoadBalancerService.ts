@@ -2,7 +2,7 @@ import { Resource } from "alchemy/Resource";
 import * as Effect from "effect/Effect";
 import * as Stream from "effect/Stream";
 import { crud } from "../internal/crud.ts";
-import { listWithParent } from "../internal/ops.ts";
+import { listWithParent, parentIdOf } from "../internal/ops.ts";
 import type { ZoneAttribute, ZoneProp } from "../internal/scope.ts";
 import { unpaged } from "../internal/unpaged.ts";
 import type { Providers } from "../Providers.ts";
@@ -149,7 +149,7 @@ export const LoadBalancerServiceProvider = () =>
     toAttributes: (service, props) => ({
       ...service,
       id: String(service.id),
-      loadBalancerId: service.loadBalancerId ?? props?.loadBalancerId,
+      loadBalancerId: parentIdOf("loadBalancerId", service, props),
     }),
     // No get endpoint: read lists the load balancer's services. A missing load
     // balancer answers NotFound, so a service is gone with its parent. Without

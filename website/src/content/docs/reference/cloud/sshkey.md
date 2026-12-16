@@ -80,7 +80,7 @@ const existing = BetterStack.Cloud.SshKey.lookup({ slug: "my-laptop" });
 <div class="ref-params">
 <div class="ref-param" id="prop-publickey">
 <p class="ref-param__head"><code class="ref-param__name">publicKey</code> <code class="ref-param__type">string</code> <span class="ref-param__flag">required</span></p>
-<p class="ref-param__desc">Exactly one OpenSSH public key. Never send a private key. The CLI can read it from a file or from standard input, or import it from GitHub. The public key can't be changed after the key is created.</p>
+<p class="ref-param__desc">One OpenSSH public key, such as the contents of a <code>.pub</code> file. Never send a private key. Can't be changed after the key is created.</p>
 </div>
 <div class="ref-param" id="prop-availabilityzone">
 <p class="ref-param__head"><code class="ref-param__name">availabilityZone</code> <code class="ref-param__type">string</code></p>
@@ -88,11 +88,11 @@ const existing = BetterStack.Cloud.SshKey.lookup({ slug: "my-laptop" });
 </div>
 <div class="ref-param" id="prop-metadata">
 <p class="ref-param__head"><code class="ref-param__name">metadata</code> <code class="ref-param__type">CreateSshKeyRequestMetadataMap</code></p>
-<p class="ref-param__desc">Your tags, as an object of string keys and values, at most 10. An update replaces every tag, so an empty object removes all tags.</p>
+<p class="ref-param__desc">Your own tags, as string keys and values. At most 10. An update replaces every tag. Send an empty object to remove them all.</p>
 </div>
 <div class="ref-param" id="prop-serverids">
 <p class="ref-param__head"><code class="ref-param__name">serverIds</code> <code class="ref-param__type">string[]</code></p>
-<p class="ref-param__desc">The IDs of the servers to add the new key to, at most 100, in any zone. Only running servers get the key, and the key is created even when a server can't get it.</p>
+<p class="ref-param__desc">The IDs of the servers to add the new key to, at most 100, in any zone. Only running servers get the key. The key is created even when a server can't get it. Order doesn't matter.</p>
 </div>
 <div class="ref-param" id="prop-slug">
 <p class="ref-param__head"><code class="ref-param__name">slug</code> <code class="ref-param__type">string</code></p>
@@ -119,29 +119,25 @@ const existing = BetterStack.Cloud.SshKey.lookup({ slug: "my-laptop" });
 <p class="ref-param__head"><code class="ref-param__name">createdAt</code> <code class="ref-param__type">string</code></p>
 <p class="ref-param__desc">When the key was created.</p>
 </div>
-<div class="ref-param" id="attr-id">
-<p class="ref-param__head"><code class="ref-param__name">id</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The ID of the SSH key.</p>
+<div class="ref-param" id="attr-keytype">
+<p class="ref-param__head"><code class="ref-param__name">keyType</code> <code class="ref-param__type">string</code></p>
+<p class="ref-param__desc">The type of the key, such as <code>ssh-ed25519</code>. A server accepts the key only when its image lists the type in <code>ssh_key_types</code>.</p>
 </div>
 <div class="ref-param" id="attr-metadata">
 <p class="ref-param__head"><code class="ref-param__name">metadata</code> <code class="ref-param__type">SshKeyMetadataMap</code></p>
-<p class="ref-param__desc">Your tags, as an object of string keys and values, at most 10. An update replaces every tag, so an empty object removes all tags.</p>
+<p class="ref-param__desc">Your own tags, as string keys and values. At most 10.</p>
 </div>
 <div class="ref-param" id="attr-publickey">
 <p class="ref-param__head"><code class="ref-param__name">publicKey</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">Exactly one OpenSSH public key. Never send a private key. The CLI can read it from a file or from standard input, or import it from GitHub. The public key can't be changed after the key is created.</p>
+<p class="ref-param__desc">One OpenSSH public key, such as the contents of a <code>.pub</code> file. Never send a private key.</p>
 </div>
 <div class="ref-param" id="attr-serverids">
 <p class="ref-param__head"><code class="ref-param__name">serverIds</code> <code class="ref-param__type">string[]</code></p>
 <p class="ref-param__desc">The servers the key was attached to by this stack (the API never returns them).</p>
 </div>
-<div class="ref-param" id="attr-servers">
-<p class="ref-param__head"><code class="ref-param__name">servers</code> <code class="ref-param__type">SshKeyServers</code></p>
-<p class="ref-param__desc">What we did with each server.</p>
-</div>
 <div class="ref-param" id="attr-teamid">
 <p class="ref-param__head"><code class="ref-param__name">teamId</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The ID of the team that owns the key. <code>betterstack team list</code> shows it.</p>
+<p class="ref-param__desc">The ID of the team that owns the key. Get the team ID via <a href="https://betterstack.com/docs/uptime/api/teams/list/">List teams</a>.</p>
 </div>
 <div class="ref-param" id="attr-updatedat">
 <p class="ref-param__head"><code class="ref-param__name">updatedAt</code> <code class="ref-param__type">string</code></p>

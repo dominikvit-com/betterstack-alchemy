@@ -61,7 +61,7 @@ run(
         const sent = mock.requests({ operationId: "create_release" }).at(-1)?.body;
         expect(sent).toEqual({
           version: "v1.2.3",
-          applications: [Number(app.id)],
+          applications: [String(app.id)],
           environment: ["production"],
         });
       }
@@ -195,7 +195,7 @@ adopting.test.provider.skipIf(!enabled.errors)(
         }),
       );
       const outsideId = String(
-        (yield* sdk(Errors.createRelease({ version: "v4.0.0", applications: [Number(app.id)] })))
+        (yield* sdk(Errors.createRelease({ version: "v4.0.0", applications: [String(app.id)] })))
           .releases?.[0]?.id,
       );
       const { release } = yield* stack.deploy(appWithRelease("adopt", { version: "v4.0.0" }));

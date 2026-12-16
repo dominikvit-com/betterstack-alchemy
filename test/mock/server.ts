@@ -689,12 +689,6 @@ export class Tenant {
   /** Attributes as the wire shows them: stored, plus parent scope and derived fields, minus write-only. */
   private publicAttrs(model: ResourceModel, rec: Rec): Record<string, unknown> {
     const out: Record<string, unknown> = { ...rec.scope, ...rec.attrs };
-    // Firewall rule responses never carry `firewall_id`, though the spec declares it (live).
-    if (model.api === "cloud" && model.name === "firewall_rule") delete out.firewall_id;
-    // Kafka topics and users never carry their cluster's id (observed live 2026-12-01).
-    if (model.api === "cloud" && (model.name === "kafka_topic" || model.name === "kafka_user")) {
-      delete out.kafka_id;
-    }
     if (out.team_id === undefined) out.team_id = rec.teamId;
     Object.assign(out, this.derived(model, rec));
     for (const field of model.writeOnly) delete out[field];
@@ -1048,7 +1042,10 @@ export class Tenant {
       const param = Object.entries(facts.queryVars ?? {}).find(
         ([, f]) => f === facts.keyField,
       )?.[0];
-      const value = vars[facts.keyField] ?? (param ? query[param] : undefined);
+      // A path variable carries the key, under its own name or as `{id}` (a team member's e-mail).
+      const value =
+        vars[facts.keyField] ??
+        (param ? query[param] : vars[op.segments.find((s) => s === "{id}")?.slice(1, -1) ?? ""]);
       if (value === undefined || value === "") {
         throw new HttpError(422, `${facts.keyField} is required`, {
           issues: [{ path: [facts.keyField], kind: "required", message: "can't be blank" }],
@@ -1056,7 +1053,9 @@ export class Tenant {
       }
       rec = inScope.find(
         (r) =>
-          !r.deleted && asString(r.attrs[facts.keyField!]).toLowerCase() === value.toLowerCase(),
+          !r.deleted &&
+          (r.id === value ||
+            asString(r.attrs[facts.keyField!]).toLowerCase() === value.toLowerCase()),
       );
     } else if (model.singleton) {
       rec = inScope.find((r) => !r.deleted);
@@ -1254,7 +1253,12 @@ export class Tenant {
     this.startWait(api, model, op, rec, attrs, undefined);
     this.documentedReadiness(api, model, op, rec);
     if (this.options.listLag > 0) rec.hiddenFromLists = this.options.listLag;
-    return { status: op.successStatus, body: this.renderItem(model, op, rec) };
+    const answer = this.renderItem(model, op, rec);
+    // `root_password: true` asks for a password, answered beside the server, this once.
+    if (model.name === "server" && attrs.root_password === true) {
+      (answer as Record<string, unknown>).root_password = this.secretValue(model, rec, "root");
+    }
+    return { status: op.successStatus, body: answer };
   }
 
   /**
@@ -1313,7 +1317,7 @@ export class Tenant {
         id,
         {
           version: attrs.version,
-          application_id: Number(app),
+          application_id: app,
           environments: envs,
           origin: "reported",
           created_at: now,
@@ -1334,11 +1338,11 @@ export class Tenant {
         op.responseSchema,
         {
           releases: releases.map((r) => ({
-            id: Number(r.id),
+            id: r.id,
             application_id: r.attrs.application_id,
           })),
           version: attrs.version,
-          applications: apps.map(Number),
+          applications: apps,
           environment: attrs.environment ?? null,
         },
         this.synth(teamId),
@@ -1572,12 +1576,14 @@ export class Tenant {
     const schema = model.get ? this.resourceSchema(model.get) : this.resourceSchema(op);
     const status = resolve(api.doc.schemas, propertyOf(api.doc.schemas, schema, "status"));
     const text = String(status?.description ?? "");
+    const meanings = Object.entries<string>(status?.["x-enum-descriptions"] ?? {});
     const ready =
-      /until its `status` is `([a-z_]+)`/.exec(text)?.[1] ??
+      /until its `?status`? is `([a-z_]+)`/.exec(text)?.[1] ??
       /ready (?:once|when) it's `([a-z_]+)`/.exec(text)?.[1] ??
-      /`([a-z_]+)`: The [a-z ]+ is ready/.exec(text)?.[1];
+      meanings.find(([, meaning]) => /^The [a-z ]+ is ready/.test(meaning))?.[0];
     if (ready === undefined) return;
     const listed = [...text.matchAll(/`([a-z_]+)`/g)].map((m) => m[1]!);
+    listed.push(...meanings.map(([value]) => value));
     const interim =
       listed.find((v) => v !== ready && /^(pending|creating|provisioning|queued)$/.test(v)) ??
       "pending";
@@ -1605,7 +1611,7 @@ export class Tenant {
       }
     }
     this.writeRules(api, model, op, attrs, undefined, zone);
-    // At most one firewall (attach_firewall / add_<x>_firewall answer
+    // At most one firewall (attach_firewall / attach_<x>_firewall answer
     // `firewall_limit_reached`); a create naming two is invalid.
     if (
       this.firewallLimited(model) &&
@@ -1955,7 +1961,7 @@ export class Tenant {
             : true,
       );
     });
-    // `GET /api/v3/team-members?email=` answers the one member as `{ data: {...} }`, not a
+    // `GET /api/v4/team-members?email=` answers the one member as `{ data: {...} }`, not a
     // list (live); no such member is a 404.
     if (op.operationId === "list_team_member" && query.email !== undefined) {
       const one = records[0];
@@ -2237,7 +2243,7 @@ export class Tenant {
       return this.credentialsAnswer(api, op, owner, ownerRec, engine);
     }
     if (
-      /^(rotate_credentials|rotate_kubeconfig|reset_password)_/.test(op.operationId) &&
+      /^(rotate_.+_(credentials|kubeconfig)|reset_.+_password)$/.test(op.operationId) &&
       owner &&
       ownerRec
     ) {
@@ -2535,7 +2541,7 @@ export class Tenant {
         }
         this.transition(op, rec, "starting", { status: "running" });
         return answer();
-      case "enter_rescue_server": {
+      case "enter_server_rescue": {
         if (rec.attrs.rescue_state != null) {
           throw new HttpError(409, "The server is already in rescue mode.", {
             code: "already_in_rescue",
@@ -2560,7 +2566,7 @@ export class Tenant {
           ),
         };
       }
-      case "exit_rescue_server":
+      case "exit_server_rescue":
         if (rec.attrs.rescue_state == null) {
           throw new HttpError(409, "The server isn't in rescue mode.", { code: "not_in_rescue" });
         }
@@ -2880,7 +2886,7 @@ export class Tenant {
         const current = Array.isArray(rec.attrs[change.Field])
           ? (rec.attrs[change.Field] as unknown[]).map(String)
           : [];
-        // At most one firewall (attach_firewall, add_<x>_firewall: live and documented).
+        // At most one firewall (attach_firewall, attach_<x>_firewall: live and documented).
         if (set && change.Field === "firewall_ids") {
           if (items.some((i) => current.includes(i))) {
             throw new HttpError(409, "The firewall is already attached.", {
@@ -2907,6 +2913,9 @@ export class Tenant {
       }
       rec.attrs.updated_at = this.now();
       this.startWait(api, model, op, rec, body, before);
+      if (!change.Items && set && rec.pending !== undefined) {
+        rec.pending.final[change.Field] ??= body[change.Param];
+      }
       if (!change.Items && !set && rec.pending !== undefined) {
         rec.pending.final[change.Field] = null;
       }

@@ -87,7 +87,7 @@ export interface ObjectCacheProps
  */
 export interface ObjectCacheAttributes
   extends Omit<Cloud.ObjectCache, "id">, ZoneAttribute, ObjectCacheCredentials {
-  /** The object cache's ID. Pass it to {@link ObjectCacheBucket} as `objectProxyId`. */
+  /** The object cache's ID. Pass it to {@link ObjectCacheBucket} as `objectCacheId`. */
   id: string;
   /** The firewall this stack attached (the API never returns it). */
   firewallIds?: ReadonlyArray<string> | undefined;
@@ -107,7 +107,7 @@ export interface ObjectCacheCredentials {
   /** The endpoint to give an S3 client: the HTTPS one when there is one, else the first. */
   endpoint: string | undefined;
   /** After a rotation: the previous access key ID, still valid until `rotatingUntil`. */
-  previousAccessKeyId: string | undefined;
+  previousAccessKeyId: Redacted.Redacted<string> | undefined;
   /** After a rotation: until when the previous keys keep working. */
   rotatingUntil: string | undefined;
 }
@@ -130,7 +130,7 @@ export const objectCacheCredentials = (
   secretAccessKey: redacted(credentials.secretAccessKey),
   endpointUrls: credentials.endpoints,
   endpoint: preferHttps(credentials.endpoints),
-  previousAccessKeyId: present(credentials.previousAccessKeyId),
+  previousAccessKeyId: redacted(credentials.previousAccessKeyId),
   rotatingUntil: present(credentials.rotatingUntil),
 });
 
@@ -296,7 +296,7 @@ export const ObjectCacheProvider = () =>
   withCredentials(ObjectCache, objectCacheProvider(), {
     fetch: ({ id, availabilityZone }) => Cloud.credentialsObjectCache({ id, availabilityZone }),
     rotate: ({ id, availabilityZone }) =>
-      Cloud.rotateCredentialsObjectCache({ id, availabilityZone }),
+      Cloud.rotateObjectCacheCredentials({ id, availabilityZone }),
     keys: OBJECT_CACHE_CREDENTIAL_KEYS,
     toAttributes: objectCacheCredentials,
   });
@@ -360,13 +360,13 @@ const objectCacheProvider = () =>
                 current: cache.networkIds ?? previous,
                 desired: networkIds,
                 attach: (networkId) =>
-                  Cloud.addObjectCacheNetwork({
+                  Cloud.attachObjectCacheNetwork({
                     id: cache.id,
                     availabilityZone: cache.availabilityZone,
                     networkId,
                   }),
                 detach: (networkId) =>
-                  Cloud.removeObjectCacheNetwork({
+                  Cloud.detachObjectCacheNetwork({
                     id: cache.id,
                     availabilityZone: cache.availabilityZone,
                     networkId,
@@ -381,13 +381,13 @@ const objectCacheProvider = () =>
                 current: previous,
                 desired: firewallIds,
                 attach: (firewallId) =>
-                  Cloud.addObjectCacheFirewall({
+                  Cloud.attachObjectCacheFirewall({
                     id: cache.id,
                     availabilityZone: cache.availabilityZone,
                     firewallId,
                   }),
                 detach: (firewallId) =>
-                  Cloud.removeObjectCacheFirewall({
+                  Cloud.detachObjectCacheFirewall({
                     id: cache.id,
                     availabilityZone: cache.availabilityZone,
                     firewallId,

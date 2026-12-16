@@ -172,7 +172,7 @@ test.skipIf(mode !== "offline")(
         name: "someone-else",
         serverType: "AM1",
         image: "ubuntu-26-04",
-        sshKeys: [],
+        sshKeys: ["someone-else"],
       }),
     );
     const createsBefore = creates("create_server");

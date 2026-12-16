@@ -111,6 +111,15 @@ run(
         { topicPattern: "orders.*", permission: "produce_consume" },
       ]);
 
+      // Privileges taken out of the config are taken from the user.
+      const cleared = yield* stack.deploy(userStack("main", { username }));
+      expect(cleared.user.id).toEqual(user.id);
+      expect((yield* getUser(kafka.id, user.id))?.privileges ?? []).toEqual([]);
+      if (mode === "offline") {
+        const sent = mock.requests({ operationId: "update_kafka_user" }).at(-1);
+        expect(sent?.body).toEqual({ privileges: null });
+      }
+
       // list (never the `default` user every cluster has, which can't be deleted) and lookup
       if (mode === "offline") {
         mock.seed(
@@ -333,7 +342,7 @@ run(
       const created = yield* stack.deploy(credsStack("elsewhere"));
       const before = credsReveal(credsSecrets(created, {})[0]![1]);
       // Rotated in the console / CLI: the props didn't change.
-      yield* sdk(Cloud.resetPasswordKafkaUser({ kafkaId: created.kafkaId, id: created.id }));
+      yield* sdk(Cloud.resetKafkaUserPassword({ kafkaId: created.kafkaId, id: created.id }));
       const plan = yield* stack.plan(credsStack("elsewhere"));
       expect((plan.resources as Record<string, { action?: string }>).Creds?.action).toEqual(
         "update",
@@ -372,7 +381,7 @@ run(
       const path = `/v1/kafka/${created.kafkaId}/users/${created.id}`;
       const rotations = () =>
         mode === "offline"
-          ? credsCalls({ mock }, path, mark).filter((op) => op === "reset_password_kafka_user")
+          ? credsCalls({ mock }, path, mark).filter((op) => op === "reset_kafka_user_password")
               .length
           : undefined;
       if (mode === "offline") expect(rotations()).toEqual(0);

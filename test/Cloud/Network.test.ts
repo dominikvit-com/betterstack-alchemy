@@ -203,7 +203,7 @@ run(
           BetterStack.Cloud.Network("Bad", { ...team, ipPrefix: "10.74.0.0", ipPrefixLength: 200 }),
         ),
       );
-      expect(error._tag).toEqual("UnprocessableEntity");
+      expect(error._tag).toEqual("ValidationFailed");
       yield* stack.destroy();
     }),
   options,

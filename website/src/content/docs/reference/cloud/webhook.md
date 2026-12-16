@@ -70,11 +70,11 @@ const existing = BetterStack.Cloud.Webhook.lookup({ name: "audit" });
 <div class="ref-params">
 <div class="ref-param" id="prop-url">
 <p class="ref-param__head"><code class="ref-param__name">url</code> <code class="ref-param__type">string</code> <span class="ref-param__flag">required</span></p>
-<p class="ref-param__desc">The URL we send notifications to. Use an HTTPS URL to protect what the notifications contain. To check that the URL receives notifications, send a test notification.</p>
+<p class="ref-param__desc">The URL we send notifications to. Use an HTTPS URL to protect what the notifications contain. To check that the URL receives notifications, use <a href="https://betterstack.com/docs/cloud/api/webhooks/test-webhook/">Test a webhook</a>.</p>
 </div>
 <div class="ref-param" id="prop-webhooktypes">
 <p class="ref-param__head"><code class="ref-param__name">webhookTypes</code> <code class="ref-param__type">string[]</code> <span class="ref-param__flag">required</span></p>
-<p class="ref-param__desc">The kinds of resources we notify about. Accepts <code>server</code>, <code>snapshot</code>, <code>reserved_ip</code>, <code>network</code>, <code>firewall</code>, <code>ssh_key</code>, <code>placement_group</code>, <code>scheduled_snapshot</code>, <code>load_balancer</code>, <code>certificate</code>, <code>volume</code>, <code>volume_snapshot</code>, <code>scheduled_volume_snapshot</code>, <code>valkey</code>, <code>mysql</code>, <code>postgres</code>, <code>clickhouse</code>, <code>kafka</code> and <code>object_proxy</code>. A notification names its kind in its <code>object</code> field.</p>
+<p class="ref-param__desc">The kinds of resources we notify about. Accepts <code>server</code>, <code>snapshot</code>, <code>reserved_ip</code>, <code>network</code>, <code>firewall</code>, <code>ssh_key</code>, <code>placement_group</code>, <code>scheduled_snapshot</code>, <code>load_balancer</code>, <code>certificate</code>, <code>volume</code>, <code>volume_snapshot</code>, <code>scheduled_volume_snapshot</code>, <code>valkey</code>, <code>mysql</code>, <code>postgres</code>, <code>clickhouse</code>, <code>kafka</code>, <code>object_proxy</code>, <code>sandbox</code>, <code>sandbox_snapshot</code> and <code>sandbox_secret</code>. <code>object_proxy</code> covers object caches. A notification names its kind in its <code>object</code> field.</p>
 </div>
 <div class="ref-param" id="prop-availabilityzone">
 <p class="ref-param__head"><code class="ref-param__name">availabilityZone</code> <code class="ref-param__type">string</code></p>
@@ -86,7 +86,7 @@ const existing = BetterStack.Cloud.Webhook.lookup({ name: "audit" });
 </div>
 <div class="ref-param" id="prop-status">
 <p class="ref-param__head"><code class="ref-param__name">status</code> <code class="ref-param__type">&quot;active&quot; | &quot;paused&quot; | string</code></p>
-<p class="ref-param__desc">Whether we send notifications to the webhook. - <code>active</code>: We send notifications. - <code>paused</code>: We send no notifications until you set it back to <code>active</code>.</p>
+<p class="ref-param__desc">Whether we send notifications to the webhook.</p>
 </div>
 <div class="ref-param" id="prop-teamid">
 <p class="ref-param__head"><code class="ref-param__name">teamId</code> <code class="ref-param__type">string</code></p>
@@ -111,7 +111,7 @@ const existing = BetterStack.Cloud.Webhook.lookup({ name: "audit" });
 </div>
 <div class="ref-param" id="attr-faileddeliveries">
 <p class="ref-param__head"><code class="ref-param__name">failedDeliveries</code> <code class="ref-param__type">number</code></p>
-<p class="ref-param__desc">The number of notifications in a row that we couldn't deliver. A delivered notification resets it to 0.</p>
+<p class="ref-param__desc">The number of notifications in a row that we couldn't deliver. A delivered notification resets the count to <code>0</code>.</p>
 </div>
 <div class="ref-param" id="attr-name">
 <p class="ref-param__head"><code class="ref-param__name">name</code> <code class="ref-param__type">string</code></p>
@@ -123,11 +123,11 @@ const existing = BetterStack.Cloud.Webhook.lookup({ name: "audit" });
 </div>
 <div class="ref-param" id="attr-status">
 <p class="ref-param__head"><code class="ref-param__name">status</code> <code class="ref-param__type">&quot;active&quot; | &quot;paused&quot;</code></p>
-<p class="ref-param__desc">Whether we send notifications to the webhook. - <code>active</code>: We send notifications. - <code>paused</code>: We send no notifications until you set it back to <code>active</code>.</p>
+<p class="ref-param__desc">Whether we send notifications to the webhook.</p>
 </div>
 <div class="ref-param" id="attr-teamid">
 <p class="ref-param__head"><code class="ref-param__name">teamId</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The ID of the team that owns the webhook. <code>betterstack team list</code> shows it.</p>
+<p class="ref-param__desc">The ID of the team that owns the webhook. Get the team ID via <a href="https://betterstack.com/docs/uptime/api/teams/list/">List teams</a>.</p>
 </div>
 <div class="ref-param" id="attr-updatedat">
 <p class="ref-param__head"><code class="ref-param__name">updatedAt</code> <code class="ref-param__type">string</code></p>
@@ -135,11 +135,11 @@ const existing = BetterStack.Cloud.Webhook.lookup({ name: "audit" });
 </div>
 <div class="ref-param" id="attr-url">
 <p class="ref-param__head"><code class="ref-param__name">url</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The URL we send notifications to. Use an HTTPS URL to protect what the notifications contain. To check that the URL receives notifications, send a test notification.</p>
+<p class="ref-param__desc">The URL we send notifications to.</p>
 </div>
 <div class="ref-param" id="attr-webhooktypes">
 <p class="ref-param__head"><code class="ref-param__name">webhookTypes</code> <code class="ref-param__type">string[]</code></p>
-<p class="ref-param__desc">The kinds of resources we notify about. Accepts <code>server</code>, <code>snapshot</code>, <code>reserved_ip</code>, <code>network</code>, <code>firewall</code>, <code>ssh_key</code>, <code>placement_group</code>, <code>scheduled_snapshot</code>, <code>load_balancer</code>, <code>certificate</code>, <code>volume</code>, <code>volume_snapshot</code>, <code>scheduled_volume_snapshot</code>, <code>valkey</code>, <code>mysql</code>, <code>postgres</code>, <code>clickhouse</code>, <code>kafka</code> and <code>object_proxy</code>. A notification names its kind in its <code>object</code> field.</p>
+<p class="ref-param__desc">The kinds of resources we notify about. Accepts <code>server</code>, <code>snapshot</code>, <code>reserved_ip</code>, <code>network</code>, <code>firewall</code>, <code>ssh_key</code>, <code>placement_group</code>, <code>scheduled_snapshot</code>, <code>load_balancer</code>, <code>certificate</code>, <code>volume</code>, <code>volume_snapshot</code>, <code>scheduled_volume_snapshot</code>, <code>valkey</code>, <code>mysql</code>, <code>postgres</code>, <code>clickhouse</code>, <code>kafka</code>, <code>object_proxy</code>, <code>sandbox</code>, <code>sandbox_snapshot</code> and <code>sandbox_secret</code>. <code>object_proxy</code> covers object caches. A notification names its kind in its <code>object</code> field.</p>
 </div>
 </div>
 

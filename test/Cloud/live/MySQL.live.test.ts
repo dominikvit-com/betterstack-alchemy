@@ -639,7 +639,7 @@ const runPhase = (current: Phase) =>
         const prior = yield* sdk(Cloud.credentialsMysql({ id: facts.mysqlId }));
         yield* sdk(Cloud.updateMysql({ id: facts.mysqlId, maxAllowedPacket: 50_331_648 }));
         const updatedAt = since();
-        const response = yield* sdk(Cloud.rotateCredentialsMysql({ id: facts.mysqlId }));
+        const response = yield* sdk(Cloud.rotateMysqlCredentials({ id: facts.mysqlId }));
         const rotatedAt = since();
         const attempts: Array<unknown> = [];
         let accepted = false;
@@ -743,9 +743,9 @@ const runPhase = (current: Phase) =>
         }
         if (!(restoredLive.firewallIds ?? []).includes(facts.firewallId)) {
           for (const fw of restoredLive.firewallIds ?? []) {
-            yield* sdk(Cloud.removeMysqlFirewall({ id: restoredId, firewallId: fw }));
+            yield* sdk(Cloud.detachMysqlFirewall({ id: restoredId, firewallId: fw }));
           }
-          yield* sdk(Cloud.addMysqlFirewall({ id: restoredId, firewallId: facts.firewallId }));
+          yield* sdk(Cloud.attachMysqlFirewall({ id: restoredId, firewallId: facts.firewallId }));
         }
         const reachable = yield* pollUntil(
           getMysql(restoredId),
@@ -804,7 +804,7 @@ const runPhase = (current: Phase) =>
           const started = Date.now();
           const since = () => Math.round((Date.now() - started) / 100) / 10;
           const prior = yield* sdk(Cloud.credentialsMysql({ id: restoredId }));
-          const response = yield* sdk(Cloud.rotateCredentialsMysql({ id: restoredId }));
+          const response = yield* sdk(Cloud.rotateMysqlCredentials({ id: restoredId }));
           const after: Array<unknown> = [];
           for (let i = 0; i < 3; i++) {
             const c = yield* sdk(Cloud.credentialsMysql({ id: restoredId }));

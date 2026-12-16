@@ -118,7 +118,7 @@ const byName = BetterStack.Cloud.LoadBalancer.lookup({ name: "web-lb" });
 </div>
 <div class="ref-param" id="prop-algorithm">
 <p class="ref-param__head"><code class="ref-param__name">algorithm</code> <code class="ref-param__type">&quot;round_robin&quot; | &quot;least_connections&quot; | &quot;source_ip&quot; | string</code></p>
-<p class="ref-param__desc">How the load balancer picks a target for each connection. - <code>round_robin</code>: Sends each new connection to the next target in turn. - <code>least_connections</code>: Sends each new connection to the target with the fewest open connections. - <code>source_ip</code>: Sends all connections from one client IP to the same target.</p>
+<p class="ref-param__desc">How the load balancer picks a target for each connection.</p>
 </div>
 <div class="ref-param" id="prop-availabilityzone">
 <p class="ref-param__head"><code class="ref-param__name">availabilityZone</code> <code class="ref-param__type">string</code></p>
@@ -130,7 +130,7 @@ const byName = BetterStack.Cloud.LoadBalancer.lookup({ name: "web-lb" });
 </div>
 <div class="ref-param" id="prop-metadata">
 <p class="ref-param__head"><code class="ref-param__name">metadata</code> <code class="ref-param__type">CreateLoadBalancerRequestMetadataMap</code></p>
-<p class="ref-param__desc">Your own tags as string pairs. An update replaces all tags, so an empty object removes every tag.</p>
+<p class="ref-param__desc">Your own tags, as string keys and values. At most 10.</p>
 </div>
 <div class="ref-param" id="prop-name">
 <p class="ref-param__head"><code class="ref-param__name">name</code> <code class="ref-param__type">string</code></p>
@@ -163,7 +163,7 @@ const byName = BetterStack.Cloud.LoadBalancer.lookup({ name: "web-lb" });
 </div>
 <div class="ref-param" id="attr-algorithm">
 <p class="ref-param__head"><code class="ref-param__name">algorithm</code> <code class="ref-param__type">&quot;round_robin&quot; | &quot;least_connections&quot; | &quot;source_ip&quot;</code></p>
-<p class="ref-param__desc">How the load balancer picks a target for each connection. - <code>round_robin</code>: Sends each new connection to the next target in turn. - <code>least_connections</code>: Sends each new connection to the target with the fewest open connections. - <code>source_ip</code>: Sends all connections from one client IP to the same target.</p>
+<p class="ref-param__desc">How the load balancer picks a target for each connection.</p>
 </div>
 <div class="ref-param" id="attr-configappliedat">
 <p class="ref-param__head"><code class="ref-param__name">configAppliedAt</code> <code class="ref-param__type">string | null</code></p>
@@ -175,19 +175,19 @@ const byName = BetterStack.Cloud.LoadBalancer.lookup({ name: "web-lb" });
 </div>
 <div class="ref-param" id="attr-firewallids">
 <p class="ref-param__head"><code class="ref-param__name">firewallIds</code> <code class="ref-param__type">string[]</code></p>
-<p class="ref-param__desc">The IDs of the firewalls attached to the load balancer, at most one.</p>
+<p class="ref-param__desc">The IDs of the firewalls attached to the load balancer, at most one. Order doesn't matter.</p>
 </div>
 <div class="ref-param" id="attr-metadata">
 <p class="ref-param__head"><code class="ref-param__name">metadata</code> <code class="ref-param__type">LoadBalancerMetadataMap</code></p>
-<p class="ref-param__desc">Your own tags as string pairs. An update replaces all tags, so an empty object removes every tag.</p>
+<p class="ref-param__desc">Your own tags, as string keys and values. At most 10.</p>
 </div>
 <div class="ref-param" id="attr-name">
 <p class="ref-param__head"><code class="ref-param__name">name</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The load balancer's name.</p>
+<p class="ref-param__desc">The load balancer's name. Must be unique among your organization's load balancers that aren't <code>failed</code> or <code>destroyed</code>.</p>
 </div>
 <div class="ref-param" id="attr-networkids">
 <p class="ref-param__head"><code class="ref-param__name">networkIds</code> <code class="ref-param__type">string[]</code></p>
-<p class="ref-param__desc">The IDs of the networks attached to the load balancer.</p>
+<p class="ref-param__desc">The IDs of the networks attached to the load balancer. Order doesn't matter.</p>
 </div>
 <div class="ref-param" id="attr-privateips">
 <p class="ref-param__head"><code class="ref-param__name">privateIps</code> <code class="ref-param__type">KafkaBrokersItemPrivateIpsItem[]</code></p>
@@ -199,15 +199,15 @@ const byName = BetterStack.Cloud.LoadBalancer.lookup({ name: "web-lb" });
 </div>
 <div class="ref-param" id="attr-services">
 <p class="ref-param__head"><code class="ref-param__name">services</code> <code class="ref-param__type">LoadBalancerServicesItem[]</code></p>
-<p class="ref-param__desc">The services that listen for traffic, with their settings and the latest health of each target. Add, update or remove them with <code>betterstack load-balancer-service</code>.</p>
+<p class="ref-param__desc">The services that listen for traffic, with their settings and the latest health of each target. Add a service via <a href="https://betterstack.com/docs/cloud/api/load-balancer-services/create-load-balancer-service/">Create a load balancer service</a>.</p>
 </div>
 <div class="ref-param" id="attr-status">
-<p class="ref-param__head"><code class="ref-param__name">status</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The load balancer's state. - <code>provisioning</code>: We're starting the load balancer. - <code>running</code>: The load balancer is ready. <code>status_message</code> reports any problem. <code>config_applied_at</code> says when we last applied your configuration. - <code>rescaling</code>: We're changing the load balancer's type. The load balancer returns to <code>running</code> even when the change didn't finish. The load balancer's events say how the change went. - <code>failed</code>: We couldn't create the load balancer. <code>status_message</code> says why. - <code>destroyed</code>: The load balancer is deleted.</p>
+<p class="ref-param__head"><code class="ref-param__name">status</code> <code class="ref-param__type">&quot;failed&quot; | &quot;provisioning&quot; | &quot;running&quot; | &quot;rescaling&quot; | &quot;destroyed&quot;</code></p>
+<p class="ref-param__desc">The load balancer's state.</p>
 </div>
 <div class="ref-param" id="attr-statusmessage">
 <p class="ref-param__head"><code class="ref-param__name">statusMessage</code> <code class="ref-param__type">string | null</code></p>
-<p class="ref-param__desc">What went wrong while we created or configured the load balancer, or what's wrong with it now. Is <code>null</code> when there's nothing to report.</p>
+<p class="ref-param__desc">What went wrong when we created or configured the load balancer, or what's wrong with it now. <code>null</code> when there's nothing to report.</p>
 </div>
 <div class="ref-param" id="attr-targets">
 <p class="ref-param__head"><code class="ref-param__name">targets</code> <code class="ref-param__type">LoadBalancerTargetSummary[]</code></p>
@@ -215,15 +215,15 @@ const byName = BetterStack.Cloud.LoadBalancer.lookup({ name: "web-lb" });
 </div>
 <div class="ref-param" id="attr-teamid">
 <p class="ref-param__head"><code class="ref-param__name">teamId</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The ID of the team that owns the load balancer. Can't be changed after the load balancer is created.</p>
+<p class="ref-param__desc">The ID of the team that owns the load balancer.</p>
 </div>
 <div class="ref-param" id="attr-term">
 <p class="ref-param__head"><code class="ref-param__name">term</code> <code class="ref-param__type">&quot;monthly&quot; | &quot;annual&quot;</code></p>
-<p class="ref-param__desc">The billing term. A change applies at once, from <code>monthly</code> to <code>annual</code> or back. Billing ends the current term and starts the new one. Sending the current term changes nothing. - <code>monthly</code>: Billed every month. - <code>annual</code>: Paid for a year.</p>
+<p class="ref-param__desc">The billing term.</p>
 </div>
 <div class="ref-param" id="attr-type">
 <p class="ref-param__head"><code class="ref-param__name">type</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The load balancer's type, such as <code>LB1</code>.</p>
+<p class="ref-param__desc">The load balancer's type, such as <code>LB1</code>. Get the types via <a href="https://betterstack.com/docs/cloud/api/load-balancer-types/list-load-balancer-types/">List load balancer types</a>.</p>
 </div>
 <div class="ref-param" id="attr-updatedat">
 <p class="ref-param__head"><code class="ref-param__name">updatedAt</code> <code class="ref-param__type">string</code></p>

@@ -3,12 +3,11 @@ import * as Test from "@alchemy.run/test/Alchemy";
 import * as Drift from "alchemy/Drift";
 import * as Provider from "alchemy/Provider";
 import * as Effect from "effect/Effect";
-import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as BetterStack from "../../src/index.ts";
 import { WaitBudgets } from "../../src/internal/budget.ts";
 import * as Cloud from "../../src/sdk/services/cloud.ts";
-import { enabled, forFile, isolated, mock, mode, name, providers, sdk } from "../support/index.ts";
+import { enabled, isolated, mock, mode, name, providers, sdk } from "../support/index.ts";
 
 // Offline, poll the mock every few milliseconds and give up after two seconds.
 const waits =
@@ -32,39 +31,6 @@ const run = test.provider.skipIf(!enabled.cloudBillable);
 const offline = test.provider.skipIf(mode !== "offline");
 
 const team = mode === "offline" ? { teamId: "t1" } : {};
-
-const here = forFile(import.meta.path);
-
-/**
- * Run `effect` while the mock's pending snapshots (of `account`) turn `available`.
- *
- * FIXME(spec): `spec/manual/cloud.json` has no `x-wait` on `create_mysql_snapshot`
- * (the reference says "After you create a snapshot, get it until its `status` is
- * `available`"), so the mock answers `pending` forever. With the wait in the spec the
- * mock settles it by itself and this goes away. Live, the API settles it.
- */
-const settling = <A, E, R>(effect: Effect.Effect<A, E, R>, account = here.mock) =>
-  mode !== "offline"
-    ? effect
-    : Effect.gen(function* () {
-        const settle = Effect.sync(() => {
-          for (const record of account.all("cloud", "Cloud.MySQLSnapshot")) {
-            if (
-              !record.deleted &&
-              [undefined, "pending"].includes(record.attributes.status as never)
-            ) {
-              account.update("cloud", "Cloud.MySQLSnapshot", record.id, {
-                status: "available",
-                size_bytes: 1_073_741_824,
-              });
-            }
-          }
-        });
-        const fiber = yield* Effect.forkChild(
-          Effect.forever(Effect.andThen(settle, Effect.sleep("5 millis"))),
-        );
-        return yield* Effect.ensuring(effect, Fiber.interrupt(fiber));
-      });
 
 /** The snapshot by its own id, or `undefined` once it is gone (404 or `deleting`). */
 const getSnapshot = (id: string) =>
@@ -98,170 +64,160 @@ const stackOf = (
 run(
   "create (waited until available), no-op, replace on a new name, list, lookup and delete",
   (stack) =>
-    settling(
-      Effect.gen(function* () {
-        yield* stack.destroy();
-        const snapName = name("mysql-snapshot-main");
-        const { db, snapshot } = yield* stack.deploy(
-          stackOf("main", { name: snapName, metadata: { reason: "test" } }),
-        );
-        expect(snapshot.id).toEqual(expect.any(String));
-        expect(snapshot.mysqlId).toEqual(db.id);
-        expect(snapshot.name).toEqual(snapName);
-        expect(snapshot.status).toEqual("available");
-        expect(snapshot.metadata).toEqual({ reason: "test" });
-        const live = yield* getSnapshot(snapshot.id);
-        expect(live?.status).toEqual("available");
-        expect(live?.mysqlId).toEqual(db.id);
-        if (mode === "offline") {
-          // Created through the instance's address, with the ownership marker.
-          const [create] = mock.requests({ operationId: "create_mysql_snapshot" });
-          expect(create!.path).toEqual(`/v1/mysql/${db.id}/snapshots`);
-          const body = create!.body as { name: string; metadata: Record<string, string> };
-          expect(body.name).toEqual(snapName);
-          expect(body.metadata.reason).toEqual("test");
-          expect(body.metadata.alchemy).toContain("/Snapshot#");
-        }
+    Effect.gen(function* () {
+      yield* stack.destroy();
+      const snapName = name("mysql-snapshot-main");
+      const { db, snapshot } = yield* stack.deploy(
+        stackOf("main", { name: snapName, metadata: { reason: "test" } }),
+      );
+      expect(snapshot.id).toEqual(expect.any(String));
+      expect(snapshot.mysqlId).toEqual(db.id);
+      expect(snapshot.name).toEqual(snapName);
+      expect(snapshot.status).toEqual("available");
+      expect(snapshot.metadata).toEqual({ reason: "test" });
+      const live = yield* getSnapshot(snapshot.id);
+      expect(live?.status).toEqual("available");
+      expect(live?.mysqlId).toEqual(db.id);
+      if (mode === "offline") {
+        // Created through the instance's address, with the ownership marker.
+        const [create] = mock.requests({ operationId: "create_mysql_snapshot" });
+        expect(create!.path).toEqual(`/v1/mysql/${db.id}/snapshots`);
+        const body = create!.body as { name: string; metadata: Record<string, string> };
+        expect(body.name).toEqual(snapName);
+        expect(body.metadata.reason).toEqual("test");
+        expect(body.metadata.alchemy).toContain("/Snapshot#");
+      }
 
-        // No-op redeploy: no write reaches the API
-        const before = writes();
-        yield* stack.deploy(stackOf("main", { name: snapName, metadata: { reason: "test" } }));
-        expect(writes()).toEqual(before);
+      // No-op redeploy: no write reaches the API
+      const before = writes();
+      yield* stack.deploy(stackOf("main", { name: snapName, metadata: { reason: "test" } }));
+      expect(writes()).toEqual(before);
 
-        // No update operation: a new name takes a new snapshot and deletes the old one
-        const renamed = name("mysql-snapshot-main-2");
-        const replaced = yield* stack.deploy(
-          stackOf("main", { name: renamed, metadata: { reason: "test" } }),
-        );
-        expect(replaced.snapshot.id).not.toEqual(snapshot.id);
-        expect(replaced.snapshot.name).toEqual(renamed);
-        expect(yield* getSnapshot(snapshot.id)).toBeUndefined();
-        expect((yield* getSnapshot(replaced.snapshot.id))?.name).toEqual(renamed);
+      // No update operation: a new name takes a new snapshot and deletes the old one
+      const renamed = name("mysql-snapshot-main-2");
+      const replaced = yield* stack.deploy(
+        stackOf("main", { name: renamed, metadata: { reason: "test" } }),
+      );
+      expect(replaced.snapshot.id).not.toEqual(snapshot.id);
+      expect(replaced.snapshot.name).toEqual(renamed);
+      expect(yield* getSnapshot(snapshot.id)).toBeUndefined();
+      expect((yield* getSnapshot(replaced.snapshot.id))?.name).toEqual(renamed);
 
-        // list (Alchemy-created only) and lookup by id, by name and by name under the instance
-        const provider = yield* Provider.findProvider(BetterStack.Cloud.MySQLSnapshot);
-        expect((yield* provider.list()).map((item) => item.id)).toContain(replaced.snapshot.id);
-        expect((yield* provider.lookup!({ id: replaced.snapshot.id }))?.name).toEqual(renamed);
-        expect((yield* provider.lookup!({ name: renamed }))?.id).toEqual(replaced.snapshot.id);
-        expect((yield* provider.lookup!({ name: renamed, mysqlId: db.id }))?.id).toEqual(
-          replaced.snapshot.id,
-        );
-        expect(yield* provider.lookup!({ name: renamed, mysqlId: "999999999" })).toBeUndefined();
+      // list (Alchemy-created only) and lookup by id, by name and by name under the instance
+      const provider = yield* Provider.findProvider(BetterStack.Cloud.MySQLSnapshot);
+      expect((yield* provider.list()).map((item) => item.id)).toContain(replaced.snapshot.id);
+      expect((yield* provider.lookup!({ id: replaced.snapshot.id }))?.name).toEqual(renamed);
+      expect((yield* provider.lookup!({ name: renamed }))?.id).toEqual(replaced.snapshot.id);
+      expect((yield* provider.lookup!({ name: renamed, mysqlId: db.id }))?.id).toEqual(
+        replaced.snapshot.id,
+      );
+      expect(yield* provider.lookup!({ name: renamed, mysqlId: "999999999" })).toBeUndefined();
 
-        // Delete
-        yield* stack.destroy();
-        expect(yield* getSnapshot(replaced.snapshot.id)).toBeUndefined();
-      }),
-    ),
+      // Delete
+      yield* stack.destroy();
+      expect(yield* getSnapshot(replaced.snapshot.id)).toBeUndefined();
+    }),
   options,
 );
 
 offline(
   "moving the snapshot to another instance replaces it",
   (stack) =>
-    settling(
-      Effect.gen(function* () {
-        yield* stack.destroy();
-        const first = yield* stack.deploy(stackOf("move", {}, "Db"));
-        const second = yield* stack.deploy(stackOf("move", {}, "Other"));
-        expect(second.db.id).not.toEqual(first.db.id);
-        expect(second.snapshot.id).not.toEqual(first.snapshot.id);
-        expect(second.snapshot.mysqlId).toEqual(second.db.id);
-        expect(yield* getSnapshot(first.snapshot.id)).toBeUndefined();
-        yield* stack.destroy();
-        expect(yield* getSnapshot(second.snapshot.id)).toBeUndefined();
-      }),
-    ),
+    Effect.gen(function* () {
+      yield* stack.destroy();
+      const first = yield* stack.deploy(stackOf("move", {}, "Db"));
+      const second = yield* stack.deploy(stackOf("move", {}, "Other"));
+      expect(second.db.id).not.toEqual(first.db.id);
+      expect(second.snapshot.id).not.toEqual(first.snapshot.id);
+      expect(second.snapshot.mysqlId).toEqual(second.db.id);
+      expect(yield* getSnapshot(first.snapshot.id)).toBeUndefined();
+      yield* stack.destroy();
+      expect(yield* getSnapshot(second.snapshot.id)).toBeUndefined();
+    }),
   options,
 );
 
 run(
   "a snapshot deleted out of band: an unchanged deploy doesn't notice, drift repair takes it again",
   (stack) =>
-    settling(
-      Effect.gen(function* () {
-        yield* stack.destroy();
-        const { snapshot } = yield* stack.deploy(stackOf("oob"));
-        const drift = { name: stack.name, stage: stack.stage };
-        yield* sdk(Cloud.deleteFlatMysqlSnapshot({ id: snapshot.id }));
-        yield* stack.deploy(stackOf("oob"));
-        expect(yield* getSnapshot(snapshot.id)).toBeUndefined();
-        const repaired = yield* Drift.repair(drift).pipe(Effect.provide(stack.state));
-        expect(repaired.resources.Snapshot?.action).toEqual("recreated");
-        const again = repaired.resources.Snapshot?.attr as { id: string };
-        expect(again.id).not.toEqual(snapshot.id);
-        expect((yield* getSnapshot(again.id))?.status).toEqual("available");
-        yield* stack.destroy();
-        expect(yield* getSnapshot(again.id)).toBeUndefined();
-      }),
-    ),
+    Effect.gen(function* () {
+      yield* stack.destroy();
+      const { snapshot } = yield* stack.deploy(stackOf("oob"));
+      const drift = { name: stack.name, stage: stack.stage };
+      yield* sdk(Cloud.deleteFlatMysqlSnapshot({ id: snapshot.id }));
+      yield* stack.deploy(stackOf("oob"));
+      expect(yield* getSnapshot(snapshot.id)).toBeUndefined();
+      const repaired = yield* Drift.repair(drift).pipe(Effect.provide(stack.state));
+      expect(repaired.resources.Snapshot?.action).toEqual("recreated");
+      const again = repaired.resources.Snapshot?.attr as { id: string };
+      expect(again.id).not.toEqual(snapshot.id);
+      expect((yield* getSnapshot(again.id))?.status).toEqual("available");
+      yield* stack.destroy();
+      expect(yield* getSnapshot(again.id)).toBeUndefined();
+    }),
   options,
 );
 
 run(
   "the snapshot outlives its instance and is still deleted by its id",
   (stack) =>
-    settling(
-      Effect.gen(function* () {
-        yield* stack.destroy();
-        const { db, snapshot } = yield* stack.deploy(stackOf("parent"));
-        if (mode === "offline") {
-          // FIXME(mock): the mock purges an instance's snapshots with it (it removes every
-          // child of a deleted parent), but "The instance's snapshots stay" and snapshots
-          // "of a removed database" can still be restored. Offline the instance is put in
-          // the state a delete leaves it in ("The instance's `status` becomes `destroyed`
-          // at once") without that purge.
-          mock.update("cloud", "Cloud.MySQL", db.id, { status: "destroyed" });
-        } else {
-          yield* sdk(Cloud.deleteMysql({ id: db.id }));
-        }
-        // The snapshot is still there, read by its own id.
-        expect((yield* getSnapshot(snapshot.id))?.status).toEqual("available");
-        const provider = yield* Provider.findProvider(BetterStack.Cloud.MySQLSnapshot);
-        expect((yield* provider.lookup!({ id: snapshot.id }))?.mysqlId).toEqual(db.id);
-        yield* stack.destroy();
-        expect(yield* getSnapshot(snapshot.id)).toBeUndefined();
-      }),
-    ),
+    Effect.gen(function* () {
+      yield* stack.destroy();
+      const { db, snapshot } = yield* stack.deploy(stackOf("parent"));
+      if (mode === "offline") {
+        // FIXME(mock): the mock purges an instance's snapshots with it (it removes every
+        // child of a deleted parent), but "The instance's snapshots stay" and snapshots
+        // "of a removed database" can still be restored. Offline the instance is put in
+        // the state a delete leaves it in ("The instance's `status` becomes `destroyed`
+        // at once") without that purge.
+        mock.update("cloud", "Cloud.MySQL", db.id, { status: "destroyed" });
+      } else {
+        yield* sdk(Cloud.deleteMysql({ id: db.id }));
+      }
+      // The snapshot is still there, read by its own id.
+      expect((yield* getSnapshot(snapshot.id))?.status).toEqual("available");
+      const provider = yield* Provider.findProvider(BetterStack.Cloud.MySQLSnapshot);
+      expect((yield* provider.lookup!({ id: snapshot.id }))?.mysqlId).toEqual(db.id);
+      yield* stack.destroy();
+      expect(yield* getSnapshot(snapshot.id)).toBeUndefined();
+    }),
   options,
 );
 
 adopting.test.provider.skipIf(!enabled.cloudBillable)(
   "an existing snapshot with the same name on the instance is adopted",
   (stack) =>
-    settling(
-      Effect.gen(function* () {
-        yield* stack.destroy();
-        const db = yield* stack.deploy(
-          BetterStack.Cloud.MySQL("Db", {
-            ...team,
-            name: name("mysql-snapshot-adopt"),
-            type: "MY1",
-          }),
-        );
-        const snapName = name("mysql-snapshot-adopt-snap");
-        const outside = yield* sdk(Cloud.createMysqlSnapshot({ mysqlId: db.id, name: snapName }));
-        const program = Effect.gen(function* () {
-          const instance = yield* BetterStack.Cloud.MySQL("Db", {
-            ...team,
-            name: name("mysql-snapshot-adopt"),
-            type: "MY1",
-          });
-          return yield* BetterStack.Cloud.MySQLSnapshot("Snapshot", {
-            mysqlId: instance.id,
-            name: snapName,
-          });
+    Effect.gen(function* () {
+      yield* stack.destroy();
+      const db = yield* stack.deploy(
+        BetterStack.Cloud.MySQL("Db", {
+          ...team,
+          name: name("mysql-snapshot-adopt"),
+          type: "MY1",
+        }),
+      );
+      const snapName = name("mysql-snapshot-adopt-snap");
+      const outside = yield* sdk(Cloud.createMysqlSnapshot({ mysqlId: db.id, name: snapName }));
+      const program = Effect.gen(function* () {
+        const instance = yield* BetterStack.Cloud.MySQL("Db", {
+          ...team,
+          name: name("mysql-snapshot-adopt"),
+          type: "MY1",
         });
-        const mark = mode === "offline" ? mock.mark() : 0;
-        const adopted = yield* stack.deploy(program);
-        expect(adopted.id).toEqual(String(outside.id));
-        if (mode === "offline") {
-          expect(mock.requests({ operationId: "create_mysql_snapshot", since: mark })).toEqual([]);
-        }
-        yield* stack.destroy();
-        expect(yield* getSnapshot(adopted.id)).toBeUndefined();
-      }),
-    ),
+        return yield* BetterStack.Cloud.MySQLSnapshot("Snapshot", {
+          mysqlId: instance.id,
+          name: snapName,
+        });
+      });
+      const mark = mode === "offline" ? mock.mark() : 0;
+      const adopted = yield* stack.deploy(program);
+      expect(adopted.id).toEqual(String(outside.id));
+      if (mode === "offline") {
+        expect(mock.requests({ operationId: "create_mysql_snapshot", since: mark })).toEqual([]);
+      }
+      yield* stack.destroy();
+      expect(yield* getSnapshot(adopted.id)).toBeUndefined();
+    }),
   options,
 );
 
@@ -292,51 +248,44 @@ offline(
 run(
   "a rejected create fails with the typed 422",
   (stack) =>
-    settling(
-      Effect.gen(function* () {
-        yield* stack.destroy();
-        // The spec has no constraint the mock can check: offline it is told to refuse it.
-        if (mode === "offline") {
-          mock.failNext(
-            { operationId: "create_mysql_snapshot" },
-            {
-              status: 422,
-              body: { error: { code: "validation_failed", message: "Validation failed" } },
-            },
-          );
-        }
-        const error = yield* Effect.flip(
-          stack.deploy(stackOf("bad", { name: "mysql-snapshot-bad" })),
+    Effect.gen(function* () {
+      yield* stack.destroy();
+      // The spec has no constraint the mock can check: offline it is told to refuse it.
+      if (mode === "offline") {
+        mock.failNext(
+          { operationId: "create_mysql_snapshot" },
+          {
+            status: 422,
+            body: { error: { code: "validation_failed", message: "Validation failed" } },
+          },
         );
-        expect(error._tag).toEqual("ValidationFailed");
-        yield* stack.destroy();
-      }),
-    ),
+      }
+      const error = yield* Effect.flip(
+        stack.deploy(stackOf("bad", { name: "mysql-snapshot-bad" })),
+      );
+      expect(error._tag).toEqual("ValidationFailed");
+      yield* stack.destroy();
+    }),
   options,
 );
 
 offline(
   "a pending snapshot refusing the delete (409) is retried until it can be deleted",
   (stack) =>
-    settling(
-      Effect.gen(function* () {
-        yield* stack.destroy();
-        const { snapshot } = yield* stack.deploy(stackOf("busy"));
-        const path = `/v1/mysql-snapshots/${snapshot.id}`;
-        // The database snapshots document no code for it: a plain 409 (`Conflict`).
-        mock.failNext(
-          { operationId: "delete_flat_mysql_snapshot", path },
-          { status: 409, times: 2 },
-        );
-        const mark = mock.mark();
-        yield* stack.destroy();
-        const deletes = mock
-          .requests({ operationId: "delete_flat_mysql_snapshot", since: mark })
-          .filter((r) => r.path === path);
-        expect(deletes.map((r) => r.status)).toEqual([409, 409, 202]);
-        expect(yield* getSnapshot(snapshot.id)).toBeUndefined();
-      }),
-    ),
+    Effect.gen(function* () {
+      yield* stack.destroy();
+      const { snapshot } = yield* stack.deploy(stackOf("busy"));
+      const path = `/v1/mysql-snapshots/${snapshot.id}`;
+      // The database snapshots document no code for it: a plain 409 (`Conflict`).
+      mock.failNext({ operationId: "delete_flat_mysql_snapshot", path }, { status: 409, times: 2 });
+      const mark = mock.mark();
+      yield* stack.destroy();
+      const deletes = mock
+        .requests({ operationId: "delete_flat_mysql_snapshot", since: mark })
+        .filter((r) => r.path === path);
+      expect(deletes.map((r) => r.status)).toEqual([409, 409, 202]);
+      expect(yield* getSnapshot(snapshot.id)).toBeUndefined();
+    }),
   options,
 );
 

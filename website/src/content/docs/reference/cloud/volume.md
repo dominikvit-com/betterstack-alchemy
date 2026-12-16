@@ -17,7 +17,7 @@ shrinks, so a smaller `sizeGb` fails with `VolumeShrinkRefused` before
 anything changes. `serverId` moves or (`null`) detaches it in place.
 `format`, `autoMount`, `volumeType` and `availabilityZone` replace the
 volume; `name` and `metadata` change in place. Deleting detaches it
-first and waits until it is gone.
+first and waits until it is gone. A volume belongs to its server's team.
 
 With `format` and `autoMount: true` the server mounts the volume under
 `/mnt` (see `mountPath`); `devicePath` is the stable device for
@@ -82,23 +82,23 @@ yield* BetterStack.Cloud.Volume("data", { serverId: null, sizeGb: 20, format: "e
 <div class="ref-params">
 <div class="ref-param" id="prop-sizegb">
 <p class="ref-param__head"><code class="ref-param__name">sizeGb</code> <code class="ref-param__type">number</code> <span class="ref-param__flag">required</span></p>
-<p class="ref-param__desc">The volume's size in GiB, from 1 to 3072. Can't shrink.</p>
+<p class="ref-param__desc">The volume's size in GiB, from 1 to 3072.</p>
 </div>
 <div class="ref-param" id="prop-automount">
 <p class="ref-param__head"><code class="ref-param__name">autoMount</code> <code class="ref-param__type">boolean</code></p>
-<p class="ref-param__desc">Whether the server mounts the volume automatically when it's attached. Needs a <code>format</code>.</p>
+<p class="ref-param__desc">Whether the server mounts the volume automatically. Needs a <code>format</code>.</p>
 </div>
 <div class="ref-param" id="prop-availabilityzone">
 <p class="ref-param__head"><code class="ref-param__name">availabilityZone</code> <code class="ref-param__type">string</code></p>
 <p class="ref-param__desc">Availability zone the resource lives in, such as <code>us-west-2a</code>. Defaults to the credentials' zone (<code>BETTERSTACK_AVAILABILITY_ZONE</code>, or the profile's). Changing it replaces the resource. A child of a resource in another zone (a firewall rule, a node pool, a snapshot of an instance outside the credentials' zone) must repeat the parent's <code>availabilityZone</code>: it receives only the parent's id, so its zone cannot be derived.</p>
 </div>
 <div class="ref-param" id="prop-format">
-<p class="ref-param__head"><code class="ref-param__name">format</code> <code class="ref-param__type">&quot;ext4&quot; | &quot;xfs&quot; | string</code></p>
-<p class="ref-param__desc">The filesystem we created on the volume, or <code>null</code> for a volume without a filesystem.</p>
+<p class="ref-param__head"><code class="ref-param__name">format</code> <code class="ref-param__type">&quot;ext4&quot; | &quot;xfs&quot; | string | null</code></p>
+<p class="ref-param__desc">The filesystem to create on the volume. The server must be running to create one. Leave it out or send <code>null</code> for a volume without a filesystem.</p>
 </div>
 <div class="ref-param" id="prop-metadata">
 <p class="ref-param__head"><code class="ref-param__name">metadata</code> <code class="ref-param__type">CreateVolumeRequestMetadataMap</code></p>
-<p class="ref-param__desc">Your own tags, as string keys and values, at most 10. An update replaces all tags. Set it to an empty object to remove them all.</p>
+<p class="ref-param__desc">Your own tags, as string keys and values. At most 10.</p>
 </div>
 <div class="ref-param" id="prop-name">
 <p class="ref-param__head"><code class="ref-param__name">name</code> <code class="ref-param__type">string</code></p>
@@ -127,7 +127,7 @@ yield* BetterStack.Cloud.Volume("data", { serverId: null, sizeGb: 20, format: "e
 </div>
 <div class="ref-param" id="attr-automount">
 <p class="ref-param__head"><code class="ref-param__name">autoMount</code> <code class="ref-param__type">boolean</code></p>
-<p class="ref-param__desc">Whether the server mounts the volume automatically when it's attached. Needs a <code>format</code>.</p>
+<p class="ref-param__desc">Whether the server mounts the volume automatically when it's attached.</p>
 </div>
 <div class="ref-param" id="attr-createdat">
 <p class="ref-param__head"><code class="ref-param__name">createdAt</code> <code class="ref-param__type">string</code></p>
@@ -135,7 +135,7 @@ yield* BetterStack.Cloud.Volume("data", { serverId: null, sizeGb: 20, format: "e
 </div>
 <div class="ref-param" id="attr-devicepath">
 <p class="ref-param__head"><code class="ref-param__name">devicePath</code> <code class="ref-param__type">string | null</code></p>
-<p class="ref-param__desc">The volume's device path on the server, under <code>/dev/disk/by-id</code>. Use the device path in <code>/etc/fstab</code>, since it doesn't change. Stays <code>null</code> while the volume isn't attached.</p>
+<p class="ref-param__desc">The volume's device path on the server, under <code>/dev/disk/by-id</code>. Use the device path in <code>/etc/fstab</code>, since it doesn't change. <code>null</code> while the volume isn't attached.</p>
 </div>
 <div class="ref-param" id="attr-failurereason">
 <p class="ref-param__head"><code class="ref-param__name">failureReason</code> <code class="ref-param__type">string | null</code></p>
@@ -147,11 +147,11 @@ yield* BetterStack.Cloud.Volume("data", { serverId: null, sizeGb: 20, format: "e
 </div>
 <div class="ref-param" id="attr-lock">
 <p class="ref-param__head"><code class="ref-param__name">lock</code> <code class="ref-param__type">VolumeLock | null</code></p>
-<p class="ref-param__desc">Our lock on the volume, or <code>null</code>. A locked volume can't be changed. Every change is refused with the error code <code>locked</code>.</p>
+<p class="ref-param__desc">Our lock on the volume, or <code>null</code>. A locked volume can't be changed. Every change is refused with the code <code>locked</code>.</p>
 </div>
 <div class="ref-param" id="attr-metadata">
 <p class="ref-param__head"><code class="ref-param__name">metadata</code> <code class="ref-param__type">VolumeMetadataMap</code></p>
-<p class="ref-param__desc">Your own tags, as string keys and values, at most 10. An update replaces all tags. Set it to an empty object to remove them all.</p>
+<p class="ref-param__desc">Your own tags, as string keys and values. At most 10.</p>
 </div>
 <div class="ref-param" id="attr-mountpath">
 <p class="ref-param__head"><code class="ref-param__name">mountPath</code> <code class="ref-param__type">string | null</code></p>
@@ -159,23 +159,23 @@ yield* BetterStack.Cloud.Volume("data", { serverId: null, sizeGb: 20, format: "e
 </div>
 <div class="ref-param" id="attr-name">
 <p class="ref-param__head"><code class="ref-param__name">name</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The volume's name. Must be unique among the organization's volumes. A deleted volume's name can be used again.</p>
+<p class="ref-param__desc">The volume's name.</p>
 </div>
 <div class="ref-param" id="attr-serverid">
 <p class="ref-param__head"><code class="ref-param__name">serverId</code> <code class="ref-param__type">string | null</code></p>
-<p class="ref-param__desc">The ID of the server the volume is attached to, or <code>null</code> when the volume isn't attached. The server must be running or stopped.</p>
+<p class="ref-param__desc">The ID of the server the volume is attached to, or <code>null</code> when the volume isn't attached.</p>
 </div>
 <div class="ref-param" id="attr-sizegb">
 <p class="ref-param__head"><code class="ref-param__name">sizeGb</code> <code class="ref-param__type">number</code></p>
-<p class="ref-param__desc">The volume's size in GiB, from 1 to 3072. Can't shrink.</p>
+<p class="ref-param__desc">The volume's size in GiB, from 1 to 3072.</p>
 </div>
 <div class="ref-param" id="attr-status">
-<p class="ref-param__head"><code class="ref-param__name">status</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The volume's state. While a change to the volume is in progress, other changes to it are refused. - <code>creating</code>: We're creating the volume. - <code>attaching</code>: We're attaching the volume to a server. - <code>attached</code>: The volume is attached to a server. - <code>detaching</code>: We're detaching the volume. - <code>available</code>: The volume isn't attached to a server. A new volume that ends up <code>available</code> couldn't be attached, and <code>failure_reason</code> says why. - <code>moving</code>: We're copying the volume to the host of the server you're attaching it to. - <code>resizing</code>: We're growing the volume. - <code>snapshotting</code>: We're creating a snapshot of the volume. - <code>deleting</code>: We're deleting the volume. - <code>failed</code>: We couldn't create the volume. A failed volume stays in this state. - <code>destroyed</code>: The volume is deleted.</p>
+<p class="ref-param__head"><code class="ref-param__name">status</code> <code class="ref-param__type">&quot;failed&quot; | &quot;destroyed&quot; | &quot;available&quot; | &quot;deleting&quot; | &quot;creating&quot; | &quot;attaching&quot; | &quot;attached&quot; | &quot;detaching&quot; | &quot;moving&quot; | &quot;resizing&quot; | &quot;snapshotting&quot;</code></p>
+<p class="ref-param__desc">The volume's state. While a change to the volume is in progress, other changes to it are refused.</p>
 </div>
 <div class="ref-param" id="attr-teamid">
 <p class="ref-param__head"><code class="ref-param__name">teamId</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The ID of the team that owns the volume. A volume belongs to the team of the server you created it on.</p>
+<p class="ref-param__desc">The ID of the team that owns the volume. A volume belongs to the team of the server you created it on, even after you attach it to another server.</p>
 </div>
 <div class="ref-param" id="attr-updatedat">
 <p class="ref-param__head"><code class="ref-param__name">updatedAt</code> <code class="ref-param__type">string</code></p>

@@ -1,0 +1,14 @@
+{
+  "description": "PaginationCloudPageTotal says in prose that `meta` holds page, per_page and total, but declares no properties. Declare them, so lists page up to the total (the shape the API answers, observed live 2026-12-01).",
+  "patches": [
+    {
+      "op": "replace",
+      "path": "/components/schemas/PaginationCloudPageTotal/properties",
+      "value": {
+        "page": { "type": "integer", "format": "int64", "description": "This page, from 1." },
+        "per_page": { "type": "integer", "format": "int64", "description": "Results per page." },
+        "total": { "type": "integer", "format": "int64", "description": "Results on all pages." }
+      }
+    }
+  ]
+}

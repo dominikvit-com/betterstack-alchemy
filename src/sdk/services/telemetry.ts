@@ -175,12 +175,12 @@ export type CreateAlertRequestOnMissingData =
 /** Which direction of anomaly fires the alert, for `anomaly_rrcf` alerts only. Left out of the response on threshold and relative alerts. */
 export type CreateAlertRequestAnomalyTrigger = "any" | "higher" | "lower";
 export type CreateAlertRequestMetadataValueList = Array<string>;
-/** Custom incident metadata, where each key you choose holds a list of strings. A single string is accepted too and saved as a one-item list. The metadata is added to the alert's incidents. An update replaces all the metadata. An empty object clears the metadata, which then reads back as `null`. */
+/** Custom incident metadata, where each key you choose holds a list of strings. The metadata is added to the alert's incidents. An update replaces all the metadata. An empty object clears the metadata, which then reads back as `null`. */
 export type CreateAlertRequestMetadataMap = {
   [key: string]: CreateAlertRequestMetadataValueList | undefined;
 };
 export interface CreateAlertRequest {
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
   /** Dashboard of the chart this alert watches. `null` for an alert on an exploration. Set it with `chart_id` for an alert on a dashboard chart, or set `exploration_id` instead. Can't be changed after the alert is created. */
   dashboardId?: string | null | undefined;
@@ -200,21 +200,21 @@ export interface CreateAlertRequest {
   stringValue?: string | null | undefined;
   /** Whether the alert is paused. Send it as a JSON boolean, because the string `"true"` is ignored. */
   paused?: boolean | undefined;
-  /** The time window of data each check looks at, in seconds. Defaults to `aggregation_interval`, then `check_period`, then 60. */
+  /** The time window of data each check looks at, in seconds. Defaults to `aggregation_interval`, then `check_period`, then 60. An update that sends only `query_period` lowers a longer `aggregation_interval` to match. */
   queryPeriod?: number | null | undefined;
   /** How long the condition must hold before an incident starts, in seconds, from `0` to `86400`. `0` starts it at once. */
   confirmationPeriod?: number | undefined;
   /** Seconds the value must stay recovered before the incident resolves on its own, or `null` to never resolve it automatically. */
   recoveryPeriod?: number | null | undefined;
-  /** The size of the buckets the data is aggregated into before each bucket is evaluated, in seconds. Defaults to `query_period`, then `check_period`, then 60. */
+  /** The size of the buckets the data is aggregated into before each bucket is evaluated, in seconds. Defaults to `query_period`, then `check_period`, then 60. Can't be longer than `query_period`. Tail and table charts and `anomaly_rrcf` alerts accept any `aggregation_interval`. An update that sends only `aggregation_interval` raises a shorter `query_period` to match. */
   aggregationInterval?: number | null | undefined;
-  /** How often the alert is checked, in seconds. Not returned for `anomaly_rrcf` alerts. An update that sends `check_period` without `query_period` or `aggregation_interval` sets both of them to the same value. Required when creating a threshold or relative alert. */
+  /** How often the alert is checked, in seconds. Not returned for `anomaly_rrcf` alerts. A create that leaves it out checks every `aggregation_interval`, or on a tail chart at an interval that grows with `query_period`. */
   checkPeriod?: number | null | undefined;
   /** The series the alert is limited to. An empty list means every series. Can't be combined with `series_names_except`. Setting either one replaces both. */
   seriesNames?: CreateAlertRequestSeriesNamesList | undefined;
   /** The series the alert ignores while it watches every other series. Can't be combined with `series_names`, so it's empty when `series_names` is used. Setting either one replaces both. */
   seriesNamesExcept?: CreateAlertRequestSeriesNamesExceptList | undefined;
-  /** The sources the alert runs on, as `source:` followed by comma-separated source table names, or `null` when none is set. With the `source_variable` and `platforms_single_source` modes, the value must start with `source:`. */
+  /** The sources the alert runs on, as `source:` followed by comma-separated source IDs from [List sources](/docs/logs/api/list-all-existing-sources/), each with the data it reads, such as `source:123:logs` or `source:123:spans`, or `null` when none is set. The answer always names the type. Put services in parentheses after the entry, such as `source:123:logs(api)`. An entry whose source was removed is returned as it was saved. With the `source_variable` and `platforms_single_source` modes, the value must start with `source:`. - On a dashboard chart: An ID sent without a type reads the source's metrics, or on a `tail_chart` its events. - On an exploration: An ID sent without a type reads the source's events. */
   sourceVariable?: string | null | undefined;
   /** How the alert picks its sources. */
   sourceMode?: CreateAlertRequestSourceMode | (string & {}) | undefined;
@@ -252,7 +252,7 @@ export interface CreateAlertRequest {
   push?: boolean | undefined;
   /** Trigger critical push alerts that bypass silent mode. Left out of responses when the alert routes to an escalation policy. Sending `true` is refused on a plan without critical alerts, unless the alert already has them on. */
   criticalAlert?: boolean | undefined;
-  /** Custom incident metadata, where each key you choose holds a list of strings. A single string is accepted too and saved as a one-item list. The metadata is added to the alert's incidents. An update replaces all the metadata. An empty object clears the metadata, which then reads back as `null`. */
+  /** Custom incident metadata, where each key you choose holds a list of strings. The metadata is added to the alert's incidents. An update replaces all the metadata. An empty object clears the metadata, which then reads back as `null`. */
   metadata?: CreateAlertRequestMetadataMap | null | undefined;
 }
 /** Alert type. An update can change it. */
@@ -333,7 +333,7 @@ export type AlertOnMissingData =
 /** Which direction of anomaly fires the alert, for `anomaly_rrcf` alerts only. Left out of the response on threshold and relative alerts. */
 export type AlertAnomalyTrigger = "any" | "higher" | "lower";
 export type AlertMetadataValueList = Array<string>;
-/** Custom incident metadata, where each key you choose holds a list of strings. A single string is accepted too and saved as a one-item list. The metadata is added to the alert's incidents. An update replaces all the metadata. */
+/** Custom incident metadata, where each key you choose holds a list of strings. The metadata is added to the alert's incidents. An update replaces all the metadata. */
 export type AlertMetadataMap = { [key: string]: AlertMetadataValueList | undefined };
 export interface Alert {
   /** The alert's id. */
@@ -366,13 +366,13 @@ export interface Alert {
   recoveryPeriod?: number | null | undefined;
   /** The size of the buckets the data is aggregated into before each bucket is evaluated, in seconds. */
   aggregationInterval?: number | null | undefined;
-  /** How often the alert is checked, in seconds. Not returned for `anomaly_rrcf` alerts. An update that sends `check_period` without `query_period` or `aggregation_interval` sets both of them to the same value. */
+  /** How often the alert is checked, in seconds. Not returned for `anomaly_rrcf` alerts. */
   checkPeriod?: number | null | undefined;
   /** The series the alert is limited to. An empty list means every series. Can't be combined with `series_names_except`. */
   seriesNames?: AlertSeriesNamesList | undefined;
   /** The series the alert ignores while it watches every other series. Can't be combined with `series_names`, so it's empty when `series_names` is used. */
   seriesNamesExcept?: AlertSeriesNamesExceptList | undefined;
-  /** The sources the alert runs on, as `source:` followed by comma-separated source table names, or `null` when none is set. With the `source_variable` and `platforms_single_source` modes, the value must start with `source:`. */
+  /** The sources the alert runs on, as `source:` followed by comma-separated source IDs from [List sources](/docs/logs/api/list-all-existing-sources/), each with the data it reads, such as `source:123:logs` or `source:123:spans`, or `null` when none is set. The answer always names the type. Put services in parentheses after the entry, such as `source:123:logs(api)`. An entry whose source was removed is returned as it was saved. With the `source_variable` and `platforms_single_source` modes, the value must start with `source:`. - On a dashboard chart: An ID sent without a type reads the source's metrics, or on a `tail_chart` its events. - On an exploration: An ID sent without a type reads the source's events. */
   sourceVariable?: string | null | undefined;
   /** How the alert picks its sources. */
   sourceMode?: AlertSourceMode | undefined;
@@ -414,7 +414,7 @@ export interface Alert {
   createdAt?: string | undefined;
   /** When the alert was last updated. */
   updatedAt?: string | undefined;
-  /** Custom incident metadata, where each key you choose holds a list of strings. A single string is accepted too and saved as a one-item list. The metadata is added to the alert's incidents. An update replaces all the metadata. */
+  /** Custom incident metadata, where each key you choose holds a list of strings. The metadata is added to the alert's incidents. An update replaces all the metadata. */
   metadata?: AlertMetadataMap | null | undefined;
   /** Team that owns the alert's dashboard or exploration, such as `t123`. */
   teamId?: string | undefined;
@@ -422,7 +422,7 @@ export interface Alert {
 export interface CreateAwsLogGroupSubscriptionRequest {
   /** The ID of the `aws` source. Get it via [List sources](/docs/logs/api/list-all-existing-sources/). */
   sourceId: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** AWS region of the log group. */
   region: string;
@@ -502,7 +502,7 @@ export interface CreateCollectorRequestConfigurationNamespacesOptionsValue {
   /** Whether to ingest the namespace's traces. */
   ingestTraces?: boolean | undefined;
 }
-/** Options per namespace, keyed by namespace name. Sending a map replaces the existing options, and an empty map clears them. */
+/** Options per namespace, keyed by namespace name. Sending a map replaces the existing options, and an empty map clears them. A Kubernetes annotation overrides a value set here. `annotations` lists the values annotations set. Where an annotation sets `log_sampling` or `ingest_traces`, an update can send only the stored value, the annotation's value, or none. */
 export type CreateCollectorRequestConfigurationNamespacesOptionsMap = {
   [key: string]: CreateCollectorRequestConfigurationNamespacesOptionsValue | undefined;
 };
@@ -512,7 +512,7 @@ export interface CreateCollectorRequestConfigurationServicesOptionsValue {
   /** Whether to ingest the service's traces. */
   ingestTraces?: boolean | undefined;
 }
-/** Options per service, keyed by service name. Sending a map replaces the existing options, and an empty map clears them. */
+/** Options per service, keyed by service name. Sending a map replaces the existing options, and an empty map clears them. A Kubernetes annotation overrides a value set here. `annotations` lists the values annotations set. Where an annotation sets `log_sampling` or `ingest_traces`, an update can send only the stored value, the annotation's value, or none. */
 export type CreateCollectorRequestConfigurationServicesOptionsMap = {
   [key: string]: CreateCollectorRequestConfigurationServicesOptionsValue | undefined;
 };
@@ -538,9 +538,9 @@ export interface CreateCollectorRequestConfiguration {
   whenFull?: string | undefined;
   /** Maximum log line length in kB, from 4 to 128. Longer lines are dropped. Defaults to 8. */
   logLineLengthLimitKb?: number | undefined;
-  /** Options per namespace, keyed by namespace name. Sending a map replaces the existing options, and an empty map clears them. */
+  /** Options per namespace, keyed by namespace name. Sending a map replaces the existing options, and an empty map clears them. A Kubernetes annotation overrides a value set here. `annotations` lists the values annotations set. Where an annotation sets `log_sampling` or `ingest_traces`, an update can send only the stored value, the annotation's value, or none. */
   namespacesOptions?: CreateCollectorRequestConfigurationNamespacesOptionsMap | undefined;
-  /** Options per service, keyed by service name. Sending a map replaces the existing options, and an empty map clears them. */
+  /** Options per service, keyed by service name. Sending a map replaces the existing options, and an empty map clears them. A Kubernetes annotation overrides a value set here. `annotations` lists the values annotations set. Where an annotation sets `log_sampling` or `ingest_traces`, an update can send only the stored value, the annotation's value, or none. */
   servicesOptions?: CreateCollectorRequestConfigurationServicesOptionsMap | undefined;
 }
 /** Your own S3-compatible bucket to archive data in, or `null` when the collector uses Better Stack storage. Read more about [hosting data in your own bucket](/docs/logs/host-data-in-your-own-bucket/). Set it on create. To rotate the key pair, update only `access_key_id` and `secret_access_key`. */
@@ -649,13 +649,13 @@ export interface CollectorConfigurationComponents {
 }
 export type CollectorConfigurationNamespacesOptionsValue =
   CreateCollectorRequestConfigurationNamespacesOptionsValue;
-/** Options per namespace, keyed by namespace name. Sending a map replaces the existing options, and an empty map clears them. */
+/** Options per namespace, keyed by namespace name. Sending a map replaces the existing options, and an empty map clears them. A Kubernetes annotation overrides a value set here. `annotations` lists the values annotations set. */
 export type CollectorConfigurationNamespacesOptionsMap = {
   [key: string]: CreateCollectorRequestConfigurationNamespacesOptionsValue | undefined;
 };
 export type CollectorConfigurationServicesOptionsValue =
   CreateCollectorRequestConfigurationServicesOptionsValue;
-/** Options per service, keyed by service name. Sending a map replaces the existing options, and an empty map clears them. */
+/** Options per service, keyed by service name. Sending a map replaces the existing options, and an empty map clears them. A Kubernetes annotation overrides a value set here. `annotations` lists the values annotations set. */
 export type CollectorConfigurationServicesOptionsMap = {
   [key: string]: CreateCollectorRequestConfigurationServicesOptionsValue | undefined;
 };
@@ -681,9 +681,9 @@ export interface CollectorConfiguration {
   whenFull?: string | undefined;
   /** Maximum log line length in kB, from 4 to 128. Longer lines are dropped. Defaults to 8. */
   logLineLengthLimitKb?: number | undefined;
-  /** Options per namespace, keyed by namespace name. Sending a map replaces the existing options, and an empty map clears them. */
+  /** Options per namespace, keyed by namespace name. Sending a map replaces the existing options, and an empty map clears them. A Kubernetes annotation overrides a value set here. `annotations` lists the values annotations set. */
   namespacesOptions?: CollectorConfigurationNamespacesOptionsMap | undefined;
-  /** Options per service, keyed by service name. Sending a map replaces the existing options, and an empty map clears them. */
+  /** Options per service, keyed by service name. Sending a map replaces the existing options, and an empty map clears them. A Kubernetes annotation overrides a value set here. `annotations` lists the values annotations set. */
   servicesOptions?: CollectorConfigurationServicesOptionsMap | undefined;
 }
 /** Your own S3-compatible bucket to archive data in, or `null` when the collector uses Better Stack storage. Read more about [hosting data in your own bucket](/docs/logs/host-data-in-your-own-bucket/). Set it on create. To rotate the key pair, update only `access_key_id` and `secret_access_key`. */
@@ -709,6 +709,33 @@ export interface CollectorServiceFieldsItem {
 }
 /** Log fields that break data down by service. Each entry needs a `name_key`, and `type_key` can be `null` to skip it. The list replaces the existing one, and `[]` removes them all. */
 export type CollectorServiceFieldsList = Array<CollectorServiceFieldsItem>;
+export interface CollectorAnnotationsServicesValue {
+  /** Percentage of the service's logs the collector keeps, set by the `betterstack.com/log-sampling` annotation. */
+  logSampling?: number | undefined;
+  /** Whether the collector ingests the service's traces, set by the `betterstack.com/collect-traces` annotation. */
+  ingestTraces?: boolean | undefined;
+}
+/** Values that annotations on a service's workload set, keyed by service name. */
+export type CollectorAnnotationsServicesMap = {
+  [key: string]: CollectorAnnotationsServicesValue | undefined;
+};
+export interface CollectorAnnotationsNamespacesValue {
+  /** Percentage of the namespace's logs the collector keeps, set by the `betterstack.com/log-sampling` annotation. */
+  logSampling?: number | undefined;
+  /** Whether the collector ingests the namespace's traces, set by the `betterstack.com/collect-traces` annotation. */
+  ingestTraces?: boolean | undefined;
+}
+/** Values that annotations on a namespace set, keyed by namespace name. */
+export type CollectorAnnotationsNamespacesMap = {
+  [key: string]: CollectorAnnotationsNamespacesValue | undefined;
+};
+/** Log sampling and trace collection that Kubernetes annotations set. The collector uses these values instead of `configuration.services_options` and `configuration.namespaces_options`. Is `null` when no annotation sets either. */
+export interface CollectorAnnotations {
+  /** Values that annotations on a service's workload set, keyed by service name. */
+  services?: CollectorAnnotationsServicesMap | undefined;
+  /** Values that annotations on a namespace set, keyed by namespace name. */
+  namespaces?: CollectorAnnotationsNamespacesMap | undefined;
+}
 export interface Collector {
   /** The collector's id. */
   id: string;
@@ -754,9 +781,11 @@ export interface Collector {
   connectedSourceIds?: CollectorConnectedSourceIdsList | undefined;
   /** Log fields that break data down by service. Each entry needs a `name_key`, and `type_key` can be `null` to skip it. The list replaces the existing one, and `[]` removes them all. */
   serviceFields?: CollectorServiceFieldsList | undefined;
+  /** Log sampling and trace collection that Kubernetes annotations set. The collector uses these values instead of `configuration.services_options` and `configuration.namespaces_options`. Is `null` when no annotation sets either. */
+  annotations?: CollectorAnnotations | null | undefined;
   /** Secret the deployed collector authenticates with. Returned in every response. */
   secret?: string | Redacted.Redacted<string> | undefined;
-  /** The collector's status, worked out from its hosts, one of `pending`, `up`, `degraded`, `unknown`, `partially_up`, `unsupported_version` or `down`. */
+  /** The collector's status, one of `pending`, `up`, `degraded`, `unknown`, `partially_up`, `unsupported_version` or `down`. */
   status?: string | undefined;
   /** ID of the source the collector sends data to. */
   sourceId?: string | null | undefined;
@@ -795,7 +824,7 @@ export type CreateCollectorTargetRequestSslMode = "disable" | "require" | "verif
 export type CreateCollectorTargetRequestTls = "false" | "true" | "skip-verify" | "preferred";
 export interface CreateCollectorTargetRequest {
   collectorId: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** Target type. Responses can also hold `pgcat`, `node_exporter` and `kube_state_metrics`, targets the collector finds by itself. You can't create those. Can't be changed after the target is created. */
   kind: CreateCollectorTargetRequestKind | (string & {});
@@ -958,18 +987,18 @@ export interface CollectorTarget {
 }
 /** Client protocol. */
 export type CreateConnectionRequestClientType = "clickhouse" | "grafana";
-/** Teams whose data this connection reaches, as `t`-prefixed team IDs such as `t123`. Get the IDs via [List teams](/docs/uptime/api/teams/list/). */
+/** Teams whose data this connection reaches, as `t`-prefixed team IDs such as `t123`. Get the IDs via [List teams](/docs/uptime/api/teams/list/). A team API token can name only its own team. Use a global API token to create a connection for other teams. */
 export type CreateConnectionRequestTeamIdsList = Array<string>;
 /** Allowed source IPs or CIDRs. */
 export type CreateConnectionRequestIpAllowlistList = Array<string>;
 export interface CreateConnectionRequest {
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
   /** Client protocol. */
   clientType: CreateConnectionRequestClientType | (string & {});
   /** The one cluster the connection points at, by its name. [Get a source](/docs/logs/api/get-a-single-source/) returns the `cluster` its data is stored on. Required for a Grafana connection. A ClickHouse connection that names one reaches only that cluster. Leave it out for a ClickHouse connection that reaches every cluster where its teams store data. `cluster` is then `null`. */
   cluster?: string | null | undefined;
-  /** Teams whose data this connection reaches, as `t`-prefixed team IDs such as `t123`. Get the IDs via [List teams](/docs/uptime/api/teams/list/). */
+  /** Teams whose data this connection reaches, as `t`-prefixed team IDs such as `t123`. Get the IDs via [List teams](/docs/uptime/api/teams/list/). A team API token can name only its own team. Use a global API token to create a connection for other teams. */
   teamIds: CreateConnectionRequestTeamIdsList;
   /** Allowed source IPs or CIDRs. */
   ipAllowlist?: CreateConnectionRequestIpAllowlistList | undefined;
@@ -1057,7 +1086,7 @@ export interface Connection {
 export type CreateDashboardRequestVariablesItemValuesList = Array<string>;
 /** The variable's default values as strings, or an empty list when it has none. */
 export type CreateDashboardRequestVariablesItemDefaultValuesList = Array<string>;
-/** Selected sources of a source variable. Source IDs in `values` set them. */
+/** Sources picked with their data type, as `<source_id>:<type>` such as `1729445:exceptions`. Source IDs on their own, such as `1729445`, go in `values`. */
 export type CreateDashboardRequestVariablesItemStructuredValueCanonicalSourceIdsList =
   Array<string>;
 /** Selected services of a source variable. */
@@ -1075,7 +1104,7 @@ export type CreateDashboardRequestVariablesItemStructuredValueFiltersList =
 export interface CreateDashboardRequestVariablesItemStructuredValue {
   /** Label of the selected value. */
   selectedLabel?: string | undefined;
-  /** Selected sources of a source variable. Source IDs in `values` set them. */
+  /** Sources picked with their data type, as `<source_id>:<type>` such as `1729445:exceptions`. Source IDs on their own, such as `1729445`, go in `values`. */
   canonicalSourceIds?:
     | CreateDashboardRequestVariablesItemStructuredValueCanonicalSourceIdsList
     | undefined;
@@ -1113,7 +1142,7 @@ export interface CreateDashboardRequestVariablesItem {
   /** The label of the selected filter of a `select_predefined_sql` variable. When not sent, the first filter is selected. A label that matches none of `filters` is refused. */
   selectedLabel?: string | undefined;
 }
-/** The dashboard's variables, which chart queries use by name, such as `{{source}}`. Returned when you get one dashboard. See [Query variables](/docs/logs/dashboards/variables/). - Built-in variables: Every dashboard has the built-in `time`, `start_time`, `end_time` and `source` variables, which are added when you leave them out and keep their own type. - Updating: An update replaces all variables, so a variable you leave out is removed, except the built-in ones. - Fields you leave out: For a variable that already exists, any of `variable_type`, `default_values`, `sql_definition`, `structured_value` and `allow_multiple_values` you leave out keeps its value, and `null` clears any of them except `variable_type`. - `values`: A variable's `values` aren't kept between updates, so send them again. A `source` variable keeps its sources when you leave out both `values` and `structured_value`. - Empty `values`: A `select_value` variable gets the first of its `default_values`, and a `string`, `number`, `boolean` or `sql_expression` variable gets all of them. A `select_with_sql` variable whose `sql_definition` is new or changed gets the first option its SQL returns. - Changing `variable_type`: The old `default_values`, `sql_definition` and `structured_value` are cleared. - `sql_definition`: Only `select_with_sql` and `multi_select_with_sql` variables accept a `sql_definition`. A new or changed `sql_definition` or filter `sql` runs against the selected source, and the change is refused when the query fails. - Dates: An ISO 8601 date in a `date` or `datetime` variable is saved in `values` as a Unix timestamp in microseconds. */
+/** The dashboard's variables, which chart queries use by name, such as `{{source}}`. Returned when you get one dashboard. See [Query variables](/docs/logs/dashboards/variables/). - Built-in variables: A new dashboard has the built-in `start_time`, `end_time` and `source` variables, or the template's own variables when it's created from one. A built-in `time`, `start_time`, `end_time` or `source` variable the dashboard already has keeps its own type. - Creating: The variables you send are added to the new dashboard. A variable named like one the dashboard starts with, built-in or from the template, changes it as an update would. The template's other variables stay. - Updating: An update replaces all variables, so a variable you leave out is removed, except the built-in ones. - Fields you leave out: For a variable that already exists, any of `variable_type`, `default_values`, `sql_definition`, `structured_value` and `allow_multiple_values` you leave out keeps its value, and `null` clears any of them except `variable_type`. - `values`: A variable's `values` aren't kept between updates, so send them again. A `source` variable keeps its sources when you leave out both `values` and `structured_value`. - Empty `values`: A `select_value` variable gets the first of its `default_values`, and a `string`, `number`, `boolean` or `sql_expression` variable gets all of them. A `select_with_sql` variable whose `sql_definition` is new or changed gets the first option its SQL returns. - Changing `variable_type`: The old `default_values`, `sql_definition` and `structured_value` are cleared. - `sql_definition`: Only `select_with_sql` variables accept a `sql_definition`. A new or changed `sql_definition` or filter `sql` runs against the selected source, and the change is refused when the query fails. - Dates: An ISO 8601 date in a `date` or `datetime` variable is saved in `values` as a Unix timestamp in microseconds. */
 export type CreateDashboardRequestVariablesList = Array<CreateDashboardRequestVariablesItem>;
 /** The product the dashboard belongs to. Defaults to `telemetry`, and it can't be changed after create. */
 export type CreateDashboardRequestProduct = "telemetry" | "rum";
@@ -1132,11 +1161,11 @@ export interface CreateDashboardRequest {
   dateRangeTo?: string | undefined;
   /** SQL that decides which sources this dashboard's charts can read. Returned when you get one dashboard. */
   sourceEligibilitySql?: string | null | undefined;
-  /** The dashboard's variables, which chart queries use by name, such as `{{source}}`. Returned when you get one dashboard. See [Query variables](/docs/logs/dashboards/variables/). - Built-in variables: Every dashboard has the built-in `time`, `start_time`, `end_time` and `source` variables, which are added when you leave them out and keep their own type. - Updating: An update replaces all variables, so a variable you leave out is removed, except the built-in ones. - Fields you leave out: For a variable that already exists, any of `variable_type`, `default_values`, `sql_definition`, `structured_value` and `allow_multiple_values` you leave out keeps its value, and `null` clears any of them except `variable_type`. - `values`: A variable's `values` aren't kept between updates, so send them again. A `source` variable keeps its sources when you leave out both `values` and `structured_value`. - Empty `values`: A `select_value` variable gets the first of its `default_values`, and a `string`, `number`, `boolean` or `sql_expression` variable gets all of them. A `select_with_sql` variable whose `sql_definition` is new or changed gets the first option its SQL returns. - Changing `variable_type`: The old `default_values`, `sql_definition` and `structured_value` are cleared. - `sql_definition`: Only `select_with_sql` and `multi_select_with_sql` variables accept a `sql_definition`. A new or changed `sql_definition` or filter `sql` runs against the selected source, and the change is refused when the query fails. - Dates: An ISO 8601 date in a `date` or `datetime` variable is saved in `values` as a Unix timestamp in microseconds. */
+  /** The dashboard's variables, which chart queries use by name, such as `{{source}}`. Returned when you get one dashboard. See [Query variables](/docs/logs/dashboards/variables/). - Built-in variables: A new dashboard has the built-in `start_time`, `end_time` and `source` variables, or the template's own variables when it's created from one. A built-in `time`, `start_time`, `end_time` or `source` variable the dashboard already has keeps its own type. - Creating: The variables you send are added to the new dashboard. A variable named like one the dashboard starts with, built-in or from the template, changes it as an update would. The template's other variables stay. - Updating: An update replaces all variables, so a variable you leave out is removed, except the built-in ones. - Fields you leave out: For a variable that already exists, any of `variable_type`, `default_values`, `sql_definition`, `structured_value` and `allow_multiple_values` you leave out keeps its value, and `null` clears any of them except `variable_type`. - `values`: A variable's `values` aren't kept between updates, so send them again. A `source` variable keeps its sources when you leave out both `values` and `structured_value`. - Empty `values`: A `select_value` variable gets the first of its `default_values`, and a `string`, `number`, `boolean` or `sql_expression` variable gets all of them. A `select_with_sql` variable whose `sql_definition` is new or changed gets the first option its SQL returns. - Changing `variable_type`: The old `default_values`, `sql_definition` and `structured_value` are cleared. - `sql_definition`: Only `select_with_sql` variables accept a `sql_definition`. A new or changed `sql_definition` or filter `sql` runs against the selected source, and the change is refused when the query fails. - Dates: An ISO 8601 date in a `date` or `datetime` variable is saved in `values` as a Unix timestamp in microseconds. */
   variables?: CreateDashboardRequestVariablesList | undefined;
-  /** ID of the dashboard template to create the dashboard from, as [List dashboard templates](/docs/logs/api/dashboards/templates/) lists it. The dashboard starts with the template's charts, sections, alerts, variables and settings. With `template_id`, creating a dashboard accepts `name`, `product`, `source_id`, either `dashboard_group_id` or `resource_group_name`, and `refresh_interval`, `date_range_from`, `date_range_to` and `source_eligibility_sql`, which replace the template's. `variables` isn't accepted with a template. */
+  /** ID of the dashboard template to create the dashboard from, as [List dashboard templates](/docs/logs/api/dashboards/templates/) lists it. The dashboard starts with the template's charts, sections, alerts, variables and settings. The `name`, `refresh_interval`, `date_range_from`, `date_range_to` and `source_eligibility_sql` you send replace the template's. */
   templateId?: string | undefined;
-  /** ID of the source or application to set the new dashboard up for, as [List sources](/docs/logs/api/list-all-existing-sources/) or [List applications](/docs/errors/api/applications/list/) lists it. For a `rum` dashboard, `source_id` is an application's ID. With `source_id`, creating a dashboard accepts `name`, `product`, `template_id`, either `dashboard_group_id` or `resource_group_name`, and `refresh_interval`, `date_range_from`, `date_range_to` and `source_eligibility_sql`. `variables` isn't accepted with `source_id`. */
+  /** ID of the source or application to set the new dashboard up for, as [List sources](/docs/logs/api/list-all-existing-sources/) or [List applications](/docs/errors/api/applications/list/) lists it. For a `rum` dashboard, `source_id` is an application's ID. */
   sourceId?: string | undefined;
   /** The product the dashboard belongs to. Defaults to `telemetry`, and it can't be changed after create. */
   product?: CreateDashboardRequestProduct | (string & {}) | undefined;
@@ -1147,7 +1176,7 @@ export interface CreateDashboardRequest {
 export type DashboardVariablesItemValuesList = Array<string>;
 /** The variable's default values as strings, or an empty list when it has none. */
 export type DashboardVariablesItemDefaultValuesList = Array<string>;
-/** Selected sources of a source variable. Source IDs in `values` set them. */
+/** Sources picked with their data type, as `<source_id>:<type>` such as `1729445:exceptions`. Source IDs on their own, such as `1729445`, go in `values`. */
 export type DashboardVariablesItemStructuredValueCanonicalSourceIdsList = Array<string>;
 /** Selected services of a source variable. */
 export type DashboardVariablesItemStructuredValueServiceIdsList = Array<string>;
@@ -1160,7 +1189,7 @@ export type DashboardVariablesItemStructuredValueFiltersList =
 export interface DashboardVariablesItemStructuredValue {
   /** Label of the selected value. */
   selectedLabel?: string | undefined;
-  /** Selected sources of a source variable. Source IDs in `values` set them. */
+  /** Sources picked with their data type, as `<source_id>:<type>` such as `1729445:exceptions`. Source IDs on their own, such as `1729445`, go in `values`. */
   canonicalSourceIds?: DashboardVariablesItemStructuredValueCanonicalSourceIdsList | undefined;
   /** Selected services of a source variable. */
   serviceIds?: DashboardVariablesItemStructuredValueServiceIdsList | undefined;
@@ -1196,7 +1225,7 @@ export interface DashboardVariablesItem {
   /** The label of the selected filter of a `select_predefined_sql` variable. When not sent, the first filter is selected. A label that matches none of `filters` is refused. */
   selectedLabel?: string | undefined;
 }
-/** The dashboard's variables, which chart queries use by name, such as `{{source}}`. Returned when you get one dashboard. See [Query variables](/docs/logs/dashboards/variables/). - Built-in variables: Every dashboard has the built-in `time`, `start_time`, `end_time` and `source` variables, which are added when you leave them out and keep their own type. - Updating: An update replaces all variables, so a variable you leave out is removed, except the built-in ones. - Fields you leave out: For a variable that already exists, any of `variable_type`, `default_values`, `sql_definition`, `structured_value` and `allow_multiple_values` you leave out keeps its value, and `null` clears any of them except `variable_type`. - `values`: A variable's `values` aren't kept between updates, so send them again. A `source` variable keeps its sources when you leave out both `values` and `structured_value`. - Empty `values`: A `select_value` variable gets the first of its `default_values`, and a `string`, `number`, `boolean` or `sql_expression` variable gets all of them. A `select_with_sql` variable whose `sql_definition` is new or changed gets the first option its SQL returns. - Changing `variable_type`: The old `default_values`, `sql_definition` and `structured_value` are cleared. - `sql_definition`: Only `select_with_sql` and `multi_select_with_sql` variables accept a `sql_definition`. A new or changed `sql_definition` or filter `sql` runs against the selected source, and the change is refused when the query fails. - Dates: An ISO 8601 date in a `date` or `datetime` variable is saved in `values` as a Unix timestamp in microseconds. */
+/** The dashboard's variables, which chart queries use by name, such as `{{source}}`. Returned when you get one dashboard. See [Query variables](/docs/logs/dashboards/variables/). - Built-in variables: A new dashboard has the built-in `start_time`, `end_time` and `source` variables, or the template's own variables when it's created from one. A built-in `time`, `start_time`, `end_time` or `source` variable the dashboard already has keeps its own type. - Creating: The variables you send are added to the new dashboard. A variable named like one the dashboard starts with, built-in or from the template, changes it as an update would. The template's other variables stay. - Updating: An update replaces all variables, so a variable you leave out is removed, except the built-in ones. - Fields you leave out: For a variable that already exists, any of `variable_type`, `default_values`, `sql_definition`, `structured_value` and `allow_multiple_values` you leave out keeps its value, and `null` clears any of them except `variable_type`. - `values`: A variable's `values` aren't kept between updates, so send them again. A `source` variable keeps its sources when you leave out both `values` and `structured_value`. - Empty `values`: A `select_value` variable gets the first of its `default_values`, and a `string`, `number`, `boolean` or `sql_expression` variable gets all of them. A `select_with_sql` variable whose `sql_definition` is new or changed gets the first option its SQL returns. - Changing `variable_type`: The old `default_values`, `sql_definition` and `structured_value` are cleared. - `sql_definition`: Only `select_with_sql` variables accept a `sql_definition`. A new or changed `sql_definition` or filter `sql` runs against the selected source, and the change is refused when the query fails. - Dates: An ISO 8601 date in a `date` or `datetime` variable is saved in `values` as a Unix timestamp in microseconds. */
 export type DashboardVariablesList = Array<DashboardVariablesItem>;
 export interface DashboardChartsItem {
   /** The chart's ID. */
@@ -1245,7 +1274,7 @@ export interface Dashboard {
   dateRangeTo?: string | undefined;
   /** SQL that decides which sources this dashboard's charts can read. Returned when you get one dashboard. */
   sourceEligibilitySql?: string | null | undefined;
-  /** The dashboard's variables, which chart queries use by name, such as `{{source}}`. Returned when you get one dashboard. See [Query variables](/docs/logs/dashboards/variables/). - Built-in variables: Every dashboard has the built-in `time`, `start_time`, `end_time` and `source` variables, which are added when you leave them out and keep their own type. - Updating: An update replaces all variables, so a variable you leave out is removed, except the built-in ones. - Fields you leave out: For a variable that already exists, any of `variable_type`, `default_values`, `sql_definition`, `structured_value` and `allow_multiple_values` you leave out keeps its value, and `null` clears any of them except `variable_type`. - `values`: A variable's `values` aren't kept between updates, so send them again. A `source` variable keeps its sources when you leave out both `values` and `structured_value`. - Empty `values`: A `select_value` variable gets the first of its `default_values`, and a `string`, `number`, `boolean` or `sql_expression` variable gets all of them. A `select_with_sql` variable whose `sql_definition` is new or changed gets the first option its SQL returns. - Changing `variable_type`: The old `default_values`, `sql_definition` and `structured_value` are cleared. - `sql_definition`: Only `select_with_sql` and `multi_select_with_sql` variables accept a `sql_definition`. A new or changed `sql_definition` or filter `sql` runs against the selected source, and the change is refused when the query fails. - Dates: An ISO 8601 date in a `date` or `datetime` variable is saved in `values` as a Unix timestamp in microseconds. */
+  /** The dashboard's variables, which chart queries use by name, such as `{{source}}`. Returned when you get one dashboard. See [Query variables](/docs/logs/dashboards/variables/). - Built-in variables: A new dashboard has the built-in `start_time`, `end_time` and `source` variables, or the template's own variables when it's created from one. A built-in `time`, `start_time`, `end_time` or `source` variable the dashboard already has keeps its own type. - Creating: The variables you send are added to the new dashboard. A variable named like one the dashboard starts with, built-in or from the template, changes it as an update would. The template's other variables stay. - Updating: An update replaces all variables, so a variable you leave out is removed, except the built-in ones. - Fields you leave out: For a variable that already exists, any of `variable_type`, `default_values`, `sql_definition`, `structured_value` and `allow_multiple_values` you leave out keeps its value, and `null` clears any of them except `variable_type`. - `values`: A variable's `values` aren't kept between updates, so send them again. A `source` variable keeps its sources when you leave out both `values` and `structured_value`. - Empty `values`: A `select_value` variable gets the first of its `default_values`, and a `string`, `number`, `boolean` or `sql_expression` variable gets all of them. A `select_with_sql` variable whose `sql_definition` is new or changed gets the first option its SQL returns. - Changing `variable_type`: The old `default_values`, `sql_definition` and `structured_value` are cleared. - `sql_definition`: Only `select_with_sql` variables accept a `sql_definition`. A new or changed `sql_definition` or filter `sql` runs against the selected source, and the change is refused when the query fails. - Dates: An ISO 8601 date in a `date` or `datetime` variable is saved in `values` as a Unix timestamp in microseconds. */
   variables?: DashboardVariablesList | undefined;
   /** A summary of each chart on the dashboard, ordered top to bottom, then left to right. Returned when you get one dashboard. Use [Get dashboard chart](/docs/logs/api/charts/get/) for a chart's queries and settings. */
   charts?: DashboardChartsList | undefined;
@@ -1266,7 +1295,7 @@ export interface Dashboard {
   /** Name of the team that owns the dashboard. */
   teamName?: string | undefined;
 }
-/** Chart type. Only a `line_chart` can have more than one query. An update can't change it to a type the chart's existing queries or alerts don't work with. Changing it in an update without `queries` turns Drag & drop queries into `sql_expression` queries with the same SQL. */
+/** Chart type. Only a `line_chart` can have more than one query. An update can't change it to a type the chart's existing queries or alerts don't work with, or change the type of a chart whose Log filtering query has query blocks. Changing it in an update without `queries` turns Drag & drop queries into `sql_expression` queries with the same SQL. */
 export type CreateDashboardChartRequestChartType =
   | "line_chart"
   | "bar_chart"
@@ -1354,7 +1383,7 @@ export interface CreateDashboardChartRequestSettingsXAxisAnnotationsItem {
 /** Vertical lines drawn at values on the X axis, each with a label and color. A value is a time or a number, as the X axis reads it. */
 export type CreateDashboardChartRequestSettingsXAxisAnnotationsList =
   Array<CreateDashboardChartRequestSettingsXAxisAnnotationsItem>;
-/** Display settings for the `chart_type`, such as unit, axes, legend, stacking and decimal places. An update replaces all of them. Switching `x_axis_type` to or from `category` in an update without `queries` turns the chart's Drag & drop queries into `sql_expression` queries with the same SQL. Defaults to an empty object. */
+/** Display settings for the `chart_type`, such as unit, axes, legend, stacking and decimal places. Switching `x_axis_type` to or from `category` in an update without `queries` turns the chart's Drag & drop queries into `sql_expression` queries with the same SQL. A new chart gets the default settings of its `chart_type` and the ones worked out from the columns its first query returns, and the settings you send override them. When an update changes the first query's SQL, the settings worked out from its new columns replace the ones you don't send. An update changes only the settings it sends and keeps the others. A setting sent as `null` is removed, and `settings` sent as `null` returns the chart to the settings a new chart gets. A list inside the settings, such as `series_order`, is replaced whole. */
 export interface CreateDashboardChartRequestSettings {
   /** Unit the values are shown in, such as `percent`, `bytes` or `ms`. Table charts use `column_units` instead. */
   unit?: string | undefined;
@@ -1584,9 +1613,9 @@ export interface CreateDashboardChartRequestQueriesItem {
   queryType?: string | undefined;
   /** The query's name. Left out when the query has none. */
   name?: string | undefined;
-  /** The sources the query reads, as the name of a `source` variable, such as `source`, or a `source:` reference to specific sources. Defaults to `source`. */
+  /** The sources the query reads, as a `source` variable's name such as `source`, or `source:` followed by comma-separated source IDs from [List sources](/docs/logs/api/list-all-existing-sources/), each with the data it reads, such as `source:123:logs` or `source:123:spans`. The answer always names the type. An ID sent without one is saved as `metrics`, or as the source's event type when the source has no metrics or the query is a `tail_query`. On a dashboard, every query except a `tail_query` or `tail_query_builder` reads each source's metrics, whatever type its entry names. For example, `{{source:123:spans}}` in an `sql_expression` reads source 123's metrics, and a source with no metrics returns no data. A `tail_query` or `tail_query_builder` reads the types its entries name when every entry is `spans`, `exceptions`, `events` or `web_events`, and logs otherwise. Put services in parentheses after the entry, such as `source:123:logs(api)`. An entry whose source was removed is returned as it was saved. When its `FROM` reads `{{source}}` and sources are sent here, its SQL is rewritten to read them. Defaults to `source`. */
   sourceVariable?: string | undefined;
-  /** The SQL the query runs. Returned for `sql_expression`, `pql_expression`, `query_builder`, `tail_query_builder` and `funnel_query` queries. */
+  /** The SQL the query runs. Returned for `sql_expression`, `pql_expression`, `query_builder`, `tail_query_builder` and `funnel_query` queries. The sources it names are returned by source ID and type, such as `{{source:123:logs}}`. */
   sqlQuery?: string | undefined;
   /** PQL source of a `pql_expression` query. Read-only. */
   pqlQuery?: string | undefined;
@@ -1615,19 +1644,19 @@ export interface CreateDashboardChartRequestQueriesItem {
   /** Ordering blocks of a `query_builder` or `tail_query_builder` query, as an empty list when there are none. Read-only. */
   orderBy?: CreateDashboardChartRequestQueriesItemOrderByList | undefined;
 }
-/** The chart's queries. You can write `sql_expression`, `tail_query` and `static_text` queries. Other types, such as `query_builder`, `pql_expression` and PromQL, are returned but can't be written. Updating a chart replaces all of its queries. A chart created or updated with `query` gets a single query built from it. A chart other than `static_text_chart` needs at least one query, and only a `line_chart` can have more than one. */
+/** The chart's queries. You can write `sql_expression`, `tail_query` and `static_text` queries. Other types, such as `query_builder`, `pql_expression` and PromQL, are returned but can't be written. Updating a chart replaces its queries with the ones sent, in order. A chart other than `static_text_chart` needs at least one query, and only a `line_chart` can have more than one. */
 export type CreateDashboardChartRequestQueriesList = Array<CreateDashboardChartRequestQueriesItem>;
 export interface CreateDashboardChartRequest {
   dashboardId: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
-  /** Chart type. Only a `line_chart` can have more than one query. An update can't change it to a type the chart's existing queries or alerts don't work with. Changing it in an update without `queries` turns Drag & drop queries into `sql_expression` queries with the same SQL. */
+  /** Chart type. Only a `line_chart` can have more than one query. An update can't change it to a type the chart's existing queries or alerts don't work with, or change the type of a chart whose Log filtering query has query blocks. Changing it in an update without `queries` turns Drag & drop queries into `sql_expression` queries with the same SQL. */
   chartType: CreateDashboardChartRequestChartType | (string & {});
   /** Chart name. */
   name?: string | undefined;
   /** Chart description. */
   description?: string | null | undefined;
-  /** The chart's horizontal position on the 12-column grid, from `0` at the left. */
+  /** The chart's horizontal position on the 12-column grid, from `0` at the left. Send `x` and `y` together. A new chart sent without them goes on the dashboard's first free spot, or on the first free spot of `section`. */
   x?: number | undefined;
   /** The chart's vertical position on the grid, from `0` at the top. */
   y?: number | undefined;
@@ -1635,18 +1664,20 @@ export interface CreateDashboardChartRequest {
   w?: number | undefined;
   /** Grid height. */
   h?: number | undefined;
-  /** Display settings for the `chart_type`, such as unit, axes, legend, stacking and decimal places. An update replaces all of them. Switching `x_axis_type` to or from `category` in an update without `queries` turns the chart's Drag & drop queries into `sql_expression` queries with the same SQL. Defaults to an empty object. */
+  /** Display settings for the `chart_type`, such as unit, axes, legend, stacking and decimal places. Switching `x_axis_type` to or from `category` in an update without `queries` turns the chart's Drag & drop queries into `sql_expression` queries with the same SQL. A new chart gets the default settings of its `chart_type` and the ones worked out from the columns its first query returns, and the settings you send override them. When an update changes the first query's SQL, the settings worked out from its new columns replace the ones you don't send. An update changes only the settings it sends and keeps the others. A setting sent as `null` is removed, and `settings` sent as `null` returns the chart to the settings a new chart gets. A list inside the settings, such as `series_order`, is replaced whole. */
   settings?: CreateDashboardChartRequestSettings | undefined;
-  /** The chart's queries. You can write `sql_expression`, `tail_query` and `static_text` queries. Other types, such as `query_builder`, `pql_expression` and PromQL, are returned but can't be written. Updating a chart replaces all of its queries. A chart created or updated with `query` gets a single query built from it. A chart other than `static_text_chart` needs at least one query, and only a `line_chart` can have more than one. */
+  /** The chart's queries. You can write `sql_expression`, `tail_query` and `static_text` queries. Other types, such as `query_builder`, `pql_expression` and PromQL, are returned but can't be written. Updating a chart replaces its queries with the ones sent, in order. A chart other than `static_text_chart` needs at least one query, and only a `line_chart` can have more than one. */
   queries: CreateDashboardChartRequestQueriesList;
-  /** One query for the chart, written in SQL, instead of `queries`. The query's `FROM` must name a source, as `{{source}}` or a `source` variable of the dashboard. The chart's settings are worked out from the query's columns, and the `settings` you send override them. For a `static_text_chart`, `query` holds the chart's text. A chart created with `query` goes on the first free spot, so `query` can't be sent with `x` or `y`. */
+  /** One query for the chart, written in SQL, instead of `queries`. Sending `query` is the same as sending `queries` with one `sql_expression` query that runs this SQL. For a `static_text_chart`, `query` holds the chart's text. */
   query?: string | undefined;
   /** Name of the dashboard section to put the new chart in, at the section's first free spot. The section is created below everything else when the dashboard has none by that name. Can't be combined with `x` or `y`. */
   section?: string | undefined;
   /** Explanation of what the chart shows. AI SRE and the chart's AI summary use it. */
   explanation?: string | null | undefined;
+  /** The link the chart's Explore icon opens, as a full URL or a path in the web app. Variables in it, such as `{{team_id}}`, are filled in when the icon is drawn. `null` when the chart has none. Send `null` to remove the link. An empty string removes it too. */
+  exploreLinkUrl?: string | null | undefined;
 }
-/** Chart type. Only a `line_chart` can have more than one query. An update can't change it to a type the chart's existing queries or alerts don't work with. Changing it in an update without `queries` turns Drag & drop queries into `sql_expression` queries with the same SQL. */
+/** Chart type. Only a `line_chart` can have more than one query. An update can't change it to a type the chart's existing queries or alerts don't work with, or change the type of a chart whose Log filtering query has query blocks. Changing it in an update without `queries` turns Drag & drop queries into `sql_expression` queries with the same SQL. */
 export type DashboardChartChartType =
   | "line_chart"
   | "bar_chart"
@@ -1706,7 +1737,7 @@ export type DashboardChartSettingsXAxisAnnotationsItem =
 /** Vertical lines drawn at values on the X axis, each with a label and color. A value is a time or a number, as the X axis reads it. */
 export type DashboardChartSettingsXAxisAnnotationsList =
   Array<CreateDashboardChartRequestSettingsXAxisAnnotationsItem>;
-/** Display settings for the `chart_type`, such as unit, axes, legend, stacking and decimal places. An update replaces all of them. Switching `x_axis_type` to or from `category` in an update without `queries` turns the chart's Drag & drop queries into `sql_expression` queries with the same SQL. */
+/** Display settings for the `chart_type`, such as unit, axes, legend, stacking and decimal places. Switching `x_axis_type` to or from `category` in an update without `queries` turns the chart's Drag & drop queries into `sql_expression` queries with the same SQL. */
 export interface DashboardChartSettings {
   /** Unit the values are shown in, such as `percent`, `bytes` or `ms`. Table charts use `column_units` instead. */
   unit?: string | undefined;
@@ -1892,9 +1923,9 @@ export interface DashboardChartQueriesItem {
   queryType?: string | undefined;
   /** The query's name. Left out when the query has none. */
   name?: string | undefined;
-  /** The sources the query reads, as the name of a `source` variable, such as `source`, or a `source:` reference to specific sources. Defaults to `source`. */
+  /** The sources the query reads, as a `source` variable's name such as `source`, or `source:` followed by comma-separated source IDs from [List sources](/docs/logs/api/list-all-existing-sources/), each with the data it reads, such as `source:123:logs` or `source:123:spans`. The answer always names the type. An ID sent without one is saved as `metrics`, or as the source's event type when the source has no metrics or the query is a `tail_query`. On a dashboard, every query except a `tail_query` or `tail_query_builder` reads each source's metrics, whatever type its entry names. For example, `{{source:123:spans}}` in an `sql_expression` reads source 123's metrics, and a source with no metrics returns no data. A `tail_query` or `tail_query_builder` reads the types its entries name when every entry is `spans`, `exceptions`, `events` or `web_events`, and logs otherwise. Put services in parentheses after the entry, such as `source:123:logs(api)`. An entry whose source was removed is returned as it was saved. When its `FROM` reads `{{source}}` and sources are sent here, its SQL is rewritten to read them. Defaults to `source`. */
   sourceVariable?: string | undefined;
-  /** The SQL the query runs. Returned for `sql_expression`, `pql_expression`, `query_builder`, `tail_query_builder` and `funnel_query` queries. */
+  /** The SQL the query runs. Returned for `sql_expression`, `pql_expression`, `query_builder`, `tail_query_builder` and `funnel_query` queries. The sources it names are returned by source ID and type, such as `{{source:123:logs}}`. */
   sqlQuery?: string | undefined;
   /** PQL source of a `pql_expression` query. Read-only. */
   pqlQuery?: string | undefined;
@@ -1923,12 +1954,12 @@ export interface DashboardChartQueriesItem {
   /** Ordering blocks of a `query_builder` or `tail_query_builder` query, as an empty list when there are none. Read-only. */
   orderBy?: DashboardChartQueriesItemOrderByList | undefined;
 }
-/** The chart's queries. You can write `sql_expression`, `tail_query` and `static_text` queries. Other types, such as `query_builder`, `pql_expression` and PromQL, are returned but can't be written. Updating a chart replaces all of its queries. A chart created or updated with `query` gets a single query built from it. A chart other than `static_text_chart` needs at least one query, and only a `line_chart` can have more than one. */
+/** The chart's queries. You can write `sql_expression`, `tail_query` and `static_text` queries. Other types, such as `query_builder`, `pql_expression` and PromQL, are returned but can't be written. Updating a chart replaces its queries with the ones sent, in order. A chart other than `static_text_chart` needs at least one query, and only a `line_chart` can have more than one. */
 export type DashboardChartQueriesList = Array<DashboardChartQueriesItem>;
 export interface DashboardChart {
   /** The dashboard_chart's id. */
   id: string;
-  /** Chart type. Only a `line_chart` can have more than one query. An update can't change it to a type the chart's existing queries or alerts don't work with. Changing it in an update without `queries` turns Drag & drop queries into `sql_expression` queries with the same SQL. */
+  /** Chart type. Only a `line_chart` can have more than one query. An update can't change it to a type the chart's existing queries or alerts don't work with, or change the type of a chart whose Log filtering query has query blocks. Changing it in an update without `queries` turns Drag & drop queries into `sql_expression` queries with the same SQL. */
   chartType?: DashboardChartChartType | undefined;
   /** Chart name. */
   name?: string | undefined;
@@ -1942,12 +1973,14 @@ export interface DashboardChart {
   w?: number | undefined;
   /** Grid height. */
   h?: number | undefined;
-  /** Display settings for the `chart_type`, such as unit, axes, legend, stacking and decimal places. An update replaces all of them. Switching `x_axis_type` to or from `category` in an update without `queries` turns the chart's Drag & drop queries into `sql_expression` queries with the same SQL. */
+  /** Display settings for the `chart_type`, such as unit, axes, legend, stacking and decimal places. Switching `x_axis_type` to or from `category` in an update without `queries` turns the chart's Drag & drop queries into `sql_expression` queries with the same SQL. */
   settings?: DashboardChartSettings | undefined;
-  /** The chart's queries. You can write `sql_expression`, `tail_query` and `static_text` queries. Other types, such as `query_builder`, `pql_expression` and PromQL, are returned but can't be written. Updating a chart replaces all of its queries. A chart created or updated with `query` gets a single query built from it. A chart other than `static_text_chart` needs at least one query, and only a `line_chart` can have more than one. */
+  /** The chart's queries. You can write `sql_expression`, `tail_query` and `static_text` queries. Other types, such as `query_builder`, `pql_expression` and PromQL, are returned but can't be written. Updating a chart replaces its queries with the ones sent, in order. A chart other than `static_text_chart` needs at least one query, and only a `line_chart` can have more than one. */
   queries?: DashboardChartQueriesList | undefined;
   /** Explanation of what the chart shows. AI SRE and the chart's AI summary use it. */
   explanation?: string | null | undefined;
+  /** The link the chart's Explore icon opens, as a full URL or a path in the web app. Variables in it, such as `{{team_id}}`, are filled in when the icon is drawn. `null` when the chart has none. */
+  exploreLinkUrl?: string | null | undefined;
   /** Team that owns the chart's dashboard, such as `t123`. */
   teamId?: string | undefined;
   /** The ID of the dashboard the chart is on. */
@@ -1958,7 +1991,7 @@ export interface CreateDashboardChartCommentRequest {
   dashboardId: string;
   /** Chart the comment is on. Get the IDs via [List charts](/docs/logs/api/charts/list/). */
   chartId: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** Point on the chart's time axis to pin the comment to. A time without a zone is read as UTC. */
   dt: string;
@@ -2009,7 +2042,7 @@ export interface DashboardGroup {
 }
 export interface CreateDashboardSectionRequest {
   dashboardId: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** Section name. */
   name: string | null;
@@ -2102,7 +2135,7 @@ export type CreateExplorationRequestChartSettingsXAxisAnnotationsItem =
 /** Vertical lines drawn at values on the X axis, each with a label and color. A value is a time or a number, as the X axis reads it. */
 export type CreateExplorationRequestChartSettingsXAxisAnnotationsList =
   Array<CreateDashboardChartRequestSettingsXAxisAnnotationsItem>;
-/** Display settings for the chart type, such as unit, axes, legend, stacking and decimal places. An update replaces all of them. */
+/** Display settings for the chart type, such as unit, axes, legend, stacking and decimal places. An update changes only the settings it sends and keeps the others. A setting sent as `null` is removed, and `settings` sent as `null` empties them. An object inside the settings, such as `series_colors`, changes the same way, and a list, such as `series_order`, is replaced whole. */
 export interface CreateExplorationRequestChartSettings {
   /** Unit the values are shown in, such as `percent`, `bytes` or `ms`. Table charts use `column_units` instead. */
   unit?: string | undefined;
@@ -2227,13 +2260,13 @@ export interface CreateExplorationRequestChartSettings {
   /** Vertical lines drawn at values on the X axis, each with a label and color. A value is a time or a number, as the X axis reads it. */
   xAxisAnnotations?: CreateExplorationRequestChartSettingsXAxisAnnotationsList | undefined;
 }
-/** Chart settings. `chart_type` is required on create. A funnel's `settings` accept `funnel_unit_name`, the word the chart counts in. The chart is always placed at `x: 0, y: 0, w: 12, h: 10`, and its name comes from the exploration's name. Returned without an `id`. */
+/** Chart settings. `chart_type` is required on create. A funnel's `settings` accept `funnel_unit_name`, the word the chart counts in. The chart's name comes from the exploration's name. Returned without an `id`. */
 export interface CreateExplorationRequestChart {
   /** Chart type. A funnel chart can only be switched to a funnel trend chart, which shows the funnel over time, and back. - `line_chart`: Accepts `sql_expression` and `tail_query` queries. - `table_chart`: Accepts `sql_expression` queries. - `bar_chart`: Accepts `sql_expression` and `tail_query` queries. - `number_chart`: Accepts `sql_expression` and `tail_query` queries. - `heatmap_chart`: Accepts `sql_expression` queries. - `anomalies_chart`: Accepts `tail_query` queries. - `pie_chart`: Accepts `sql_expression` queries. - `scatter_chart`: Accepts `sql_expression` queries. - `gauge_chart`: Accepts `sql_expression` and `tail_query` queries. - `tail_chart`: Accepts `tail_query` queries. - `static_text_chart`: Accepts a `static_text` query. - `map_chart`: Accepts `sql_expression` queries. - `text_chart`: Accepts `sql_expression` and `tail_query` queries. - `funnel_chart`: Accepts a `funnel_query` query. - `funnel_trend_chart`: Accepts a `funnel_query` query. - `hierarchy_chart`: Accepts `sql_expression` queries. */
   chartType?: CreateExplorationRequestChartChartType | (string & {}) | undefined;
   /** The chart's description, or `null` when it has none. */
   description?: string | null | undefined;
-  /** Display settings for the chart type, such as unit, axes, legend, stacking and decimal places. An update replaces all of them. */
+  /** Display settings for the chart type, such as unit, axes, legend, stacking and decimal places. An update changes only the settings it sends and keeps the others. A setting sent as `null` is removed, and `settings` sent as `null` empties them. An object inside the settings, such as `series_colors`, changes the same way, and a list, such as `series_order`, is replaced whole. */
   settings?: CreateExplorationRequestChartSettings | undefined;
 }
 /** Query type. A read-only query can't be edited, only replaced with a writable one. Responses can also hold `promql_query`, `promql_v2_query` and `promql_via_llm` for queries made in the web app. - `sql_expression`: A query written in SQL. You can write it through the API. - `tail_query`: The filter of a tail chart. You can write it through the API. - `static_text`: The text of a `static_text_chart`. You can write it through the API. - `pql_expression`: A query written in PQL. Read-only. - `tail_query_builder`: A tail chart's query made in the query builder. Read-only. - `query_builder`: A query made in the query builder. Read-only. - `funnel_query`: A funnel's one query. You can write it through the API. */
@@ -2313,7 +2346,7 @@ export interface CreateExplorationRequestQueriesItem {
   queryType?: CreateExplorationRequestQueriesItemQueryType | (string & {}) | undefined;
   /** The query's name. */
   name?: string | undefined;
-  /** The SQL the query runs. Present for `sql_expression`, `pql_expression`, `query_builder`, `tail_query_builder` and `funnel_query` queries, and omitted when not set. Read-only except for `sql_expression`. */
+  /** The SQL the query runs. Present for `sql_expression`, `pql_expression`, `query_builder`, `tail_query_builder` and `funnel_query` queries, and omitted when not set. Read-only except for `sql_expression`. The sources it names are returned by source ID and type, such as `{{source:123:logs}}`. */
   sqlQuery?: string | undefined;
   /** The PQL the query is written in. Present only for `pql_expression` queries. */
   pqlQuery?: string | undefined;
@@ -2321,7 +2354,7 @@ export interface CreateExplorationRequestQueriesItem {
   whereCondition?: string | undefined;
   /** The query's Markdown content. Present only for `static_text` queries, and omitted when not set. */
   staticText?: string | undefined;
-  /** The sources the query reads, either the name of a `source` variable, such as `source`, or `source:` followed by specific sources. Defaults to `source` on create. Omitted when not set. */
+  /** The sources the query reads, as a `source` variable's name such as `source`, or `source:` followed by comma-separated source IDs from [List sources](/docs/logs/api/list-all-existing-sources/), each with the data it reads, such as `source:123:logs` or `source:123:spans`. The answer always names the type. An ID sent without one reads the source's events. Put services in parentheses after the entry, such as `source:123:logs(api)`. An entry whose source was removed is returned as it was saved. An `sql_expression` query reads the source its `FROM` names, such as `{{source:123:exceptions}}`. When its `FROM` reads `{{source}}` and sources are sent here, its SQL is rewritten to read them. Defaults to `source` on create. */
   sourceVariable?: string | undefined;
   /** X-axis blocks of a `query_builder` or `tail_query_builder` query. Read-only. */
   xAxis?: CreateExplorationRequestQueriesItemXAxisList | undefined;
@@ -2346,7 +2379,7 @@ export interface CreateExplorationRequestQueriesItem {
 }
 /** The chart's queries, oldest first. Updating an exploration replaces all of its queries. Each query accepts only the keys its `query_type` uses. A `sql_expression` query uses `sql_query` and `source_variable`. A `tail_query` uses `where_condition` and `source_variable`. A `static_text` query uses `static_text`, and a `funnel_query` uses `funnel_query`. A key another type uses, or more than one query on a chart other than `line_chart`, is refused. */
 export type CreateExplorationRequestQueriesList = Array<CreateExplorationRequestQueriesItem>;
-/** Variable kind. */
+/** Variable kind. A variable named `source` sent without `variable_type` is a `source` variable. */
 export type CreateExplorationRequestVariablesItemVariableType =
   | "source"
   | "date"
@@ -2363,7 +2396,7 @@ export type CreateExplorationRequestVariablesItemVariableType =
 export type CreateExplorationRequestVariablesItemValuesList = Array<string>;
 /** The variable's default values as strings, or an empty array when it has none. */
 export type CreateExplorationRequestVariablesItemDefaultValuesList = Array<string>;
-/** Selected sources of a `source` variable. Source IDs in `values` set them. */
+/** Sources picked with their data type, as `<source_id>:<type>` such as `1729445:exceptions`. Source IDs on their own, such as `1729445`, go in `values`. */
 export type CreateExplorationRequestVariablesItemStructuredValueCanonicalSourceIdsList =
   Array<string>;
 /** Selected services of a `source` variable. */
@@ -2377,7 +2410,7 @@ export type CreateExplorationRequestVariablesItemStructuredValueFiltersList =
 export interface CreateExplorationRequestVariablesItemStructuredValue {
   /** Label of the selected value. */
   selectedLabel?: string | undefined;
-  /** Selected sources of a `source` variable. Source IDs in `values` set them. */
+  /** Sources picked with their data type, as `<source_id>:<type>` such as `1729445:exceptions`. Source IDs on their own, such as `1729445`, go in `values`. */
   canonicalSourceIds?:
     | CreateExplorationRequestVariablesItemStructuredValueCanonicalSourceIdsList
     | undefined;
@@ -2396,7 +2429,7 @@ export type CreateExplorationRequestVariablesItemFiltersList =
 export interface CreateExplorationRequestVariablesItem {
   /** The variable's name, used as `{{name}}` in queries. */
   name?: string | undefined;
-  /** Variable kind. */
+  /** Variable kind. A variable named `source` sent without `variable_type` is a `source` variable. */
   variableType?: CreateExplorationRequestVariablesItemVariableType | (string & {}) | undefined;
   /** The variable's current values as strings, or an empty array when it has none. For a `source` variable, these are the IDs of the selected sources. */
   values?: CreateExplorationRequestVariablesItemValuesList | undefined;
@@ -2415,11 +2448,11 @@ export interface CreateExplorationRequestVariablesItem {
   /** The label of the selected filter of a `select_predefined_sql` variable. When not sent, the first filter is selected. A label that matches none of `filters` is refused. */
   selectedLabel?: string | undefined;
 }
-/** Template variables, which the queries use by name. See [Query variables](/docs/logs/dashboards/variables/). An update replaces all variables, so a variable you leave out is removed, except the built-in `time`, `start_time`, `end_time` and `source` variables, which always exist. For a variable that already exists, any of `default_values`, `sql_definition` and `structured_value` you leave out keeps its value, unless `variable_type` changes, which clears them. `allow_multiple_values` you leave out keeps its value too. A variable sent without `values` gets empty `values`, except a `source` variable, which keeps its sources when you leave out both `values` and `structured_value`. `sql_definition` applies only to `select_with_sql` and `multi_select_with_sql` variables. `allow_multiple_values` is saved only for `select_value` and `select_with_sql` variables. When a variable is saved with empty `values`, a `select_value` variable gets the first of its `default_values`, and a `string`, `number`, `boolean` or `sql_expression` variable gets all of them. A `select_with_sql` variable whose `sql_definition` is new or changed gets the first option its SQL returns. An ISO 8601 date in a `date` or `datetime` variable is saved in `values` as a Unix timestamp in microseconds. A new or changed `sql_definition` or filter `sql` runs against the selected source, and the change is refused when the query fails. A `source` variable's values are the IDs of your sources. In a `rum` exploration, pick each source as its web events, `<table_name>:web_events`. A funnel can't have variables, and its source is set in `source_id`. */
+/** Template variables, which the queries use by name. See [Query variables](/docs/logs/dashboards/variables/). An update replaces all variables, so a variable you leave out is removed, except the built-in `time`, `start_time`, `end_time` and `source` variables, which always exist. For a variable that already exists, any of `default_values`, `sql_definition` and `structured_value` you leave out keeps its value, unless `variable_type` changes, which clears them. `allow_multiple_values` you leave out keeps its value too. A variable sent without `values` gets empty `values`, except a `source` variable, which keeps its sources when you leave out both `values` and `structured_value`. `sql_definition` applies only to `select_with_sql` variables. `allow_multiple_values` is saved only for `select_value` and `select_with_sql` variables. A `select_with_sql` variable whose `sql_definition` is new or changed gets the first option its SQL returns. An ISO 8601 date in a `date` or `datetime` variable is saved in `values` as a Unix timestamp in microseconds. A new or changed `sql_definition` or filter `sql` runs against the selected source, and the change is refused when the query fails. A `source` variable's values are the IDs of your sources. In a `rum` exploration, pick each source as its web events, `<table_name>:web_events`. A funnel reads one source, picked in its `source` variable or in `source_id`. A funnel's `source` variable that picks one source by ID reads the source as `source_id` does. */
 export type CreateExplorationRequestVariablesList = Array<CreateExplorationRequestVariablesItem>;
-/** The events a funnel reads from its source. When `source_type` is left out or the source doesn't have those events, the funnel reads the first of web events, logs and spans that the source has. */
-export type CreateExplorationRequestSourceType = "web_events" | "logs" | "spans";
-/** The Explore the exploration lives in. Leave it out on create to put the exploration in Telemetry's Explore. A funnel over web events goes in RUM's Explore instead. Changing it moves the exploration to the other Explore. */
+/** The data the exploration reads from the `source_id` source. Accepted only with `source_id`. When left out, a funnel reads the first of web events, logs and spans that the source has, and any other chart the first of logs, spans, metrics and web events. A funnel can't read metrics. */
+export type CreateExplorationRequestSourceType = "web_events" | "logs" | "spans" | "metrics";
+/** The Explore the exploration lives in. Leave it out on create to put the exploration in Telemetry's Explore. A funnel that reads only web events goes in RUM's Explore instead. Changing it moves the exploration to the other Explore. */
 export type CreateExplorationRequestProduct = "telemetry" | "rum";
 export interface CreateExplorationRequest {
   /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
@@ -2432,17 +2465,17 @@ export interface CreateExplorationRequest {
   dateRangeTo?: string | undefined;
   /** Group this exploration belongs to. Send `null` or `"0"` to remove it from its group. */
   explorationGroupId?: string | null | undefined;
-  /** Chart settings. `chart_type` is required on create. A funnel's `settings` accept `funnel_unit_name`, the word the chart counts in. The chart is always placed at `x: 0, y: 0, w: 12, h: 10`, and its name comes from the exploration's name. Returned without an `id`. */
+  /** Chart settings. `chart_type` is required on create. A funnel's `settings` accept `funnel_unit_name`, the word the chart counts in. The chart's name comes from the exploration's name. Returned without an `id`. */
   chart: CreateExplorationRequestChart;
   /** The chart's queries, oldest first. Updating an exploration replaces all of its queries. Each query accepts only the keys its `query_type` uses. A `sql_expression` query uses `sql_query` and `source_variable`. A `tail_query` uses `where_condition` and `source_variable`. A `static_text` query uses `static_text`, and a `funnel_query` uses `funnel_query`. A key another type uses, or more than one query on a chart other than `line_chart`, is refused. */
   queries: CreateExplorationRequestQueriesList;
-  /** Template variables, which the queries use by name. See [Query variables](/docs/logs/dashboards/variables/). An update replaces all variables, so a variable you leave out is removed, except the built-in `time`, `start_time`, `end_time` and `source` variables, which always exist. For a variable that already exists, any of `default_values`, `sql_definition` and `structured_value` you leave out keeps its value, unless `variable_type` changes, which clears them. `allow_multiple_values` you leave out keeps its value too. A variable sent without `values` gets empty `values`, except a `source` variable, which keeps its sources when you leave out both `values` and `structured_value`. `sql_definition` applies only to `select_with_sql` and `multi_select_with_sql` variables. `allow_multiple_values` is saved only for `select_value` and `select_with_sql` variables. When a variable is saved with empty `values`, a `select_value` variable gets the first of its `default_values`, and a `string`, `number`, `boolean` or `sql_expression` variable gets all of them. A `select_with_sql` variable whose `sql_definition` is new or changed gets the first option its SQL returns. An ISO 8601 date in a `date` or `datetime` variable is saved in `values` as a Unix timestamp in microseconds. A new or changed `sql_definition` or filter `sql` runs against the selected source, and the change is refused when the query fails. A `source` variable's values are the IDs of your sources. In a `rum` exploration, pick each source as its web events, `<table_name>:web_events`. A funnel can't have variables, and its source is set in `source_id`. */
+  /** Template variables, which the queries use by name. See [Query variables](/docs/logs/dashboards/variables/). An update replaces all variables, so a variable you leave out is removed, except the built-in `time`, `start_time`, `end_time` and `source` variables, which always exist. For a variable that already exists, any of `default_values`, `sql_definition` and `structured_value` you leave out keeps its value, unless `variable_type` changes, which clears them. `allow_multiple_values` you leave out keeps its value too. A variable sent without `values` gets empty `values`, except a `source` variable, which keeps its sources when you leave out both `values` and `structured_value`. `sql_definition` applies only to `select_with_sql` variables. `allow_multiple_values` is saved only for `select_value` and `select_with_sql` variables. A `select_with_sql` variable whose `sql_definition` is new or changed gets the first option its SQL returns. An ISO 8601 date in a `date` or `datetime` variable is saved in `values` as a Unix timestamp in microseconds. A new or changed `sql_definition` or filter `sql` runs against the selected source, and the change is refused when the query fails. A `source` variable's values are the IDs of your sources. In a `rum` exploration, pick each source as its web events, `<table_name>:web_events`. A funnel reads one source, picked in its `source` variable or in `source_id`. A funnel's `source` variable that picks one source by ID reads the source as `source_id` does. */
   variables?: CreateExplorationRequestVariablesList | undefined;
-  /** ID of the source a funnel reads. Required when creating a funnel, and accepted only then. Other explorations pick their sources in the `source` variable. */
+  /** ID of the source the exploration reads. On create, `source_id` becomes the exploration's `source` variable. Send either `source_id` or a `source` variable, not both. A funnel needs a source in one of them. The variable keeps its name and ID, and the exploration keeps its alerts and other variables. When you also send `variables`, the switched variable joins that list under its name, so `variables` can't also hold a variable with that name or named `source`. */
   sourceId?: string | undefined;
-  /** The events a funnel reads from its source. When `source_type` is left out or the source doesn't have those events, the funnel reads the first of web events, logs and spans that the source has. */
+  /** The data the exploration reads from the `source_id` source. Accepted only with `source_id`. When left out, a funnel reads the first of web events, logs and spans that the source has, and any other chart the first of logs, spans, metrics and web events. A funnel can't read metrics. */
   sourceType?: CreateExplorationRequestSourceType | (string & {}) | undefined;
-  /** The Explore the exploration lives in. Leave it out on create to put the exploration in Telemetry's Explore. A funnel over web events goes in RUM's Explore instead. Changing it moves the exploration to the other Explore. */
+  /** The Explore the exploration lives in. Leave it out on create to put the exploration in Telemetry's Explore. A funnel that reads only web events goes in RUM's Explore instead. Changing it moves the exploration to the other Explore. */
   product?: CreateExplorationRequestProduct | (string & {}) | undefined;
 }
 /** Chart type. A funnel chart can only be switched to a funnel trend chart, which shows the funnel over time, and back. - `line_chart`: Accepts `sql_expression` and `tail_query` queries. - `table_chart`: Accepts `sql_expression` queries. - `bar_chart`: Accepts `sql_expression` and `tail_query` queries. - `number_chart`: Accepts `sql_expression` and `tail_query` queries. - `heatmap_chart`: Accepts `sql_expression` queries. - `anomalies_chart`: Accepts `tail_query` queries. - `pie_chart`: Accepts `sql_expression` queries. - `scatter_chart`: Accepts `sql_expression` queries. - `gauge_chart`: Accepts `sql_expression` and `tail_query` queries. - `tail_chart`: Accepts `tail_query` queries. - `static_text_chart`: Accepts a `static_text` query. - `map_chart`: Accepts `sql_expression` queries. - `text_chart`: Accepts `sql_expression` and `tail_query` queries. - `funnel_chart`: Accepts a `funnel_query` query. - `funnel_trend_chart`: Accepts a `funnel_query` query. - `hierarchy_chart`: Accepts `sql_expression` queries. */
@@ -2505,7 +2538,7 @@ export type ExplorationChartSettingsXAxisAnnotationsItem =
 /** Vertical lines drawn at values on the X axis, each with a label and color. A value is a time or a number, as the X axis reads it. */
 export type ExplorationChartSettingsXAxisAnnotationsList =
   Array<CreateDashboardChartRequestSettingsXAxisAnnotationsItem>;
-/** Display settings for the chart type, such as unit, axes, legend, stacking and decimal places. An update replaces all of them. */
+/** Display settings for the chart type, such as unit, axes, legend, stacking and decimal places. An update changes only the settings it sends and keeps the others. */
 export interface ExplorationChartSettings {
   /** Unit the values are shown in, such as `percent`, `bytes` or `ms`. Table charts use `column_units` instead. */
   unit?: string | undefined;
@@ -2628,7 +2661,7 @@ export interface ExplorationChartSettings {
   /** Vertical lines drawn at values on the X axis, each with a label and color. A value is a time or a number, as the X axis reads it. */
   xAxisAnnotations?: ExplorationChartSettingsXAxisAnnotationsList | undefined;
 }
-/** Chart settings. `chart_type` is required on create. A funnel's `settings` accept `funnel_unit_name`, the word the chart counts in. The chart is always placed at `x: 0, y: 0, w: 12, h: 10`, and its name comes from the exploration's name. Returned without an `id`. */
+/** Chart settings. `chart_type` is required on create. A funnel's `settings` accept `funnel_unit_name`, the word the chart counts in. The chart's name comes from the exploration's name. Returned without an `id`. */
 export interface ExplorationChart {
   /** Chart type. A funnel chart can only be switched to a funnel trend chart, which shows the funnel over time, and back. - `line_chart`: Accepts `sql_expression` and `tail_query` queries. - `table_chart`: Accepts `sql_expression` queries. - `bar_chart`: Accepts `sql_expression` and `tail_query` queries. - `number_chart`: Accepts `sql_expression` and `tail_query` queries. - `heatmap_chart`: Accepts `sql_expression` queries. - `anomalies_chart`: Accepts `tail_query` queries. - `pie_chart`: Accepts `sql_expression` queries. - `scatter_chart`: Accepts `sql_expression` queries. - `gauge_chart`: Accepts `sql_expression` and `tail_query` queries. - `tail_chart`: Accepts `tail_query` queries. - `static_text_chart`: Accepts a `static_text` query. - `map_chart`: Accepts `sql_expression` queries. - `text_chart`: Accepts `sql_expression` and `tail_query` queries. - `funnel_chart`: Accepts a `funnel_query` query. - `funnel_trend_chart`: Accepts a `funnel_query` query. - `hierarchy_chart`: Accepts `sql_expression` queries. */
   chartType?: ExplorationChartChartType | undefined;
@@ -2636,7 +2669,7 @@ export interface ExplorationChart {
   name?: string | undefined;
   /** The chart's description, or `null` when it has none. */
   description?: string | null | undefined;
-  /** Display settings for the chart type, such as unit, axes, legend, stacking and decimal places. An update replaces all of them. */
+  /** Display settings for the chart type, such as unit, axes, legend, stacking and decimal places. An update changes only the settings it sends and keeps the others. */
   settings?: ExplorationChartSettings | undefined;
 }
 /** Query type. A read-only query can't be edited, only replaced with a writable one. Responses can also hold `promql_query`, `promql_v2_query` and `promql_via_llm` for queries made in the web app. - `sql_expression`: A query written in SQL. You can write it through the API. - `tail_query`: The filter of a tail chart. You can write it through the API. - `static_text`: The text of a `static_text_chart`. You can write it through the API. - `pql_expression`: A query written in PQL. Read-only. - `tail_query_builder`: A tail chart's query made in the query builder. Read-only. - `query_builder`: A query made in the query builder. Read-only. - `funnel_query`: A funnel's one query. You can write it through the API. */
@@ -2714,7 +2747,7 @@ export interface ExplorationQueriesItem {
   queryType?: ExplorationQueriesItemQueryType | undefined;
   /** The query's name. */
   name?: string | undefined;
-  /** The SQL the query runs. Present for `sql_expression`, `pql_expression`, `query_builder`, `tail_query_builder` and `funnel_query` queries, and omitted when not set. Read-only except for `sql_expression`. */
+  /** The SQL the query runs. Present for `sql_expression`, `pql_expression`, `query_builder`, `tail_query_builder` and `funnel_query` queries, and omitted when not set. Read-only except for `sql_expression`. The sources it names are returned by source ID and type, such as `{{source:123:logs}}`. */
   sqlQuery?: string | undefined;
   /** The PQL the query is written in. Present only for `pql_expression` queries. */
   pqlQuery?: string | undefined;
@@ -2722,7 +2755,7 @@ export interface ExplorationQueriesItem {
   whereCondition?: string | undefined;
   /** The query's Markdown content. Present only for `static_text` queries, and omitted when not set. */
   staticText?: string | undefined;
-  /** The sources the query reads, either the name of a `source` variable, such as `source`, or `source:` followed by specific sources. Defaults to `source` on create. Omitted when not set. */
+  /** The sources the query reads, as a `source` variable's name such as `source`, or `source:` followed by comma-separated source IDs from [List sources](/docs/logs/api/list-all-existing-sources/), each with the data it reads, such as `source:123:logs` or `source:123:spans`. The answer always names the type. An ID sent without one reads the source's events. Put services in parentheses after the entry, such as `source:123:logs(api)`. An entry whose source was removed is returned as it was saved. An `sql_expression` query reads the source its `FROM` names, such as `{{source:123:exceptions}}`. When its `FROM` reads `{{source}}` and sources are sent here, its SQL is rewritten to read them. Defaults to `source` on create. */
   sourceVariable?: string | undefined;
   /** X-axis blocks of a `query_builder` or `tail_query_builder` query. Read-only. */
   xAxis?: ExplorationQueriesItemXAxisList | undefined;
@@ -2747,7 +2780,7 @@ export interface ExplorationQueriesItem {
 }
 /** The chart's queries, oldest first. Updating an exploration replaces all of its queries. Each query accepts only the keys its `query_type` uses. A `sql_expression` query uses `sql_query` and `source_variable`. A `tail_query` uses `where_condition` and `source_variable`. A `static_text` query uses `static_text`, and a `funnel_query` uses `funnel_query`. A key another type uses, or more than one query on a chart other than `line_chart`, is refused. */
 export type ExplorationQueriesList = Array<ExplorationQueriesItem>;
-/** Variable kind. */
+/** Variable kind. A variable named `source` sent without `variable_type` is a `source` variable. */
 export type ExplorationVariablesItemVariableType =
   | "source"
   | "date"
@@ -2764,7 +2797,7 @@ export type ExplorationVariablesItemVariableType =
 export type ExplorationVariablesItemValuesList = Array<string>;
 /** The variable's default values as strings, or an empty array when it has none. */
 export type ExplorationVariablesItemDefaultValuesList = Array<string>;
-/** Selected sources of a `source` variable. Source IDs in `values` set them. */
+/** Sources picked with their data type, as `<source_id>:<type>` such as `1729445:exceptions`. Source IDs on their own, such as `1729445`, go in `values`. */
 export type ExplorationVariablesItemStructuredValueCanonicalSourceIdsList = Array<string>;
 /** Selected services of a `source` variable. */
 export type ExplorationVariablesItemStructuredValueServiceIdsList = Array<string>;
@@ -2777,7 +2810,7 @@ export type ExplorationVariablesItemStructuredValueFiltersList =
 export interface ExplorationVariablesItemStructuredValue {
   /** Label of the selected value. */
   selectedLabel?: string | undefined;
-  /** Selected sources of a `source` variable. Source IDs in `values` set them. */
+  /** Sources picked with their data type, as `<source_id>:<type>` such as `1729445:exceptions`. Source IDs on their own, such as `1729445`, go in `values`. */
   canonicalSourceIds?: ExplorationVariablesItemStructuredValueCanonicalSourceIdsList | undefined;
   /** Selected services of a `source` variable. */
   serviceIds?: ExplorationVariablesItemStructuredValueServiceIdsList | undefined;
@@ -2794,7 +2827,7 @@ export type ExplorationVariablesItemFiltersList =
 export interface ExplorationVariablesItem {
   /** The variable's name, used as `{{name}}` in queries. */
   name?: string | undefined;
-  /** Variable kind. */
+  /** Variable kind. A variable named `source` sent without `variable_type` is a `source` variable. */
   variableType?: ExplorationVariablesItemVariableType | undefined;
   /** The variable's current values as strings, or an empty array when it has none. For a `source` variable, these are the IDs of the selected sources. */
   values?: ExplorationVariablesItemValuesList | undefined;
@@ -2813,10 +2846,12 @@ export interface ExplorationVariablesItem {
   /** The label of the selected filter of a `select_predefined_sql` variable. When not sent, the first filter is selected. A label that matches none of `filters` is refused. */
   selectedLabel?: string | undefined;
 }
-/** Template variables, which the queries use by name. See [Query variables](/docs/logs/dashboards/variables/). An update replaces all variables, so a variable you leave out is removed, except the built-in `time`, `start_time`, `end_time` and `source` variables, which always exist. For a variable that already exists, any of `default_values`, `sql_definition` and `structured_value` you leave out keeps its value, unless `variable_type` changes, which clears them. `allow_multiple_values` you leave out keeps its value too. A variable sent without `values` gets empty `values`, except a `source` variable, which keeps its sources when you leave out both `values` and `structured_value`. `sql_definition` applies only to `select_with_sql` and `multi_select_with_sql` variables. `allow_multiple_values` is saved only for `select_value` and `select_with_sql` variables. When a variable is saved with empty `values`, a `select_value` variable gets the first of its `default_values`, and a `string`, `number`, `boolean` or `sql_expression` variable gets all of them. A `select_with_sql` variable whose `sql_definition` is new or changed gets the first option its SQL returns. An ISO 8601 date in a `date` or `datetime` variable is saved in `values` as a Unix timestamp in microseconds. A new or changed `sql_definition` or filter `sql` runs against the selected source, and the change is refused when the query fails. A `source` variable's values are the IDs of your sources. In a `rum` exploration, pick each source as its web events, `<table_name>:web_events`. A funnel can't have variables, and its source is set in `source_id`. */
+/** Template variables, which the queries use by name. See [Query variables](/docs/logs/dashboards/variables/). An update replaces all variables, so a variable you leave out is removed, except the built-in `time`, `start_time`, `end_time` and `source` variables, which always exist. For a variable that already exists, any of `default_values`, `sql_definition` and `structured_value` you leave out keeps its value, unless `variable_type` changes, which clears them. `allow_multiple_values` you leave out keeps its value too. A variable sent without `values` gets empty `values`, except a `source` variable, which keeps its sources when you leave out both `values` and `structured_value`. `sql_definition` applies only to `select_with_sql` variables. `allow_multiple_values` is saved only for `select_value` and `select_with_sql` variables. A `select_with_sql` variable whose `sql_definition` is new or changed gets the first option its SQL returns. An ISO 8601 date in a `date` or `datetime` variable is saved in `values` as a Unix timestamp in microseconds. A new or changed `sql_definition` or filter `sql` runs against the selected source, and the change is refused when the query fails. A `source` variable's values are the IDs of your sources. In a `rum` exploration, pick each source as its web events, `<table_name>:web_events`. A funnel reads one source, picked in its `source` variable or in `source_id`. A funnel's `source` variable that picks one source by ID reads the source as `source_id` does. */
 export type ExplorationVariablesList = Array<ExplorationVariablesItem>;
-/** The Explore the exploration lives in. Leave it out on create to put the exploration in Telemetry's Explore. A funnel over web events goes in RUM's Explore instead. Changing it moves the exploration to the other Explore. */
+/** The Explore the exploration lives in. Leave it out on create to put the exploration in Telemetry's Explore. A funnel that reads only web events goes in RUM's Explore instead. Changing it moves the exploration to the other Explore. */
 export type ExplorationProduct = "telemetry" | "rum";
+/** The names of the sources the exploration reads. Returned by the list only. */
+export type ExplorationSourceNamesList = Array<string>;
 export interface Exploration {
   /** The exploration's id. */
   id: string;
@@ -2828,14 +2863,16 @@ export interface Exploration {
   dateRangeTo?: string | undefined;
   /** Group this exploration belongs to. */
   explorationGroupId?: string | null | undefined;
-  /** Chart settings. `chart_type` is required on create. A funnel's `settings` accept `funnel_unit_name`, the word the chart counts in. The chart is always placed at `x: 0, y: 0, w: 12, h: 10`, and its name comes from the exploration's name. Returned without an `id`. */
+  /** Chart settings. `chart_type` is required on create. A funnel's `settings` accept `funnel_unit_name`, the word the chart counts in. The chart's name comes from the exploration's name. Returned without an `id`. */
   chart?: ExplorationChart | undefined;
   /** The chart's queries, oldest first. Updating an exploration replaces all of its queries. Each query accepts only the keys its `query_type` uses. A `sql_expression` query uses `sql_query` and `source_variable`. A `tail_query` uses `where_condition` and `source_variable`. A `static_text` query uses `static_text`, and a `funnel_query` uses `funnel_query`. A key another type uses, or more than one query on a chart other than `line_chart`, is refused. */
   queries?: ExplorationQueriesList | undefined;
-  /** Template variables, which the queries use by name. See [Query variables](/docs/logs/dashboards/variables/). An update replaces all variables, so a variable you leave out is removed, except the built-in `time`, `start_time`, `end_time` and `source` variables, which always exist. For a variable that already exists, any of `default_values`, `sql_definition` and `structured_value` you leave out keeps its value, unless `variable_type` changes, which clears them. `allow_multiple_values` you leave out keeps its value too. A variable sent without `values` gets empty `values`, except a `source` variable, which keeps its sources when you leave out both `values` and `structured_value`. `sql_definition` applies only to `select_with_sql` and `multi_select_with_sql` variables. `allow_multiple_values` is saved only for `select_value` and `select_with_sql` variables. When a variable is saved with empty `values`, a `select_value` variable gets the first of its `default_values`, and a `string`, `number`, `boolean` or `sql_expression` variable gets all of them. A `select_with_sql` variable whose `sql_definition` is new or changed gets the first option its SQL returns. An ISO 8601 date in a `date` or `datetime` variable is saved in `values` as a Unix timestamp in microseconds. A new or changed `sql_definition` or filter `sql` runs against the selected source, and the change is refused when the query fails. A `source` variable's values are the IDs of your sources. In a `rum` exploration, pick each source as its web events, `<table_name>:web_events`. A funnel can't have variables, and its source is set in `source_id`. */
+  /** Template variables, which the queries use by name. See [Query variables](/docs/logs/dashboards/variables/). An update replaces all variables, so a variable you leave out is removed, except the built-in `time`, `start_time`, `end_time` and `source` variables, which always exist. For a variable that already exists, any of `default_values`, `sql_definition` and `structured_value` you leave out keeps its value, unless `variable_type` changes, which clears them. `allow_multiple_values` you leave out keeps its value too. A variable sent without `values` gets empty `values`, except a `source` variable, which keeps its sources when you leave out both `values` and `structured_value`. `sql_definition` applies only to `select_with_sql` variables. `allow_multiple_values` is saved only for `select_value` and `select_with_sql` variables. A `select_with_sql` variable whose `sql_definition` is new or changed gets the first option its SQL returns. An ISO 8601 date in a `date` or `datetime` variable is saved in `values` as a Unix timestamp in microseconds. A new or changed `sql_definition` or filter `sql` runs against the selected source, and the change is refused when the query fails. A `source` variable's values are the IDs of your sources. In a `rum` exploration, pick each source as its web events, `<table_name>:web_events`. A funnel reads one source, picked in its `source` variable or in `source_id`. A funnel's `source` variable that picks one source by ID reads the source as `source_id` does. */
   variables?: ExplorationVariablesList | undefined;
-  /** The Explore the exploration lives in. Leave it out on create to put the exploration in Telemetry's Explore. A funnel over web events goes in RUM's Explore instead. Changing it moves the exploration to the other Explore. */
+  /** The Explore the exploration lives in. Leave it out on create to put the exploration in Telemetry's Explore. A funnel that reads only web events goes in RUM's Explore instead. Changing it moves the exploration to the other Explore. */
   product?: ExplorationProduct | undefined;
+  /** The names of the sources the exploration reads. Returned by the list only. */
+  sourceNames?: ExplorationSourceNamesList | undefined;
   /** When the exploration was created. */
   createdAt?: string | undefined;
   /** When the exploration was last updated. */
@@ -2882,7 +2919,7 @@ export type CreateExtractedMetricRequestAggregationsList = Array<string>;
 export type CreateExtractedMetricRequestBuildType = "new_data" | "historical_logs";
 export interface CreateExtractedMetricRequest {
   sourceId: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** Metric or label name. */
   name: string;
@@ -2998,14 +3035,14 @@ export type CreateOnChartAlertRequestOnMissingData =
 /** Which direction of anomaly fires the alert, for `anomaly_rrcf` alerts only. Left out of the response on threshold and relative alerts. */
 export type CreateOnChartAlertRequestAnomalyTrigger = "any" | "higher" | "lower";
 export type CreateOnChartAlertRequestMetadataValueList = Array<string>;
-/** Custom incident metadata, where each key you choose holds a list of strings. A single string is accepted too and saved as a one-item list. The metadata is added to the alert's incidents. An update replaces all the metadata. An empty object clears the metadata, which then reads back as `null`. */
+/** Custom incident metadata, where each key you choose holds a list of strings. The metadata is added to the alert's incidents. An update replaces all the metadata. An empty object clears the metadata, which then reads back as `null`. */
 export type CreateOnChartAlertRequestMetadataMap = {
   [key: string]: CreateOnChartAlertRequestMetadataValueList | undefined;
 };
 export interface CreateOnChartAlertRequest {
   dashboardId: string;
   chartId: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** Alert name. Until you rename the alert, its name follows the chart's name. */
   name: string;
@@ -3019,21 +3056,21 @@ export interface CreateOnChartAlertRequest {
   stringValue?: string | null | undefined;
   /** Whether the alert is paused. Send it as a JSON boolean, because the string `"true"` is ignored. */
   paused?: boolean | undefined;
-  /** The time window of data each check looks at, in seconds. Defaults to `aggregation_interval`, then `check_period`, then 60. */
+  /** The time window of data each check looks at, in seconds. Defaults to `aggregation_interval`, then `check_period`, then 60. An update that sends only `query_period` lowers a longer `aggregation_interval` to match. */
   queryPeriod?: number | null | undefined;
   /** How long the condition must hold before an incident starts, in seconds, from `0` to `86400`. `0` starts it at once. */
   confirmationPeriod?: number | undefined;
   /** Seconds the value must stay recovered before the incident resolves on its own, or `null` to never resolve it automatically. */
   recoveryPeriod?: number | null | undefined;
-  /** The size of the buckets the data is aggregated into before each bucket is evaluated, in seconds. Defaults to `query_period`, then `check_period`, then 60. */
+  /** The size of the buckets the data is aggregated into before each bucket is evaluated, in seconds. Defaults to `query_period`, then `check_period`, then 60. Can't be longer than `query_period`. Tail and table charts and `anomaly_rrcf` alerts accept any `aggregation_interval`. An update that sends only `aggregation_interval` raises a shorter `query_period` to match. */
   aggregationInterval?: number | null | undefined;
-  /** How often the alert is checked, in seconds. Not returned for `anomaly_rrcf` alerts. An update that sends `check_period` without `query_period` or `aggregation_interval` sets both of them to the same value. Required when creating a threshold or relative alert. */
+  /** How often the alert is checked, in seconds. Not returned for `anomaly_rrcf` alerts. A create that leaves it out checks every `aggregation_interval`, or on a tail chart at an interval that grows with `query_period`. */
   checkPeriod?: number | null | undefined;
   /** The series the alert is limited to. An empty list means every series. Can't be combined with `series_names_except`. Setting either one replaces both. */
   seriesNames?: CreateOnChartAlertRequestSeriesNamesList | undefined;
   /** The series the alert ignores while it watches every other series. Can't be combined with `series_names`, so it's empty when `series_names` is used. Setting either one replaces both. */
   seriesNamesExcept?: CreateOnChartAlertRequestSeriesNamesExceptList | undefined;
-  /** The sources the alert runs on, as `source:` followed by comma-separated source table names, or `null` when none is set. With the `source_variable` and `platforms_single_source` modes, the value must start with `source:`. */
+  /** The sources the alert runs on, as `source:` followed by comma-separated source IDs from [List sources](/docs/logs/api/list-all-existing-sources/), each with the data it reads, such as `source:123:logs` or `source:123:spans`, or `null` when none is set. The answer always names the type. Put services in parentheses after the entry, such as `source:123:logs(api)`. An entry whose source was removed is returned as it was saved. With the `source_variable` and `platforms_single_source` modes, the value must start with `source:`. - On a dashboard chart: An ID sent without a type reads the source's metrics, or on a `tail_chart` its events. - On an exploration: An ID sent without a type reads the source's events. */
   sourceVariable?: string | null | undefined;
   /** How the alert picks its sources. */
   sourceMode?: CreateOnChartAlertRequestSourceMode | (string & {}) | undefined;
@@ -3071,7 +3108,7 @@ export interface CreateOnChartAlertRequest {
   push?: boolean | undefined;
   /** Trigger critical push alerts that bypass silent mode. Left out of responses when the alert routes to an escalation policy. Sending `true` is refused on a plan without critical alerts, unless the alert already has them on. */
   criticalAlert?: boolean | undefined;
-  /** Custom incident metadata, where each key you choose holds a list of strings. A single string is accepted too and saved as a one-item list. The metadata is added to the alert's incidents. An update replaces all the metadata. An empty object clears the metadata, which then reads back as `null`. */
+  /** Custom incident metadata, where each key you choose holds a list of strings. The metadata is added to the alert's incidents. An update replaces all the metadata. An empty object clears the metadata, which then reads back as `null`. */
   metadata?: CreateOnChartAlertRequestMetadataMap | null | undefined;
 }
 /** Alert type. An update can change it. */
@@ -3151,13 +3188,13 @@ export type CreateOnExplorationAlertRequestOnMissingData =
 /** Which direction of anomaly fires the alert, for `anomaly_rrcf` alerts only. Left out of the response on threshold and relative alerts. */
 export type CreateOnExplorationAlertRequestAnomalyTrigger = "any" | "higher" | "lower";
 export type CreateOnExplorationAlertRequestMetadataValueList = Array<string>;
-/** Custom incident metadata, where each key you choose holds a list of strings. A single string is accepted too and saved as a one-item list. The metadata is added to the alert's incidents. An update replaces all the metadata. An empty object clears the metadata, which then reads back as `null`. */
+/** Custom incident metadata, where each key you choose holds a list of strings. The metadata is added to the alert's incidents. An update replaces all the metadata. An empty object clears the metadata, which then reads back as `null`. */
 export type CreateOnExplorationAlertRequestMetadataMap = {
   [key: string]: CreateOnExplorationAlertRequestMetadataValueList | undefined;
 };
 export interface CreateOnExplorationAlertRequest {
   explorationId: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** Alert name. Until you rename the alert, its name follows the chart's name. */
   name: string;
@@ -3171,21 +3208,21 @@ export interface CreateOnExplorationAlertRequest {
   stringValue?: string | null | undefined;
   /** Whether the alert is paused. Send it as a JSON boolean, because the string `"true"` is ignored. */
   paused?: boolean | undefined;
-  /** The time window of data each check looks at, in seconds. Defaults to `aggregation_interval`, then `check_period`, then 60. */
+  /** The time window of data each check looks at, in seconds. Defaults to `aggregation_interval`, then `check_period`, then 60. An update that sends only `query_period` lowers a longer `aggregation_interval` to match. */
   queryPeriod?: number | null | undefined;
   /** How long the condition must hold before an incident starts, in seconds, from `0` to `86400`. `0` starts it at once. */
   confirmationPeriod?: number | undefined;
   /** Seconds the value must stay recovered before the incident resolves on its own, or `null` to never resolve it automatically. */
   recoveryPeriod?: number | null | undefined;
-  /** The size of the buckets the data is aggregated into before each bucket is evaluated, in seconds. Defaults to `query_period`, then `check_period`, then 60. */
+  /** The size of the buckets the data is aggregated into before each bucket is evaluated, in seconds. Defaults to `query_period`, then `check_period`, then 60. Can't be longer than `query_period`. Tail and table charts and `anomaly_rrcf` alerts accept any `aggregation_interval`. An update that sends only `aggregation_interval` raises a shorter `query_period` to match. */
   aggregationInterval?: number | null | undefined;
-  /** How often the alert is checked, in seconds. Not returned for `anomaly_rrcf` alerts. An update that sends `check_period` without `query_period` or `aggregation_interval` sets both of them to the same value. Required when creating a threshold or relative alert. */
+  /** How often the alert is checked, in seconds. Not returned for `anomaly_rrcf` alerts. A create that leaves it out checks every `aggregation_interval`, or on a tail chart at an interval that grows with `query_period`. */
   checkPeriod?: number | null | undefined;
   /** The series the alert is limited to. An empty list means every series. Can't be combined with `series_names_except`. Setting either one replaces both. */
   seriesNames?: CreateOnExplorationAlertRequestSeriesNamesList | undefined;
   /** The series the alert ignores while it watches every other series. Can't be combined with `series_names`, so it's empty when `series_names` is used. Setting either one replaces both. */
   seriesNamesExcept?: CreateOnExplorationAlertRequestSeriesNamesExceptList | undefined;
-  /** The sources the alert runs on, as `source:` followed by comma-separated source table names, or `null` when none is set. With the `source_variable` and `platforms_single_source` modes, the value must start with `source:`. */
+  /** The sources the alert runs on, as `source:` followed by comma-separated source IDs from [List sources](/docs/logs/api/list-all-existing-sources/), each with the data it reads, such as `source:123:logs` or `source:123:spans`, or `null` when none is set. The answer always names the type. Put services in parentheses after the entry, such as `source:123:logs(api)`. An entry whose source was removed is returned as it was saved. With the `source_variable` and `platforms_single_source` modes, the value must start with `source:`. - On a dashboard chart: An ID sent without a type reads the source's metrics, or on a `tail_chart` its events. - On an exploration: An ID sent without a type reads the source's events. */
   sourceVariable?: string | null | undefined;
   /** How the alert picks its sources. */
   sourceMode?: CreateOnExplorationAlertRequestSourceMode | (string & {}) | undefined;
@@ -3223,7 +3260,7 @@ export interface CreateOnExplorationAlertRequest {
   push?: boolean | undefined;
   /** Trigger critical push alerts that bypass silent mode. Left out of responses when the alert routes to an escalation policy. Sending `true` is refused on a plan without critical alerts, unless the alert already has them on. */
   criticalAlert?: boolean | undefined;
-  /** Custom incident metadata, where each key you choose holds a list of strings. A single string is accepted too and saved as a one-item list. The metadata is added to the alert's incidents. An update replaces all the metadata. An empty object clears the metadata, which then reads back as `null`. */
+  /** Custom incident metadata, where each key you choose holds a list of strings. The metadata is added to the alert's incidents. An update replaces all the metadata. An empty object clears the metadata, which then reads back as `null`. */
   metadata?: CreateOnExplorationAlertRequestMetadataMap | null | undefined;
 }
 /** The platform the source ingests from. For a collector, use [Create a collector](/docs/logs/api/create-a-collector/), which creates its own source. Can't be changed after the source is created. */
@@ -3323,7 +3360,7 @@ export interface CreateSourceRequest {
   name: string;
   /** The platform the source ingests from. For a collector, use [Create a collector](/docs/logs/api/create-a-collector/), which creates its own source. Can't be changed after the source is created. */
   platform: CreateSourceRequestPlatform | (string & {});
-  /** The data region, `europe`, `us`, `singapore` or a dedicated cluster's name from [List data regions](/docs/logs/api/data-regions/). Can't be changed after the source is created. Defaults to the organization's default data region. */
+  /** The data region, `europe`, `us`, `singapore` or a dedicated cluster's name from [List data regions](/docs/logs/api/data-regions/). Can't be changed after the source is created. Defaults to the organization's default data region. A DigitalOcean source must be in the EU, so leave `data_region` out or set it to `europe`. */
   dataRegion?: string | undefined;
   /** Source group this source belongs to, or `null` when it's in no group. Get the IDs via [List source groups](/docs/logs/api/list-all-existing-source-groups/). */
   sourceGroupId?: string | null | undefined;
@@ -3399,7 +3436,7 @@ export type SourceServiceFieldsItem = CollectorServiceFieldsItem;
 export type SourceServiceFieldsList = Array<CollectorServiceFieldsItem>;
 /** Kinds of data the source holds, such as `logs`, `spans`, `metrics`, `exceptions` or `web_events`, sorted by name. */
 export type SourceSourceTypesList = Array<string>;
-/** The collection with the last 30 minutes of data, keyed by the kind of data, such as `logs` or `metrics`. */
+/** The collection with the most recent data, keyed by the kind of data, such as `logs` or `metrics`. */
 export type SourceQueryCollectionsRecentMap = { [key: string]: string | undefined };
 /** ClickHouse names to query the source's data by. A connected source's data is in its parent's collections, and `app_filter` and `metrics_app_filter` keep only its own rows. */
 export interface SourceQueryCollections {
@@ -3407,7 +3444,7 @@ export interface SourceQueryCollections {
   database?: string | undefined;
   /** The physical table, as `database.table`. */
   table?: string | undefined;
-  /** The collection with the last 30 minutes of data, keyed by the kind of data, such as `logs` or `metrics`. */
+  /** The collection with the most recent data, keyed by the kind of data, such as `logs` or `metrics`. */
   recent?: SourceQueryCollectionsRecentMap | undefined;
   /** The collection that holds older rows of every type. */
   s3?: string | undefined;
@@ -3469,16 +3506,20 @@ export interface Source {
   serviceFields?: SourceServiceFieldsList | undefined;
   /** Kinds of data the source holds, such as `logs`, `spans`, `metrics`, `exceptions` or `web_events`, sorted by name. */
   sourceTypes?: SourceSourceTypesList | undefined;
+  /** The ID of the collector this source belongs to, or `null`. Get and change a collector's settings with [Get a collector](/docs/logs/api/get-a-single-collector/) and [Update a collector](/docs/logs/api/update-a-collector/). */
+  collectorId?: string | null | undefined;
   /** The source whose table this source shares, when it's connected to one. `query_collections` then names that source's collections. `null` otherwise. */
   parentSourceId?: string | null | undefined;
   /** ClickHouse names to query the source's data by. A connected source's data is in its parent's collections, and `app_filter` and `metrics_app_filter` keep only its own rows. */
   queryCollections?: SourceQueryCollections | undefined;
-  /** The last day the source received data, in UTC, such as `2026-06-11`. `null` when the source received no data in the last 30 days. The date can be up to about 15 minutes behind. */
+  /** The last day the source received data, in UTC, such as `2026-06-11`. `null` when the source received no data in the last 30 days. To check that new data arrived, count the source's events from the last 5 minutes with [Run a query](/docs/logs/api/query/). */
   lastDataOn?: string | null | undefined;
   /** Ingestion token. Returned in every response. */
   token?: string | Redacted.Redacted<string> | undefined;
   /** The name you query the source's data by, such as `prometheus`. */
   tableName?: string | undefined;
+  /** Link to the installation guide for the source's platform, with the steps to send it data. `null` for a platform without a guide. */
+  installationGuideUrl?: string | null | undefined;
   /** Host to send data to. `null` for the `prometheus_scrape` and `cloudflare_prometheus_exporter` platforms, whose data Better Stack scrapes. */
   ingestingHost?: string | null | undefined;
   /** When the source was created. */
@@ -3522,33 +3563,10 @@ export interface DashboardsDashboardGroupRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
-export interface DashboardsDashboardGroupResponseDataItem {
-  /** The dashboard's id. */
-  id: string;
-  /** Dashboard name. */
-  name?: string | undefined;
-  /** Group this dashboard belongs to. */
-  dashboardGroupId?: number | null | undefined;
-  /** How often the dashboard refreshes its charts, in seconds. `0` turns automatic refresh off. */
-  refreshInterval?: number | undefined;
-  /** Default range start, for example now-3h. */
-  dateRangeFrom?: string | undefined;
-  /** Default range end, for example now. */
-  dateRangeTo?: string | undefined;
-  /** When the dashboard was created. */
-  createdAt?: string | undefined;
-  /** When the dashboard was last updated. */
-  updatedAt?: string | undefined;
-  /** Team that owns the dashboard, such as `t123`. */
-  teamId?: number | undefined;
-  /** Name of the team that owns the dashboard. */
-  teamName?: string | undefined;
-}
-export type DashboardsDashboardGroupResponseDataList =
-  Array<DashboardsDashboardGroupResponseDataItem>;
+export type DashboardListDataList = Array<Dashboard>;
 /** Pick a page with the `page` and `per_page` query parameters. The response has a `pagination` object with links to the other pages. */
 export interface PaginationPageNumber {
   first?: string | undefined;
@@ -3558,13 +3576,13 @@ export interface PaginationPageNumber {
   /** How many results the whole list holds, across every page. */
   totalCount?: number | undefined;
 }
-export interface DashboardsDashboardGroupResponse {
-  data: DashboardsDashboardGroupResponseDataList;
+export interface DashboardList {
+  data: DashboardListDataList;
   pagination?: PaginationPageNumber | undefined;
 }
 export interface DatabasesCollectorRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 /** The kind of Kubernetes object the annotation is on, or `null` for an object of another kind. */
@@ -3669,7 +3687,7 @@ export interface DatabasesCollectorResponse {
 }
 export interface DeleteAlertRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface DeleteAlertResponse {}
@@ -3677,39 +3695,39 @@ export interface DeleteAwsLogGroupSubscriptionRequest {
   /** The ID of the `aws` source. Get it via [List sources](/docs/logs/api/list-all-existing-sources/). */
   sourceId: string;
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface DeleteAwsLogGroupSubscriptionResponse {}
 export interface DeleteCollectorRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface DeleteCollectorResponse {}
 export interface DeleteCollectorTargetRequest {
   collectorId: string;
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface DeleteCollectorTargetResponse {}
 export interface DeleteConnectionRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface DeleteConnectionResponse {}
 export interface DeleteDashboardRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface DeleteDashboardResponse {}
 export interface DeleteDashboardChartRequest {
   dashboardId: string;
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface DeleteDashboardChartResponse {}
@@ -3719,32 +3737,32 @@ export interface DeleteDashboardChartCommentRequest {
   /** Chart the comment is on. Get the IDs via [List charts](/docs/logs/api/charts/list/). */
   chartId: string;
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface DeleteDashboardChartCommentResponse {}
 export interface DeleteDashboardGroupRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface DeleteDashboardGroupResponse {}
 export interface DeleteDashboardSectionRequest {
   dashboardId: string;
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface DeleteDashboardSectionResponse {}
 export interface DeleteExplorationRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface DeleteExplorationResponse {}
 export interface DeleteExplorationGroupRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface DeleteExplorationGroupResponse {}
@@ -3754,7 +3772,7 @@ export interface DeleteExtractedMetricRequest {
   id: string;
   /** Whether removing this rule also rebuilds the stored metrics. Defaults to `new_data`. */
   buildType?: DeleteExtractedMetricRequestBuildType | (string & {}) | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface DeleteExtractedMetricResponse {}
@@ -3762,14 +3780,14 @@ export interface DeleteOnChartAlertRequest {
   dashboardId: string;
   chartId: string;
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface DeleteOnChartAlertResponse {}
 export interface DeleteOnExplorationAlertRequest {
   explorationId: string;
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface DeleteOnExplorationAlertResponse {}
@@ -3777,13 +3795,13 @@ export interface DeleteSourceRequest {
   id: string;
   /** Set to `true` to delete a source that has received data, with all of its data. Without it, deleting such a source is refused. Defaults to `false`. */
   force?: boolean | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface DeleteSourceResponse {}
 export interface DeleteSourceGroupRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface DeleteSourceGroupResponse {}
@@ -3795,36 +3813,17 @@ export interface ExplorationsExplorationGroupRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
-export interface ExplorationsExplorationGroupResponseDataItem {
-  /** The exploration's id. */
-  id: string;
-  /** Exploration name. Until you name the exploration, a name generated from its query is returned. The chart is named after the exploration, so you never send a chart name. */
-  name?: string | undefined;
-  /** Start of the default date range, such as `now-3h`. A funnel's range starts at `now-7d` by default. Once set, it can't be cleared. */
-  dateRangeFrom?: string | undefined;
-  /** End of the default date range, such as `now`. Once set, it can't be cleared. */
-  dateRangeTo?: string | undefined;
-  /** Group this exploration belongs to. */
-  explorationGroupId?: number | null | undefined;
-  /** When the exploration was created. */
-  createdAt?: string | undefined;
-  /** When the exploration was last updated. */
-  updatedAt?: string | undefined;
-  /** Name of the team that owns the exploration. */
-  teamName?: string | undefined;
-}
-export type ExplorationsExplorationGroupResponseDataList =
-  Array<ExplorationsExplorationGroupResponseDataItem>;
-export interface ExplorationsExplorationGroupResponse {
-  data: ExplorationsExplorationGroupResponseDataList;
+export type ExplorationListDataList = Array<Exploration>;
+export interface ExplorationList {
+  data: ExplorationListDataList;
   pagination?: PaginationPageNumber | undefined;
 }
 export interface ExportDashboardRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 /** The kind of preset. - `implicit`: Holds the dashboard's own variables. - `explicit`: A preset whose variables the team shares. */
@@ -3846,10 +3845,34 @@ export type ExportDashboardResponseDataPresetPresetVariablesItemVariableType =
 export type ExportDashboardResponseDataPresetPresetVariablesItemValuesList = Array<string>;
 /** The variable's default values as strings. */
 export type ExportDashboardResponseDataPresetPresetVariablesItemDefaultValuesList = Array<string>;
-/** The variable's other settings as a JSON object, such as the sources a `source` variable selects in `sourceIds` and `canonicalSourceIds`, its services in `serviceIds`, or the saved filters of a `select_predefined_sql` variable. `null` when not set. */
-export type ExportDashboardResponseDataPresetPresetVariablesItemStructuredValueMap = {
-  [key: string]: unknown | undefined;
-};
+/** Sources picked with their data type, as `<source_id>:<type>` such as `1729445:exceptions`. An import also accepts a source's table name, as `<table>:<type>` such as `t123456_acme_production:logs`, and a source of another team with that team first, such as `t654321.acme_staging:logs`. */
+export type ExportDashboardResponseDataPresetPresetVariablesItemStructuredValueCanonicalSourceIdsList =
+  Array<string>;
+/** Selected services of a source variable. */
+export type ExportDashboardResponseDataPresetPresetVariablesItemStructuredValueServiceIdsList =
+  Array<string>;
+export type ExportDashboardResponseDataPresetPresetVariablesItemStructuredValueFiltersItem =
+  CreateDashboardRequestVariablesItemStructuredValueFiltersItem;
+/** Saved filters, each a label and the SQL that lists its values. */
+export type ExportDashboardResponseDataPresetPresetVariablesItemStructuredValueFiltersList =
+  Array<CreateDashboardRequestVariablesItemStructuredValueFiltersItem>;
+/** The variable's other settings, such as the selected sources of a `source` variable in `canonicalSourceIds` and its services in `serviceIds`, or the saved filters of a `select_predefined_sql` variable. `null` when not set. */
+export interface ExportDashboardResponseDataPresetPresetVariablesItemStructuredValue {
+  /** Label of the selected value. */
+  selectedLabel?: string | undefined;
+  /** Sources picked with their data type, as `<source_id>:<type>` such as `1729445:exceptions`. An import also accepts a source's table name, as `<table>:<type>` such as `t123456_acme_production:logs`, and a source of another team with that team first, such as `t654321.acme_staging:logs`. */
+  canonicalSourceIds?:
+    | ExportDashboardResponseDataPresetPresetVariablesItemStructuredValueCanonicalSourceIdsList
+    | undefined;
+  /** Selected services of a source variable. */
+  serviceIds?:
+    | ExportDashboardResponseDataPresetPresetVariablesItemStructuredValueServiceIdsList
+    | undefined;
+  /** Saved filters, each a label and the SQL that lists its values. */
+  filters?:
+    | ExportDashboardResponseDataPresetPresetVariablesItemStructuredValueFiltersList
+    | undefined;
+}
 export interface ExportDashboardResponseDataPresetPresetVariablesItem {
   /** The variable's name, used as `{{name}}` in queries. */
   name?: string | undefined;
@@ -3862,11 +3885,11 @@ export interface ExportDashboardResponseDataPresetPresetVariablesItem {
     | ExportDashboardResponseDataPresetPresetVariablesItemDefaultValuesList
     | null
     | undefined;
-  /** The SQL query that lists the options of a `select_with_sql` or `multi_select_with_sql` variable, or `null` when not set. */
+  /** The SQL query that lists the options of a `select_with_sql` variable, or `null` when not set. */
   sqlDefinition?: string | null | undefined;
-  /** The variable's other settings as a JSON object, such as the sources a `source` variable selects in `sourceIds` and `canonicalSourceIds`, its services in `serviceIds`, or the saved filters of a `select_predefined_sql` variable. `null` when not set. */
+  /** The variable's other settings, such as the selected sources of a `source` variable in `canonicalSourceIds` and its services in `serviceIds`, or the saved filters of a `select_predefined_sql` variable. `null` when not set. */
   structuredValue?:
-    | ExportDashboardResponseDataPresetPresetVariablesItemStructuredValueMap
+    | ExportDashboardResponseDataPresetPresetVariablesItemStructuredValue
     | null
     | undefined;
   /** Whether a `select_value` or `select_with_sql` variable accepts more than one value at a time. */
@@ -3878,7 +3901,7 @@ export type ExportDashboardResponseDataPresetPresetVariablesList =
 /** The variables the dashboard's charts use, with the preset that holds them. */
 export interface ExportDashboardResponseDataPreset {
   /** The preset's ID. */
-  id?: number | undefined;
+  id?: string | undefined;
   /** The preset's name. An `explicit` preset always has one, and an `implicit` preset can be `null`. */
   name?: string | null | undefined;
   /** The kind of preset. - `implicit`: Holds the dashboard's own variables. - `explicit`: A preset whose variables the team shares. */
@@ -3904,10 +3927,184 @@ export type ExportDashboardResponseDataChartsItemChartType =
   | "funnel_chart"
   | "funnel_trend_chart"
   | "hierarchy_chart";
-/** The chart's display settings, with the keys [Get dashboard chart](/docs/logs/api/charts/get/) returns in `settings`, except `filtered_releases`. */
-export type ExportDashboardResponseDataChartsItemSettingsMap = {
-  [key: string]: unknown | undefined;
+/** Result columns that hold the values to chart. */
+export type ExportDashboardResponseDataChartsItemSettingsValueColumnsList = Array<string>;
+/** Up to two columns a hierarchy chart groups its hexagons by. */
+export type ExportDashboardResponseDataChartsItemSettingsGroupByColumnsList = Array<string>;
+/** Color of each series, keyed by its `series_name`, as a hex color such as `#22c55e`. */
+export type ExportDashboardResponseDataChartsItemSettingsSeriesColorsMap = {
+  [key: string]: string | undefined;
 };
+/** Order the series are shown in, by name. */
+export type ExportDashboardResponseDataChartsItemSettingsSeriesOrderList = Array<string>;
+export type ExportDashboardResponseDataChartsItemSettingsColumnUnitsValue =
+  CreateDashboardChartRequestSettingsColumnUnitsValue;
+/** Unit of each table column, by column name. */
+export type ExportDashboardResponseDataChartsItemSettingsColumnUnitsMap = {
+  [key: string]: CreateDashboardChartRequestSettingsColumnUnitsValue | undefined;
+};
+/** Table columns holding ratios from 0 to 1, shown with a bar. */
+export type ExportDashboardResponseDataChartsItemSettingsPercentageHighlightColumnsList =
+  Array<string>;
+export type ExportDashboardResponseDataChartsItemSettingsValueCategoriesValue =
+  CreateDashboardChartRequestSettingsValueCategoriesValue;
+/** Label and color of each cell value of a categorized heatmap. */
+export type ExportDashboardResponseDataChartsItemSettingsValueCategoriesMap = {
+  [key: string]: CreateDashboardChartRequestSettingsValueCategoriesValue | undefined;
+};
+/** Width of each table column, by column name, as the chart editor saves it. */
+export type ExportDashboardResponseDataChartsItemSettingsColumnWidthsMap = {
+  [key: string]: number | undefined;
+};
+/** Colors the chart picked for its series, keyed by `series_name`. */
+export type ExportDashboardResponseDataChartsItemSettingsGuessedSeriesColorsMap = {
+  [key: string]: string | undefined;
+};
+/** Live tail row format of each source, by source ID. */
+export type ExportDashboardResponseDataChartsItemSettingsRowTemplatesMap = {
+  [key: string]: string | undefined;
+};
+/** Series the chart shows, by name. */
+export type ExportDashboardResponseDataChartsItemSettingsFilteredSeriesList = Array<string>;
+/** Releases the chart shows. */
+export type ExportDashboardResponseDataChartsItemSettingsFilteredReleasesList = Array<string>;
+export type ExportDashboardResponseDataChartsItemSettingsYAxisAnnotationsItem =
+  CreateDashboardChartRequestSettingsYAxisAnnotationsItem;
+/** Horizontal lines drawn at values on the Y axis, each with a label and color. */
+export type ExportDashboardResponseDataChartsItemSettingsYAxisAnnotationsList =
+  Array<CreateDashboardChartRequestSettingsYAxisAnnotationsItem>;
+export type ExportDashboardResponseDataChartsItemSettingsXAxisAnnotationsItem =
+  CreateDashboardChartRequestSettingsXAxisAnnotationsItem;
+/** Vertical lines drawn at values on the X axis, each with a label and color. A value is a time or a number, as the X axis reads it. */
+export type ExportDashboardResponseDataChartsItemSettingsXAxisAnnotationsList =
+  Array<CreateDashboardChartRequestSettingsXAxisAnnotationsItem>;
+/** The chart's display settings, with the keys [Get dashboard chart](/docs/logs/api/charts/get/) returns in `settings`, except `filtered_releases`. */
+export interface ExportDashboardResponseDataChartsItemSettings {
+  /** Unit the values are shown in, such as `percent`, `bytes` or `ms`. Table charts use `column_units` instead. */
+  unit?: string | undefined;
+  /** Whether `unit` is your own suffix, shown after the value as written and never scaled. */
+  customUnit?: boolean | undefined;
+  /** Number of decimal places shown. */
+  decimalPlaces?: number | undefined;
+  /** Column on the X axis, `time` by default. For a category bar chart it's the grouping column. */
+  timeColumn?: string | undefined;
+  /** How the X axis is read. Usually `time`, `value` or `category`. */
+  xAxisType?: string | undefined;
+  /** How the Y axis of a scatter chart is read. Usually `value` or `category`. */
+  yAxisType?: string | undefined;
+  /** Column that splits the data into series. On a heatmap it's the Y axis column. */
+  seriesColumn?: string | undefined;
+  /** Result columns that hold the values to chart. */
+  valueColumns?: ExportDashboardResponseDataChartsItemSettingsValueColumnsList | undefined;
+  /** Column that sets each point's size on a scatter chart. */
+  pointSizeColumn?: string | undefined;
+  /** Column holding the location on a map chart. */
+  locationColumn?: string | undefined;
+  /** What a map chart's tooltip names, either the closest city or country or the value as sent. Usually `automatic` or `original_value`. */
+  locationLabel?: string | undefined;
+  /** Column that names each hexagon on a hierarchy chart. */
+  labelColumn?: string | undefined;
+  /** Up to two columns a hierarchy chart groups its hexagons by. */
+  groupByColumns?: ExportDashboardResponseDataChartsItemSettingsGroupByColumnsList | undefined;
+  /** Color scale of a hierarchy chart. Usually `green_to_red` or `red_to_green`. */
+  palette?: string | undefined;
+  /** Lowest value of a hierarchy chart's color scale. */
+  minValue?: number | undefined;
+  /** Highest value of a hierarchy chart's color scale. */
+  maxValue?: number | undefined;
+  /** Link a hierarchy chart opens when you click a hexagon, with `{{column}}` placeholders. */
+  linkTemplate?: string | undefined;
+  /** Lowest value on the Y axis. */
+  yAxisMin?: number | undefined;
+  /** Highest value on the Y axis. */
+  yAxisMax?: number | undefined;
+  /** How a line chart fits its Y axis when no bounds are set. Usually `include_zero` or `fit_data`. */
+  yAxisAutoRange?: string | undefined;
+  /** Scale of the Y axis. Usually `linear` or `log`. */
+  yAxisScale?: string | undefined;
+  /** Lower bound of a gauge. */
+  min?: number | undefined;
+  /** Upper bound of a gauge, the goal value. */
+  max?: number | undefined;
+  /** How gaps in the data are drawn. Usually `connected`, `disconnected`, `zero` or `previous`. */
+  treatMissingValues?: string | undefined;
+  /** How series are stacked. Usually `dont_stack`, `stack` or `stack_to_100`. */
+  stacking?: string | undefined;
+  /** Direction of the bars on a bar chart. Usually `vertical` or `horizontal`. */
+  orientation?: string | undefined;
+  /** Where the legend is shown. Usually `hidden`, `shown_below`, `shown_below_with_statistics` or `shown_right`. */
+  legend?: string | undefined;
+  /** Color of each series, keyed by its `series_name`, as a hex color such as `#22c55e`. */
+  seriesColors?: ExportDashboardResponseDataChartsItemSettingsSeriesColorsMap | undefined;
+  /** Order the series are shown in, by name. */
+  seriesOrder?: ExportDashboardResponseDataChartsItemSettingsSeriesOrderList | undefined;
+  /** Whether a line chart also shows the previous period. */
+  showPreviousPeriod?: boolean | undefined;
+  /** How a number chart colors its value. Usually `auto`, `high_green`, `high_red` or `specific_words`. */
+  colorMode?: string | undefined;
+  /** Upper threshold of a number chart's colors. */
+  colorUpperThreshold?: number | undefined;
+  /** Lower threshold of a number chart's colors. */
+  colorLowerThreshold?: number | undefined;
+  /** Values a number chart shows in green, separated by commas. */
+  colorGreenWords?: string | undefined;
+  /** Values a number chart shows in yellow, separated by commas. */
+  colorYellowWords?: string | undefined;
+  /** Values a number chart shows in red, separated by commas. */
+  colorRedWords?: string | undefined;
+  /** Unit of each table column, by column name. */
+  columnUnits?: ExportDashboardResponseDataChartsItemSettingsColumnUnitsMap | undefined;
+  /** Table columns holding ratios from 0 to 1, shown with a bar. */
+  percentageHighlightColumns?:
+    | ExportDashboardResponseDataChartsItemSettingsPercentageHighlightColumnsList
+    | undefined;
+  /** Unit of a heatmap's Y axis labels. */
+  seriesUnit?: string | undefined;
+  /** Whether `series_unit` is your own suffix. */
+  seriesCustomUnit?: boolean | undefined;
+  /** How a heatmap colors its cells. Usually `gradient` or `categorized`. */
+  heatmapColorMode?: string | undefined;
+  /** Label and color of each cell value of a categorized heatmap. */
+  valueCategories?: ExportDashboardResponseDataChartsItemSettingsValueCategoriesMap | undefined;
+  /** Width of each table column, by column name, as the chart editor saves it. */
+  columnWidths?: ExportDashboardResponseDataChartsItemSettingsColumnWidthsMap | undefined;
+  /** Width of the table the `column_widths` were saved for. */
+  tableWidth?: number | undefined;
+  /** Colors the chart picked for its series, keyed by `series_name`. */
+  guessedSeriesColors?:
+    | ExportDashboardResponseDataChartsItemSettingsGuessedSeriesColorsMap
+    | undefined;
+  /** A legend placement the chart editor saves next to `legend`, such as `shown_below`. Charts ignore it and place the legend by `legend`. */
+  label?: string | undefined;
+  /** Markdown text of a text chart. */
+  text?: string | undefined;
+  /** Live tail row format of each source, by source ID. */
+  rowTemplates?: ExportDashboardResponseDataChartsItemSettingsRowTemplatesMap | undefined;
+  /** Percentage of data the chart samples. */
+  sampling?: number | undefined;
+  /** Whether the chart skips cached results. */
+  fresh?: boolean | undefined;
+  /** Word a funnel chart counts in, such as `people`. */
+  funnelUnitName?: string | undefined;
+  /** Series the chart shows, by name. */
+  filteredSeries?: ExportDashboardResponseDataChartsItemSettingsFilteredSeriesList | undefined;
+  /** Releases the chart shows. */
+  filteredReleases?: ExportDashboardResponseDataChartsItemSettingsFilteredReleasesList | undefined;
+  /** Whether the chart shows one series per source. */
+  forceSourceSeries?: boolean | undefined;
+  /** How zero values are drawn, `keep` or `drop_disconnected`. Defaults to `keep`. */
+  treatZeroValues?: string | undefined;
+  /** Map projection of a map chart, such as `mercator`. */
+  projection?: string | undefined;
+  /** Format a published chart is served in, `json` by default. */
+  publishedFormat?: string | undefined;
+  /** Seconds a published chart's results are cached, 3 by default. */
+  publishedCacheFor?: number | undefined;
+  /** Horizontal lines drawn at values on the Y axis, each with a label and color. */
+  yAxisAnnotations?: ExportDashboardResponseDataChartsItemSettingsYAxisAnnotationsList | undefined;
+  /** Vertical lines drawn at values on the X axis, each with a label and color. A value is a time or a number, as the X axis reads it. */
+  xAxisAnnotations?: ExportDashboardResponseDataChartsItemSettingsXAxisAnnotationsList | undefined;
+}
 /** The query's type. */
 export type ExportDashboardResponseDataChartsItemChartQueriesItemQueryType =
   | "sql_expression"
@@ -3920,24 +4117,51 @@ export type ExportDashboardResponseDataChartsItemChartQueriesItemQueryType =
   | "static_text"
   | "pql_expression"
   | "funnel_query";
+export type ExportDashboardResponseDataChartsItemChartQueriesItemXAxisItem =
+  CreateDashboardChartRequestQueriesItemXAxisItem;
 /** X-axis blocks of a `query_builder` or `tail_query_builder` query, each in the form [Get dashboard chart](/docs/logs/api/charts/get/) returns, as an empty list when there are none. */
-export type ExportDashboardResponseDataChartsItemChartQueriesItemXAxisList = Array<unknown>;
+export type ExportDashboardResponseDataChartsItemChartQueriesItemXAxisList =
+  Array<CreateDashboardChartRequestQueriesItemXAxisItem>;
+export type ExportDashboardResponseDataChartsItemChartQueriesItemYAxisItem =
+  CreateDashboardChartRequestQueriesItemXAxisItem;
 /** Y-axis blocks of a `query_builder` or `tail_query_builder` query, each in the form [Get dashboard chart](/docs/logs/api/charts/get/) returns, or `null` when not set. */
-export type ExportDashboardResponseDataChartsItemChartQueriesItemYAxisList = Array<unknown>;
+export type ExportDashboardResponseDataChartsItemChartQueriesItemYAxisList =
+  Array<CreateDashboardChartRequestQueriesItemXAxisItem>;
+export type ExportDashboardResponseDataChartsItemChartQueriesItemPointSizeItem =
+  CreateDashboardChartRequestQueriesItemXAxisItem;
 /** Point size blocks of a `query_builder` or `tail_query_builder` query, each in the form [Get dashboard chart](/docs/logs/api/charts/get/) returns, or `null` when not set. */
-export type ExportDashboardResponseDataChartsItemChartQueriesItemPointSizeList = Array<unknown>;
+export type ExportDashboardResponseDataChartsItemChartQueriesItemPointSizeList =
+  Array<CreateDashboardChartRequestQueriesItemXAxisItem>;
+export type ExportDashboardResponseDataChartsItemChartQueriesItemCoordinatesItem =
+  CreateDashboardChartRequestQueriesItemXAxisItem;
 /** Coordinate blocks of a `query_builder` or `tail_query_builder` query, each in the form [Get dashboard chart](/docs/logs/api/charts/get/) returns, as an empty list when there are none. */
-export type ExportDashboardResponseDataChartsItemChartQueriesItemCoordinatesList = Array<unknown>;
+export type ExportDashboardResponseDataChartsItemChartQueriesItemCoordinatesList =
+  Array<CreateDashboardChartRequestQueriesItemXAxisItem>;
+export type ExportDashboardResponseDataChartsItemChartQueriesItemFiltersItem =
+  CreateDashboardChartRequestQueriesItemXAxisItem;
 /** Filter blocks of a `query_builder` or `tail_query_builder` query, each in the form [Get dashboard chart](/docs/logs/api/charts/get/) returns, or `null` when not set. */
-export type ExportDashboardResponseDataChartsItemChartQueriesItemFiltersList = Array<unknown>;
+export type ExportDashboardResponseDataChartsItemChartQueriesItemFiltersList =
+  Array<CreateDashboardChartRequestQueriesItemXAxisItem>;
+export type ExportDashboardResponseDataChartsItemChartQueriesItemWhereItem =
+  CreateDashboardChartRequestQueriesItemXAxisItem;
 /** Where blocks of a `query_builder` or `tail_query_builder` query, each in the form [Get dashboard chart](/docs/logs/api/charts/get/) returns, as an empty list when there are none. */
-export type ExportDashboardResponseDataChartsItemChartQueriesItemWhereList = Array<unknown>;
+export type ExportDashboardResponseDataChartsItemChartQueriesItemWhereList =
+  Array<CreateDashboardChartRequestQueriesItemXAxisItem>;
+export type ExportDashboardResponseDataChartsItemChartQueriesItemGroupByItem =
+  CreateDashboardChartRequestQueriesItemXAxisItem;
 /** Grouping blocks of a `query_builder` or `tail_query_builder` query, each in the form [Get dashboard chart](/docs/logs/api/charts/get/) returns, or `null` when not set. */
-export type ExportDashboardResponseDataChartsItemChartQueriesItemGroupByList = Array<unknown>;
+export type ExportDashboardResponseDataChartsItemChartQueriesItemGroupByList =
+  Array<CreateDashboardChartRequestQueriesItemXAxisItem>;
+export type ExportDashboardResponseDataChartsItemChartQueriesItemHavingItem =
+  CreateDashboardChartRequestQueriesItemXAxisItem;
 /** Having blocks of a `query_builder` or `tail_query_builder` query, each in the form [Get dashboard chart](/docs/logs/api/charts/get/) returns, as an empty list when there are none. */
-export type ExportDashboardResponseDataChartsItemChartQueriesItemHavingList = Array<unknown>;
+export type ExportDashboardResponseDataChartsItemChartQueriesItemHavingList =
+  Array<CreateDashboardChartRequestQueriesItemXAxisItem>;
+export type ExportDashboardResponseDataChartsItemChartQueriesItemOrderByItem =
+  CreateDashboardChartRequestQueriesItemXAxisItem;
 /** Ordering blocks of a `query_builder` or `tail_query_builder` query, each in the form [Get dashboard chart](/docs/logs/api/charts/get/) returns, as an empty list when there are none. */
-export type ExportDashboardResponseDataChartsItemChartQueriesItemOrderByList = Array<unknown>;
+export type ExportDashboardResponseDataChartsItemChartQueriesItemOrderByList =
+  Array<CreateDashboardChartRequestQueriesItemXAxisItem>;
 export type ExportDashboardResponseDataChartsItemChartQueriesItemFunnelQueryStepsItem =
   CreateDashboardChartRequestQueriesItemFunnelQueryStepsItem;
 /** The funnel's steps in journey order. */
@@ -3959,7 +4183,7 @@ export type ExportDashboardResponseDataChartsItemChartQueriesItemMergeableSplitA
   | "sum"
   | "min"
   | "max";
-/** How a `query_builder` query combines each result column when it runs in parts, as `sum`, `min` or `max` per column name. `null` when not set. */
+/** How each result column of a `query_builder` query is combined, as `sum`, `min` or `max` per column name. `null` when not set. */
 export type ExportDashboardResponseDataChartsItemChartQueriesItemMergeableSplitAggregationsMap = {
   [key: string]:
     | ExportDashboardResponseDataChartsItemChartQueriesItemMergeableSplitAggregationsValue
@@ -3970,7 +4194,7 @@ export interface ExportDashboardResponseDataChartsItemChartQueriesItem {
   name?: string | null | undefined;
   /** The query's type. */
   queryType?: ExportDashboardResponseDataChartsItemChartQueriesItemQueryType | undefined;
-  /** The SQL the query runs, or `null` for a query without SQL, such as a `tail_query` or `static_text` query. */
+  /** The SQL the query runs, or `null` for a query without SQL, such as a `tail_query` or `static_text` query. The sources it names are returned by source ID and type, such as `{{source:123:logs}}`. */
   sqlQuery?: string | null | undefined;
   /** The filter of a `tail_query` or `tail_query_builder` query, or `null` when not set. */
   whereCondition?: string | null | undefined;
@@ -3994,7 +4218,7 @@ export interface ExportDashboardResponseDataChartsItemChartQueriesItem {
   having?: ExportDashboardResponseDataChartsItemChartQueriesItemHavingList | undefined;
   /** Ordering blocks of a `query_builder` or `tail_query_builder` query, each in the form [Get dashboard chart](/docs/logs/api/charts/get/) returns, as an empty list when there are none. */
   orderBy?: ExportDashboardResponseDataChartsItemChartQueriesItemOrderByList | undefined;
-  /** The sources the query reads, as the name of a `source` variable, such as `source`, or a `source:` reference to specific sources. */
+  /** The sources the query reads, as the name of a `source` variable, such as `source`, or specific sources by source ID and type, such as `source:123:logs`. */
   sourceVariable?: string | null | undefined;
   /** The PromQL of a PromQL query, or `null` when not set. */
   promqlQuery?: string | null | undefined;
@@ -4002,7 +4226,7 @@ export interface ExportDashboardResponseDataChartsItemChartQueriesItem {
   pqlQuery?: string | null | undefined;
   /** Funnel definition of a `funnel_query` query. `null` for other queries. */
   funnelQuery?: ExportDashboardResponseDataChartsItemChartQueriesItemFunnelQuery | null | undefined;
-  /** How a `query_builder` query combines each result column when it runs in parts, as `sum`, `min` or `max` per column name. `null` when not set. */
+  /** How each result column of a `query_builder` query is combined, as `sum`, `min` or `max` per column name. `null` when not set. */
   mergeableSplitAggregations?:
     | ExportDashboardResponseDataChartsItemChartQueriesItemMergeableSplitAggregationsMap
     | null
@@ -4145,7 +4369,7 @@ export interface ExportDashboardResponseDataChartsItem {
   /** More JavaScript that transforms the chart's data, run after `transform_with`. `null` when not set. */
   finalizeWith?: string | null | undefined;
   /** The chart's display settings, with the keys [Get dashboard chart](/docs/logs/api/charts/get/) returns in `settings`, except `filtered_releases`. */
-  settings?: ExportDashboardResponseDataChartsItemSettingsMap | undefined;
+  settings?: ExportDashboardResponseDataChartsItemSettings | undefined;
   /** Explanation of what the chart shows. AI SRE and the chart's AI summary use it. `null` when not set. */
   explanation?: string | null | undefined;
   /** The link the chart's Explore icon opens, which can use variables such as `{{team_id}}`. `null` when the chart has none. */
@@ -4200,54 +4424,54 @@ export interface ExportDashboardResponse {
 }
 export interface GetAlertRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface GetAwsLogGroupSubscriptionRequest {
   /** The ID of the `aws` source. Get it via [List sources](/docs/logs/api/list-all-existing-sources/). */
   sourceId: string;
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface GetByIdDashboardChartRequest {
   /** ID of the chart. */
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface GetByIdDashboardSectionRequest {
   /** ID of the section. */
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface GetCollectorRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface GetCollectorTargetRequest {
   collectorId: string;
   /** Get the ID via [List collector targets](/docs/logs/api/list-collector-metrics-targets/). */
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface GetConnectionRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface GetDashboardRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface GetDashboardChartRequest {
   dashboardId: string;
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface GetDashboardChartCommentRequest {
@@ -4256,28 +4480,28 @@ export interface GetDashboardChartCommentRequest {
   /** Chart the comment is on. Get the IDs via [List charts](/docs/logs/api/charts/list/). */
   chartId: string;
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface GetDashboardGroupRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface GetDashboardSectionRequest {
   dashboardId: string;
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface GetExplorationRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface GetExplorationGroupRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export type GetLogPatternRequestLevel = "error" | "warn" | "info" | "debug" | "all";
@@ -4292,11 +4516,11 @@ export interface GetLogPatternRequest {
   endTime?: string | undefined;
   /** Length of each step to count the pattern in, returned as `samples`. Accepts a duration such as `30s`, `5m`, `1h` or `1d`. A number alone is seconds. The time range can hold at most 1000 steps. */
   step?: string | undefined;
-  /** Only logs of this level, read from the log's `level` field and ignoring letter case. */
+  /** Only logs of this level, ignoring letter case. */
   level?: GetLogPatternRequestLevel | (string & {}) | undefined;
   /** Only logs of this service, by its `name` from [List services](/docs/logs/api/services/list/). */
   service?: string | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface LogPatternSamplesItem {
@@ -4310,7 +4534,7 @@ export type LogPatternSamplesList = Array<LogPatternSamplesItem>;
 export interface LogPatternLogsItem {
   /** When the log was received. */
   dt?: string | undefined;
-  /** The log's level, from the first of its `level`, `severity`, `severity_text`, `message.level`, `log.level`, `vercel.level` and `outcome` fields it has. `null` when it has none of them. */
+  /** The log's level. `null` when the log has no level. */
   level?: string | null | undefined;
   /** The log's message, cut to 1000 characters. `null` when the log has no `message` field. */
   message?: string | null | undefined;
@@ -4340,7 +4564,7 @@ export interface GetMetricRequest {
   sourceId?: string | undefined;
   /** Error tracking application the metric belongs to. Send this or `source_id`. */
   applicationId?: string | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 /** Where the metric comes from. */
@@ -4383,13 +4607,13 @@ export interface GetOnChartAlertRequest {
   dashboardId: string;
   chartId: string;
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface GetOnExplorationAlertRequest {
   explorationId: string;
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface GetOnSourceMetricRequest {
@@ -4397,7 +4621,7 @@ export interface GetOnSourceMetricRequest {
   sourceId: string;
   /** The metric name. Can contain dots. */
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface GetServiceRequest {
@@ -4405,7 +4629,7 @@ export interface GetServiceRequest {
   sourceId: string;
   /** The service's ID, as listing a source's services returns it. */
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 /** How the name matches the service field of logs, spans and metrics. */
@@ -4457,7 +4681,7 @@ export interface GetServiceMapRequest {
   depth?: number | undefined;
   /** The `name` of the service or host to center the map on. The map then shows only that node and the nodes within `depth` connections of it, in either direction, and the connections between them. */
   service?: string | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 /** Whether the map's nodes are services or hosts. A map drawn from traces is always `services`. */
@@ -4538,12 +4762,12 @@ export interface ServiceMap {
 }
 export interface GetSourceRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface GetSourceGroupRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface GetTraceRequest {
@@ -4555,7 +4779,7 @@ export interface GetTraceRequest {
   startTime?: string | undefined;
   /** End of the time range, in the same forms as `start_time`. Must be after `start_time`. Defaults to `now`. */
   endTime?: string | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 /** The services the trace's spans come from, in the order they first appear. Returned by get only. */
@@ -4642,17 +4866,42 @@ export interface Trace {
 }
 export interface HostsCollectorRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
-/** Kernel and eBPF compatibility details the host reported, such as `kernel_version`, `architecture`, `distribution` and `ebpf_supported`. */
-export type HostsCollectorResponseDataItemSystemInformationMap = {
-  [key: string]: unknown | undefined;
-};
+/** Kernel and eBPF compatibility details the host reported. */
+export interface HostsCollectorResponseDataItemSystemInformation {
+  /** Whether the host can run the collector's eBPF programs. */
+  ebpfSupported?: boolean | undefined;
+  /** The host's kernel version. */
+  kernelVersion?: string | undefined;
+  /** The host's CPU architecture, such as `x86_64`. */
+  architecture?: string | undefined;
+  /** The host's Linux distribution. */
+  distribution?: string | undefined;
+  /** Whether the kernel has BPF ring buffers. */
+  ringBufferSupported?: boolean | undefined;
+  /** Whether the BPF filesystem is mounted. */
+  bpfFilesystemMounted?: boolean | undefined;
+  /** Whether the kernel carries BTF type information. */
+  btfSupportAvailable?: boolean | undefined;
+  /** Whether the bpf system call is allowed, or `null` when the host couldn't tell. */
+  bpfSyscallEnabled?: boolean | null | undefined;
+  /** Whether the BPF JIT compiler is on, or `null` when the host couldn't tell. */
+  bpfJitEnabled?: boolean | null | undefined;
+  /** Whether user-space probes are available, or `null` when the host couldn't tell. */
+  uprobesAvailable?: boolean | null | undefined;
+  /** Whether kernel probes are available, or `null` when the host couldn't tell. */
+  kprobesAvailable?: boolean | null | undefined;
+  /** The kernel's lockdown mode, such as `integrity`, or `null` when it has none. */
+  kernelLockdown?: string | null | undefined;
+  /** Whether the kernel has a known `FIONREAD` regression. */
+  fionreadRegressionKernel?: boolean | undefined;
+}
 export interface HostsCollectorResponseDataItem {
   /** Reported hostname. */
   hostname?: string | undefined;
-  /** The host's status, one of `pending`, `up`, `degraded`, `unknown` or `down`. A host is `down` when it hasn't checked in for a minute or reported an error. */
+  /** The host's status, one of `pending`, `up`, `degraded`, `unknown` or `down`. A host is `down` when it stops checking in or reports an error. */
   status?: string | undefined;
   /** The platform the host reported, `docker`, `swarm` or `kubernetes`, or an empty string before it reports one. */
   installedAs?: string | undefined;
@@ -4660,8 +4909,8 @@ export interface HostsCollectorResponseDataItem {
   collectorVersion?: string | null | undefined;
   /** The error the host reported when it last checked in, an empty string when there was none, or `null` before it first checks in. */
   lastError?: string | null | undefined;
-  /** Kernel and eBPF compatibility details the host reported, such as `kernel_version`, `architecture`, `distribution` and `ebpf_supported`. */
-  systemInformation?: HostsCollectorResponseDataItemSystemInformationMap | undefined;
+  /** Kernel and eBPF compatibility details the host reported. */
+  systemInformation?: HostsCollectorResponseDataItemSystemInformation | undefined;
   /** When the host first checked in, or `null` before it does. */
   firstPingedAt?: string | null | undefined;
   /** When the host last checked in, or `null` before its first check-in. */
@@ -4686,6 +4935,20 @@ export interface ImportDashboardRequest {
   /** The product the created dashboard belongs to. Defaults to `telemetry`. */
   product?: ImportDashboardRequestProduct | (string & {}) | undefined;
 }
+/** What changed on import, such as a Drag & drop query imported as an SQL query. Left out when nothing changed. */
+export type ImportDashboardResponseWarningsList = Array<string>;
+export interface ImportDashboardResponse {
+  /** The ID of the new dashboard. */
+  id?: string | undefined;
+  /** The new dashboard's name. */
+  name?: string | undefined;
+  /** How many charts the new dashboard has. */
+  chartsCount?: number | undefined;
+  /** How many sections the new dashboard has. */
+  sectionsCount?: number | undefined;
+  /** What changed on import, such as a Drag & drop query imported as an SQL query. Left out when nothing changed. */
+  warnings?: ImportDashboardResponseWarningsList | undefined;
+}
 export interface LayoutDashboardRequestChartsItem {
   /** ID of the chart to move. */
   id: string;
@@ -4702,7 +4965,7 @@ export interface LayoutDashboardRequestChartsItem {
 export type LayoutDashboardRequestChartsList = Array<LayoutDashboardRequestChartsItem>;
 export interface LayoutDashboardRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** The charts to move, each with its new place. Values out of range are moved to the nearest allowed value. */
   charts: LayoutDashboardRequestChartsList;
@@ -4718,7 +4981,7 @@ export interface ListAlertRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
 }
 export type AlertListDataList = Array<Alert>;
@@ -4733,7 +4996,7 @@ export interface ListAwsLogGroupSubscriptionRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export type AwsLogGroupSubscriptionListDataList = Array<AwsLogGroupSubscription>;
@@ -4748,7 +5011,7 @@ export interface ListCollectorRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
 }
 export type CollectorListDataList = Array<Collector>;
@@ -4763,7 +5026,7 @@ export interface ListCollectorTargetRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export type CollectorTargetListDataList = Array<CollectorTarget>;
@@ -4776,7 +5039,7 @@ export interface ListConnectionRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
 }
 export type ConnectionListDataList = Array<Connection>;
@@ -4798,17 +5061,12 @@ export interface ListDashboardRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
-}
-export type DashboardListDataList = Array<Dashboard>;
-export interface DashboardList {
-  data: DashboardListDataList;
-  pagination?: PaginationPageNumber | undefined;
 }
 export interface ListDashboardChartRequest {
   dashboardId: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export type DashboardChartListDataList = Array<DashboardChart>;
@@ -4824,7 +5082,7 @@ export interface ListDashboardChartCommentRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export type DashboardChartCommentListDataList = Array<DashboardChartComment>;
@@ -4839,7 +5097,7 @@ export interface ListDashboardGroupRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
 }
 export type DashboardGroupListDataList = Array<DashboardGroup>;
@@ -4849,7 +5107,7 @@ export interface DashboardGroupList {
 }
 export interface ListDashboardSectionRequest {
   dashboardId: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export type DashboardSectionListDataList = Array<DashboardSection>;
@@ -4861,7 +5119,7 @@ export interface ListDashboardTemplateRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
 }
 /** Categories the template is filed under. */
@@ -4890,18 +5148,11 @@ export interface ListDashboardVersionRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 /** Where the change was made. */
-export type DashboardVersionSource =
-  | "app"
-  | "ai_sre"
-  | "mcp"
-  | "api"
-  | "mobile"
-  | "uptime"
-  | "templates_admin";
+export type DashboardVersionSource = "app" | "ai_sre" | "mcp" | "api" | "mobile" | "uptime";
 export interface DashboardVersion {
   /** The dashboard_version's id. */
   id: string;
@@ -4913,7 +5164,7 @@ export interface DashboardVersion {
   changedBy?: string | undefined;
   /** Where the change was made. */
   source?: DashboardVersionSource | undefined;
-  /** Where the change was made, `Better Stack app`, `AI SRE`, `MCP`, `API`, `Mobile app`, `Incidents app` or `Template editor`. */
+  /** Where the change was made, `Better Stack app`, `AI SRE`, `MCP`, `API`, `Mobile app` or `Incidents app`. */
   sourceName?: string | undefined;
   /** What the change touched, the names of the changed charts, `dashboard settings`, `alert paused or resumed` or `no visible change`. A rollback's version starts with `rollback: `. */
   changed?: string | undefined;
@@ -4926,7 +5177,7 @@ export interface DashboardVersionList {
   pagination?: PaginationPageNumber | undefined;
 }
 export interface ListDataRegionRequest {
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
 }
 /** The kind of place the data is stored in. */
@@ -4957,13 +5208,8 @@ export interface ListExplorationRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
-}
-export type ExplorationListDataList = Array<Exploration>;
-export interface ExplorationList {
-  data: ExplorationListDataList;
-  pagination?: PaginationPageNumber | undefined;
 }
 export interface ListExplorationGroupRequest {
   /** Search over group names. */
@@ -4972,7 +5218,7 @@ export interface ListExplorationGroupRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
 }
 export type ExplorationGroupListDataList = Array<ExplorationGroup>;
@@ -4987,7 +5233,7 @@ export interface ListExtractedMetricRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export type ExtractedMetricListDataList = Array<ExtractedMetric>;
@@ -5002,7 +5248,7 @@ export interface ListGcpMetricRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface GcpMetric {
@@ -5038,11 +5284,11 @@ export interface ListLogPatternRequest {
   limit?: number | undefined;
   /** Length of each step to count each pattern in, returned as `samples`. Accepts a duration such as `30s`, `5m`, `1h` or `1d`. A number alone is seconds. The time range can hold at most 1000 steps. */
   step?: string | undefined;
-  /** Only logs of this level, read from the log's `level` field and ignoring letter case. */
+  /** Only logs of this level, ignoring letter case. */
   level?: ListLogPatternRequestLevel | (string & {}) | undefined;
   /** Only logs of this service, by its `name` from [List services](/docs/logs/api/services/list/). */
   service?: string | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export type LogPatternListDataList = Array<LogPattern>;
@@ -5063,7 +5309,7 @@ export interface ListMetricRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
 }
 export type ListMetricResponseDataList = Array<Metric>;
@@ -5078,13 +5324,13 @@ export interface ListOnChartAlertRequest {
   dashboardId: string;
   /** Chart whose alerts are listed. */
   chartId: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface ListOnExplorationAlertRequest {
   /** Exploration whose alerts are listed. */
   explorationId: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export type ListOnSourceMetricRequestOrder = "cardinality" | "catalog";
@@ -5099,7 +5345,7 @@ export interface ListOnSourceMetricRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export type ListOnSourceMetricResponseDataList = Array<Metric>;
@@ -5118,7 +5364,7 @@ export interface ListServiceRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export type ServiceListDataList = Array<Service>;
@@ -5145,7 +5391,7 @@ export interface ListServiceOperationRequest {
   limit?: number | undefined;
   /** Only spans of this kind. */
   kind?: ListServiceOperationRequestKind | (string & {}) | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface ServiceOperation {
@@ -5177,7 +5423,7 @@ export interface ListSourceRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
 }
 export type SourceListDataList = Array<Source>;
@@ -5187,11 +5433,11 @@ export interface SourceList {
 }
 export type ListSourceFieldRequestSourceType = "logs" | "spans" | "exceptions" | "web_events";
 export interface ListSourceFieldRequest {
-  /** Source whose fields are listed. Get its ID via [List sources](/docs/logs/api/list-all-existing-sources/). */
+  /** Source whose fields are listed, or an Errors application's ID for `exceptions` and `web_events`. Get its ID via [List sources](/docs/logs/api/list-all-existing-sources/) or [List applications](/docs/errors/api/applications/list/). */
   sourceId: string;
   /** Which of the source's data to list the fields of. */
   sourceType?: ListSourceFieldRequestSourceType | (string & {}) | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 /** The path's segments as quoted `JSONExtract` arguments, so `JSONExtract(raw, <the segments joined by commas>, 'Nullable(String)')` reads the field. */
@@ -5224,7 +5470,7 @@ export interface ListSourceFieldValueRequest {
   endTime?: string | undefined;
   /** How many values to return, from 1 to 1000. */
   limit?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface SourceFieldValue {
@@ -5244,7 +5490,7 @@ export interface ListSourceGroupRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
 }
 export type SourceGroupListDataList = Array<SourceGroup>;
@@ -5252,7 +5498,7 @@ export interface SourceGroupList {
   data: SourceGroupListDataList;
   pagination?: PaginationPageNumber | undefined;
 }
-export type ListTraceRequestAttributesMap = { [key: string]: unknown | undefined };
+export type ListTraceRequestAttributesMap = { [key: string]: string | undefined };
 export type ListTraceRequestStatus = "error" | "ok";
 export interface ListTraceRequest {
   /** Spans source whose traces are listed. Get its ID via [List sources](/docs/logs/api/list-all-existing-sources/). */
@@ -5275,7 +5521,7 @@ export interface ListTraceRequest {
   maxDurationMs?: number | undefined;
   /** Only traces with a span of this status. */
   status?: ListTraceRequestStatus | (string & {}) | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export type TraceListDataList = Array<Trace>;
@@ -5316,9 +5562,9 @@ export interface PreviewAlertRequestAdditionalConditionsItem {
   alertType?: string | undefined;
   /** The comparison the condition makes, from the same values as `operator`. */
   operator?: string | undefined;
-  /** Threshold value. */
+  /** The threshold of a `threshold` alert, or the percentage change of a `relative` alert. */
   value?: number | undefined;
-  /** Threshold value for a string series. */
+  /** The exact text a `threshold` alert compares. */
   stringValue?: string | undefined;
   /** The series the condition is limited to. An empty list means every series. */
   seriesNames?: PreviewAlertRequestAdditionalConditionsItemSeriesNamesList | undefined;
@@ -5329,7 +5575,7 @@ export interface PreviewAlertRequestAdditionalConditionsItem {
 export type PreviewAlertRequestAdditionalConditionsList =
   Array<PreviewAlertRequestAdditionalConditionsItem>;
 export interface PreviewAlertRequest {
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
   /** ID of the alert to replay. Settings you send override it for this replay only. Get the IDs via [List chart alerts](/docs/logs/api/alerts/list/). */
   alertId?: string | undefined;
@@ -5374,14 +5620,116 @@ export interface PreviewAlertRequest {
   /** Extra conditions combined with the alert's own, as on create. The replay fires only where a series meets every condition that covers it. For an existing alert, the conditions you send replace its own for the replay. Send `[]` to replay it without them. */
   additionalConditions?: PreviewAlertRequestAdditionalConditionsList | undefined;
 }
-/** The chart replayed, with its `id`, `name` and `chart_type`. */
-export type PreviewAlertResponseChartMap = { [key: string]: unknown | undefined };
+/** The chart replayed. */
+export interface PreviewAlertResponseChart {
+  /** The chart's ID. */
+  id?: string | undefined;
+  /** The chart's name. */
+  name?: string | null | undefined;
+  /** The chart's type, such as `line_chart`. */
+  chartType?: string | undefined;
+}
+/** The series the alert is limited to. */
+export type PreviewAlertResponseConfigurationSeriesNamesList = Array<string>;
+/** The series the alert ignores. */
+export type PreviewAlertResponseConfigurationSeriesNamesExceptList = Array<string>;
+/** The series the condition is limited to. An empty list means every series. */
+export type PreviewAlertResponseConfigurationAdditionalConditionsItemSeriesNamesList =
+  Array<string>;
+/** The series the condition ignores while it watches every other series. */
+export type PreviewAlertResponseConfigurationAdditionalConditionsItemSeriesNamesExceptList =
+  Array<string>;
+export interface PreviewAlertResponseConfigurationAdditionalConditionsItem {
+  /** The type of the condition, `threshold` or `relative`. */
+  alertType?: string | undefined;
+  /** The comparison the condition makes. */
+  operator?: string | undefined;
+  /** The threshold of a `threshold` alert, or the percentage change of a `relative` alert. `null` when the alert compares `string_value`. */
+  value?: number | null | undefined;
+  /** The exact text the condition compares, or `null` when it compares `value`. */
+  stringValue?: string | null | undefined;
+  /** The series the condition is limited to. An empty list means every series. */
+  seriesNames?:
+    | PreviewAlertResponseConfigurationAdditionalConditionsItemSeriesNamesList
+    | undefined;
+  /** The series the condition ignores while it watches every other series. */
+  seriesNamesExcept?:
+    | PreviewAlertResponseConfigurationAdditionalConditionsItemSeriesNamesExceptList
+    | undefined;
+}
+/** Extra conditions combined with the alert's own. */
+export type PreviewAlertResponseConfigurationAdditionalConditionsList =
+  Array<PreviewAlertResponseConfigurationAdditionalConditionsItem>;
 /** The settings the replay used. For an existing alert, those are its own settings with the ones you sent on top. */
-export type PreviewAlertResponseConfigurationMap = { [key: string]: unknown | undefined };
-/** The window replayed, with its `from`, `to`, length in `seconds` and `interval_seconds` per data point. `requested_from` and `requested_to` are the window asked for. */
-export type PreviewAlertResponseWindowMap = { [key: string]: unknown | undefined };
-/** Totals for the replay. `incidents` is how many incidents the alert would have opened, and `incidents_per_day` how many a day. `alerting_seconds` is how long the alert would have been alerting, and `alerting_share` that time as a fraction of the window. `alerting_points` counts the data points that alerted. */
-export type PreviewAlertResponseTotalsMap = { [key: string]: unknown | undefined };
+export interface PreviewAlertResponseConfiguration {
+  /** The alert's type, such as `threshold`. */
+  alertType?: string | undefined;
+  /** The comparison the alert makes, such as `higher_than`. */
+  operator?: string | null | undefined;
+  /** The threshold of a `threshold` alert, or the percentage change of a `relative` alert. `null` when the alert compares `string_value`. */
+  value?: number | null | undefined;
+  /** The exact text the condition compares, or `null` when it compares `value`. */
+  stringValue?: string | null | undefined;
+  /** How long the condition must hold before an incident starts, in seconds. */
+  confirmationPeriod?: number | null | undefined;
+  /** Seconds the value must stay recovered before the incident resolves on its own, or `null` to never resolve it automatically. */
+  recoveryPeriod?: number | null | undefined;
+  /** Seconds of data each check reads. */
+  queryPeriod?: number | null | undefined;
+  /** Seconds between checks. */
+  checkPeriod?: number | null | undefined;
+  /** Seconds each data point covers. */
+  aggregationInterval?: number | null | undefined;
+  /** The series the alert is limited to. */
+  seriesNames?: PreviewAlertResponseConfigurationSeriesNamesList | null | undefined;
+  /** The series the alert ignores. */
+  seriesNamesExcept?: PreviewAlertResponseConfigurationSeriesNamesExceptList | null | undefined;
+  /** How far from normal a value goes before an anomaly alert fires. */
+  anomalySensitivity?: number | null | undefined;
+  /** Which side of normal an anomaly alert fires on. */
+  anomalyTrigger?: string | null | undefined;
+  /** What a check does when the query returns no data. */
+  onMissingData?: string | null | undefined;
+  /** Extra conditions combined with the alert's own. */
+  additionalConditions?:
+    | PreviewAlertResponseConfigurationAdditionalConditionsList
+    | null
+    | undefined;
+}
+/** The window replayed. */
+export interface PreviewAlertResponseWindow {
+  /** The first data point replayed. */
+  from?: string | undefined;
+  /** The last data point replayed. */
+  to?: string | undefined;
+  /** The window's length in seconds. */
+  seconds?: number | undefined;
+  /** Seconds each data point covers. */
+  intervalSeconds?: number | undefined;
+  /** The start of the window asked for. */
+  requestedFrom?: string | undefined;
+  /** The end of the window asked for. */
+  requestedTo?: string | undefined;
+  /** The start of the window queried. A replay starts later than asked when the window holds too many data points or reaches past the source's data retention. */
+  queriedFrom?: string | undefined;
+  /** Seconds at the start of the queried window the chart returned no data for. */
+  missingHeadSeconds?: number | undefined;
+  /** Seconds at the end of the window the chart returned no data for. */
+  missingTailSeconds?: number | undefined;
+}
+/** Totals for the replay. */
+export interface PreviewAlertResponseTotals {
+  /** How many incidents the alert would have opened. */
+  incidents?: number | undefined;
+  /** Incidents a day. */
+  incidentsPerDay?: number | undefined;
+  /** How long the alert would have been alerting, in seconds. */
+  alertingSeconds?: number | undefined;
+  /** The alerting time as a percentage of the window. */
+  alertingShare?: number | undefined;
+  /** Data points that alerted. */
+  alertingPoints?: number | undefined;
+}
 /** The series that caused the incident. */
 export type PreviewAlertResponseIncidentsItemSeriesNamesList = Array<string>;
 export interface PreviewAlertResponseIncidentsItem {
@@ -5408,7 +5756,7 @@ export interface PreviewAlertResponseSeriesItem {
 export type PreviewAlertResponseSeriesList = Array<PreviewAlertResponseSeriesItem>;
 /** Series the anomaly detection couldn't check. */
 export type PreviewAlertResponseUncheckedSeriesList = Array<string>;
-/** Series the replay skipped. A replay checks at most 50 series, or 10 for an anomaly alert. */
+/** Series the replay skipped. Replay them with `series_names`. */
 export type PreviewAlertResponseOmittedSeriesList = Array<string>;
 export interface PreviewAlertResponseWarningsItem {
   /** A code to check for, such as `range_clamped`, `range_shortened`, `series_omitted` or `series_error`. */
@@ -5419,21 +5767,21 @@ export interface PreviewAlertResponseWarningsItem {
 /** Reasons the numbers may be incomplete, such as a shortened window or skipped series. */
 export type PreviewAlertResponseWarningsList = Array<PreviewAlertResponseWarningsItem>;
 export interface PreviewAlertResponse {
-  /** The chart replayed, with its `id`, `name` and `chart_type`. */
-  chart?: PreviewAlertResponseChartMap | undefined;
+  /** The chart replayed. */
+  chart?: PreviewAlertResponseChart | undefined;
   /** The settings the replay used. For an existing alert, those are its own settings with the ones you sent on top. */
-  configuration?: PreviewAlertResponseConfigurationMap | undefined;
-  /** The window replayed, with its `from`, `to`, length in `seconds` and `interval_seconds` per data point. `requested_from` and `requested_to` are the window asked for. */
-  window?: PreviewAlertResponseWindowMap | undefined;
-  /** Totals for the replay. `incidents` is how many incidents the alert would have opened, and `incidents_per_day` how many a day. `alerting_seconds` is how long the alert would have been alerting, and `alerting_share` that time as a fraction of the window. `alerting_points` counts the data points that alerted. */
-  totals?: PreviewAlertResponseTotalsMap | undefined;
+  configuration?: PreviewAlertResponseConfiguration | undefined;
+  /** The window replayed. */
+  window?: PreviewAlertResponseWindow | undefined;
+  /** Totals for the replay. */
+  totals?: PreviewAlertResponseTotals | undefined;
   /** The incidents the alert would have opened, oldest first. */
   incidents?: PreviewAlertResponseIncidentsList | undefined;
   /** Every series the replay checked. */
   series?: PreviewAlertResponseSeriesList | undefined;
   /** Series the anomaly detection couldn't check. */
   uncheckedSeries?: PreviewAlertResponseUncheckedSeriesList | undefined;
-  /** Series the replay skipped. A replay checks at most 50 series, or 10 for an anomaly alert. */
+  /** Series the replay skipped. Replay them with `series_names`. */
   omittedSeries?: PreviewAlertResponseOmittedSeriesList | undefined;
   /** Reasons the numbers may be incomplete, such as a shortened window or skipped series. */
   warnings?: PreviewAlertResponseWarningsList | undefined;
@@ -5441,7 +5789,7 @@ export interface PreviewAlertResponse {
 /** Which of the source's data to query. Defaults to the source's own type for logs, spans and metrics sources, and to logs otherwise, so name it to query web events or exceptions. */
 export type QueryRequestSourceType = "logs" | "spans" | "metrics" | "web_events" | "exceptions";
 export interface QueryRequest {
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
   /** ID of the source to query, as a string, such as `"123456"`. Get it via [List sources](/docs/logs/api/list-all-existing-sources/). */
   sourceId: string;
@@ -5455,24 +5803,40 @@ export interface QueryRequest {
   endTime?: string | undefined;
   /** Maximum rows to return, 1 to 1000. Defaults to 500. Applies only to a query that has neither `LIMIT` nor `GROUP BY`, and never to metrics. */
   limit?: number | undefined;
-  /** Run the query as written, in one request, with no size check before it runs, no refusal, no time windows and no `GLOBAL` added. A query over a long range then reads every row it asks for, until the time limit stops it. Defaults to false. */
+  /** Run the query as written, in one request, with no size check before it runs, no refusal and no time windows. A query over a long range then reads every row it asks for, until the time limit stops it. Defaults to false. */
   raw?: boolean | undefined;
 }
+export interface QueryResponseDataAttributesSeriesItem {
+  /** Name of the series, from the series column, or the number column's name when the rows have no series column. `null` for the series of rows whose series column is `null`. */
+  name?: string | null | undefined;
+  /** Lowest value in the series. */
+  min?: number | undefined;
+  /** Highest value in the series. */
+  max?: number | undefined;
+  /** The series' value at its earliest time, or in the series' first row when the rows have no time column. */
+  first?: number | undefined;
+  /** The series' value at its latest time, or in the series' last row when the rows have no time column. */
+  last?: number | undefined;
+  /** How many rows of the series hold a number. */
+  points?: number | undefined;
+}
+/** A summary of what a line chart of the rows shows, one entry per series. Columns are picked as in a dashboard line chart. The time column is the one named `time`, or else the first date column. The series column is the one named `series`, or else the first text column. With a series column, each of its values splits off a series from the first number column. Without one, each number column is a series named after the column. At most 100 series are listed, and a note gives the total when there are more. Absent when the rows have no number column. */
+export type QueryResponseDataAttributesSeriesList = Array<QueryResponseDataAttributesSeriesItem>;
 /** Result rows, one object per row, keyed by selected column name. */
 export type QueryResponseDataAttributesRowsList = Array<unknown>;
-/** Notes about the result, one sentence or paragraph each. The notes say the time range a template query covered, how a long range was read in windows and where to continue, which recent rows `s3Cluster` doesn't hold yet, and where `GLOBAL` was added. Absent when there's nothing to say. */
+/** Notes about the result, one sentence or paragraph each, such as the time range the query covered, where to continue a long one, and how to get a smaller result over 1 MB. Absent when there's nothing to say. */
 export type QueryResponseDataAttributesNotesList = Array<string>;
-/** How the query was read in time windows, when its range held more rows in S3 than one request reads. Absent when the query ran in one go. */
+/** How the query was read in time windows, when its range held more rows than one request reads. Absent when the query ran in one go. */
 export interface QueryResponseDataAttributesWindows {
   /** `rows` when the newest rows were read window by window until the `LIMIT`, or `merge` when every window's aggregates were merged into one result. */
   kind?: string | undefined;
-  /** About how many rows the whole range holds in S3. */
+  /** About how many rows the whole range holds. */
   estimatedRows?: number | undefined;
   /** How many windows were read, newest first. */
   read?: number | undefined;
   /** How many windows the range splits into. */
   total?: number | undefined;
-  /** Why reading stopped. `limit` means the `LIMIT` rows were found, and `range` that every window was read. `windows` means all 12 windows a request can read were read, and `time` that the 45 seconds a windowed read is allowed ran out. `oversized` means the next window holds more than 50,000,000 rows in a single second, so add filters for it. `groups` means the merged result would pass 10,000 rows, and `error` that the next window failed. */
+  /** Why reading stopped. `limit` means the `LIMIT` rows were found, and `range` that every window was read. `windows` means the request read as many windows as it can, and `time` that the time a windowed read is allowed ran out. `oversized` means a single second of the next window holds more rows than one request reads, so add filters for it. `groups` means the merged result would hold too many rows, and `error` that the next window failed. */
   stoppedBy?: string | undefined;
   /** Start of the time range the result covers, as an ISO 8601 timestamp in UTC. */
   startTime?: string | undefined;
@@ -5482,13 +5846,15 @@ export interface QueryResponseDataAttributesWindows {
   continueEndTime?: string | null | undefined;
 }
 export interface QueryResponseDataAttributes {
-  /** The query as run, before the `LIMIT` is added and template variables such as `{{source}}` and `{{time}}` are filled in. A trailing `;` or `FORMAT` clause is removed. In a query with template variables, `GLOBAL` is added before each `IN` or `JOIN` subquery, and this shows it. With `raw`, nothing is added. */
+  /** The query as run, before the `LIMIT` is added and template variables such as `{{source}}` and `{{time}}` are filled in. A trailing `;` or `FORMAT` clause is removed. */
   query?: string | undefined;
+  /** A summary of what a line chart of the rows shows, one entry per series. Columns are picked as in a dashboard line chart. The time column is the one named `time`, or else the first date column. The series column is the one named `series`, or else the first text column. With a series column, each of its values splits off a series from the first number column. Without one, each number column is a series named after the column. At most 100 series are listed, and a note gives the total when there are more. Absent when the rows have no number column. */
+  series?: QueryResponseDataAttributesSeriesList | undefined;
   /** Result rows, one object per row, keyed by selected column name. */
   rows?: QueryResponseDataAttributesRowsList | undefined;
-  /** Notes about the result, one sentence or paragraph each. The notes say the time range a template query covered, how a long range was read in windows and where to continue, which recent rows `s3Cluster` doesn't hold yet, and where `GLOBAL` was added. Absent when there's nothing to say. */
+  /** Notes about the result, one sentence or paragraph each, such as the time range the query covered, where to continue a long one, and how to get a smaller result over 1 MB. Absent when there's nothing to say. */
   notes?: QueryResponseDataAttributesNotesList | undefined;
-  /** How the query was read in time windows, when its range held more rows in S3 than one request reads. Absent when the query ran in one go. */
+  /** How the query was read in time windows, when its range held more rows than one request reads. Absent when the query ran in one go. */
   windows?: QueryResponseDataAttributesWindows | undefined;
 }
 export interface QueryResponseData {
@@ -5499,7 +5865,7 @@ export interface QueryResponse {
 }
 export interface RollbackDashboardRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** The `number` of the dashboard version to go back to. The dashboard goes back to how it was right before the change listed with that version. To roll back everything one person, token or AI SRE conversation changed, pass the version listed with their first change. */
   version: number;
@@ -5510,147 +5876,8 @@ export interface SourcesSourceGroupRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
-}
-/** The platform the source ingests from. */
-export type SourcesSourceGroupResponseDataItemPlatform =
-  | "apache2"
-  | "aws"
-  | "aws_cloudwatch"
-  | "aws_ecs"
-  | "aws_elb"
-  | "aws_fargate"
-  | "azure"
-  | "azure_logs"
-  | "claude_platform"
-  | "cloudflare_logpush"
-  | "cloudflare_prometheus_exporter"
-  | "cloudflare_worker"
-  | "datadog_agent"
-  | "digitalocean"
-  | "docker"
-  | "dokku"
-  | "dotnet"
-  | "elasticsearch"
-  | "erlang"
-  | "fastly"
-  | "filebeat"
-  | "flights"
-  | "fluentbit"
-  | "fluentd"
-  | "fly_io"
-  | "gcp"
-  | "go"
-  | "google_cloud_pubsub"
-  | "haproxy"
-  | "heroku"
-  | "http"
-  | "java"
-  | "javascript"
-  | "kubernetes"
-  | "logstash"
-  | "minio"
-  | "mongodb"
-  | "mysql"
-  | "nginx"
-  | "open_telemetry"
-  | "oracle_cloud"
-  | "php"
-  | "postgresql"
-  | "prometheus"
-  | "prometheus_scrape"
-  | "python"
-  | "rabbitmq"
-  | "redis"
-  | "render"
-  | "rsyslog"
-  | "ruby"
-  | "syslog-ng"
-  | "traefik"
-  | "ubuntu"
-  | "vector"
-  | "vercel_integration"
-  | "winlogbeat";
-/** Metric names dropped when they're ingested. */
-export type SourcesSourceGroupResponseDataItemBlockedMetricsList = Array<string>;
-/** URLs to scrape metrics from. Only for the `prometheus_scrape` and `cloudflare_prometheus_exporter` platforms. */
-export type SourcesSourceGroupResponseDataItemScrapeUrlsList = Array<string>;
-/** Seconds between scrapes. */
-export type SourcesSourceGroupResponseDataItemScrapeFrequencySecs = 15 | 30 | 60 | 120 | 300;
-export interface SourcesSourceGroupResponseDataItemScrapeRequestHeadersItem {
-  /** The header's name. */
-  name?: string | undefined;
-  /** The header's value. */
-  value?: string | undefined;
-}
-/** Custom headers sent with each scrape request, each with a `name` and a `value`. Only for the `prometheus_scrape` and `cloudflare_prometheus_exporter` platforms. */
-export type SourcesSourceGroupResponseDataItemScrapeRequestHeadersList =
-  Array<SourcesSourceGroupResponseDataItemScrapeRequestHeadersItem>;
-/** Your own S3-compatible bucket the source archives data in, or `null` when it uses Better Stack storage. `secret_access_key` is never returned. */
-export type SourcesSourceGroupResponseDataItemCustomBucket = CollectorCustomBucket;
-export interface SourcesSourceGroupResponseDataItem {
-  /** The source's id. */
-  id: string;
-  /** Source name. */
-  name?: string | undefined;
-  /** The platform the source ingests from. */
-  platform?: SourcesSourceGroupResponseDataItemPlatform | undefined;
-  /** The storage zone the source's data is kept in, such as `us-west-2a`. */
-  dataRegion?: string | undefined;
-  /** The ID of the source group the source belongs to. */
-  sourceGroupId?: number | undefined;
-  /** Whether ingestion is paused for this source. */
-  ingestingPaused?: boolean | undefined;
-  /** Days the source keeps logs. */
-  logsRetention?: number | undefined;
-  /** Days the source keeps metrics. */
-  metricsRetention?: number | undefined;
-  /** The pattern Live tail shows each log line with. Columns are wrapped in braces, such as `PID: {message_json.pid} {level} {message}`. `null` when the source doesn't receive logs. See [Formatting logs](/docs/logs/using-logtail/formatting-logs/). */
-  liveTailPattern?: string | null | undefined;
-  /** VRL program Better Stack runs on each log line as it's ingested. An empty string when there's no program or it's the platform's default program. */
-  vrlTransformationLogs?: string | undefined;
-  /** VRL program Better Stack runs on each span as it's ingested. An empty string when there's no program. */
-  vrlTransformationSpans?: string | undefined;
-  /** Metric names dropped when they're ingested. */
-  blockedMetrics?: SourcesSourceGroupResponseDataItemBlockedMetricsList | undefined;
-  /** URLs to scrape metrics from. Only for the `prometheus_scrape` and `cloudflare_prometheus_exporter` platforms. */
-  scrapeUrls?: SourcesSourceGroupResponseDataItemScrapeUrlsList | undefined;
-  /** Seconds between scrapes. */
-  scrapeFrequencySecs?: SourcesSourceGroupResponseDataItemScrapeFrequencySecs | undefined;
-  /** Custom headers sent with each scrape request, each with a `name` and a `value`. Only for the `prometheus_scrape` and `cloudflare_prometheus_exporter` platforms. */
-  scrapeRequestHeaders?: SourcesSourceGroupResponseDataItemScrapeRequestHeadersList | undefined;
-  /** Username for basic authentication on scrape requests. `null` or an empty string when none is set. */
-  scrapeRequestBasicAuthUser?: string | null | undefined;
-  /** Password for basic authentication on scrape requests, in plain text. `null` or an empty string when none is set. */
-  scrapeRequestBasicAuthPassword?: string | Redacted.Redacted<string> | null | undefined;
-  /** Whether scrapes skip TLS verification. */
-  skipSslVerify?: boolean | undefined;
-  /** Your own S3-compatible bucket the source archives data in, or `null` when it uses Better Stack storage. `secret_access_key` is never returned. */
-  customBucket?: CollectorCustomBucket | null | undefined;
-  /** Ingestion token. Returned in every response. */
-  token?: string | Redacted.Redacted<string> | undefined;
-  /** The name you query the source's data by, such as `prometheus`. */
-  tableName?: string | undefined;
-  /** Host to send data to. `null` for the `prometheus_scrape` and `cloudflare_prometheus_exporter` platforms, whose data Better Stack scrapes. */
-  ingestingHost?: string | null | undefined;
-  /** When the source was created. */
-  createdAt?: string | undefined;
-  /** When the source was last updated. */
-  updatedAt?: string | undefined;
-  /** Team that owns the source, as the number in its team ID, such as `123` for `t123`. */
-  teamId?: number | undefined;
-  /** Name of the team that owns the source. */
-  teamName?: string | undefined;
-  /** Days to keep logs, the same as `logs_retention`. */
-  retention?: number | undefined;
-  /** VRL program Better Stack runs on each log line as it's ingested, the same as `vrl_transformation_logs`. An empty string when there's no program or it's the platform's default program. */
-  vrlTransformation?: string | undefined;
-}
-export type SourcesSourceGroupResponseDataList = Array<SourcesSourceGroupResponseDataItem>;
-export interface SourcesSourceGroupResponse {
-  data: SourcesSourceGroupResponseDataList;
-  pagination?: PaginationPageNumber | undefined;
 }
 /** Alert type. An update can change it. */
 export type UpdateAlertRequestAlertType = "threshold" | "relative" | "anomaly_rrcf";
@@ -5724,13 +5951,13 @@ export type UpdateAlertRequestOnMissingData =
 /** Which direction of anomaly fires the alert, for `anomaly_rrcf` alerts only. Left out of the response on threshold and relative alerts. */
 export type UpdateAlertRequestAnomalyTrigger = "any" | "higher" | "lower";
 export type UpdateAlertRequestMetadataValueList = Array<string>;
-/** Custom incident metadata, where each key you choose holds a list of strings. A single string is accepted too and saved as a one-item list. The metadata is added to the alert's incidents. An update replaces all the metadata. An empty object clears the metadata, which then reads back as `null`. */
+/** Custom incident metadata, where each key you choose holds a list of strings. The metadata is added to the alert's incidents. An update replaces all the metadata. An empty object clears the metadata, which then reads back as `null`. */
 export type UpdateAlertRequestMetadataMap = {
   [key: string]: UpdateAlertRequestMetadataValueList | undefined;
 };
 export interface UpdateAlertRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** Alert name. Until you rename the alert, its name follows the chart's name. */
   name?: string | undefined;
@@ -5744,21 +5971,21 @@ export interface UpdateAlertRequest {
   stringValue?: string | null | undefined;
   /** Whether the alert is paused. Send it as a JSON boolean, because the string `"true"` is ignored. */
   paused?: boolean | undefined;
-  /** The time window of data each check looks at, in seconds. Defaults to `aggregation_interval`, then `check_period`, then 60. */
+  /** The time window of data each check looks at, in seconds. Defaults to `aggregation_interval`, then `check_period`, then 60. An update that sends only `query_period` lowers a longer `aggregation_interval` to match. */
   queryPeriod?: number | null | undefined;
   /** How long the condition must hold before an incident starts, in seconds, from `0` to `86400`. `0` starts it at once. */
   confirmationPeriod?: number | undefined;
   /** Seconds the value must stay recovered before the incident resolves on its own, or `null` to never resolve it automatically. */
   recoveryPeriod?: number | null | undefined;
-  /** The size of the buckets the data is aggregated into before each bucket is evaluated, in seconds. Defaults to `query_period`, then `check_period`, then 60. */
+  /** The size of the buckets the data is aggregated into before each bucket is evaluated, in seconds. Defaults to `query_period`, then `check_period`, then 60. Can't be longer than `query_period`. Tail and table charts and `anomaly_rrcf` alerts accept any `aggregation_interval`. An update that sends only `aggregation_interval` raises a shorter `query_period` to match. */
   aggregationInterval?: number | null | undefined;
-  /** How often the alert is checked, in seconds. Not returned for `anomaly_rrcf` alerts. An update that sends `check_period` without `query_period` or `aggregation_interval` sets both of them to the same value. Required when creating a threshold or relative alert. */
+  /** How often the alert is checked, in seconds. Not returned for `anomaly_rrcf` alerts. A create that leaves it out checks every `aggregation_interval`, or on a tail chart at an interval that grows with `query_period`. */
   checkPeriod?: number | null | undefined;
   /** The series the alert is limited to. An empty list means every series. Can't be combined with `series_names_except`. Setting either one replaces both. */
   seriesNames?: UpdateAlertRequestSeriesNamesList | undefined;
   /** The series the alert ignores while it watches every other series. Can't be combined with `series_names`, so it's empty when `series_names` is used. Setting either one replaces both. */
   seriesNamesExcept?: UpdateAlertRequestSeriesNamesExceptList | undefined;
-  /** The sources the alert runs on, as `source:` followed by comma-separated source table names, or `null` when none is set. With the `source_variable` and `platforms_single_source` modes, the value must start with `source:`. */
+  /** The sources the alert runs on, as `source:` followed by comma-separated source IDs from [List sources](/docs/logs/api/list-all-existing-sources/), each with the data it reads, such as `source:123:logs` or `source:123:spans`, or `null` when none is set. The answer always names the type. Put services in parentheses after the entry, such as `source:123:logs(api)`. An entry whose source was removed is returned as it was saved. With the `source_variable` and `platforms_single_source` modes, the value must start with `source:`. - On a dashboard chart: An ID sent without a type reads the source's metrics, or on a `tail_chart` its events. - On an exploration: An ID sent without a type reads the source's events. */
   sourceVariable?: string | null | undefined;
   /** How the alert picks its sources. */
   sourceMode?: UpdateAlertRequestSourceMode | (string & {}) | undefined;
@@ -5796,14 +6023,14 @@ export interface UpdateAlertRequest {
   push?: boolean | undefined;
   /** Trigger critical push alerts that bypass silent mode. Left out of responses when the alert routes to an escalation policy. Sending `true` is refused on a plan without critical alerts, unless the alert already has them on. */
   criticalAlert?: boolean | undefined;
-  /** Custom incident metadata, where each key you choose holds a list of strings. A single string is accepted too and saved as a one-item list. The metadata is added to the alert's incidents. An update replaces all the metadata. An empty object clears the metadata, which then reads back as `null`. */
+  /** Custom incident metadata, where each key you choose holds a list of strings. The metadata is added to the alert's incidents. An update replaces all the metadata. An empty object clears the metadata, which then reads back as `null`. */
   metadata?: UpdateAlertRequestMetadataMap | null | undefined;
 }
 export interface UpdateAwsLogGroupSubscriptionRequest {
   /** The ID of the `aws` source. Get it via [List sources](/docs/logs/api/list-all-existing-sources/). */
   sourceId: string;
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** `true` subscribes the log group. `false` keeps it unsubscribed, even when automatic subscription is on. */
   subscribed: boolean;
@@ -5815,13 +6042,13 @@ export type UpdateCollectorRequestConfigurationComponents =
   CreateCollectorRequestConfigurationComponents;
 export type UpdateCollectorRequestConfigurationNamespacesOptionsValue =
   CreateCollectorRequestConfigurationNamespacesOptionsValue;
-/** Options per namespace, keyed by namespace name. Sending a map replaces the existing options, and an empty map clears them. */
+/** Options per namespace, keyed by namespace name. Sending a map replaces the existing options, and an empty map clears them. A Kubernetes annotation overrides a value set here. `annotations` lists the values annotations set. Where an annotation sets `log_sampling` or `ingest_traces`, an update can send only the stored value, the annotation's value, or none. */
 export type UpdateCollectorRequestConfigurationNamespacesOptionsMap = {
   [key: string]: CreateCollectorRequestConfigurationNamespacesOptionsValue | undefined;
 };
 export type UpdateCollectorRequestConfigurationServicesOptionsValue =
   CreateCollectorRequestConfigurationServicesOptionsValue;
-/** Options per service, keyed by service name. Sending a map replaces the existing options, and an empty map clears them. */
+/** Options per service, keyed by service name. Sending a map replaces the existing options, and an empty map clears them. A Kubernetes annotation overrides a value set here. `annotations` lists the values annotations set. Where an annotation sets `log_sampling` or `ingest_traces`, an update can send only the stored value, the annotation's value, or none. */
 export type UpdateCollectorRequestConfigurationServicesOptionsMap = {
   [key: string]: CreateCollectorRequestConfigurationServicesOptionsValue | undefined;
 };
@@ -5847,9 +6074,9 @@ export interface UpdateCollectorRequestConfiguration {
   whenFull?: string | undefined;
   /** Maximum log line length in kB, from 4 to 128. Longer lines are dropped. Defaults to 8. */
   logLineLengthLimitKb?: number | undefined;
-  /** Options per namespace, keyed by namespace name. Sending a map replaces the existing options, and an empty map clears them. */
+  /** Options per namespace, keyed by namespace name. Sending a map replaces the existing options, and an empty map clears them. A Kubernetes annotation overrides a value set here. `annotations` lists the values annotations set. Where an annotation sets `log_sampling` or `ingest_traces`, an update can send only the stored value, the annotation's value, or none. */
   namespacesOptions?: UpdateCollectorRequestConfigurationNamespacesOptionsMap | undefined;
-  /** Options per service, keyed by service name. Sending a map replaces the existing options, and an empty map clears them. */
+  /** Options per service, keyed by service name. Sending a map replaces the existing options, and an empty map clears them. A Kubernetes annotation overrides a value set here. `annotations` lists the values annotations set. Where an annotation sets `log_sampling` or `ingest_traces`, an update can send only the stored value, the annotation's value, or none. */
   servicesOptions?: UpdateCollectorRequestConfigurationServicesOptionsMap | undefined;
 }
 /** Your own S3-compatible bucket to archive data in, or `null` when the collector uses Better Stack storage. Read more about [hosting data in your own bucket](/docs/logs/host-data-in-your-own-bucket/). Set it on create. To rotate the key pair, update only `access_key_id` and `secret_access_key`. */
@@ -5866,7 +6093,7 @@ export type UpdateCollectorRequestServiceFieldsItem = CollectorServiceFieldsItem
 export type UpdateCollectorRequestServiceFieldsList = Array<CollectorServiceFieldsItem>;
 export interface UpdateCollectorRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** Collector name. */
   name?: string | undefined;
@@ -5916,7 +6143,7 @@ export type UpdateCollectorTargetRequestTls = "false" | "true" | "skip-verify" |
 export interface UpdateCollectorTargetRequest {
   collectorId: string;
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** Target host. For a process target such as `nginx` or `prometheus`, the host the collector runs on. */
   host?: string | undefined;
@@ -5947,7 +6174,7 @@ export interface UpdateCollectorTargetRequest {
 export type UpdateDashboardRequestVariablesItemValuesList = Array<string>;
 /** The variable's default values as strings, or an empty list when it has none. */
 export type UpdateDashboardRequestVariablesItemDefaultValuesList = Array<string>;
-/** Selected sources of a source variable. Source IDs in `values` set them. */
+/** Sources picked with their data type, as `<source_id>:<type>` such as `1729445:exceptions`. Source IDs on their own, such as `1729445`, go in `values`. */
 export type UpdateDashboardRequestVariablesItemStructuredValueCanonicalSourceIdsList =
   Array<string>;
 /** Selected services of a source variable. */
@@ -5961,7 +6188,7 @@ export type UpdateDashboardRequestVariablesItemStructuredValueFiltersList =
 export interface UpdateDashboardRequestVariablesItemStructuredValue {
   /** Label of the selected value. */
   selectedLabel?: string | undefined;
-  /** Selected sources of a source variable. Source IDs in `values` set them. */
+  /** Sources picked with their data type, as `<source_id>:<type>` such as `1729445:exceptions`. Source IDs on their own, such as `1729445`, go in `values`. */
   canonicalSourceIds?:
     | UpdateDashboardRequestVariablesItemStructuredValueCanonicalSourceIdsList
     | undefined;
@@ -5999,11 +6226,11 @@ export interface UpdateDashboardRequestVariablesItem {
   /** The label of the selected filter of a `select_predefined_sql` variable. When not sent, the first filter is selected. A label that matches none of `filters` is refused. */
   selectedLabel?: string | undefined;
 }
-/** The dashboard's variables, which chart queries use by name, such as `{{source}}`. Returned when you get one dashboard. See [Query variables](/docs/logs/dashboards/variables/). - Built-in variables: Every dashboard has the built-in `time`, `start_time`, `end_time` and `source` variables, which are added when you leave them out and keep their own type. - Updating: An update replaces all variables, so a variable you leave out is removed, except the built-in ones. - Fields you leave out: For a variable that already exists, any of `variable_type`, `default_values`, `sql_definition`, `structured_value` and `allow_multiple_values` you leave out keeps its value, and `null` clears any of them except `variable_type`. - `values`: A variable's `values` aren't kept between updates, so send them again. A `source` variable keeps its sources when you leave out both `values` and `structured_value`. - Empty `values`: A `select_value` variable gets the first of its `default_values`, and a `string`, `number`, `boolean` or `sql_expression` variable gets all of them. A `select_with_sql` variable whose `sql_definition` is new or changed gets the first option its SQL returns. - Changing `variable_type`: The old `default_values`, `sql_definition` and `structured_value` are cleared. - `sql_definition`: Only `select_with_sql` and `multi_select_with_sql` variables accept a `sql_definition`. A new or changed `sql_definition` or filter `sql` runs against the selected source, and the change is refused when the query fails. - Dates: An ISO 8601 date in a `date` or `datetime` variable is saved in `values` as a Unix timestamp in microseconds. */
+/** The dashboard's variables, which chart queries use by name, such as `{{source}}`. Returned when you get one dashboard. See [Query variables](/docs/logs/dashboards/variables/). - Built-in variables: A new dashboard has the built-in `start_time`, `end_time` and `source` variables, or the template's own variables when it's created from one. A built-in `time`, `start_time`, `end_time` or `source` variable the dashboard already has keeps its own type. - Creating: The variables you send are added to the new dashboard. A variable named like one the dashboard starts with, built-in or from the template, changes it as an update would. The template's other variables stay. - Updating: An update replaces all variables, so a variable you leave out is removed, except the built-in ones. - Fields you leave out: For a variable that already exists, any of `variable_type`, `default_values`, `sql_definition`, `structured_value` and `allow_multiple_values` you leave out keeps its value, and `null` clears any of them except `variable_type`. - `values`: A variable's `values` aren't kept between updates, so send them again. A `source` variable keeps its sources when you leave out both `values` and `structured_value`. - Empty `values`: A `select_value` variable gets the first of its `default_values`, and a `string`, `number`, `boolean` or `sql_expression` variable gets all of them. A `select_with_sql` variable whose `sql_definition` is new or changed gets the first option its SQL returns. - Changing `variable_type`: The old `default_values`, `sql_definition` and `structured_value` are cleared. - `sql_definition`: Only `select_with_sql` variables accept a `sql_definition`. A new or changed `sql_definition` or filter `sql` runs against the selected source, and the change is refused when the query fails. - Dates: An ISO 8601 date in a `date` or `datetime` variable is saved in `values` as a Unix timestamp in microseconds. */
 export type UpdateDashboardRequestVariablesList = Array<UpdateDashboardRequestVariablesItem>;
 export interface UpdateDashboardRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** Dashboard name. */
   name?: string | undefined;
@@ -6017,10 +6244,10 @@ export interface UpdateDashboardRequest {
   dateRangeTo?: string | undefined;
   /** SQL that decides which sources this dashboard's charts can read. Returned when you get one dashboard. */
   sourceEligibilitySql?: string | null | undefined;
-  /** The dashboard's variables, which chart queries use by name, such as `{{source}}`. Returned when you get one dashboard. See [Query variables](/docs/logs/dashboards/variables/). - Built-in variables: Every dashboard has the built-in `time`, `start_time`, `end_time` and `source` variables, which are added when you leave them out and keep their own type. - Updating: An update replaces all variables, so a variable you leave out is removed, except the built-in ones. - Fields you leave out: For a variable that already exists, any of `variable_type`, `default_values`, `sql_definition`, `structured_value` and `allow_multiple_values` you leave out keeps its value, and `null` clears any of them except `variable_type`. - `values`: A variable's `values` aren't kept between updates, so send them again. A `source` variable keeps its sources when you leave out both `values` and `structured_value`. - Empty `values`: A `select_value` variable gets the first of its `default_values`, and a `string`, `number`, `boolean` or `sql_expression` variable gets all of them. A `select_with_sql` variable whose `sql_definition` is new or changed gets the first option its SQL returns. - Changing `variable_type`: The old `default_values`, `sql_definition` and `structured_value` are cleared. - `sql_definition`: Only `select_with_sql` and `multi_select_with_sql` variables accept a `sql_definition`. A new or changed `sql_definition` or filter `sql` runs against the selected source, and the change is refused when the query fails. - Dates: An ISO 8601 date in a `date` or `datetime` variable is saved in `values` as a Unix timestamp in microseconds. */
+  /** The dashboard's variables, which chart queries use by name, such as `{{source}}`. Returned when you get one dashboard. See [Query variables](/docs/logs/dashboards/variables/). - Built-in variables: A new dashboard has the built-in `start_time`, `end_time` and `source` variables, or the template's own variables when it's created from one. A built-in `time`, `start_time`, `end_time` or `source` variable the dashboard already has keeps its own type. - Creating: The variables you send are added to the new dashboard. A variable named like one the dashboard starts with, built-in or from the template, changes it as an update would. The template's other variables stay. - Updating: An update replaces all variables, so a variable you leave out is removed, except the built-in ones. - Fields you leave out: For a variable that already exists, any of `variable_type`, `default_values`, `sql_definition`, `structured_value` and `allow_multiple_values` you leave out keeps its value, and `null` clears any of them except `variable_type`. - `values`: A variable's `values` aren't kept between updates, so send them again. A `source` variable keeps its sources when you leave out both `values` and `structured_value`. - Empty `values`: A `select_value` variable gets the first of its `default_values`, and a `string`, `number`, `boolean` or `sql_expression` variable gets all of them. A `select_with_sql` variable whose `sql_definition` is new or changed gets the first option its SQL returns. - Changing `variable_type`: The old `default_values`, `sql_definition` and `structured_value` are cleared. - `sql_definition`: Only `select_with_sql` variables accept a `sql_definition`. A new or changed `sql_definition` or filter `sql` runs against the selected source, and the change is refused when the query fails. - Dates: An ISO 8601 date in a `date` or `datetime` variable is saved in `values` as a Unix timestamp in microseconds. */
   variables?: UpdateDashboardRequestVariablesList | undefined;
 }
-/** Chart type. Only a `line_chart` can have more than one query. An update can't change it to a type the chart's existing queries or alerts don't work with. Changing it in an update without `queries` turns Drag & drop queries into `sql_expression` queries with the same SQL. */
+/** Chart type. Only a `line_chart` can have more than one query. An update can't change it to a type the chart's existing queries or alerts don't work with, or change the type of a chart whose Log filtering query has query blocks. Changing it in an update without `queries` turns Drag & drop queries into `sql_expression` queries with the same SQL. */
 export type UpdateDashboardChartRequestChartType =
   | "line_chart"
   | "bar_chart"
@@ -6088,7 +6315,7 @@ export type UpdateDashboardChartRequestSettingsXAxisAnnotationsItem =
 /** Vertical lines drawn at values on the X axis, each with a label and color. A value is a time or a number, as the X axis reads it. */
 export type UpdateDashboardChartRequestSettingsXAxisAnnotationsList =
   Array<CreateDashboardChartRequestSettingsXAxisAnnotationsItem>;
-/** Display settings for the `chart_type`, such as unit, axes, legend, stacking and decimal places. An update replaces all of them. Switching `x_axis_type` to or from `category` in an update without `queries` turns the chart's Drag & drop queries into `sql_expression` queries with the same SQL. Defaults to an empty object. */
+/** Display settings for the `chart_type`, such as unit, axes, legend, stacking and decimal places. Switching `x_axis_type` to or from `category` in an update without `queries` turns the chart's Drag & drop queries into `sql_expression` queries with the same SQL. A new chart gets the default settings of its `chart_type` and the ones worked out from the columns its first query returns, and the settings you send override them. When an update changes the first query's SQL, the settings worked out from its new columns replace the ones you don't send. An update changes only the settings it sends and keeps the others. A setting sent as `null` is removed, and `settings` sent as `null` returns the chart to the settings a new chart gets. A list inside the settings, such as `series_order`, is replaced whole. */
 export interface UpdateDashboardChartRequestSettings {
   /** Unit the values are shown in, such as `percent`, `bytes` or `ms`. Table charts use `column_units` instead. */
   unit?: string | undefined;
@@ -6280,9 +6507,9 @@ export interface UpdateDashboardChartRequestQueriesItem {
   queryType?: string | undefined;
   /** The query's name. Left out when the query has none. */
   name?: string | undefined;
-  /** The sources the query reads, as the name of a `source` variable, such as `source`, or a `source:` reference to specific sources. Defaults to `source`. */
+  /** The sources the query reads, as a `source` variable's name such as `source`, or `source:` followed by comma-separated source IDs from [List sources](/docs/logs/api/list-all-existing-sources/), each with the data it reads, such as `source:123:logs` or `source:123:spans`. The answer always names the type. An ID sent without one is saved as `metrics`, or as the source's event type when the source has no metrics or the query is a `tail_query`. On a dashboard, every query except a `tail_query` or `tail_query_builder` reads each source's metrics, whatever type its entry names. For example, `{{source:123:spans}}` in an `sql_expression` reads source 123's metrics, and a source with no metrics returns no data. A `tail_query` or `tail_query_builder` reads the types its entries name when every entry is `spans`, `exceptions`, `events` or `web_events`, and logs otherwise. Put services in parentheses after the entry, such as `source:123:logs(api)`. An entry whose source was removed is returned as it was saved. When its `FROM` reads `{{source}}` and sources are sent here, its SQL is rewritten to read them. Defaults to `source`. */
   sourceVariable?: string | undefined;
-  /** The SQL the query runs. Returned for `sql_expression`, `pql_expression`, `query_builder`, `tail_query_builder` and `funnel_query` queries. */
+  /** The SQL the query runs. Returned for `sql_expression`, `pql_expression`, `query_builder`, `tail_query_builder` and `funnel_query` queries. The sources it names are returned by source ID and type, such as `{{source:123:logs}}`. */
   sqlQuery?: string | undefined;
   /** PQL source of a `pql_expression` query. Read-only. */
   pqlQuery?: string | undefined;
@@ -6311,20 +6538,20 @@ export interface UpdateDashboardChartRequestQueriesItem {
   /** Ordering blocks of a `query_builder` or `tail_query_builder` query, as an empty list when there are none. Read-only. */
   orderBy?: UpdateDashboardChartRequestQueriesItemOrderByList | undefined;
 }
-/** The chart's queries. You can write `sql_expression`, `tail_query` and `static_text` queries. Other types, such as `query_builder`, `pql_expression` and PromQL, are returned but can't be written. Updating a chart replaces all of its queries. A chart created or updated with `query` gets a single query built from it. A chart other than `static_text_chart` needs at least one query, and only a `line_chart` can have more than one. */
+/** The chart's queries. You can write `sql_expression`, `tail_query` and `static_text` queries. Other types, such as `query_builder`, `pql_expression` and PromQL, are returned but can't be written. Updating a chart replaces its queries with the ones sent, in order. A chart other than `static_text_chart` needs at least one query, and only a `line_chart` can have more than one. */
 export type UpdateDashboardChartRequestQueriesList = Array<UpdateDashboardChartRequestQueriesItem>;
 export interface UpdateDashboardChartRequest {
   dashboardId: string;
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
-  /** Chart type. Only a `line_chart` can have more than one query. An update can't change it to a type the chart's existing queries or alerts don't work with. Changing it in an update without `queries` turns Drag & drop queries into `sql_expression` queries with the same SQL. */
+  /** Chart type. Only a `line_chart` can have more than one query. An update can't change it to a type the chart's existing queries or alerts don't work with, or change the type of a chart whose Log filtering query has query blocks. Changing it in an update without `queries` turns Drag & drop queries into `sql_expression` queries with the same SQL. */
   chartType?: UpdateDashboardChartRequestChartType | (string & {}) | undefined;
   /** Chart name. */
   name?: string | undefined;
   /** Chart description. */
   description?: string | null | undefined;
-  /** The chart's horizontal position on the 12-column grid, from `0` at the left. */
+  /** The chart's horizontal position on the 12-column grid, from `0` at the left. Send `x` and `y` together. A new chart sent without them goes on the dashboard's first free spot, or on the first free spot of `section`. */
   x?: number | undefined;
   /** The chart's vertical position on the grid, from `0` at the top. */
   y?: number | undefined;
@@ -6332,14 +6559,16 @@ export interface UpdateDashboardChartRequest {
   w?: number | undefined;
   /** Grid height. */
   h?: number | undefined;
-  /** Display settings for the `chart_type`, such as unit, axes, legend, stacking and decimal places. An update replaces all of them. Switching `x_axis_type` to or from `category` in an update without `queries` turns the chart's Drag & drop queries into `sql_expression` queries with the same SQL. Defaults to an empty object. */
+  /** Display settings for the `chart_type`, such as unit, axes, legend, stacking and decimal places. Switching `x_axis_type` to or from `category` in an update without `queries` turns the chart's Drag & drop queries into `sql_expression` queries with the same SQL. A new chart gets the default settings of its `chart_type` and the ones worked out from the columns its first query returns, and the settings you send override them. When an update changes the first query's SQL, the settings worked out from its new columns replace the ones you don't send. An update changes only the settings it sends and keeps the others. A setting sent as `null` is removed, and `settings` sent as `null` returns the chart to the settings a new chart gets. A list inside the settings, such as `series_order`, is replaced whole. */
   settings?: UpdateDashboardChartRequestSettings | undefined;
-  /** The chart's queries. You can write `sql_expression`, `tail_query` and `static_text` queries. Other types, such as `query_builder`, `pql_expression` and PromQL, are returned but can't be written. Updating a chart replaces all of its queries. A chart created or updated with `query` gets a single query built from it. A chart other than `static_text_chart` needs at least one query, and only a `line_chart` can have more than one. */
+  /** The chart's queries. You can write `sql_expression`, `tail_query` and `static_text` queries. Other types, such as `query_builder`, `pql_expression` and PromQL, are returned but can't be written. Updating a chart replaces its queries with the ones sent, in order. A chart other than `static_text_chart` needs at least one query, and only a `line_chart` can have more than one. */
   queries?: UpdateDashboardChartRequestQueriesList | undefined;
-  /** One query for the chart, written in SQL, instead of `queries`. The query's `FROM` must name a source, as `{{source}}` or a `source` variable of the dashboard. The chart's settings are worked out from the query's columns, and the `settings` you send override them. For a `static_text_chart`, `query` holds the chart's text. A chart created with `query` goes on the first free spot, so `query` can't be sent with `x` or `y`. */
+  /** One query for the chart, written in SQL, instead of `queries`. Sending `query` is the same as sending `queries` with one `sql_expression` query that runs this SQL. For a `static_text_chart`, `query` holds the chart's text. */
   query?: string | undefined;
   /** Explanation of what the chart shows. AI SRE and the chart's AI summary use it. */
   explanation?: string | null | undefined;
+  /** The link the chart's Explore icon opens, as a full URL or a path in the web app. Variables in it, such as `{{team_id}}`, are filled in when the icon is drawn. `null` when the chart has none. Send `null` to remove the link. An empty string removes it too. */
+  exploreLinkUrl?: string | null | undefined;
 }
 export interface UpdateDashboardChartCommentRequest {
   /** Dashboard the chart is on. Get the IDs via [List dashboards](/docs/logs/api/dashboards/list/). */
@@ -6347,7 +6576,7 @@ export interface UpdateDashboardChartCommentRequest {
   /** Chart the comment is on. Get the IDs via [List charts](/docs/logs/api/charts/list/). */
   chartId: string;
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** Point on the chart's time axis the comment is pinned to, in UTC to the millisecond. A time you send without a zone is read as UTC. */
   dt?: string | undefined;
@@ -6356,7 +6585,7 @@ export interface UpdateDashboardChartCommentRequest {
 }
 export interface UpdateDashboardGroupRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** Group name. */
   name?: string | undefined;
@@ -6364,7 +6593,7 @@ export interface UpdateDashboardGroupRequest {
 export interface UpdateDashboardSectionRequest {
   dashboardId: string;
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** Section name. */
   name?: string | null | undefined;
@@ -6443,7 +6672,7 @@ export type UpdateExplorationRequestChartSettingsXAxisAnnotationsItem =
 /** Vertical lines drawn at values on the X axis, each with a label and color. A value is a time or a number, as the X axis reads it. */
 export type UpdateExplorationRequestChartSettingsXAxisAnnotationsList =
   Array<CreateDashboardChartRequestSettingsXAxisAnnotationsItem>;
-/** Display settings for the chart type, such as unit, axes, legend, stacking and decimal places. An update replaces all of them. */
+/** Display settings for the chart type, such as unit, axes, legend, stacking and decimal places. An update changes only the settings it sends and keeps the others. A setting sent as `null` is removed, and `settings` sent as `null` empties them. An object inside the settings, such as `series_colors`, changes the same way, and a list, such as `series_order`, is replaced whole. */
 export interface UpdateExplorationRequestChartSettings {
   /** Unit the values are shown in, such as `percent`, `bytes` or `ms`. Table charts use `column_units` instead. */
   unit?: string | undefined;
@@ -6568,13 +6797,13 @@ export interface UpdateExplorationRequestChartSettings {
   /** Vertical lines drawn at values on the X axis, each with a label and color. A value is a time or a number, as the X axis reads it. */
   xAxisAnnotations?: UpdateExplorationRequestChartSettingsXAxisAnnotationsList | undefined;
 }
-/** Chart settings. `chart_type` is required on create. A funnel's `settings` accept `funnel_unit_name`, the word the chart counts in. The chart is always placed at `x: 0, y: 0, w: 12, h: 10`, and its name comes from the exploration's name. Returned without an `id`. */
+/** Chart settings. `chart_type` is required on create. A funnel's `settings` accept `funnel_unit_name`, the word the chart counts in. The chart's name comes from the exploration's name. Returned without an `id`. */
 export interface UpdateExplorationRequestChart {
   /** Chart type. A funnel chart can only be switched to a funnel trend chart, which shows the funnel over time, and back. - `line_chart`: Accepts `sql_expression` and `tail_query` queries. - `table_chart`: Accepts `sql_expression` queries. - `bar_chart`: Accepts `sql_expression` and `tail_query` queries. - `number_chart`: Accepts `sql_expression` and `tail_query` queries. - `heatmap_chart`: Accepts `sql_expression` queries. - `anomalies_chart`: Accepts `tail_query` queries. - `pie_chart`: Accepts `sql_expression` queries. - `scatter_chart`: Accepts `sql_expression` queries. - `gauge_chart`: Accepts `sql_expression` and `tail_query` queries. - `tail_chart`: Accepts `tail_query` queries. - `static_text_chart`: Accepts a `static_text` query. - `map_chart`: Accepts `sql_expression` queries. - `text_chart`: Accepts `sql_expression` and `tail_query` queries. - `funnel_chart`: Accepts a `funnel_query` query. - `funnel_trend_chart`: Accepts a `funnel_query` query. - `hierarchy_chart`: Accepts `sql_expression` queries. */
   chartType?: UpdateExplorationRequestChartChartType | (string & {}) | undefined;
   /** The chart's description, or `null` when it has none. */
   description?: string | null | undefined;
-  /** Display settings for the chart type, such as unit, axes, legend, stacking and decimal places. An update replaces all of them. */
+  /** Display settings for the chart type, such as unit, axes, legend, stacking and decimal places. An update changes only the settings it sends and keeps the others. A setting sent as `null` is removed, and `settings` sent as `null` empties them. An object inside the settings, such as `series_colors`, changes the same way, and a list, such as `series_order`, is replaced whole. */
   settings?: UpdateExplorationRequestChartSettings | undefined;
 }
 /** Query type. A read-only query can't be edited, only replaced with a writable one. Responses can also hold `promql_query`, `promql_v2_query` and `promql_via_llm` for queries made in the web app. - `sql_expression`: A query written in SQL. You can write it through the API. - `tail_query`: The filter of a tail chart. You can write it through the API. - `static_text`: The text of a `static_text_chart`. You can write it through the API. - `pql_expression`: A query written in PQL. Read-only. - `tail_query_builder`: A tail chart's query made in the query builder. Read-only. - `query_builder`: A query made in the query builder. Read-only. - `funnel_query`: A funnel's one query. You can write it through the API. */
@@ -6650,7 +6879,7 @@ export interface UpdateExplorationRequestQueriesItem {
   queryType?: UpdateExplorationRequestQueriesItemQueryType | (string & {}) | undefined;
   /** The query's name. */
   name?: string | undefined;
-  /** The SQL the query runs. Present for `sql_expression`, `pql_expression`, `query_builder`, `tail_query_builder` and `funnel_query` queries, and omitted when not set. Read-only except for `sql_expression`. */
+  /** The SQL the query runs. Present for `sql_expression`, `pql_expression`, `query_builder`, `tail_query_builder` and `funnel_query` queries, and omitted when not set. Read-only except for `sql_expression`. The sources it names are returned by source ID and type, such as `{{source:123:logs}}`. */
   sqlQuery?: string | undefined;
   /** The PQL the query is written in. Present only for `pql_expression` queries. */
   pqlQuery?: string | undefined;
@@ -6658,7 +6887,7 @@ export interface UpdateExplorationRequestQueriesItem {
   whereCondition?: string | undefined;
   /** The query's Markdown content. Present only for `static_text` queries, and omitted when not set. */
   staticText?: string | undefined;
-  /** The sources the query reads, either the name of a `source` variable, such as `source`, or `source:` followed by specific sources. Defaults to `source` on create. Omitted when not set. */
+  /** The sources the query reads, as a `source` variable's name such as `source`, or `source:` followed by comma-separated source IDs from [List sources](/docs/logs/api/list-all-existing-sources/), each with the data it reads, such as `source:123:logs` or `source:123:spans`. The answer always names the type. An ID sent without one reads the source's events. Put services in parentheses after the entry, such as `source:123:logs(api)`. An entry whose source was removed is returned as it was saved. An `sql_expression` query reads the source its `FROM` names, such as `{{source:123:exceptions}}`. When its `FROM` reads `{{source}}` and sources are sent here, its SQL is rewritten to read them. Defaults to `source` on create. */
   sourceVariable?: string | undefined;
   /** X-axis blocks of a `query_builder` or `tail_query_builder` query. Read-only. */
   xAxis?: UpdateExplorationRequestQueriesItemXAxisList | undefined;
@@ -6683,7 +6912,7 @@ export interface UpdateExplorationRequestQueriesItem {
 }
 /** The chart's queries, oldest first. Updating an exploration replaces all of its queries. Each query accepts only the keys its `query_type` uses. A `sql_expression` query uses `sql_query` and `source_variable`. A `tail_query` uses `where_condition` and `source_variable`. A `static_text` query uses `static_text`, and a `funnel_query` uses `funnel_query`. A key another type uses, or more than one query on a chart other than `line_chart`, is refused. */
 export type UpdateExplorationRequestQueriesList = Array<UpdateExplorationRequestQueriesItem>;
-/** Variable kind. */
+/** Variable kind. A variable named `source` sent without `variable_type` is a `source` variable. */
 export type UpdateExplorationRequestVariablesItemVariableType =
   | "source"
   | "date"
@@ -6700,7 +6929,7 @@ export type UpdateExplorationRequestVariablesItemVariableType =
 export type UpdateExplorationRequestVariablesItemValuesList = Array<string>;
 /** The variable's default values as strings, or an empty array when it has none. */
 export type UpdateExplorationRequestVariablesItemDefaultValuesList = Array<string>;
-/** Selected sources of a `source` variable. Source IDs in `values` set them. */
+/** Sources picked with their data type, as `<source_id>:<type>` such as `1729445:exceptions`. Source IDs on their own, such as `1729445`, go in `values`. */
 export type UpdateExplorationRequestVariablesItemStructuredValueCanonicalSourceIdsList =
   Array<string>;
 /** Selected services of a `source` variable. */
@@ -6714,7 +6943,7 @@ export type UpdateExplorationRequestVariablesItemStructuredValueFiltersList =
 export interface UpdateExplorationRequestVariablesItemStructuredValue {
   /** Label of the selected value. */
   selectedLabel?: string | undefined;
-  /** Selected sources of a `source` variable. Source IDs in `values` set them. */
+  /** Sources picked with their data type, as `<source_id>:<type>` such as `1729445:exceptions`. Source IDs on their own, such as `1729445`, go in `values`. */
   canonicalSourceIds?:
     | UpdateExplorationRequestVariablesItemStructuredValueCanonicalSourceIdsList
     | undefined;
@@ -6733,7 +6962,7 @@ export type UpdateExplorationRequestVariablesItemFiltersList =
 export interface UpdateExplorationRequestVariablesItem {
   /** The variable's name, used as `{{name}}` in queries. */
   name?: string | undefined;
-  /** Variable kind. */
+  /** Variable kind. A variable named `source` sent without `variable_type` is a `source` variable. */
   variableType?: UpdateExplorationRequestVariablesItemVariableType | (string & {}) | undefined;
   /** The variable's current values as strings, or an empty array when it has none. For a `source` variable, these are the IDs of the selected sources. */
   values?: UpdateExplorationRequestVariablesItemValuesList | undefined;
@@ -6752,13 +6981,15 @@ export interface UpdateExplorationRequestVariablesItem {
   /** The label of the selected filter of a `select_predefined_sql` variable. When not sent, the first filter is selected. A label that matches none of `filters` is refused. */
   selectedLabel?: string | undefined;
 }
-/** Template variables, which the queries use by name. See [Query variables](/docs/logs/dashboards/variables/). An update replaces all variables, so a variable you leave out is removed, except the built-in `time`, `start_time`, `end_time` and `source` variables, which always exist. For a variable that already exists, any of `default_values`, `sql_definition` and `structured_value` you leave out keeps its value, unless `variable_type` changes, which clears them. `allow_multiple_values` you leave out keeps its value too. A variable sent without `values` gets empty `values`, except a `source` variable, which keeps its sources when you leave out both `values` and `structured_value`. `sql_definition` applies only to `select_with_sql` and `multi_select_with_sql` variables. `allow_multiple_values` is saved only for `select_value` and `select_with_sql` variables. When a variable is saved with empty `values`, a `select_value` variable gets the first of its `default_values`, and a `string`, `number`, `boolean` or `sql_expression` variable gets all of them. A `select_with_sql` variable whose `sql_definition` is new or changed gets the first option its SQL returns. An ISO 8601 date in a `date` or `datetime` variable is saved in `values` as a Unix timestamp in microseconds. A new or changed `sql_definition` or filter `sql` runs against the selected source, and the change is refused when the query fails. A `source` variable's values are the IDs of your sources. In a `rum` exploration, pick each source as its web events, `<table_name>:web_events`. A funnel can't have variables, and its source is set in `source_id`. */
+/** Template variables, which the queries use by name. See [Query variables](/docs/logs/dashboards/variables/). An update replaces all variables, so a variable you leave out is removed, except the built-in `time`, `start_time`, `end_time` and `source` variables, which always exist. For a variable that already exists, any of `default_values`, `sql_definition` and `structured_value` you leave out keeps its value, unless `variable_type` changes, which clears them. `allow_multiple_values` you leave out keeps its value too. A variable sent without `values` gets empty `values`, except a `source` variable, which keeps its sources when you leave out both `values` and `structured_value`. `sql_definition` applies only to `select_with_sql` variables. `allow_multiple_values` is saved only for `select_value` and `select_with_sql` variables. A `select_with_sql` variable whose `sql_definition` is new or changed gets the first option its SQL returns. An ISO 8601 date in a `date` or `datetime` variable is saved in `values` as a Unix timestamp in microseconds. A new or changed `sql_definition` or filter `sql` runs against the selected source, and the change is refused when the query fails. A `source` variable's values are the IDs of your sources. In a `rum` exploration, pick each source as its web events, `<table_name>:web_events`. A funnel reads one source, picked in its `source` variable or in `source_id`. A funnel's `source` variable that picks one source by ID reads the source as `source_id` does. */
 export type UpdateExplorationRequestVariablesList = Array<UpdateExplorationRequestVariablesItem>;
-/** The Explore the exploration lives in. Leave it out on create to put the exploration in Telemetry's Explore. A funnel over web events goes in RUM's Explore instead. Changing it moves the exploration to the other Explore. */
+/** The data the exploration reads from the `source_id` source. Accepted only with `source_id`. When left out, a funnel reads the first of web events, logs and spans that the source has, and any other chart the first of logs, spans, metrics and web events. A funnel can't read metrics. */
+export type UpdateExplorationRequestSourceType = "web_events" | "logs" | "spans" | "metrics";
+/** The Explore the exploration lives in. Leave it out on create to put the exploration in Telemetry's Explore. A funnel that reads only web events goes in RUM's Explore instead. Changing it moves the exploration to the other Explore. */
 export type UpdateExplorationRequestProduct = "telemetry" | "rum";
 export interface UpdateExplorationRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** Exploration name. Until you name the exploration, a name generated from its query is returned. The chart is named after the exploration, so you never send a chart name. */
   name?: string | undefined;
@@ -6768,18 +6999,22 @@ export interface UpdateExplorationRequest {
   dateRangeTo?: string | undefined;
   /** Group this exploration belongs to. Send `null` or `"0"` to remove it from its group. */
   explorationGroupId?: string | null | undefined;
-  /** Chart settings. `chart_type` is required on create. A funnel's `settings` accept `funnel_unit_name`, the word the chart counts in. The chart is always placed at `x: 0, y: 0, w: 12, h: 10`, and its name comes from the exploration's name. Returned without an `id`. */
+  /** Chart settings. `chart_type` is required on create. A funnel's `settings` accept `funnel_unit_name`, the word the chart counts in. The chart's name comes from the exploration's name. Returned without an `id`. */
   chart?: UpdateExplorationRequestChart | undefined;
   /** The chart's queries, oldest first. Updating an exploration replaces all of its queries. Each query accepts only the keys its `query_type` uses. A `sql_expression` query uses `sql_query` and `source_variable`. A `tail_query` uses `where_condition` and `source_variable`. A `static_text` query uses `static_text`, and a `funnel_query` uses `funnel_query`. A key another type uses, or more than one query on a chart other than `line_chart`, is refused. */
   queries?: UpdateExplorationRequestQueriesList | undefined;
-  /** Template variables, which the queries use by name. See [Query variables](/docs/logs/dashboards/variables/). An update replaces all variables, so a variable you leave out is removed, except the built-in `time`, `start_time`, `end_time` and `source` variables, which always exist. For a variable that already exists, any of `default_values`, `sql_definition` and `structured_value` you leave out keeps its value, unless `variable_type` changes, which clears them. `allow_multiple_values` you leave out keeps its value too. A variable sent without `values` gets empty `values`, except a `source` variable, which keeps its sources when you leave out both `values` and `structured_value`. `sql_definition` applies only to `select_with_sql` and `multi_select_with_sql` variables. `allow_multiple_values` is saved only for `select_value` and `select_with_sql` variables. When a variable is saved with empty `values`, a `select_value` variable gets the first of its `default_values`, and a `string`, `number`, `boolean` or `sql_expression` variable gets all of them. A `select_with_sql` variable whose `sql_definition` is new or changed gets the first option its SQL returns. An ISO 8601 date in a `date` or `datetime` variable is saved in `values` as a Unix timestamp in microseconds. A new or changed `sql_definition` or filter `sql` runs against the selected source, and the change is refused when the query fails. A `source` variable's values are the IDs of your sources. In a `rum` exploration, pick each source as its web events, `<table_name>:web_events`. A funnel can't have variables, and its source is set in `source_id`. */
+  /** Template variables, which the queries use by name. See [Query variables](/docs/logs/dashboards/variables/). An update replaces all variables, so a variable you leave out is removed, except the built-in `time`, `start_time`, `end_time` and `source` variables, which always exist. For a variable that already exists, any of `default_values`, `sql_definition` and `structured_value` you leave out keeps its value, unless `variable_type` changes, which clears them. `allow_multiple_values` you leave out keeps its value too. A variable sent without `values` gets empty `values`, except a `source` variable, which keeps its sources when you leave out both `values` and `structured_value`. `sql_definition` applies only to `select_with_sql` variables. `allow_multiple_values` is saved only for `select_value` and `select_with_sql` variables. A `select_with_sql` variable whose `sql_definition` is new or changed gets the first option its SQL returns. An ISO 8601 date in a `date` or `datetime` variable is saved in `values` as a Unix timestamp in microseconds. A new or changed `sql_definition` or filter `sql` runs against the selected source, and the change is refused when the query fails. A `source` variable's values are the IDs of your sources. In a `rum` exploration, pick each source as its web events, `<table_name>:web_events`. A funnel reads one source, picked in its `source` variable or in `source_id`. A funnel's `source` variable that picks one source by ID reads the source as `source_id` does. */
   variables?: UpdateExplorationRequestVariablesList | undefined;
-  /** The Explore the exploration lives in. Leave it out on create to put the exploration in Telemetry's Explore. A funnel over web events goes in RUM's Explore instead. Changing it moves the exploration to the other Explore. */
+  /** ID of the source the exploration reads. On create, `source_id` becomes the exploration's `source` variable. Send either `source_id` or a `source` variable, not both. A funnel needs a source in one of them. On update, `source_id` switches the variable the first query gets its source from, such as `source` or `logs`. The variable keeps its name and ID, and the exploration keeps its alerts and other variables. When you also send `variables`, the switched variable joins that list under its name, so `variables` can't also hold a variable with that name or named `source`. */
+  sourceId?: string | undefined;
+  /** The data the exploration reads from the `source_id` source. Accepted only with `source_id`. When left out, a funnel reads the first of web events, logs and spans that the source has, and any other chart the first of logs, spans, metrics and web events. A funnel can't read metrics. */
+  sourceType?: UpdateExplorationRequestSourceType | (string & {}) | undefined;
+  /** The Explore the exploration lives in. Leave it out on create to put the exploration in Telemetry's Explore. A funnel that reads only web events goes in RUM's Explore instead. Changing it moves the exploration to the other Explore. */
   product?: UpdateExplorationRequestProduct | (string & {}) | undefined;
 }
 export interface UpdateExplorationGroupRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** Group name. */
   name?: string | undefined;
@@ -6802,7 +7037,7 @@ export type UpdateExtractedMetricRequestBuildType = "new_data" | "historical_log
 export interface UpdateExtractedMetricRequest {
   sourceId: string;
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** Metric or label name. */
   name?: string | undefined;
@@ -6891,7 +7126,7 @@ export type UpdateOnChartAlertRequestOnMissingData =
 /** Which direction of anomaly fires the alert, for `anomaly_rrcf` alerts only. Left out of the response on threshold and relative alerts. */
 export type UpdateOnChartAlertRequestAnomalyTrigger = "any" | "higher" | "lower";
 export type UpdateOnChartAlertRequestMetadataValueList = Array<string>;
-/** Custom incident metadata, where each key you choose holds a list of strings. A single string is accepted too and saved as a one-item list. The metadata is added to the alert's incidents. An update replaces all the metadata. An empty object clears the metadata, which then reads back as `null`. */
+/** Custom incident metadata, where each key you choose holds a list of strings. The metadata is added to the alert's incidents. An update replaces all the metadata. An empty object clears the metadata, which then reads back as `null`. */
 export type UpdateOnChartAlertRequestMetadataMap = {
   [key: string]: UpdateOnChartAlertRequestMetadataValueList | undefined;
 };
@@ -6899,7 +7134,7 @@ export interface UpdateOnChartAlertRequest {
   dashboardId: string;
   chartId: string;
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** Alert name. Until you rename the alert, its name follows the chart's name. */
   name?: string | undefined;
@@ -6913,21 +7148,21 @@ export interface UpdateOnChartAlertRequest {
   stringValue?: string | null | undefined;
   /** Whether the alert is paused. Send it as a JSON boolean, because the string `"true"` is ignored. */
   paused?: boolean | undefined;
-  /** The time window of data each check looks at, in seconds. Defaults to `aggregation_interval`, then `check_period`, then 60. */
+  /** The time window of data each check looks at, in seconds. Defaults to `aggregation_interval`, then `check_period`, then 60. An update that sends only `query_period` lowers a longer `aggregation_interval` to match. */
   queryPeriod?: number | null | undefined;
   /** How long the condition must hold before an incident starts, in seconds, from `0` to `86400`. `0` starts it at once. */
   confirmationPeriod?: number | undefined;
   /** Seconds the value must stay recovered before the incident resolves on its own, or `null` to never resolve it automatically. */
   recoveryPeriod?: number | null | undefined;
-  /** The size of the buckets the data is aggregated into before each bucket is evaluated, in seconds. Defaults to `query_period`, then `check_period`, then 60. */
+  /** The size of the buckets the data is aggregated into before each bucket is evaluated, in seconds. Defaults to `query_period`, then `check_period`, then 60. Can't be longer than `query_period`. Tail and table charts and `anomaly_rrcf` alerts accept any `aggregation_interval`. An update that sends only `aggregation_interval` raises a shorter `query_period` to match. */
   aggregationInterval?: number | null | undefined;
-  /** How often the alert is checked, in seconds. Not returned for `anomaly_rrcf` alerts. An update that sends `check_period` without `query_period` or `aggregation_interval` sets both of them to the same value. Required when creating a threshold or relative alert. */
+  /** How often the alert is checked, in seconds. Not returned for `anomaly_rrcf` alerts. A create that leaves it out checks every `aggregation_interval`, or on a tail chart at an interval that grows with `query_period`. */
   checkPeriod?: number | null | undefined;
   /** The series the alert is limited to. An empty list means every series. Can't be combined with `series_names_except`. Setting either one replaces both. */
   seriesNames?: UpdateOnChartAlertRequestSeriesNamesList | undefined;
   /** The series the alert ignores while it watches every other series. Can't be combined with `series_names`, so it's empty when `series_names` is used. Setting either one replaces both. */
   seriesNamesExcept?: UpdateOnChartAlertRequestSeriesNamesExceptList | undefined;
-  /** The sources the alert runs on, as `source:` followed by comma-separated source table names, or `null` when none is set. With the `source_variable` and `platforms_single_source` modes, the value must start with `source:`. */
+  /** The sources the alert runs on, as `source:` followed by comma-separated source IDs from [List sources](/docs/logs/api/list-all-existing-sources/), each with the data it reads, such as `source:123:logs` or `source:123:spans`, or `null` when none is set. The answer always names the type. Put services in parentheses after the entry, such as `source:123:logs(api)`. An entry whose source was removed is returned as it was saved. With the `source_variable` and `platforms_single_source` modes, the value must start with `source:`. - On a dashboard chart: An ID sent without a type reads the source's metrics, or on a `tail_chart` its events. - On an exploration: An ID sent without a type reads the source's events. */
   sourceVariable?: string | null | undefined;
   /** How the alert picks its sources. */
   sourceMode?: UpdateOnChartAlertRequestSourceMode | (string & {}) | undefined;
@@ -6965,7 +7200,7 @@ export interface UpdateOnChartAlertRequest {
   push?: boolean | undefined;
   /** Trigger critical push alerts that bypass silent mode. Left out of responses when the alert routes to an escalation policy. Sending `true` is refused on a plan without critical alerts, unless the alert already has them on. */
   criticalAlert?: boolean | undefined;
-  /** Custom incident metadata, where each key you choose holds a list of strings. A single string is accepted too and saved as a one-item list. The metadata is added to the alert's incidents. An update replaces all the metadata. An empty object clears the metadata, which then reads back as `null`. */
+  /** Custom incident metadata, where each key you choose holds a list of strings. The metadata is added to the alert's incidents. An update replaces all the metadata. An empty object clears the metadata, which then reads back as `null`. */
   metadata?: UpdateOnChartAlertRequestMetadataMap | null | undefined;
 }
 /** Alert type. An update can change it. */
@@ -7045,14 +7280,14 @@ export type UpdateOnExplorationAlertRequestOnMissingData =
 /** Which direction of anomaly fires the alert, for `anomaly_rrcf` alerts only. Left out of the response on threshold and relative alerts. */
 export type UpdateOnExplorationAlertRequestAnomalyTrigger = "any" | "higher" | "lower";
 export type UpdateOnExplorationAlertRequestMetadataValueList = Array<string>;
-/** Custom incident metadata, where each key you choose holds a list of strings. A single string is accepted too and saved as a one-item list. The metadata is added to the alert's incidents. An update replaces all the metadata. An empty object clears the metadata, which then reads back as `null`. */
+/** Custom incident metadata, where each key you choose holds a list of strings. The metadata is added to the alert's incidents. An update replaces all the metadata. An empty object clears the metadata, which then reads back as `null`. */
 export type UpdateOnExplorationAlertRequestMetadataMap = {
   [key: string]: UpdateOnExplorationAlertRequestMetadataValueList | undefined;
 };
 export interface UpdateOnExplorationAlertRequest {
   explorationId: string;
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** Alert name. Until you rename the alert, its name follows the chart's name. */
   name?: string | undefined;
@@ -7066,21 +7301,21 @@ export interface UpdateOnExplorationAlertRequest {
   stringValue?: string | null | undefined;
   /** Whether the alert is paused. Send it as a JSON boolean, because the string `"true"` is ignored. */
   paused?: boolean | undefined;
-  /** The time window of data each check looks at, in seconds. Defaults to `aggregation_interval`, then `check_period`, then 60. */
+  /** The time window of data each check looks at, in seconds. Defaults to `aggregation_interval`, then `check_period`, then 60. An update that sends only `query_period` lowers a longer `aggregation_interval` to match. */
   queryPeriod?: number | null | undefined;
   /** How long the condition must hold before an incident starts, in seconds, from `0` to `86400`. `0` starts it at once. */
   confirmationPeriod?: number | undefined;
   /** Seconds the value must stay recovered before the incident resolves on its own, or `null` to never resolve it automatically. */
   recoveryPeriod?: number | null | undefined;
-  /** The size of the buckets the data is aggregated into before each bucket is evaluated, in seconds. Defaults to `query_period`, then `check_period`, then 60. */
+  /** The size of the buckets the data is aggregated into before each bucket is evaluated, in seconds. Defaults to `query_period`, then `check_period`, then 60. Can't be longer than `query_period`. Tail and table charts and `anomaly_rrcf` alerts accept any `aggregation_interval`. An update that sends only `aggregation_interval` raises a shorter `query_period` to match. */
   aggregationInterval?: number | null | undefined;
-  /** How often the alert is checked, in seconds. Not returned for `anomaly_rrcf` alerts. An update that sends `check_period` without `query_period` or `aggregation_interval` sets both of them to the same value. Required when creating a threshold or relative alert. */
+  /** How often the alert is checked, in seconds. Not returned for `anomaly_rrcf` alerts. A create that leaves it out checks every `aggregation_interval`, or on a tail chart at an interval that grows with `query_period`. */
   checkPeriod?: number | null | undefined;
   /** The series the alert is limited to. An empty list means every series. Can't be combined with `series_names_except`. Setting either one replaces both. */
   seriesNames?: UpdateOnExplorationAlertRequestSeriesNamesList | undefined;
   /** The series the alert ignores while it watches every other series. Can't be combined with `series_names`, so it's empty when `series_names` is used. Setting either one replaces both. */
   seriesNamesExcept?: UpdateOnExplorationAlertRequestSeriesNamesExceptList | undefined;
-  /** The sources the alert runs on, as `source:` followed by comma-separated source table names, or `null` when none is set. With the `source_variable` and `platforms_single_source` modes, the value must start with `source:`. */
+  /** The sources the alert runs on, as `source:` followed by comma-separated source IDs from [List sources](/docs/logs/api/list-all-existing-sources/), each with the data it reads, such as `source:123:logs` or `source:123:spans`, or `null` when none is set. The answer always names the type. Put services in parentheses after the entry, such as `source:123:logs(api)`. An entry whose source was removed is returned as it was saved. With the `source_variable` and `platforms_single_source` modes, the value must start with `source:`. - On a dashboard chart: An ID sent without a type reads the source's metrics, or on a `tail_chart` its events. - On an exploration: An ID sent without a type reads the source's events. */
   sourceVariable?: string | null | undefined;
   /** How the alert picks its sources. */
   sourceMode?: UpdateOnExplorationAlertRequestSourceMode | (string & {}) | undefined;
@@ -7118,7 +7353,7 @@ export interface UpdateOnExplorationAlertRequest {
   push?: boolean | undefined;
   /** Trigger critical push alerts that bypass silent mode. Left out of responses when the alert routes to an escalation policy. Sending `true` is refused on a plan without critical alerts, unless the alert already has them on. */
   criticalAlert?: boolean | undefined;
-  /** Custom incident metadata, where each key you choose holds a list of strings. A single string is accepted too and saved as a one-item list. The metadata is added to the alert's incidents. An update replaces all the metadata. An empty object clears the metadata, which then reads back as `null`. */
+  /** Custom incident metadata, where each key you choose holds a list of strings. The metadata is added to the alert's incidents. An update replaces all the metadata. An empty object clears the metadata, which then reads back as `null`. */
   metadata?: UpdateOnExplorationAlertRequestMetadataMap | null | undefined;
 }
 /** Metric names marked as spam, which are dropped when they're ingested. Read more about [marking metrics as spam](/docs/logs/using-logtail/transforming-ingested-data/mark-metrics-as-spam/). */
@@ -7145,7 +7380,7 @@ export type UpdateSourceRequestServiceFieldsItem = CollectorServiceFieldsItem;
 export type UpdateSourceRequestServiceFieldsList = Array<CollectorServiceFieldsItem>;
 export interface UpdateSourceRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** Source name. */
   name?: string | undefined;
@@ -7206,7 +7441,7 @@ export interface UpdateSourceRequest {
 }
 export interface UpdateSourceGroupRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** Group name. */
   name: string;
@@ -7221,6 +7456,8 @@ export interface TelemetryError {
   requiredAttributes?: unknown | undefined;
   /** Invalid attributes. */
   invalidAttributes?: unknown | undefined;
+  /** Reasons. */
+  reasons?: unknown | undefined;
   /** Invalid values. */
   invalidValues?: unknown | undefined;
 }
@@ -7232,8 +7469,8 @@ export const createAlert: API.OperationMethod<
   CreateAlertError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(1056, __c66, 0) as any as S.Schema<CreateAlertRequest>,
-  output: __S(1106, __c69, 2) as any as S.Schema<Alert>,
+  input: __S(1072, __c67, 0) as any as S.Schema<CreateAlertRequest>,
+  output: __S(1122, __c70, 2) as any as S.Schema<Alert>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: TelemetryProtocol,
@@ -7273,7 +7510,7 @@ export const createCollector: API.OperationMethod<
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
   input: __S(1552, __c97, 0) as any as S.Schema<CreateCollectorRequest>,
-  output: __S(1636, __c102, 4) as any as S.Schema<Collector>,
+  output: __S(1621, __c101, 5) as any as S.Schema<Collector>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: TelemetryProtocol,
@@ -7294,8 +7531,8 @@ export const createCollectorTarget: API.OperationMethod<
   CreateCollectorTargetError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(1856, __c116, 0) as any as S.Schema<CreateCollectorTargetRequest>,
-  output: __S(1888, __c118, 0) as any as S.Schema<CollectorTarget>,
+  input: __S(1840, __c115, 0) as any as S.Schema<CreateCollectorTargetRequest>,
+  output: __S(1872, __c117, 0) as any as S.Schema<CollectorTarget>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: TelemetryProtocol,
@@ -7312,8 +7549,8 @@ export const createConnection: API.OperationMethod<
   CreateConnectionError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(2080, __c130, 0) as any as S.Schema<CreateConnectionRequest>,
-  output: __S(2101, __c131, 5) as any as S.Schema<Connection>,
+  input: __S(2064, __c129, 0) as any as S.Schema<CreateConnectionRequest>,
+  output: __S(2085, __c130, 5) as any as S.Schema<Connection>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: TelemetryProtocol,
@@ -7330,8 +7567,8 @@ export const createDashboard: API.OperationMethod<
   CreateDashboardError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(2288, __c143, 0) as any as S.Schema<CreateDashboardRequest>,
-  output: __S(2326, __c145, 6) as any as S.Schema<Dashboard>,
+  input: __S(2272, __c142, 0) as any as S.Schema<CreateDashboardRequest>,
+  output: __S(2310, __c144, 6) as any as S.Schema<Dashboard>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: TelemetryProtocol,
@@ -7411,7 +7648,7 @@ export type CreateDashboardSectionError =
   | NotFound
   | UnprocessableEntity
   | BetterStackOpError;
-/** Add a full-width section divider to a dashboard. Charts and sections at or below the insertion point shift down to make room. */
+/** Add a full-width section divider to a dashboard. Charts that start at its y, and everything below them, move down to make room about 5 minutes later. */
 export const createDashboardSection: API.OperationMethod<
   CreateDashboardSectionRequest,
   DashboardSection,
@@ -7507,7 +7744,7 @@ export const createOnChartAlert: API.OperationMethod<
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
   input: __S(624, __c39, 0) as any as S.Schema<CreateOnChartAlertRequest>,
-  output: __S(1106, __c69, 2) as any as S.Schema<Alert>,
+  output: __S(1122, __c70, 2) as any as S.Schema<Alert>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: TelemetryProtocol,
@@ -7529,7 +7766,7 @@ export const createOnExplorationAlert: API.OperationMethod<
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
   input: __S(640, __c40, 0) as any as S.Schema<CreateOnExplorationAlertRequest>,
-  output: __S(1106, __c69, 2) as any as S.Schema<Alert>,
+  output: __S(1122, __c70, 2) as any as S.Schema<Alert>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: TelemetryProtocol,
@@ -7539,7 +7776,7 @@ export const createOnExplorationAlert: API.OperationMethod<
 }));
 
 export type CreateSourceError = Forbidden | NotFound | UnprocessableEntity | BetterStackOpError;
-/** Create a source to ingest logs, metrics, or traces. Send data to the source's `ingesting_host` with its `token`. */
+/** Create a source to ingest logs, metrics, or traces. Before you install anything, read the guide at `installation_guide_url`. The guide names the package, endpoint and settings for the source's platform. A new source can refuse data for up to a minute after it's created. Retry sending your first data if it's refused. */
 export const createSource: API.OperationMethod<
   CreateSourceRequest,
   Source,
@@ -7583,17 +7820,17 @@ export type DashboardsDashboardGroupError =
   | NotFound
   | UnprocessableEntity
   | BetterStackOpError;
-/** List the dashboards in a group. */
+/** List the dashboards in a dashboard group. */
 export const dashboardsDashboardGroup: API.PaginatedOperationMethod<
   DashboardsDashboardGroupRequest,
-  DashboardsDashboardGroupResponse,
+  DashboardList,
   DashboardsDashboardGroupError,
   BetterStackOpContext,
-  DashboardsDashboardGroupResponseDataItem
+  Dashboard
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
     input: __S(720, __c45, 0) as any as S.Schema<DashboardsDashboardGroupRequest>,
-    output: __S(723, __c45, 3) as any as S.Schema<DashboardsDashboardGroupResponse>,
+    output: __S(753, __c47, 1) as any as S.Schema<DashboardList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: TelemetryProtocol,
@@ -7622,8 +7859,8 @@ export const databasesCollector: API.OperationMethod<
   DatabasesCollectorError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(752, __c47, 0) as any as S.Schema<DatabasesCollectorRequest>,
-  output: __S(755, __c47, 3) as any as S.Schema<DatabasesCollectorResponse>,
+  input: __S(768, __c48, 0) as any as S.Schema<DatabasesCollectorRequest>,
+  output: __S(771, __c48, 3) as any as S.Schema<DatabasesCollectorResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: TelemetryProtocol,
@@ -7633,15 +7870,15 @@ export const databasesCollector: API.OperationMethod<
 }));
 
 export type DeleteAlertError = Forbidden | NotFound | UnprocessableEntity | BetterStackOpError;
-/** Delete an alert permanently, along with its anomaly model. The alert's open incidents are resolved. */
+/** Delete an alert permanently. The alert's open incidents are resolved. */
 export const deleteAlert: API.OperationMethod<
   DeleteAlertRequest,
   DeleteAlertResponse,
   DeleteAlertError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(768, __c48, 0) as any as S.Schema<DeleteAlertRequest>,
-  output: __S(784, __c49, 0) as any as S.Schema<DeleteAlertResponse>,
+  input: __S(784, __c49, 0) as any as S.Schema<DeleteAlertRequest>,
+  output: __S(800, __c50, 0) as any as S.Schema<DeleteAlertResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: TelemetryProtocol,
@@ -7662,8 +7899,8 @@ export const deleteAwsLogGroupSubscription: API.OperationMethod<
   DeleteAwsLogGroupSubscriptionError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(800, __c50, 0) as any as S.Schema<DeleteAwsLogGroupSubscriptionRequest>,
-  output: __S(784, __c49, 0) as any as S.Schema<DeleteAwsLogGroupSubscriptionResponse>,
+  input: __S(816, __c51, 0) as any as S.Schema<DeleteAwsLogGroupSubscriptionRequest>,
+  output: __S(800, __c50, 0) as any as S.Schema<DeleteAwsLogGroupSubscriptionResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: TelemetryProtocol,
@@ -7680,8 +7917,8 @@ export const deleteCollector: API.OperationMethod<
   DeleteCollectorError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(816, __c51, 0) as any as S.Schema<DeleteCollectorRequest>,
-  output: __S(784, __c49, 0) as any as S.Schema<DeleteCollectorResponse>,
+  input: __S(832, __c52, 0) as any as S.Schema<DeleteCollectorRequest>,
+  output: __S(800, __c50, 0) as any as S.Schema<DeleteCollectorResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: TelemetryProtocol,
@@ -7695,15 +7932,15 @@ export type DeleteCollectorTargetError =
   | NotFound
   | UnprocessableEntity
   | BetterStackOpError;
-/** Remove a target from the collector. */
+/** Remove a target from the collector, so the collector stops scraping it. */
 export const deleteCollectorTarget: API.OperationMethod<
   DeleteCollectorTargetRequest,
   DeleteCollectorTargetResponse,
   DeleteCollectorTargetError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(832, __c52, 0) as any as S.Schema<DeleteCollectorTargetRequest>,
-  output: __S(784, __c49, 0) as any as S.Schema<DeleteCollectorTargetResponse>,
+  input: __S(848, __c53, 0) as any as S.Schema<DeleteCollectorTargetRequest>,
+  output: __S(800, __c50, 0) as any as S.Schema<DeleteCollectorTargetResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: TelemetryProtocol,
@@ -7720,8 +7957,8 @@ export const deleteConnection: API.OperationMethod<
   DeleteConnectionError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(848, __c53, 0) as any as S.Schema<DeleteConnectionRequest>,
-  output: __S(784, __c49, 0) as any as S.Schema<DeleteConnectionResponse>,
+  input: __S(864, __c54, 0) as any as S.Schema<DeleteConnectionRequest>,
+  output: __S(800, __c50, 0) as any as S.Schema<DeleteConnectionResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: TelemetryProtocol,
@@ -7738,8 +7975,8 @@ export const deleteDashboard: API.OperationMethod<
   DeleteDashboardError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(864, __c54, 0) as any as S.Schema<DeleteDashboardRequest>,
-  output: __S(784, __c49, 0) as any as S.Schema<DeleteDashboardResponse>,
+  input: __S(880, __c55, 0) as any as S.Schema<DeleteDashboardRequest>,
+  output: __S(800, __c50, 0) as any as S.Schema<DeleteDashboardResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: TelemetryProtocol,
@@ -7760,8 +7997,8 @@ export const deleteDashboardChart: API.OperationMethod<
   DeleteDashboardChartError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(880, __c55, 0) as any as S.Schema<DeleteDashboardChartRequest>,
-  output: __S(784, __c49, 0) as any as S.Schema<DeleteDashboardChartResponse>,
+  input: __S(896, __c56, 0) as any as S.Schema<DeleteDashboardChartRequest>,
+  output: __S(800, __c50, 0) as any as S.Schema<DeleteDashboardChartResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: TelemetryProtocol,
@@ -7782,8 +8019,8 @@ export const deleteDashboardChartComment: API.OperationMethod<
   DeleteDashboardChartCommentError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(896, __c56, 0) as any as S.Schema<DeleteDashboardChartCommentRequest>,
-  output: __S(784, __c49, 0) as any as S.Schema<DeleteDashboardChartCommentResponse>,
+  input: __S(912, __c57, 0) as any as S.Schema<DeleteDashboardChartCommentRequest>,
+  output: __S(800, __c50, 0) as any as S.Schema<DeleteDashboardChartCommentResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: TelemetryProtocol,
@@ -7804,8 +8041,8 @@ export const deleteDashboardGroup: API.OperationMethod<
   DeleteDashboardGroupError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(912, __c57, 0) as any as S.Schema<DeleteDashboardGroupRequest>,
-  output: __S(784, __c49, 0) as any as S.Schema<DeleteDashboardGroupResponse>,
+  input: __S(928, __c58, 0) as any as S.Schema<DeleteDashboardGroupRequest>,
+  output: __S(800, __c50, 0) as any as S.Schema<DeleteDashboardGroupResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: TelemetryProtocol,
@@ -7826,8 +8063,8 @@ export const deleteDashboardSection: API.OperationMethod<
   DeleteDashboardSectionError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(928, __c58, 0) as any as S.Schema<DeleteDashboardSectionRequest>,
-  output: __S(784, __c49, 0) as any as S.Schema<DeleteDashboardSectionResponse>,
+  input: __S(944, __c59, 0) as any as S.Schema<DeleteDashboardSectionRequest>,
+  output: __S(800, __c50, 0) as any as S.Schema<DeleteDashboardSectionResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: TelemetryProtocol,
@@ -7848,8 +8085,8 @@ export const deleteExploration: API.OperationMethod<
   DeleteExplorationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(944, __c59, 0) as any as S.Schema<DeleteExplorationRequest>,
-  output: __S(784, __c49, 0) as any as S.Schema<DeleteExplorationResponse>,
+  input: __S(960, __c60, 0) as any as S.Schema<DeleteExplorationRequest>,
+  output: __S(800, __c50, 0) as any as S.Schema<DeleteExplorationResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: TelemetryProtocol,
@@ -7870,8 +8107,8 @@ export const deleteExplorationGroup: API.OperationMethod<
   DeleteExplorationGroupError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(960, __c60, 0) as any as S.Schema<DeleteExplorationGroupRequest>,
-  output: __S(784, __c49, 0) as any as S.Schema<DeleteExplorationGroupResponse>,
+  input: __S(976, __c61, 0) as any as S.Schema<DeleteExplorationGroupRequest>,
+  output: __S(800, __c50, 0) as any as S.Schema<DeleteExplorationGroupResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: TelemetryProtocol,
@@ -7892,8 +8129,8 @@ export const deleteExtractedMetric: API.OperationMethod<
   DeleteExtractedMetricError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(976, __c61, 0) as any as S.Schema<DeleteExtractedMetricRequest>,
-  output: __S(784, __c49, 0) as any as S.Schema<DeleteExtractedMetricResponse>,
+  input: __S(992, __c62, 0) as any as S.Schema<DeleteExtractedMetricRequest>,
+  output: __S(800, __c50, 0) as any as S.Schema<DeleteExtractedMetricResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: TelemetryProtocol,
@@ -7907,15 +8144,15 @@ export type DeleteOnChartAlertError =
   | NotFound
   | UnprocessableEntity
   | BetterStackOpError;
-/** Delete an alert of a dashboard chart permanently, along with its anomaly model. The alert's open incidents are resolved. */
+/** Delete an alert of a dashboard chart permanently. The alert's open incidents are resolved. */
 export const deleteOnChartAlert: API.OperationMethod<
   DeleteOnChartAlertRequest,
   DeleteOnChartAlertResponse,
   DeleteOnChartAlertError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(992, __c62, 0) as any as S.Schema<DeleteOnChartAlertRequest>,
-  output: __S(784, __c49, 0) as any as S.Schema<DeleteOnChartAlertResponse>,
+  input: __S(1008, __c63, 0) as any as S.Schema<DeleteOnChartAlertRequest>,
+  output: __S(800, __c50, 0) as any as S.Schema<DeleteOnChartAlertResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: TelemetryProtocol,
@@ -7929,15 +8166,15 @@ export type DeleteOnExplorationAlertError =
   | NotFound
   | UnprocessableEntity
   | BetterStackOpError;
-/** Delete an alert of a saved exploration permanently, along with its anomaly model. The alert's open incidents are resolved. */
+/** Delete an alert of a saved exploration permanently. The alert's open incidents are resolved. */
 export const deleteOnExplorationAlert: API.OperationMethod<
   DeleteOnExplorationAlertRequest,
   DeleteOnExplorationAlertResponse,
   DeleteOnExplorationAlertError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(1008, __c63, 0) as any as S.Schema<DeleteOnExplorationAlertRequest>,
-  output: __S(784, __c49, 0) as any as S.Schema<DeleteOnExplorationAlertResponse>,
+  input: __S(1024, __c64, 0) as any as S.Schema<DeleteOnExplorationAlertRequest>,
+  output: __S(800, __c50, 0) as any as S.Schema<DeleteOnExplorationAlertResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: TelemetryProtocol,
@@ -7959,8 +8196,8 @@ export const deleteSource: API.OperationMethod<
   DeleteSourceError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(1024, __c64, 0) as any as S.Schema<DeleteSourceRequest>,
-  output: __S(784, __c49, 0) as any as S.Schema<DeleteSourceResponse>,
+  input: __S(1040, __c65, 0) as any as S.Schema<DeleteSourceRequest>,
+  output: __S(800, __c50, 0) as any as S.Schema<DeleteSourceResponse>,
   errors: [Forbidden, NotFound, Conflict, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: TelemetryProtocol,
@@ -7981,8 +8218,8 @@ export const deleteSourceGroup: API.OperationMethod<
   DeleteSourceGroupError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(1040, __c65, 0) as any as S.Schema<DeleteSourceGroupRequest>,
-  output: __S(784, __c49, 0) as any as S.Schema<DeleteSourceGroupResponse>,
+  input: __S(1056, __c66, 0) as any as S.Schema<DeleteSourceGroupRequest>,
+  output: __S(800, __c50, 0) as any as S.Schema<DeleteSourceGroupResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: TelemetryProtocol,
@@ -7999,14 +8236,14 @@ export type ExplorationsExplorationGroupError =
 /** List the saved explorations in an exploration group. */
 export const explorationsExplorationGroup: API.PaginatedOperationMethod<
   ExplorationsExplorationGroupRequest,
-  ExplorationsExplorationGroupResponse,
+  ExplorationList,
   ExplorationsExplorationGroupError,
   BetterStackOpContext,
-  ExplorationsExplorationGroupResponseDataItem
+  Exploration
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(1136, __c71, 0) as any as S.Schema<ExplorationsExplorationGroupRequest>,
-    output: __S(1139, __c71, 3) as any as S.Schema<ExplorationsExplorationGroupResponse>,
+    input: __S(1152, __c72, 0) as any as S.Schema<ExplorationsExplorationGroupRequest>,
+    output: __S(1169, __c73, 1) as any as S.Schema<ExplorationList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: TelemetryProtocol,
@@ -8031,8 +8268,8 @@ export const exportDashboard: API.OperationMethod<
   ExportDashboardError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(1152, __c72, 0) as any as S.Schema<ExportDashboardRequest>,
-  output: __S(1166, __c72, 14) as any as S.Schema<ExportDashboardResponse>,
+  input: __S(1184, __c74, 0) as any as S.Schema<ExportDashboardRequest>,
+  output: __S(1198, __c74, 14) as any as S.Schema<ExportDashboardResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: TelemetryProtocol,
@@ -8050,7 +8287,7 @@ export const getAlert: API.OperationMethod<
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
   input: __S(1200, __c75, 0) as any as S.Schema<GetAlertRequest>,
-  output: __S(1106, __c69, 2) as any as S.Schema<Alert>,
+  output: __S(1122, __c70, 2) as any as S.Schema<Alert>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: TelemetryProtocol,
@@ -8134,7 +8371,7 @@ export const getCollector: API.OperationMethod<
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
   input: __S(1264, __c79, 0) as any as S.Schema<GetCollectorRequest>,
-  output: __S(1636, __c102, 4) as any as S.Schema<Collector>,
+  output: __S(1621, __c101, 5) as any as S.Schema<Collector>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: TelemetryProtocol,
@@ -8156,7 +8393,7 @@ export const getCollectorTarget: API.OperationMethod<
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
   input: __S(1280, __c80, 0) as any as S.Schema<GetCollectorTargetRequest>,
-  output: __S(1888, __c118, 0) as any as S.Schema<CollectorTarget>,
+  output: __S(1872, __c117, 0) as any as S.Schema<CollectorTarget>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: TelemetryProtocol,
@@ -8174,7 +8411,7 @@ export const getConnection: API.OperationMethod<
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
   input: __S(1296, __c81, 0) as any as S.Schema<GetConnectionRequest>,
-  output: __S(2101, __c131, 5) as any as S.Schema<Connection>,
+  output: __S(2085, __c130, 5) as any as S.Schema<Connection>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: TelemetryProtocol,
@@ -8192,7 +8429,7 @@ export const getDashboard: API.OperationMethod<
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
   input: __S(1312, __c82, 0) as any as S.Schema<GetDashboardRequest>,
-  output: __S(2326, __c145, 6) as any as S.Schema<Dashboard>,
+  output: __S(2310, __c144, 6) as any as S.Schema<Dashboard>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: TelemetryProtocol,
@@ -8374,7 +8611,7 @@ export const getOnChartAlert: API.OperationMethod<
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
   input: __S(1520, __c95, 0) as any as S.Schema<GetOnChartAlertRequest>,
-  output: __S(1106, __c69, 2) as any as S.Schema<Alert>,
+  output: __S(1122, __c70, 2) as any as S.Schema<Alert>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: TelemetryProtocol,
@@ -8396,7 +8633,7 @@ export const getOnExplorationAlert: API.OperationMethod<
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
   input: __S(1536, __c96, 0) as any as S.Schema<GetOnExplorationAlertRequest>,
-  output: __S(1106, __c69, 2) as any as S.Schema<Alert>,
+  output: __S(1122, __c70, 2) as any as S.Schema<Alert>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: TelemetryProtocol,
@@ -8417,7 +8654,7 @@ export const getOnSourceMetric: API.OperationMethod<
   GetOnSourceMetricError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(1648, __c103, 0) as any as S.Schema<GetOnSourceMetricRequest>,
+  input: __S(1632, __c102, 0) as any as S.Schema<GetOnSourceMetricRequest>,
   output: __S(1504, __c94, 0) as any as S.Schema<Metric>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
@@ -8435,8 +8672,8 @@ export const getService: API.OperationMethod<
   GetServiceError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(1664, __c104, 0) as any as S.Schema<GetServiceRequest>,
-  output: __S(1680, __c105, 0) as any as S.Schema<Service>,
+  input: __S(1648, __c103, 0) as any as S.Schema<GetServiceRequest>,
+  output: __S(1664, __c104, 0) as any as S.Schema<Service>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: TelemetryProtocol,
@@ -8453,8 +8690,8 @@ export const getServiceMap: API.OperationMethod<
   GetServiceMapError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(1696, __c106, 0) as any as S.Schema<GetServiceMapRequest>,
-  output: __S(1701, __c106, 5) as any as S.Schema<ServiceMap>,
+  input: __S(1680, __c105, 0) as any as S.Schema<GetServiceMapRequest>,
+  output: __S(1685, __c105, 5) as any as S.Schema<ServiceMap>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: TelemetryProtocol,
@@ -8464,14 +8701,14 @@ export const getServiceMap: API.OperationMethod<
 }));
 
 export type GetSourceError = Forbidden | NotFound | UnprocessableEntity | BetterStackOpError;
-/** Get a source, including the token and host to send its data to. */
+/** Get a source, including the token and host to send its data to. Before you install anything, read the guide at `installation_guide_url`. The guide names the package, endpoint and settings for the source's platform. */
 export const getSource: API.OperationMethod<
   GetSourceRequest,
   Source,
   GetSourceError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(1712, __c107, 0) as any as S.Schema<GetSourceRequest>,
+  input: __S(1696, __c106, 0) as any as S.Schema<GetSourceRequest>,
   output: __S(677, __c42, 5) as any as S.Schema<Source>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
@@ -8489,7 +8726,7 @@ export const getSourceGroup: API.OperationMethod<
   GetSourceGroupError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(1728, __c108, 0) as any as S.Schema<GetSourceGroupRequest>,
+  input: __S(1712, __c107, 0) as any as S.Schema<GetSourceGroupRequest>,
   output: __S(704, __c44, 0) as any as S.Schema<SourceGroup>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
@@ -8507,8 +8744,8 @@ export const getTrace: API.OperationMethod<
   GetTraceError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(1744, __c109, 0) as any as S.Schema<GetTraceRequest>,
-  output: __S(1764, __c110, 4) as any as S.Schema<Trace>,
+  input: __S(1728, __c108, 0) as any as S.Schema<GetTraceRequest>,
+  output: __S(1748, __c109, 4) as any as S.Schema<Trace>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: TelemetryProtocol,
@@ -8525,8 +8762,8 @@ export const hostsCollector: API.OperationMethod<
   HostsCollectorError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(1776, __c111, 0) as any as S.Schema<HostsCollectorRequest>,
-  output: __S(1779, __c111, 3) as any as S.Schema<HostsCollectorResponse>,
+  input: __S(1760, __c110, 0) as any as S.Schema<HostsCollectorRequest>,
+  output: __S(1764, __c110, 4) as any as S.Schema<HostsCollectorResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: TelemetryProtocol,
@@ -8539,12 +8776,12 @@ export type ImportDashboardError = Forbidden | NotFound | UnprocessableEntity | 
 /** Import an exported dashboard as a new dashboard outside any group, with the same charts, sections and variables. */
 export const importDashboard: API.OperationMethod<
   ImportDashboardRequest,
-  Dashboard,
+  ImportDashboardResponse,
   ImportDashboardError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(1792, __c112, 0) as any as S.Schema<ImportDashboardRequest>,
-  output: __S(2326, __c145, 6) as any as S.Schema<Dashboard>,
+  input: __S(1776, __c111, 0) as any as S.Schema<ImportDashboardRequest>,
+  output: __S(1777, __c111, 1) as any as S.Schema<ImportDashboardResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: TelemetryProtocol,
@@ -8554,15 +8791,15 @@ export const importDashboard: API.OperationMethod<
 }));
 
 export type LayoutDashboardError = Forbidden | NotFound | UnprocessableEntity | BetterStackOpError;
-/** Move and resize several charts on a dashboard at once. Every move is checked against the 12-column grid and against the final layout, so charts can swap places. The moves are applied together or not at all, and charts then move up to fill any gaps. Returns the full dashboard. */
+/** Move and resize several charts on a dashboard at once. Charts can swap places. The moves are applied together or not at all, and charts then move up to fill any gaps. Returns the full dashboard. */
 export const layoutDashboard: API.OperationMethod<
   LayoutDashboardRequest,
   Dashboard,
   LayoutDashboardError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(1810, __c113, 2) as any as S.Schema<LayoutDashboardRequest>,
-  output: __S(2326, __c145, 6) as any as S.Schema<Dashboard>,
+  input: __S(1794, __c112, 2) as any as S.Schema<LayoutDashboardRequest>,
+  output: __S(2310, __c144, 6) as any as S.Schema<Dashboard>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: TelemetryProtocol,
@@ -8581,8 +8818,8 @@ export const listAlert: API.PaginatedOperationMethod<
   Alert
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(1824, __c114, 0) as any as S.Schema<ListAlertRequest>,
-    output: __S(1841, __c115, 1) as any as S.Schema<AlertList>,
+    input: __S(1808, __c113, 0) as any as S.Schema<ListAlertRequest>,
+    output: __S(1825, __c114, 1) as any as S.Schema<AlertList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: TelemetryProtocol,
@@ -8613,8 +8850,8 @@ export const listAwsLogGroupSubscription: API.PaginatedOperationMethod<
   AwsLogGroupSubscription
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(1904, __c119, 0) as any as S.Schema<ListAwsLogGroupSubscriptionRequest>,
-    output: __S(1906, __c119, 2) as any as S.Schema<AwsLogGroupSubscriptionList>,
+    input: __S(1888, __c118, 0) as any as S.Schema<ListAwsLogGroupSubscriptionRequest>,
+    output: __S(1890, __c118, 2) as any as S.Schema<AwsLogGroupSubscriptionList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: TelemetryProtocol,
@@ -8641,8 +8878,8 @@ export const listCollector: API.PaginatedOperationMethod<
   Collector
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(1920, __c120, 0) as any as S.Schema<ListCollectorRequest>,
-    output: __S(1922, __c120, 2) as any as S.Schema<CollectorList>,
+    input: __S(1904, __c119, 0) as any as S.Schema<ListCollectorRequest>,
+    output: __S(1906, __c119, 2) as any as S.Schema<CollectorList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: TelemetryProtocol,
@@ -8673,8 +8910,8 @@ export const listCollectorTarget: API.PaginatedOperationMethod<
   CollectorTarget
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(1936, __c121, 0) as any as S.Schema<ListCollectorTargetRequest>,
-    output: __S(1938, __c121, 2) as any as S.Schema<CollectorTargetList>,
+    input: __S(1920, __c120, 0) as any as S.Schema<ListCollectorTargetRequest>,
+    output: __S(1922, __c120, 2) as any as S.Schema<CollectorTargetList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: TelemetryProtocol,
@@ -8701,8 +8938,8 @@ export const listConnection: API.PaginatedOperationMethod<
   Connection
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(1952, __c122, 0) as any as S.Schema<ListConnectionRequest>,
-    output: __S(1954, __c122, 2) as any as S.Schema<ConnectionList>,
+    input: __S(1936, __c121, 0) as any as S.Schema<ListConnectionRequest>,
+    output: __S(1938, __c121, 2) as any as S.Schema<ConnectionList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: TelemetryProtocol,
@@ -8729,8 +8966,8 @@ export const listDashboard: API.PaginatedOperationMethod<
   Dashboard
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(1968, __c123, 0) as any as S.Schema<ListDashboardRequest>,
-    output: __S(1970, __c123, 2) as any as S.Schema<DashboardList>,
+    input: __S(1952, __c122, 0) as any as S.Schema<ListDashboardRequest>,
+    output: __S(753, __c47, 1) as any as S.Schema<DashboardList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: TelemetryProtocol,
@@ -8759,8 +8996,8 @@ export const listDashboardChart: API.OperationMethod<
   ListDashboardChartError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(1984, __c124, 0) as any as S.Schema<ListDashboardChartRequest>,
-  output: __S(1986, __c124, 2) as any as S.Schema<DashboardChartList>,
+  input: __S(1968, __c123, 0) as any as S.Schema<ListDashboardChartRequest>,
+  output: __S(1970, __c123, 2) as any as S.Schema<DashboardChartList>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: TelemetryProtocol,
@@ -8783,8 +9020,8 @@ export const listDashboardChartComment: API.PaginatedOperationMethod<
   DashboardChartComment
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(2000, __c125, 0) as any as S.Schema<ListDashboardChartCommentRequest>,
-    output: __S(2002, __c125, 2) as any as S.Schema<DashboardChartCommentList>,
+    input: __S(1984, __c124, 0) as any as S.Schema<ListDashboardChartCommentRequest>,
+    output: __S(1986, __c124, 2) as any as S.Schema<DashboardChartCommentList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: TelemetryProtocol,
@@ -8815,8 +9052,8 @@ export const listDashboardGroup: API.PaginatedOperationMethod<
   DashboardGroup
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(2016, __c126, 0) as any as S.Schema<ListDashboardGroupRequest>,
-    output: __S(2033, __c127, 1) as any as S.Schema<DashboardGroupList>,
+    input: __S(2000, __c125, 0) as any as S.Schema<ListDashboardGroupRequest>,
+    output: __S(2017, __c126, 1) as any as S.Schema<DashboardGroupList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: TelemetryProtocol,
@@ -8845,8 +9082,8 @@ export const listDashboardSection: API.OperationMethod<
   ListDashboardSectionError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(2048, __c128, 0) as any as S.Schema<ListDashboardSectionRequest>,
-  output: __S(2050, __c128, 2) as any as S.Schema<DashboardSectionList>,
+  input: __S(2032, __c127, 0) as any as S.Schema<ListDashboardSectionRequest>,
+  output: __S(2034, __c127, 2) as any as S.Schema<DashboardSectionList>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: TelemetryProtocol,
@@ -8869,8 +9106,8 @@ export const listDashboardTemplate: API.PaginatedOperationMethod<
   DashboardTemplate
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(2064, __c129, 0) as any as S.Schema<ListDashboardTemplateRequest>,
-    output: __S(2067, __c129, 3) as any as S.Schema<DashboardTemplateList>,
+    input: __S(2048, __c128, 0) as any as S.Schema<ListDashboardTemplateRequest>,
+    output: __S(2051, __c128, 3) as any as S.Schema<DashboardTemplateList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: TelemetryProtocol,
@@ -8901,8 +9138,8 @@ export const listDashboardVersion: API.PaginatedOperationMethod<
   DashboardVersion
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(2112, __c132, 0) as any as S.Schema<ListDashboardVersionRequest>,
-    output: __S(2115, __c132, 3) as any as S.Schema<DashboardVersionList>,
+    input: __S(2096, __c131, 0) as any as S.Schema<ListDashboardVersionRequest>,
+    output: __S(2099, __c131, 3) as any as S.Schema<DashboardVersionList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: TelemetryProtocol,
@@ -8927,8 +9164,8 @@ export const listDataRegion: API.OperationMethod<
   ListDataRegionError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(2128, __c133, 0) as any as S.Schema<ListDataRegionRequest>,
-  output: __S(2131, __c133, 3) as any as S.Schema<DataRegionList>,
+  input: __S(2112, __c132, 0) as any as S.Schema<ListDataRegionRequest>,
+  output: __S(2115, __c132, 3) as any as S.Schema<DataRegionList>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: TelemetryProtocol,
@@ -8947,8 +9184,8 @@ export const listExploration: API.PaginatedOperationMethod<
   Exploration
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(2144, __c134, 0) as any as S.Schema<ListExplorationRequest>,
-    output: __S(2146, __c134, 2) as any as S.Schema<ExplorationList>,
+    input: __S(2128, __c133, 0) as any as S.Schema<ListExplorationRequest>,
+    output: __S(1169, __c73, 1) as any as S.Schema<ExplorationList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: TelemetryProtocol,
@@ -8979,8 +9216,8 @@ export const listExplorationGroup: API.PaginatedOperationMethod<
   ExplorationGroup
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(2160, __c135, 0) as any as S.Schema<ListExplorationGroupRequest>,
-    output: __S(2033, __c127, 1) as any as S.Schema<ExplorationGroupList>,
+    input: __S(2144, __c134, 0) as any as S.Schema<ListExplorationGroupRequest>,
+    output: __S(2017, __c126, 1) as any as S.Schema<ExplorationGroupList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: TelemetryProtocol,
@@ -9011,8 +9248,8 @@ export const listExtractedMetric: API.PaginatedOperationMethod<
   ExtractedMetric
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(2176, __c136, 0) as any as S.Schema<ListExtractedMetricRequest>,
-    output: __S(2178, __c136, 2) as any as S.Schema<ExtractedMetricList>,
+    input: __S(2160, __c135, 0) as any as S.Schema<ListExtractedMetricRequest>,
+    output: __S(2162, __c135, 2) as any as S.Schema<ExtractedMetricList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: TelemetryProtocol,
@@ -9039,8 +9276,8 @@ export const listGcpMetric: API.PaginatedOperationMethod<
   GcpMetric
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(2192, __c137, 0) as any as S.Schema<ListGcpMetricRequest>,
-    output: __S(2195, __c137, 3) as any as S.Schema<GcpMetricList>,
+    input: __S(2176, __c136, 0) as any as S.Schema<ListGcpMetricRequest>,
+    output: __S(2179, __c136, 3) as any as S.Schema<GcpMetricList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: TelemetryProtocol,
@@ -9065,8 +9302,8 @@ export const listLogPattern: API.OperationMethod<
   ListLogPatternError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(2208, __c138, 0) as any as S.Schema<ListLogPatternRequest>,
-  output: __S(2210, __c138, 2) as any as S.Schema<LogPatternList>,
+  input: __S(2192, __c137, 0) as any as S.Schema<ListLogPatternRequest>,
+  output: __S(2194, __c137, 2) as any as S.Schema<LogPatternList>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: TelemetryProtocol,
@@ -9085,8 +9322,8 @@ export const listMetric: API.PaginatedOperationMethod<
   Metric
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(2224, __c139, 0) as any as S.Schema<ListMetricRequest>,
-    output: __S(2241, __c140, 1) as any as S.Schema<ListMetricResponse>,
+    input: __S(2208, __c138, 0) as any as S.Schema<ListMetricRequest>,
+    output: __S(2225, __c139, 1) as any as S.Schema<ListMetricResponse>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: TelemetryProtocol,
@@ -9111,8 +9348,8 @@ export const listOnChartAlert: API.OperationMethod<
   ListOnChartAlertError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(2256, __c141, 0) as any as S.Schema<ListOnChartAlertRequest>,
-  output: __S(1841, __c115, 1) as any as S.Schema<AlertList>,
+  input: __S(2240, __c140, 0) as any as S.Schema<ListOnChartAlertRequest>,
+  output: __S(1825, __c114, 1) as any as S.Schema<AlertList>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: TelemetryProtocol,
@@ -9133,8 +9370,8 @@ export const listOnExplorationAlert: API.OperationMethod<
   ListOnExplorationAlertError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(2272, __c142, 0) as any as S.Schema<ListOnExplorationAlertRequest>,
-  output: __S(1841, __c115, 1) as any as S.Schema<AlertList>,
+  input: __S(2256, __c141, 0) as any as S.Schema<ListOnExplorationAlertRequest>,
+  output: __S(1825, __c114, 1) as any as S.Schema<AlertList>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: TelemetryProtocol,
@@ -9157,8 +9394,8 @@ export const listOnSourceMetric: API.PaginatedOperationMethod<
   Metric
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(2336, __c146, 0) as any as S.Schema<ListOnSourceMetricRequest>,
-    output: __S(2241, __c140, 1) as any as S.Schema<ListOnSourceMetricResponse>,
+    input: __S(2320, __c145, 0) as any as S.Schema<ListOnSourceMetricRequest>,
+    output: __S(2225, __c139, 1) as any as S.Schema<ListOnSourceMetricResponse>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: TelemetryProtocol,
@@ -9185,8 +9422,8 @@ export const listService: API.PaginatedOperationMethod<
   Service
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(2352, __c147, 0) as any as S.Schema<ListServiceRequest>,
-    output: __S(2354, __c147, 2) as any as S.Schema<ServiceList>,
+    input: __S(2336, __c146, 0) as any as S.Schema<ListServiceRequest>,
+    output: __S(2338, __c146, 2) as any as S.Schema<ServiceList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: TelemetryProtocol,
@@ -9215,8 +9452,8 @@ export const listServiceOperation: API.OperationMethod<
   ListServiceOperationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(2368, __c148, 0) as any as S.Schema<ListServiceOperationRequest>,
-  output: __S(2371, __c148, 3) as any as S.Schema<ServiceOperationList>,
+  input: __S(2352, __c147, 0) as any as S.Schema<ListServiceOperationRequest>,
+  output: __S(2355, __c147, 3) as any as S.Schema<ServiceOperationList>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: TelemetryProtocol,
@@ -9235,8 +9472,8 @@ export const listSource: API.PaginatedOperationMethod<
   Source
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(2384, __c149, 0) as any as S.Schema<ListSourceRequest>,
-    output: __S(2386, __c149, 2) as any as S.Schema<SourceList>,
+    input: __S(2368, __c148, 0) as any as S.Schema<ListSourceRequest>,
+    output: __S(2385, __c149, 1) as any as S.Schema<SourceList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: TelemetryProtocol,
@@ -9254,7 +9491,7 @@ export const listSource: API.PaginatedOperationMethod<
 ) as any;
 
 export type ListSourceFieldError = Forbidden | NotFound | UnprocessableEntity | BetterStackOpError;
-/** List the fields you can use in queries over a source's data. The list has the fields seen in the source's logs, spans, exceptions or web events in the last 6 hours. */
+/** List the fields you can use in queries over a source's data. The list has the fields seen recently in the source's logs, spans, exceptions or web events. Each path is a key inside the `raw` JSON column, not a column. Read it with `JSONExtract(raw, 'message', 'Nullable(String)')`, one argument per entry in `path_parts`. */
 export const listSourceField: API.OperationMethod<
   ListSourceFieldRequest,
   SourceFieldList,
@@ -9348,7 +9585,7 @@ export const previewAlert: API.OperationMethod<
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
   input: __S(2466, __c154, 2) as any as S.Schema<PreviewAlertRequest>,
-  output: __S(2473, __c154, 9) as any as S.Schema<PreviewAlertResponse>,
+  output: __S(2477, __c154, 13) as any as S.Schema<PreviewAlertResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: TelemetryProtocol,
@@ -9366,7 +9603,7 @@ export const query: API.OperationMethod<
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
   input: __S(2480, __c155, 0) as any as S.Schema<QueryRequest>,
-  output: __S(2484, __c155, 4) as any as S.Schema<QueryResponse>,
+  output: __S(2487, __c155, 7) as any as S.Schema<QueryResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: TelemetryProtocol,
@@ -9388,7 +9625,7 @@ export const rollbackDashboard: API.OperationMethod<
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
   input: __S(128, __c8, 0) as any as S.Schema<RollbackDashboardRequest>,
-  output: __S(2326, __c145, 6) as any as S.Schema<Dashboard>,
+  output: __S(2310, __c144, 6) as any as S.Schema<Dashboard>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: TelemetryProtocol,
@@ -9405,14 +9642,14 @@ export type SourcesSourceGroupError =
 /** List the sources in a source group. */
 export const sourcesSourceGroup: API.PaginatedOperationMethod<
   SourcesSourceGroupRequest,
-  SourcesSourceGroupResponse,
+  SourceList,
   SourcesSourceGroupError,
   BetterStackOpContext,
-  SourcesSourceGroupResponseDataItem
+  Source
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
     input: __S(144, __c9, 0) as any as S.Schema<SourcesSourceGroupRequest>,
-    output: __S(149, __c9, 5) as any as S.Schema<SourcesSourceGroupResponse>,
+    output: __S(2385, __c149, 1) as any as S.Schema<SourceList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: TelemetryProtocol,
@@ -9438,7 +9675,7 @@ export const updateAlert: API.OperationMethod<
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
   input: __S(160, __c10, 0) as any as S.Schema<UpdateAlertRequest>,
-  output: __S(1106, __c69, 2) as any as S.Schema<Alert>,
+  output: __S(1122, __c70, 2) as any as S.Schema<Alert>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: TelemetryProtocol,
@@ -9478,7 +9715,7 @@ export const updateCollector: API.OperationMethod<
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
   input: __S(192, __c12, 0) as any as S.Schema<UpdateCollectorRequest>,
-  output: __S(1636, __c102, 4) as any as S.Schema<Collector>,
+  output: __S(1621, __c101, 5) as any as S.Schema<Collector>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: TelemetryProtocol,
@@ -9500,7 +9737,7 @@ export const updateCollectorTarget: API.OperationMethod<
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
   input: __S(224, __c14, 0) as any as S.Schema<UpdateCollectorTargetRequest>,
-  output: __S(1888, __c118, 0) as any as S.Schema<CollectorTarget>,
+  output: __S(1872, __c117, 0) as any as S.Schema<CollectorTarget>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: TelemetryProtocol,
@@ -9518,7 +9755,7 @@ export const updateDashboard: API.OperationMethod<
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
   input: __S(240, __c15, 0) as any as S.Schema<UpdateDashboardRequest>,
-  output: __S(2326, __c145, 6) as any as S.Schema<Dashboard>,
+  output: __S(2310, __c144, 6) as any as S.Schema<Dashboard>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: TelemetryProtocol,
@@ -9576,7 +9813,7 @@ export type UpdateDashboardGroupError =
   | NotFound
   | UnprocessableEntity
   | BetterStackOpError;
-/** Rename a dashboard group. */
+/** Rename a dashboard group, keeping the dashboards in it. */
 export const updateDashboardGroup: API.OperationMethod<
   UpdateDashboardGroupRequest,
   DashboardGroup,
@@ -9642,7 +9879,7 @@ export type UpdateExplorationGroupError =
   | NotFound
   | UnprocessableEntity
   | BetterStackOpError;
-/** Rename an exploration group. */
+/** Rename an exploration group, keeping the explorations in it. */
 export const updateExplorationGroup: API.OperationMethod<
   UpdateExplorationGroupRequest,
   ExplorationGroup,
@@ -9694,7 +9931,7 @@ export const updateOnChartAlert: API.OperationMethod<
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
   input: __S(400, __c25, 0) as any as S.Schema<UpdateOnChartAlertRequest>,
-  output: __S(1106, __c69, 2) as any as S.Schema<Alert>,
+  output: __S(1122, __c70, 2) as any as S.Schema<Alert>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: TelemetryProtocol,
@@ -9716,7 +9953,7 @@ export const updateOnExplorationAlert: API.OperationMethod<
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
   input: __S(416, __c26, 0) as any as S.Schema<UpdateOnExplorationAlertRequest>,
-  output: __S(1106, __c69, 2) as any as S.Schema<Alert>,
+  output: __S(1122, __c70, 2) as any as S.Schema<Alert>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: TelemetryProtocol,
@@ -9774,6 +10011,7 @@ function __c0(j: number): any {
           errors: S.optional(S.Unknown),
           requiredAttributes: S.optional(S.Unknown.pipe(T.Body("required_attributes"))),
           invalidAttributes: S.optional(S.Unknown.pipe(T.Body("invalid_attributes"))),
+          reasons: S.optional(S.Unknown),
           invalidValues: S.optional(S.Unknown.pipe(T.Body("invalid_values"))),
         }),
       ).annotate({ identifier: "TelemetryError" });
@@ -9798,9 +10036,10 @@ function __c1(j: number): any {
           query: S.optional(S.String),
           section: S.optional(S.String),
           explanation: S.optional(S.NullOr(S.String)),
+          exploreLinkUrl: S.optional(S.NullOr(S.String).pipe(T.Body("explore_link_url"))),
         })
           .pipe(
-            T.Http({ method: "POST", uri: "/api/v4/dashboards/{dashboard_id}/charts", code: 200 }),
+            T.Http({ method: "POST", uri: "/api/v6/dashboards/{dashboard_id}/charts", code: 200 }),
           )
           .pipe(
             T.ResponseEnvelope({
@@ -9925,12 +10164,12 @@ function __c5(j: number): any {
           xAxisType: S.optional(S.String.pipe(T.Body("x_axis_type"))),
           yAxisType: S.optional(S.String.pipe(T.Body("y_axis_type"))),
           seriesColumn: S.optional(S.String.pipe(T.Body("series_column"))),
-          valueColumns: S.optional(__S(1120, __c70, 0).pipe(T.Body("value_columns"))),
+          valueColumns: S.optional(__S(1136, __c71, 0).pipe(T.Body("value_columns"))),
           pointSizeColumn: S.optional(S.String.pipe(T.Body("point_size_column"))),
           locationColumn: S.optional(S.String.pipe(T.Body("location_column"))),
           locationLabel: S.optional(S.String.pipe(T.Body("location_label"))),
           labelColumn: S.optional(S.String.pipe(T.Body("label_column"))),
-          groupByColumns: S.optional(__S(1120, __c70, 0).pipe(T.Body("group_by_columns"))),
+          groupByColumns: S.optional(__S(1136, __c71, 0).pipe(T.Body("group_by_columns"))),
           palette: S.optional(S.String),
           minValue: S.optional(S.Number.pipe(T.Body("min_value"))),
           maxValue: S.optional(S.Number.pipe(T.Body("max_value"))),
@@ -9946,7 +10185,7 @@ function __c5(j: number): any {
           orientation: S.optional(S.String),
           legend: S.optional(S.String),
           seriesColors: S.optional(__S(48, __c3, 0).pipe(T.Body("series_colors"))),
-          seriesOrder: S.optional(__S(1120, __c70, 0).pipe(T.Body("series_order"))),
+          seriesOrder: S.optional(__S(1136, __c71, 0).pipe(T.Body("series_order"))),
           showPreviousPeriod: S.optional(S.Boolean.pipe(T.Body("show_previous_period"))),
           colorMode: S.optional(S.String.pipe(T.Body("color_mode"))),
           colorUpperThreshold: S.optional(S.Number.pipe(T.Body("color_upper_threshold"))),
@@ -9956,7 +10195,7 @@ function __c5(j: number): any {
           colorRedWords: S.optional(S.String.pipe(T.Body("color_red_words"))),
           columnUnits: S.optional(__S(65, __c4, 1).pipe(T.Body("column_units"))),
           percentageHighlightColumns: S.optional(
-            __S(1120, __c70, 0).pipe(T.Body("percentage_highlight_columns")),
+            __S(1136, __c71, 0).pipe(T.Body("percentage_highlight_columns")),
           ),
           seriesUnit: S.optional(S.String.pipe(T.Body("series_unit"))),
           seriesCustomUnit: S.optional(S.Boolean.pipe(T.Body("series_custom_unit"))),
@@ -9971,8 +10210,8 @@ function __c5(j: number): any {
           sampling: S.optional(S.Number),
           fresh: S.optional(S.Boolean),
           funnelUnitName: S.optional(S.String.pipe(T.Body("funnel_unit_name"))),
-          filteredSeries: S.optional(__S(1120, __c70, 0).pipe(T.Body("filtered_series"))),
-          filteredReleases: S.optional(__S(1120, __c70, 0).pipe(T.Body("filtered_releases"))),
+          filteredSeries: S.optional(__S(1136, __c71, 0).pipe(T.Body("filtered_series"))),
+          filteredReleases: S.optional(__S(1136, __c71, 0).pipe(T.Body("filtered_releases"))),
           forceSourceSeries: S.optional(S.Boolean.pipe(T.Body("force_source_series"))),
           treatZeroValues: S.optional(S.String.pipe(T.Body("treat_zero_values"))),
           projection: S.optional(S.String),
@@ -10025,12 +10264,12 @@ function __c7(j: number): any {
             xAxisType: S.optional(S.String.pipe(T.Body("x_axis_type"))),
             yAxisType: S.optional(S.String.pipe(T.Body("y_axis_type"))),
             seriesColumn: S.optional(S.String.pipe(T.Body("series_column"))),
-            valueColumns: S.optional(__S(1120, __c70, 0).pipe(T.Body("value_columns"))),
+            valueColumns: S.optional(__S(1136, __c71, 0).pipe(T.Body("value_columns"))),
             pointSizeColumn: S.optional(S.String.pipe(T.Body("point_size_column"))),
             locationColumn: S.optional(S.String.pipe(T.Body("location_column"))),
             locationLabel: S.optional(S.String.pipe(T.Body("location_label"))),
             labelColumn: S.optional(S.String.pipe(T.Body("label_column"))),
-            groupByColumns: S.optional(__S(1120, __c70, 0).pipe(T.Body("group_by_columns"))),
+            groupByColumns: S.optional(__S(1136, __c71, 0).pipe(T.Body("group_by_columns"))),
             palette: S.optional(S.String),
             minValue: S.optional(S.Number.pipe(T.Body("min_value"))),
             maxValue: S.optional(S.Number.pipe(T.Body("max_value"))),
@@ -10046,7 +10285,7 @@ function __c7(j: number): any {
             orientation: S.optional(S.String),
             legend: S.optional(S.String),
             seriesColors: S.optional(__S(48, __c3, 0).pipe(T.Body("series_colors"))),
-            seriesOrder: S.optional(__S(1120, __c70, 0).pipe(T.Body("series_order"))),
+            seriesOrder: S.optional(__S(1136, __c71, 0).pipe(T.Body("series_order"))),
             showPreviousPeriod: S.optional(S.Boolean.pipe(T.Body("show_previous_period"))),
             colorMode: S.optional(S.String.pipe(T.Body("color_mode"))),
             colorUpperThreshold: S.optional(
@@ -10060,7 +10299,7 @@ function __c7(j: number): any {
             colorRedWords: S.optional(S.NullOr(S.String).pipe(T.Body("color_red_words"))),
             columnUnits: S.optional(__S(65, __c4, 1).pipe(T.Body("column_units"))),
             percentageHighlightColumns: S.optional(
-              __S(1120, __c70, 0).pipe(T.Body("percentage_highlight_columns")),
+              __S(1136, __c71, 0).pipe(T.Body("percentage_highlight_columns")),
             ),
             seriesUnit: S.optional(S.String.pipe(T.Body("series_unit"))),
             seriesCustomUnit: S.optional(S.Boolean.pipe(T.Body("series_custom_unit"))),
@@ -10075,8 +10314,8 @@ function __c7(j: number): any {
             sampling: S.optional(S.Number),
             fresh: S.optional(S.Boolean),
             funnelUnitName: S.optional(S.String.pipe(T.Body("funnel_unit_name"))),
-            filteredSeries: S.optional(__S(1120, __c70, 0).pipe(T.Body("filtered_series"))),
-            filteredReleases: S.optional(__S(1120, __c70, 0).pipe(T.Body("filtered_releases"))),
+            filteredSeries: S.optional(__S(1136, __c71, 0).pipe(T.Body("filtered_series"))),
+            filteredReleases: S.optional(__S(1136, __c71, 0).pipe(T.Body("filtered_releases"))),
             forceSourceSeries: S.optional(S.Boolean.pipe(T.Body("force_source_series"))),
             treatZeroValues: S.optional(S.String.pipe(T.Body("treat_zero_values"))),
             projection: S.optional(S.String),
@@ -10127,6 +10366,7 @@ function __c7(j: number): any {
           settings: S.optional(__S(112, __c7, 0)),
           queries: S.optional(__S(114, __c7, 2)),
           explanation: S.optional(S.NullOr(S.String)),
+          exploreLinkUrl: S.optional(S.NullOr(S.String).pipe(T.Body("explore_link_url"))),
           teamId: S.optional(S.String.pipe(T.Body("team_id"))),
           dashboardId: S.optional(S.String.pipe(T.Body("dashboard_id"))),
         }),
@@ -10142,7 +10382,7 @@ function __c8(j: number): any {
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
           version: S.Number,
         })
-          .pipe(T.Http({ method: "POST", uri: "/api/v4/dashboards/{id}/rollback", code: 200 }))
+          .pipe(T.Http({ method: "POST", uri: "/api/v7/dashboards/{id}/rollback", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -10164,7 +10404,7 @@ function __c9(j: number): any {
           perPage: S.optional(S.Number.pipe(T.Query("per_page"))),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
         })
-          .pipe(T.Http({ method: "GET", uri: "/api/v1/source-groups/{id}/sources", code: 200 }))
+          .pipe(T.Http({ method: "GET", uri: "/api/v2/source-groups/{id}/sources", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "list",
@@ -10174,66 +10414,6 @@ function __c9(j: number): any {
             }),
           ),
       ).annotate({ identifier: "SourcesSourceGroupRequest" });
-    case 1:
-      return S.suspend(() =>
-        S.Struct({
-          name: S.optional(S.String),
-          value: S.optional(S.String),
-        }),
-      ).annotate({ identifier: "SourcesSourceGroupResponseDataItemScrapeRequestHeadersItem" });
-    case 2:
-      return S.Array(__S(145, __c9, 1));
-    case 3:
-      return S.suspend(() =>
-        S.Struct({
-          id: S.String,
-          name: S.optional(S.String),
-          platform: S.optional(S.String),
-          dataRegion: S.optional(S.String.pipe(T.Body("data_region"))),
-          sourceGroupId: S.optional(S.Number.pipe(T.Body("source_group_id"))),
-          ingestingPaused: S.optional(S.Boolean.pipe(T.Body("ingesting_paused"))),
-          logsRetention: S.optional(S.Number.pipe(T.Body("logs_retention"))),
-          metricsRetention: S.optional(S.Number.pipe(T.Body("metrics_retention"))),
-          liveTailPattern: S.optional(S.NullOr(S.String).pipe(T.Body("live_tail_pattern"))),
-          vrlTransformationLogs: S.optional(S.String.pipe(T.Body("vrl_transformation_logs"))),
-          vrlTransformationSpans: S.optional(S.String.pipe(T.Body("vrl_transformation_spans"))),
-          blockedMetrics: S.optional(__S(1120, __c70, 0).pipe(T.Body("blocked_metrics"))),
-          scrapeUrls: S.optional(__S(1120, __c70, 0).pipe(T.Body("scrape_urls"))),
-          scrapeFrequencySecs: S.optional(S.Number.pipe(T.Body("scrape_frequency_secs"))),
-          scrapeRequestHeaders: S.optional(
-            __S(146, __c9, 2).pipe(T.Body("scrape_request_headers")),
-          ),
-          scrapeRequestBasicAuthUser: S.optional(
-            S.NullOr(S.String).pipe(T.Body("scrape_request_basic_auth_user")),
-          ),
-          scrapeRequestBasicAuthPassword: S.optional(
-            S.NullOr(S.String).pipe(
-              T.Body("scrape_request_basic_auth_password"),
-              T.SensitiveValue({}),
-            ),
-          ),
-          skipSslVerify: S.optional(S.Boolean.pipe(T.Body("skip_ssl_verify"))),
-          customBucket: S.optional(S.NullOr(__S(1600, __c100, 0)).pipe(T.Body("custom_bucket"))),
-          token: S.optional(S.String.pipe(T.SensitiveValue({}))),
-          tableName: S.optional(S.String.pipe(T.Body("table_name"))),
-          ingestingHost: S.optional(S.NullOr(S.String).pipe(T.Body("ingesting_host"))),
-          createdAt: S.optional(S.String.pipe(T.Body("created_at"))),
-          updatedAt: S.optional(S.String.pipe(T.Body("updated_at"))),
-          teamId: S.optional(S.Number.pipe(T.Body("team_id"))),
-          teamName: S.optional(S.String.pipe(T.Body("team_name"))),
-          retention: S.optional(S.Number),
-          vrlTransformation: S.optional(S.String.pipe(T.Body("vrl_transformation"))),
-        }),
-      ).annotate({ identifier: "SourcesSourceGroupResponseDataItem" });
-    case 4:
-      return S.Array(__S(147, __c9, 3));
-    case 5:
-      return S.suspend(() =>
-        S.Struct({
-          data: __S(148, __c9, 4),
-          pagination: S.optional(__S(736, __c46, 0)),
-        }),
-      ).annotate({ identifier: "SourcesSourceGroupResponse" });
   }
 }
 function __c10(j: number): any {
@@ -10254,19 +10434,19 @@ function __c10(j: number): any {
           recoveryPeriod: S.optional(S.NullOr(S.Number).pipe(T.Body("recovery_period"))),
           aggregationInterval: S.optional(S.NullOr(S.Number).pipe(T.Body("aggregation_interval"))),
           checkPeriod: S.optional(S.NullOr(S.Number).pipe(T.Body("check_period"))),
-          seriesNames: S.optional(__S(1120, __c70, 0).pipe(T.Body("series_names"))),
-          seriesNamesExcept: S.optional(__S(1120, __c70, 0).pipe(T.Body("series_names_except"))),
+          seriesNames: S.optional(__S(1136, __c71, 0).pipe(T.Body("series_names"))),
+          seriesNamesExcept: S.optional(__S(1136, __c71, 0).pipe(T.Body("series_names_except"))),
           sourceVariable: S.optional(S.NullOr(S.String).pipe(T.Body("source_variable"))),
           sourceMode: S.optional(S.String.pipe(T.Body("source_mode"))),
-          sourcePlatforms: S.optional(__S(1120, __c70, 0).pipe(T.Body("source_platforms"))),
+          sourcePlatforms: S.optional(__S(1136, __c71, 0).pipe(T.Body("source_platforms"))),
           escalationTarget: S.optional(S.Unknown.pipe(T.Body("escalation_target"))),
           incidentCause: S.optional(S.NullOr(S.String).pipe(T.Body("incident_cause"))),
           incidentName: S.optional(S.NullOr(S.String).pipe(T.Body("incident_name"))),
           incidentPerSeries: S.optional(S.Boolean.pipe(T.Body("incident_per_series"))),
           additionalConditions: S.optional(
-            __S(1089, __c68, 1).pipe(T.Body("additional_conditions")),
+            __S(1105, __c69, 1).pipe(T.Body("additional_conditions")),
           ),
-          variableValues: S.optional(__S(1105, __c69, 1).pipe(T.Body("variable_values"))),
+          variableValues: S.optional(__S(1121, __c70, 1).pipe(T.Body("variable_values"))),
           onMissingData: S.optional(S.String.pipe(T.Body("on_missing_data"))),
           anomalySensitivity: S.optional(S.Number.pipe(T.Body("anomaly_sensitivity"))),
           anomalyTrigger: S.optional(S.String.pipe(T.Body("anomaly_trigger"))),
@@ -10279,9 +10459,9 @@ function __c10(j: number): any {
           email: S.optional(S.Boolean),
           push: S.optional(S.Boolean),
           criticalAlert: S.optional(S.Boolean.pipe(T.Body("critical_alert"))),
-          metadata: S.optional(S.NullOr(__S(1072, __c67, 0))),
+          metadata: S.optional(S.NullOr(__S(1088, __c68, 0))),
         })
-          .pipe(T.Http({ method: "PATCH", uri: "/api/v3/alerts/{id}", code: 200 }))
+          .pipe(T.Http({ method: "PATCH", uri: "/api/v6/alerts/{id}", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -10353,14 +10533,14 @@ function __c12(j: number): any {
           liveTailPatternSpans: S.optional(
             S.NullOr(S.String).pipe(T.Body("live_tail_pattern_spans")),
           ),
-          blockedMetrics: S.optional(__S(1120, __c70, 0).pipe(T.Body("blocked_metrics"))),
+          blockedMetrics: S.optional(__S(1136, __c71, 0).pipe(T.Body("blocked_metrics"))),
           userVectorConfig: S.optional(S.NullOr(S.String).pipe(T.Body("user_vector_config"))),
           configuration: S.optional(__S(1569, __c98, 1)),
           customBucket: S.optional(S.NullOr(__S(208, __c13, 0)).pipe(T.Body("custom_bucket"))),
-          connectedSourceIds: S.optional(__S(1120, __c70, 0).pipe(T.Body("connected_source_ids"))),
-          serviceFields: S.optional(__S(1617, __c101, 1).pipe(T.Body("service_fields"))),
+          connectedSourceIds: S.optional(__S(1136, __c71, 0).pipe(T.Body("connected_source_ids"))),
+          serviceFields: S.optional(__S(1602, __c100, 2).pipe(T.Body("service_fields"))),
         })
-          .pipe(T.Http({ method: "PATCH", uri: "/api/v4/collectors/{id}", code: 200 }))
+          .pipe(T.Http({ method: "PATCH", uri: "/api/v5/collectors/{id}", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -10439,9 +10619,9 @@ function __c15(j: number): any {
           sourceEligibilitySql: S.optional(
             S.NullOr(S.String).pipe(T.Body("source_eligibility_sql")),
           ),
-          variables: S.optional(__S(2321, __c145, 1)),
+          variables: S.optional(__S(2305, __c144, 1)),
         })
-          .pipe(T.Http({ method: "PATCH", uri: "/api/v4/dashboards/{id}", code: 200 }))
+          .pipe(T.Http({ method: "PATCH", uri: "/api/v7/dashboards/{id}", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -10472,11 +10652,12 @@ function __c16(j: number): any {
           queries: S.optional(__S(33, __c2, 1)),
           query: S.optional(S.String),
           explanation: S.optional(S.NullOr(S.String)),
+          exploreLinkUrl: S.optional(S.NullOr(S.String).pipe(T.Body("explore_link_url"))),
         })
           .pipe(
             T.Http({
               method: "PATCH",
-              uri: "/api/v4/dashboards/{dashboard_id}/charts/{id}",
+              uri: "/api/v6/dashboards/{dashboard_id}/charts/{id}",
               code: 200,
             }),
           )
@@ -10530,7 +10711,7 @@ function __c18(j: number): any {
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
           name: S.optional(S.String),
         })
-          .pipe(T.Http({ method: "PATCH", uri: "/api/v2/dashboard-groups/{id}", code: 200 }))
+          .pipe(T.Http({ method: "PATCH", uri: "/api/v3/dashboard-groups/{id}", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -10635,9 +10816,11 @@ function __c22(j: number): any {
           chart: S.optional(__S(544, __c34, 0)),
           queries: S.optional(__S(547, __c34, 3)),
           variables: S.optional(__S(563, __c35, 3)),
+          sourceId: S.optional(S.String.pipe(T.Body("source_id"))),
+          sourceType: S.optional(S.String.pipe(T.Body("source_type"))),
           product: S.optional(S.String),
         })
-          .pipe(T.Http({ method: "PATCH", uri: "/api/v3/explorations/{id}", code: 200 }))
+          .pipe(T.Http({ method: "PATCH", uri: "/api/v5/explorations/{id}", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -10658,7 +10841,7 @@ function __c23(j: number): any {
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
           name: S.optional(S.String),
         })
-          .pipe(T.Http({ method: "PATCH", uri: "/api/v2/exploration-groups/{id}", code: 200 }))
+          .pipe(T.Http({ method: "PATCH", uri: "/api/v3/exploration-groups/{id}", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -10681,7 +10864,7 @@ function __c24(j: number): any {
           name: S.optional(S.String),
           sqlExpression: S.optional(S.String.pipe(T.Body("sql_expression"))),
           type: S.optional(S.String),
-          aggregations: S.optional(__S(1120, __c70, 0)),
+          aggregations: S.optional(__S(1136, __c71, 0)),
           buildType: S.optional(S.String.pipe(T.Body("build_type"))),
         })
           .pipe(
@@ -10722,19 +10905,19 @@ function __c25(j: number): any {
           recoveryPeriod: S.optional(S.NullOr(S.Number).pipe(T.Body("recovery_period"))),
           aggregationInterval: S.optional(S.NullOr(S.Number).pipe(T.Body("aggregation_interval"))),
           checkPeriod: S.optional(S.NullOr(S.Number).pipe(T.Body("check_period"))),
-          seriesNames: S.optional(__S(1120, __c70, 0).pipe(T.Body("series_names"))),
-          seriesNamesExcept: S.optional(__S(1120, __c70, 0).pipe(T.Body("series_names_except"))),
+          seriesNames: S.optional(__S(1136, __c71, 0).pipe(T.Body("series_names"))),
+          seriesNamesExcept: S.optional(__S(1136, __c71, 0).pipe(T.Body("series_names_except"))),
           sourceVariable: S.optional(S.NullOr(S.String).pipe(T.Body("source_variable"))),
           sourceMode: S.optional(S.String.pipe(T.Body("source_mode"))),
-          sourcePlatforms: S.optional(__S(1120, __c70, 0).pipe(T.Body("source_platforms"))),
+          sourcePlatforms: S.optional(__S(1136, __c71, 0).pipe(T.Body("source_platforms"))),
           escalationTarget: S.optional(S.Unknown.pipe(T.Body("escalation_target"))),
           incidentCause: S.optional(S.NullOr(S.String).pipe(T.Body("incident_cause"))),
           incidentName: S.optional(S.NullOr(S.String).pipe(T.Body("incident_name"))),
           incidentPerSeries: S.optional(S.Boolean.pipe(T.Body("incident_per_series"))),
           additionalConditions: S.optional(
-            __S(1089, __c68, 1).pipe(T.Body("additional_conditions")),
+            __S(1105, __c69, 1).pipe(T.Body("additional_conditions")),
           ),
-          variableValues: S.optional(__S(1105, __c69, 1).pipe(T.Body("variable_values"))),
+          variableValues: S.optional(__S(1121, __c70, 1).pipe(T.Body("variable_values"))),
           onMissingData: S.optional(S.String.pipe(T.Body("on_missing_data"))),
           anomalySensitivity: S.optional(S.Number.pipe(T.Body("anomaly_sensitivity"))),
           anomalyTrigger: S.optional(S.String.pipe(T.Body("anomaly_trigger"))),
@@ -10747,12 +10930,12 @@ function __c25(j: number): any {
           email: S.optional(S.Boolean),
           push: S.optional(S.Boolean),
           criticalAlert: S.optional(S.Boolean.pipe(T.Body("critical_alert"))),
-          metadata: S.optional(S.NullOr(__S(1072, __c67, 0))),
+          metadata: S.optional(S.NullOr(__S(1088, __c68, 0))),
         })
           .pipe(
             T.Http({
               method: "PATCH",
-              uri: "/api/v4/dashboards/{dashboard_id}/charts/{chart_id}/alerts/{id}",
+              uri: "/api/v6/dashboards/{dashboard_id}/charts/{chart_id}/alerts/{id}",
               code: 200,
             }),
           )
@@ -10786,19 +10969,19 @@ function __c26(j: number): any {
           recoveryPeriod: S.optional(S.NullOr(S.Number).pipe(T.Body("recovery_period"))),
           aggregationInterval: S.optional(S.NullOr(S.Number).pipe(T.Body("aggregation_interval"))),
           checkPeriod: S.optional(S.NullOr(S.Number).pipe(T.Body("check_period"))),
-          seriesNames: S.optional(__S(1120, __c70, 0).pipe(T.Body("series_names"))),
-          seriesNamesExcept: S.optional(__S(1120, __c70, 0).pipe(T.Body("series_names_except"))),
+          seriesNames: S.optional(__S(1136, __c71, 0).pipe(T.Body("series_names"))),
+          seriesNamesExcept: S.optional(__S(1136, __c71, 0).pipe(T.Body("series_names_except"))),
           sourceVariable: S.optional(S.NullOr(S.String).pipe(T.Body("source_variable"))),
           sourceMode: S.optional(S.String.pipe(T.Body("source_mode"))),
-          sourcePlatforms: S.optional(__S(1120, __c70, 0).pipe(T.Body("source_platforms"))),
+          sourcePlatforms: S.optional(__S(1136, __c71, 0).pipe(T.Body("source_platforms"))),
           escalationTarget: S.optional(S.Unknown.pipe(T.Body("escalation_target"))),
           incidentCause: S.optional(S.NullOr(S.String).pipe(T.Body("incident_cause"))),
           incidentName: S.optional(S.NullOr(S.String).pipe(T.Body("incident_name"))),
           incidentPerSeries: S.optional(S.Boolean.pipe(T.Body("incident_per_series"))),
           additionalConditions: S.optional(
-            __S(1089, __c68, 1).pipe(T.Body("additional_conditions")),
+            __S(1105, __c69, 1).pipe(T.Body("additional_conditions")),
           ),
-          variableValues: S.optional(__S(1105, __c69, 1).pipe(T.Body("variable_values"))),
+          variableValues: S.optional(__S(1121, __c70, 1).pipe(T.Body("variable_values"))),
           onMissingData: S.optional(S.String.pipe(T.Body("on_missing_data"))),
           anomalySensitivity: S.optional(S.Number.pipe(T.Body("anomaly_sensitivity"))),
           anomalyTrigger: S.optional(S.String.pipe(T.Body("anomaly_trigger"))),
@@ -10811,12 +10994,12 @@ function __c26(j: number): any {
           email: S.optional(S.Boolean),
           push: S.optional(S.Boolean),
           criticalAlert: S.optional(S.Boolean.pipe(T.Body("critical_alert"))),
-          metadata: S.optional(S.NullOr(__S(1072, __c67, 0))),
+          metadata: S.optional(S.NullOr(__S(1088, __c68, 0))),
         })
           .pipe(
             T.Http({
               method: "PATCH",
-              uri: "/api/v3/explorations/{exploration_id}/alerts/{id}",
+              uri: "/api/v6/explorations/{exploration_id}/alerts/{id}",
               code: 200,
             }),
           )
@@ -10849,8 +11032,8 @@ function __c27(j: number): any {
           ),
           vrlTransformationLogs: S.optional(S.String.pipe(T.Body("vrl_transformation_logs"))),
           vrlTransformationSpans: S.optional(S.String.pipe(T.Body("vrl_transformation_spans"))),
-          blockedMetrics: S.optional(__S(1120, __c70, 0).pipe(T.Body("blocked_metrics"))),
-          scrapeUrls: S.optional(__S(1120, __c70, 0).pipe(T.Body("scrape_urls"))),
+          blockedMetrics: S.optional(__S(1136, __c71, 0).pipe(T.Body("blocked_metrics"))),
+          scrapeUrls: S.optional(__S(1136, __c71, 0).pipe(T.Body("scrape_urls"))),
           scrapeFrequencySecs: S.optional(S.Number.pipe(T.Body("scrape_frequency_secs"))),
           scrapeRequestHeaders: S.optional(
             __S(673, __c42, 1).pipe(T.Body("scrape_request_headers")),
@@ -10875,10 +11058,10 @@ function __c27(j: number): any {
           gcpMetricsFilters: S.optional(__S(675, __c42, 3).pipe(T.Body("gcp_metrics_filters"))),
           gcpLogFilter: S.optional(S.NullOr(S.String).pipe(T.Body("gcp_log_filter"))),
           customBucket: S.optional(S.NullOr(__S(208, __c13, 0)).pipe(T.Body("custom_bucket"))),
-          connectedSourceIds: S.optional(__S(1120, __c70, 0).pipe(T.Body("connected_source_ids"))),
-          serviceFields: S.optional(__S(1617, __c101, 1).pipe(T.Body("service_fields"))),
+          connectedSourceIds: S.optional(__S(1136, __c71, 0).pipe(T.Body("connected_source_ids"))),
+          serviceFields: S.optional(__S(1602, __c100, 2).pipe(T.Body("service_fields"))),
         })
-          .pipe(T.Http({ method: "PATCH", uri: "/api/v4/sources/{id}", code: 200 }))
+          .pipe(T.Http({ method: "PATCH", uri: "/api/v6/sources/{id}", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -10900,7 +11083,7 @@ function __c28(j: number): any {
           name: S.String,
           sortIndex: S.optional(S.NullOr(S.Number).pipe(T.Body("sort_index"))),
         })
-          .pipe(T.Http({ method: "PATCH", uri: "/api/v1/source-groups/{id}", code: 200 }))
+          .pipe(T.Http({ method: "PATCH", uri: "/api/v2/source-groups/{id}", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -10920,7 +11103,7 @@ function __c29(j: number): any {
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
           name: S.String,
         })
-          .pipe(T.Http({ method: "POST", uri: "/api/v2/dashboard-groups", code: 200 }))
+          .pipe(T.Http({ method: "POST", uri: "/api/v3/dashboard-groups", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -11009,7 +11192,7 @@ function __c33(j: number): any {
           sourceType: S.optional(S.String.pipe(T.Body("source_type"))),
           product: S.optional(S.String),
         })
-          .pipe(T.Http({ method: "POST", uri: "/api/v3/explorations", code: 200 }))
+          .pipe(T.Http({ method: "POST", uri: "/api/v5/explorations", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -11081,13 +11264,13 @@ function __c35(j: number): any {
         S.Struct({
           name: S.optional(S.String),
           variableType: S.optional(S.String.pipe(T.Body("variable_type"))),
-          values: S.optional(__S(1120, __c70, 0)),
-          defaultValues: S.optional(__S(1120, __c70, 0).pipe(T.Body("default_values"))),
+          values: S.optional(__S(1136, __c71, 0)),
+          defaultValues: S.optional(__S(1136, __c71, 0).pipe(T.Body("default_values"))),
           sqlDefinition: S.optional(S.String.pipe(T.Body("sql_definition"))),
-          structuredValue: S.optional(__S(2306, __c144, 2).pipe(T.Body("structured_value"))),
+          structuredValue: S.optional(__S(2290, __c143, 2).pipe(T.Body("structured_value"))),
           allowMultipleValues: S.optional(S.Boolean.pipe(T.Body("allow_multiple_values"))),
-          sourceIds: S.optional(__S(1120, __c70, 0).pipe(T.Body("source_ids"))),
-          filters: S.optional(__S(2305, __c144, 1)),
+          sourceIds: S.optional(__S(1136, __c71, 0).pipe(T.Body("source_ids"))),
+          filters: S.optional(__S(2289, __c143, 1)),
           selectedLabel: S.optional(S.String.pipe(T.Body("selected_label"))),
         }),
       ).annotate({ identifier: "CreateExplorationRequestVariablesItem" });
@@ -11155,6 +11338,7 @@ function __c35(j: number): any {
           queries: S.optional(__S(568, __c35, 8)),
           variables: S.optional(__S(563, __c35, 3)),
           product: S.optional(S.String),
+          sourceNames: S.optional(__S(1136, __c71, 0).pipe(T.Body("source_names"))),
           createdAt: S.optional(S.String.pipe(T.Body("created_at"))),
           updatedAt: S.optional(S.String.pipe(T.Body("updated_at"))),
           teamId: S.optional(S.String.pipe(T.Body("team_id"))),
@@ -11171,7 +11355,7 @@ function __c36(j: number): any {
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
           name: S.String,
         })
-          .pipe(T.Http({ method: "POST", uri: "/api/v2/exploration-groups", code: 200 }))
+          .pipe(T.Http({ method: "POST", uri: "/api/v3/exploration-groups", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -11193,7 +11377,7 @@ function __c37(j: number): any {
           name: S.String,
           sqlExpression: S.String.pipe(T.Body("sql_expression")),
           type: S.optional(S.String),
-          aggregations: S.optional(__S(1120, __c70, 0)),
+          aggregations: S.optional(__S(1136, __c71, 0)),
           buildType: S.optional(S.String.pipe(T.Body("build_type"))),
         })
           .pipe(
@@ -11223,7 +11407,7 @@ function __c38(j: number): any {
           name: S.optional(S.String),
           sqlExpression: S.optional(S.String.pipe(T.Body("sql_expression"))),
           type: S.optional(S.String),
-          aggregations: S.optional(__S(1120, __c70, 0)),
+          aggregations: S.optional(__S(1136, __c71, 0)),
           teamId: S.optional(S.String.pipe(T.Body("team_id"))),
         }),
       ).annotate({ identifier: "ExtractedMetric" });
@@ -11248,19 +11432,19 @@ function __c39(j: number): any {
           recoveryPeriod: S.optional(S.NullOr(S.Number).pipe(T.Body("recovery_period"))),
           aggregationInterval: S.optional(S.NullOr(S.Number).pipe(T.Body("aggregation_interval"))),
           checkPeriod: S.optional(S.NullOr(S.Number).pipe(T.Body("check_period"))),
-          seriesNames: S.optional(__S(1120, __c70, 0).pipe(T.Body("series_names"))),
-          seriesNamesExcept: S.optional(__S(1120, __c70, 0).pipe(T.Body("series_names_except"))),
+          seriesNames: S.optional(__S(1136, __c71, 0).pipe(T.Body("series_names"))),
+          seriesNamesExcept: S.optional(__S(1136, __c71, 0).pipe(T.Body("series_names_except"))),
           sourceVariable: S.optional(S.NullOr(S.String).pipe(T.Body("source_variable"))),
           sourceMode: S.optional(S.String.pipe(T.Body("source_mode"))),
-          sourcePlatforms: S.optional(__S(1120, __c70, 0).pipe(T.Body("source_platforms"))),
+          sourcePlatforms: S.optional(__S(1136, __c71, 0).pipe(T.Body("source_platforms"))),
           escalationTarget: S.optional(S.Unknown.pipe(T.Body("escalation_target"))),
           incidentCause: S.optional(S.NullOr(S.String).pipe(T.Body("incident_cause"))),
           incidentName: S.optional(S.NullOr(S.String).pipe(T.Body("incident_name"))),
           incidentPerSeries: S.optional(S.Boolean.pipe(T.Body("incident_per_series"))),
           additionalConditions: S.optional(
-            __S(1089, __c68, 1).pipe(T.Body("additional_conditions")),
+            __S(1105, __c69, 1).pipe(T.Body("additional_conditions")),
           ),
-          variableValues: S.optional(__S(1105, __c69, 1).pipe(T.Body("variable_values"))),
+          variableValues: S.optional(__S(1121, __c70, 1).pipe(T.Body("variable_values"))),
           onMissingData: S.optional(S.String.pipe(T.Body("on_missing_data"))),
           anomalySensitivity: S.optional(S.Number.pipe(T.Body("anomaly_sensitivity"))),
           anomalyTrigger: S.optional(S.String.pipe(T.Body("anomaly_trigger"))),
@@ -11273,12 +11457,12 @@ function __c39(j: number): any {
           email: S.optional(S.Boolean),
           push: S.optional(S.Boolean),
           criticalAlert: S.optional(S.Boolean.pipe(T.Body("critical_alert"))),
-          metadata: S.optional(S.NullOr(__S(1072, __c67, 0))),
+          metadata: S.optional(S.NullOr(__S(1088, __c68, 0))),
         })
           .pipe(
             T.Http({
               method: "POST",
-              uri: "/api/v4/dashboards/{dashboard_id}/charts/{chart_id}/alerts",
+              uri: "/api/v6/dashboards/{dashboard_id}/charts/{chart_id}/alerts",
               code: 200,
             }),
           )
@@ -11311,19 +11495,19 @@ function __c40(j: number): any {
           recoveryPeriod: S.optional(S.NullOr(S.Number).pipe(T.Body("recovery_period"))),
           aggregationInterval: S.optional(S.NullOr(S.Number).pipe(T.Body("aggregation_interval"))),
           checkPeriod: S.optional(S.NullOr(S.Number).pipe(T.Body("check_period"))),
-          seriesNames: S.optional(__S(1120, __c70, 0).pipe(T.Body("series_names"))),
-          seriesNamesExcept: S.optional(__S(1120, __c70, 0).pipe(T.Body("series_names_except"))),
+          seriesNames: S.optional(__S(1136, __c71, 0).pipe(T.Body("series_names"))),
+          seriesNamesExcept: S.optional(__S(1136, __c71, 0).pipe(T.Body("series_names_except"))),
           sourceVariable: S.optional(S.NullOr(S.String).pipe(T.Body("source_variable"))),
           sourceMode: S.optional(S.String.pipe(T.Body("source_mode"))),
-          sourcePlatforms: S.optional(__S(1120, __c70, 0).pipe(T.Body("source_platforms"))),
+          sourcePlatforms: S.optional(__S(1136, __c71, 0).pipe(T.Body("source_platforms"))),
           escalationTarget: S.optional(S.Unknown.pipe(T.Body("escalation_target"))),
           incidentCause: S.optional(S.NullOr(S.String).pipe(T.Body("incident_cause"))),
           incidentName: S.optional(S.NullOr(S.String).pipe(T.Body("incident_name"))),
           incidentPerSeries: S.optional(S.Boolean.pipe(T.Body("incident_per_series"))),
           additionalConditions: S.optional(
-            __S(1089, __c68, 1).pipe(T.Body("additional_conditions")),
+            __S(1105, __c69, 1).pipe(T.Body("additional_conditions")),
           ),
-          variableValues: S.optional(__S(1105, __c69, 1).pipe(T.Body("variable_values"))),
+          variableValues: S.optional(__S(1121, __c70, 1).pipe(T.Body("variable_values"))),
           onMissingData: S.optional(S.String.pipe(T.Body("on_missing_data"))),
           anomalySensitivity: S.optional(S.Number.pipe(T.Body("anomaly_sensitivity"))),
           anomalyTrigger: S.optional(S.String.pipe(T.Body("anomaly_trigger"))),
@@ -11336,12 +11520,12 @@ function __c40(j: number): any {
           email: S.optional(S.Boolean),
           push: S.optional(S.Boolean),
           criticalAlert: S.optional(S.Boolean.pipe(T.Body("critical_alert"))),
-          metadata: S.optional(S.NullOr(__S(1072, __c67, 0))),
+          metadata: S.optional(S.NullOr(__S(1088, __c68, 0))),
         })
           .pipe(
             T.Http({
               method: "POST",
-              uri: "/api/v3/explorations/{exploration_id}/alerts",
+              uri: "/api/v6/explorations/{exploration_id}/alerts",
               code: 200,
             }),
           )
@@ -11375,8 +11559,8 @@ function __c41(j: number): any {
           ),
           vrlTransformationLogs: S.optional(S.String.pipe(T.Body("vrl_transformation_logs"))),
           vrlTransformationSpans: S.optional(S.String.pipe(T.Body("vrl_transformation_spans"))),
-          blockedMetrics: S.optional(__S(1120, __c70, 0).pipe(T.Body("blocked_metrics"))),
-          scrapeUrls: S.optional(__S(1120, __c70, 0).pipe(T.Body("scrape_urls"))),
+          blockedMetrics: S.optional(__S(1136, __c71, 0).pipe(T.Body("blocked_metrics"))),
+          scrapeUrls: S.optional(__S(1136, __c71, 0).pipe(T.Body("scrape_urls"))),
           scrapeFrequencySecs: S.optional(S.Number.pipe(T.Body("scrape_frequency_secs"))),
           scrapeRequestHeaders: S.optional(
             __S(673, __c42, 1).pipe(T.Body("scrape_request_headers")),
@@ -11400,10 +11584,10 @@ function __c41(j: number): any {
           gcpProjectNumber: S.optional(S.String.pipe(T.Body("gcp_project_number"))),
           gcpMetricsFilters: S.optional(__S(675, __c42, 3).pipe(T.Body("gcp_metrics_filters"))),
           customBucket: S.optional(S.NullOr(__S(1584, __c99, 0)).pipe(T.Body("custom_bucket"))),
-          connectedSourceIds: S.optional(__S(1120, __c70, 0).pipe(T.Body("connected_source_ids"))),
-          serviceFields: S.optional(__S(1617, __c101, 1).pipe(T.Body("service_fields"))),
+          connectedSourceIds: S.optional(__S(1136, __c71, 0).pipe(T.Body("connected_source_ids"))),
+          serviceFields: S.optional(__S(1602, __c100, 2).pipe(T.Body("service_fields"))),
         })
-          .pipe(T.Http({ method: "POST", uri: "/api/v4/sources", code: 200 }))
+          .pipe(T.Http({ method: "POST", uri: "/api/v6/sources", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -11464,8 +11648,8 @@ function __c42(j: number): any {
           ),
           vrlTransformationLogs: S.optional(S.String.pipe(T.Body("vrl_transformation_logs"))),
           vrlTransformationSpans: S.optional(S.String.pipe(T.Body("vrl_transformation_spans"))),
-          blockedMetrics: S.optional(__S(1120, __c70, 0).pipe(T.Body("blocked_metrics"))),
-          scrapeUrls: S.optional(__S(1120, __c70, 0).pipe(T.Body("scrape_urls"))),
+          blockedMetrics: S.optional(__S(1136, __c71, 0).pipe(T.Body("blocked_metrics"))),
+          scrapeUrls: S.optional(__S(1136, __c71, 0).pipe(T.Body("scrape_urls"))),
           scrapeFrequencySecs: S.optional(S.Number.pipe(T.Body("scrape_frequency_secs"))),
           scrapeRequestHeaders: S.optional(
             __S(673, __c42, 1).pipe(T.Body("scrape_request_headers")),
@@ -11478,14 +11662,18 @@ function __c42(j: number): any {
           gcpMetricsFilters: S.optional(__S(675, __c42, 3).pipe(T.Body("gcp_metrics_filters"))),
           gcpLogFilter: S.optional(S.NullOr(S.String).pipe(T.Body("gcp_log_filter"))),
           customBucket: S.optional(S.NullOr(__S(1600, __c100, 0)).pipe(T.Body("custom_bucket"))),
-          connectedSourceIds: S.optional(__S(1120, __c70, 0).pipe(T.Body("connected_source_ids"))),
-          serviceFields: S.optional(__S(1617, __c101, 1).pipe(T.Body("service_fields"))),
-          sourceTypes: S.optional(__S(1120, __c70, 0).pipe(T.Body("source_types"))),
+          connectedSourceIds: S.optional(__S(1136, __c71, 0).pipe(T.Body("connected_source_ids"))),
+          serviceFields: S.optional(__S(1602, __c100, 2).pipe(T.Body("service_fields"))),
+          sourceTypes: S.optional(__S(1136, __c71, 0).pipe(T.Body("source_types"))),
+          collectorId: S.optional(S.NullOr(S.String).pipe(T.Body("collector_id"))),
           parentSourceId: S.optional(S.NullOr(S.String).pipe(T.Body("parent_source_id"))),
           queryCollections: S.optional(__S(676, __c42, 4).pipe(T.Body("query_collections"))),
           lastDataOn: S.optional(S.NullOr(S.String).pipe(T.Body("last_data_on"))),
           token: S.optional(S.String.pipe(T.SensitiveValue({}))),
           tableName: S.optional(S.String.pipe(T.Body("table_name"))),
+          installationGuideUrl: S.optional(
+            S.NullOr(S.String).pipe(T.Body("installation_guide_url")),
+          ),
           ingestingHost: S.optional(S.NullOr(S.String).pipe(T.Body("ingesting_host"))),
           createdAt: S.optional(S.String.pipe(T.Body("created_at"))),
           updatedAt: S.optional(S.String.pipe(T.Body("updated_at"))),
@@ -11504,7 +11692,7 @@ function __c43(j: number): any {
           name: S.String,
           sortIndex: S.optional(S.NullOr(S.Number).pipe(T.Body("sort_index"))),
         })
-          .pipe(T.Http({ method: "POST", uri: "/api/v1/source-groups", code: 200 }))
+          .pipe(T.Http({ method: "POST", uri: "/api/v2/source-groups", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -11544,7 +11732,7 @@ function __c45(j: number): any {
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
         })
           .pipe(
-            T.Http({ method: "GET", uri: "/api/v2/dashboard-groups/{id}/dashboards", code: 200 }),
+            T.Http({ method: "GET", uri: "/api/v3/dashboard-groups/{id}/dashboards", code: 200 }),
           )
           .pipe(
             T.ResponseEnvelope({
@@ -11555,30 +11743,6 @@ function __c45(j: number): any {
             }),
           ),
       ).annotate({ identifier: "DashboardsDashboardGroupRequest" });
-    case 1:
-      return S.suspend(() =>
-        S.Struct({
-          id: S.String,
-          name: S.optional(S.String),
-          dashboardGroupId: S.optional(S.NullOr(S.Number).pipe(T.Body("dashboard_group_id"))),
-          refreshInterval: S.optional(S.Number.pipe(T.Body("refresh_interval"))),
-          dateRangeFrom: S.optional(S.String.pipe(T.Body("date_range_from"))),
-          dateRangeTo: S.optional(S.String.pipe(T.Body("date_range_to"))),
-          createdAt: S.optional(S.String.pipe(T.Body("created_at"))),
-          updatedAt: S.optional(S.String.pipe(T.Body("updated_at"))),
-          teamId: S.optional(S.Number.pipe(T.Body("team_id"))),
-          teamName: S.optional(S.String.pipe(T.Body("team_name"))),
-        }),
-      ).annotate({ identifier: "DashboardsDashboardGroupResponseDataItem" });
-    case 2:
-      return S.Array(__S(721, __c45, 1));
-    case 3:
-      return S.suspend(() =>
-        S.Struct({
-          data: __S(722, __c45, 2),
-          pagination: S.optional(__S(736, __c46, 0)),
-        }),
-      ).annotate({ identifier: "DashboardsDashboardGroupResponse" });
   }
 }
 function __c46(j: number): any {
@@ -11598,12 +11762,25 @@ function __c46(j: number): any {
 function __c47(j: number): any {
   switch (j) {
     case 0:
+      return S.Array(__S(2310, __c144, 6));
+    case 1:
+      return S.suspend(() =>
+        S.Struct({
+          data: __S(752, __c47, 0),
+          pagination: S.optional(__S(736, __c46, 0)),
+        }),
+      ).annotate({ identifier: "DashboardList" });
+  }
+}
+function __c48(j: number): any {
+  switch (j) {
+    case 0:
       return S.suspend(() =>
         S.Struct({
           id: S.String.pipe(T.Label()),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
         })
-          .pipe(T.Http({ method: "GET", uri: "/api/v4/collectors/{id}/databases", code: 200 }))
+          .pipe(T.Http({ method: "GET", uri: "/api/v5/collectors/{id}/databases", code: 200 }))
           .pipe(T.ResponseEnvelope({ kind: "list", path: ["data"], attributes: [] })),
       ).annotate({ identifier: "DatabasesCollectorRequest" });
     case 1:
@@ -11619,37 +11796,37 @@ function __c47(j: number): any {
           service: S.optional(S.NullOr(S.String)),
           container: S.optional(S.NullOr(S.String)),
           autogenerated: S.optional(S.Boolean),
-          annotations: S.optional(S.NullOr(__S(1876, __c117, 4))),
+          annotations: S.optional(S.NullOr(__S(1860, __c116, 4))),
         }),
       ).annotate({ identifier: "DatabasesCollectorResponseDataItem" });
     case 2:
-      return S.Array(__S(753, __c47, 1));
+      return S.Array(__S(769, __c48, 1));
     case 3:
       return S.suspend(() =>
         S.Struct({
-          data: S.optional(__S(754, __c47, 2)),
+          data: S.optional(__S(770, __c48, 2)),
         }),
       ).annotate({ identifier: "DatabasesCollectorResponse" });
   }
 }
-function __c48(j: number): any {
+function __c49(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
         S.Struct({
           id: S.String.pipe(T.Label()),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-        }).pipe(T.Http({ method: "DELETE", uri: "/api/v3/alerts/{id}", code: 200 })),
+        }).pipe(T.Http({ method: "DELETE", uri: "/api/v6/alerts/{id}", code: 200 })),
       ).annotate({ identifier: "DeleteAlertRequest" });
   }
 }
-function __c49(j: number): any {
+function __c50(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() => S.Struct({})).annotate({ identifier: "DeleteAlertResponse" });
   }
 }
-function __c50(j: number): any {
+function __c51(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -11667,18 +11844,18 @@ function __c50(j: number): any {
       ).annotate({ identifier: "DeleteAwsLogGroupSubscriptionRequest" });
   }
 }
-function __c51(j: number): any {
+function __c52(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
         S.Struct({
           id: S.String.pipe(T.Label()),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-        }).pipe(T.Http({ method: "DELETE", uri: "/api/v4/collectors/{id}", code: 200 })),
+        }).pipe(T.Http({ method: "DELETE", uri: "/api/v5/collectors/{id}", code: 200 })),
       ).annotate({ identifier: "DeleteCollectorRequest" });
   }
 }
-function __c52(j: number): any {
+function __c53(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -11696,7 +11873,7 @@ function __c52(j: number): any {
       ).annotate({ identifier: "DeleteCollectorTargetRequest" });
   }
 }
-function __c53(j: number): any {
+function __c54(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -11707,18 +11884,18 @@ function __c53(j: number): any {
       ).annotate({ identifier: "DeleteConnectionRequest" });
   }
 }
-function __c54(j: number): any {
+function __c55(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
         S.Struct({
           id: S.String.pipe(T.Label()),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-        }).pipe(T.Http({ method: "DELETE", uri: "/api/v4/dashboards/{id}", code: 200 })),
+        }).pipe(T.Http({ method: "DELETE", uri: "/api/v7/dashboards/{id}", code: 200 })),
       ).annotate({ identifier: "DeleteDashboardRequest" });
   }
 }
-function __c55(j: number): any {
+function __c56(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -11729,14 +11906,14 @@ function __c55(j: number): any {
         }).pipe(
           T.Http({
             method: "DELETE",
-            uri: "/api/v4/dashboards/{dashboard_id}/charts/{id}",
+            uri: "/api/v6/dashboards/{dashboard_id}/charts/{id}",
             code: 200,
           }),
         ),
       ).annotate({ identifier: "DeleteDashboardChartRequest" });
   }
 }
-function __c56(j: number): any {
+function __c57(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -11755,18 +11932,18 @@ function __c56(j: number): any {
       ).annotate({ identifier: "DeleteDashboardChartCommentRequest" });
   }
 }
-function __c57(j: number): any {
+function __c58(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
         S.Struct({
           id: S.String.pipe(T.Label()),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-        }).pipe(T.Http({ method: "DELETE", uri: "/api/v2/dashboard-groups/{id}", code: 200 })),
+        }).pipe(T.Http({ method: "DELETE", uri: "/api/v3/dashboard-groups/{id}", code: 200 })),
       ).annotate({ identifier: "DeleteDashboardGroupRequest" });
   }
 }
-function __c58(j: number): any {
+function __c59(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -11784,17 +11961,6 @@ function __c58(j: number): any {
       ).annotate({ identifier: "DeleteDashboardSectionRequest" });
   }
 }
-function __c59(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          id: S.String.pipe(T.Label()),
-          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-        }).pipe(T.Http({ method: "DELETE", uri: "/api/v3/explorations/{id}", code: 200 })),
-      ).annotate({ identifier: "DeleteExplorationRequest" });
-  }
-}
 function __c60(j: number): any {
   switch (j) {
     case 0:
@@ -11802,11 +11968,22 @@ function __c60(j: number): any {
         S.Struct({
           id: S.String.pipe(T.Label()),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-        }).pipe(T.Http({ method: "DELETE", uri: "/api/v2/exploration-groups/{id}", code: 200 })),
-      ).annotate({ identifier: "DeleteExplorationGroupRequest" });
+        }).pipe(T.Http({ method: "DELETE", uri: "/api/v5/explorations/{id}", code: 200 })),
+      ).annotate({ identifier: "DeleteExplorationRequest" });
   }
 }
 function __c61(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          id: S.String.pipe(T.Label()),
+          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
+        }).pipe(T.Http({ method: "DELETE", uri: "/api/v3/exploration-groups/{id}", code: 200 })),
+      ).annotate({ identifier: "DeleteExplorationGroupRequest" });
+  }
+}
+function __c62(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -11825,7 +12002,7 @@ function __c61(j: number): any {
       ).annotate({ identifier: "DeleteExtractedMetricRequest" });
   }
 }
-function __c62(j: number): any {
+function __c63(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -11837,14 +12014,14 @@ function __c62(j: number): any {
         }).pipe(
           T.Http({
             method: "DELETE",
-            uri: "/api/v4/dashboards/{dashboard_id}/charts/{chart_id}/alerts/{id}",
+            uri: "/api/v6/dashboards/{dashboard_id}/charts/{chart_id}/alerts/{id}",
             code: 200,
           }),
         ),
       ).annotate({ identifier: "DeleteOnChartAlertRequest" });
   }
 }
-function __c63(j: number): any {
+function __c64(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -11855,23 +12032,11 @@ function __c63(j: number): any {
         }).pipe(
           T.Http({
             method: "DELETE",
-            uri: "/api/v3/explorations/{exploration_id}/alerts/{id}",
+            uri: "/api/v6/explorations/{exploration_id}/alerts/{id}",
             code: 200,
           }),
         ),
       ).annotate({ identifier: "DeleteOnExplorationAlertRequest" });
-  }
-}
-function __c64(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          id: S.String.pipe(T.Label()),
-          force: S.optional(S.Boolean.pipe(T.Query())),
-          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-        }).pipe(T.Http({ method: "DELETE", uri: "/api/v4/sources/{id}", code: 200 })),
-      ).annotate({ identifier: "DeleteSourceRequest" });
   }
 }
 function __c65(j: number): any {
@@ -11880,12 +12045,24 @@ function __c65(j: number): any {
       return S.suspend(() =>
         S.Struct({
           id: S.String.pipe(T.Label()),
+          force: S.optional(S.Boolean.pipe(T.Query())),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-        }).pipe(T.Http({ method: "DELETE", uri: "/api/v1/source-groups/{id}", code: 200 })),
-      ).annotate({ identifier: "DeleteSourceGroupRequest" });
+        }).pipe(T.Http({ method: "DELETE", uri: "/api/v6/sources/{id}", code: 200 })),
+      ).annotate({ identifier: "DeleteSourceRequest" });
   }
 }
 function __c66(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          id: S.String.pipe(T.Label()),
+          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
+        }).pipe(T.Http({ method: "DELETE", uri: "/api/v2/source-groups/{id}", code: 200 })),
+      ).annotate({ identifier: "DeleteSourceGroupRequest" });
+  }
+}
+function __c67(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -11905,19 +12082,19 @@ function __c66(j: number): any {
           recoveryPeriod: S.optional(S.NullOr(S.Number).pipe(T.Body("recovery_period"))),
           aggregationInterval: S.optional(S.NullOr(S.Number).pipe(T.Body("aggregation_interval"))),
           checkPeriod: S.optional(S.NullOr(S.Number).pipe(T.Body("check_period"))),
-          seriesNames: S.optional(__S(1120, __c70, 0).pipe(T.Body("series_names"))),
-          seriesNamesExcept: S.optional(__S(1120, __c70, 0).pipe(T.Body("series_names_except"))),
+          seriesNames: S.optional(__S(1136, __c71, 0).pipe(T.Body("series_names"))),
+          seriesNamesExcept: S.optional(__S(1136, __c71, 0).pipe(T.Body("series_names_except"))),
           sourceVariable: S.optional(S.NullOr(S.String).pipe(T.Body("source_variable"))),
           sourceMode: S.optional(S.String.pipe(T.Body("source_mode"))),
-          sourcePlatforms: S.optional(__S(1120, __c70, 0).pipe(T.Body("source_platforms"))),
+          sourcePlatforms: S.optional(__S(1136, __c71, 0).pipe(T.Body("source_platforms"))),
           escalationTarget: S.optional(S.Unknown.pipe(T.Body("escalation_target"))),
           incidentCause: S.optional(S.NullOr(S.String).pipe(T.Body("incident_cause"))),
           incidentName: S.optional(S.NullOr(S.String).pipe(T.Body("incident_name"))),
           incidentPerSeries: S.optional(S.Boolean.pipe(T.Body("incident_per_series"))),
           additionalConditions: S.optional(
-            __S(1089, __c68, 1).pipe(T.Body("additional_conditions")),
+            __S(1105, __c69, 1).pipe(T.Body("additional_conditions")),
           ),
-          variableValues: S.optional(__S(1105, __c69, 1).pipe(T.Body("variable_values"))),
+          variableValues: S.optional(__S(1121, __c70, 1).pipe(T.Body("variable_values"))),
           onMissingData: S.optional(S.String.pipe(T.Body("on_missing_data"))),
           anomalySensitivity: S.optional(S.Number.pipe(T.Body("anomaly_sensitivity"))),
           anomalyTrigger: S.optional(S.String.pipe(T.Body("anomaly_trigger"))),
@@ -11930,9 +12107,9 @@ function __c66(j: number): any {
           email: S.optional(S.Boolean),
           push: S.optional(S.Boolean),
           criticalAlert: S.optional(S.Boolean.pipe(T.Body("critical_alert"))),
-          metadata: S.optional(S.NullOr(__S(1072, __c67, 0))),
+          metadata: S.optional(S.NullOr(__S(1088, __c68, 0))),
         })
-          .pipe(T.Http({ method: "POST", uri: "/api/v3/alerts", code: 200 }))
+          .pipe(T.Http({ method: "POST", uri: "/api/v6/alerts", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -11944,13 +12121,13 @@ function __c66(j: number): any {
       ).annotate({ identifier: "CreateAlertRequest" });
   }
 }
-function __c67(j: number): any {
+function __c68(j: number): any {
   switch (j) {
     case 0:
-      return S.Record(S.String, __S(1120, __c70, 0));
+      return S.Record(S.String, __S(1136, __c71, 0));
   }
 }
-function __c68(j: number): any {
+function __c69(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -11959,26 +12136,26 @@ function __c68(j: number): any {
           operator: S.optional(S.String),
           value: S.optional(S.NullOr(S.Number)),
           stringValue: S.optional(S.NullOr(S.String).pipe(T.Body("string_value"))),
-          seriesNames: S.optional(__S(1120, __c70, 0).pipe(T.Body("series_names"))),
-          seriesNamesExcept: S.optional(__S(1120, __c70, 0).pipe(T.Body("series_names_except"))),
+          seriesNames: S.optional(__S(1136, __c71, 0).pipe(T.Body("series_names"))),
+          seriesNamesExcept: S.optional(__S(1136, __c71, 0).pipe(T.Body("series_names_except"))),
         }),
       ).annotate({ identifier: "CreateAlertRequestAdditionalConditionsItem" });
     case 1:
-      return S.Array(__S(1088, __c68, 0));
+      return S.Array(__S(1104, __c69, 0));
   }
 }
-function __c69(j: number): any {
+function __c70(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
         S.Struct({
           name: S.optional(S.String),
           selectedLabel: S.optional(S.String.pipe(T.Body("selected_label"))),
-          values: S.optional(__S(1120, __c70, 0)),
+          values: S.optional(__S(1136, __c71, 0)),
         }),
       ).annotate({ identifier: "CreateAlertRequestVariableValuesItem" });
     case 1:
-      return S.Array(__S(1104, __c69, 0));
+      return S.Array(__S(1120, __c70, 0));
     case 2:
       return S.suspend(() =>
         S.Struct({
@@ -11998,19 +12175,19 @@ function __c69(j: number): any {
           recoveryPeriod: S.optional(S.NullOr(S.Number).pipe(T.Body("recovery_period"))),
           aggregationInterval: S.optional(S.NullOr(S.Number).pipe(T.Body("aggregation_interval"))),
           checkPeriod: S.optional(S.NullOr(S.Number).pipe(T.Body("check_period"))),
-          seriesNames: S.optional(__S(1120, __c70, 0).pipe(T.Body("series_names"))),
-          seriesNamesExcept: S.optional(__S(1120, __c70, 0).pipe(T.Body("series_names_except"))),
+          seriesNames: S.optional(__S(1136, __c71, 0).pipe(T.Body("series_names"))),
+          seriesNamesExcept: S.optional(__S(1136, __c71, 0).pipe(T.Body("series_names_except"))),
           sourceVariable: S.optional(S.NullOr(S.String).pipe(T.Body("source_variable"))),
           sourceMode: S.optional(S.String.pipe(T.Body("source_mode"))),
-          sourcePlatforms: S.optional(__S(1120, __c70, 0).pipe(T.Body("source_platforms"))),
+          sourcePlatforms: S.optional(__S(1136, __c71, 0).pipe(T.Body("source_platforms"))),
           escalationTarget: S.optional(S.Unknown.pipe(T.Body("escalation_target"))),
           incidentCause: S.optional(S.NullOr(S.String).pipe(T.Body("incident_cause"))),
           incidentName: S.optional(S.NullOr(S.String).pipe(T.Body("incident_name"))),
           incidentPerSeries: S.optional(S.Boolean.pipe(T.Body("incident_per_series"))),
           additionalConditions: S.optional(
-            __S(1089, __c68, 1).pipe(T.Body("additional_conditions")),
+            __S(1105, __c69, 1).pipe(T.Body("additional_conditions")),
           ),
-          variableValues: S.optional(__S(1105, __c69, 1).pipe(T.Body("variable_values"))),
+          variableValues: S.optional(__S(1121, __c70, 1).pipe(T.Body("variable_values"))),
           onMissingData: S.optional(S.String.pipe(T.Body("on_missing_data"))),
           anomalySensitivity: S.optional(S.Number.pipe(T.Body("anomaly_sensitivity"))),
           anomalyTrigger: S.optional(S.String.pipe(T.Body("anomaly_trigger"))),
@@ -12025,19 +12202,19 @@ function __c69(j: number): any {
           criticalAlert: S.optional(S.Boolean.pipe(T.Body("critical_alert"))),
           createdAt: S.optional(S.String.pipe(T.Body("created_at"))),
           updatedAt: S.optional(S.String.pipe(T.Body("updated_at"))),
-          metadata: S.optional(S.NullOr(__S(1072, __c67, 0))),
+          metadata: S.optional(S.NullOr(__S(1088, __c68, 0))),
           teamId: S.optional(S.String.pipe(T.Body("team_id"))),
         }),
       ).annotate({ identifier: "Alert" });
   }
 }
-function __c70(j: number): any {
+function __c71(j: number): any {
   switch (j) {
     case 0:
       return S.Array(S.String);
   }
 }
-function __c71(j: number): any {
+function __c72(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -12051,7 +12228,7 @@ function __c71(j: number): any {
           .pipe(
             T.Http({
               method: "GET",
-              uri: "/api/v2/exploration-groups/{id}/explorations",
+              uri: "/api/v3/exploration-groups/{id}/explorations",
               code: 200,
             }),
           )
@@ -12064,62 +12241,53 @@ function __c71(j: number): any {
             }),
           ),
       ).annotate({ identifier: "ExplorationsExplorationGroupRequest" });
+  }
+}
+function __c73(j: number): any {
+  switch (j) {
+    case 0:
+      return S.Array(__S(569, __c35, 9));
     case 1:
       return S.suspend(() =>
         S.Struct({
-          id: S.String,
-          name: S.optional(S.String),
-          dateRangeFrom: S.optional(S.String.pipe(T.Body("date_range_from"))),
-          dateRangeTo: S.optional(S.String.pipe(T.Body("date_range_to"))),
-          explorationGroupId: S.optional(S.NullOr(S.Number).pipe(T.Body("exploration_group_id"))),
-          createdAt: S.optional(S.String.pipe(T.Body("created_at"))),
-          updatedAt: S.optional(S.String.pipe(T.Body("updated_at"))),
-          teamName: S.optional(S.String.pipe(T.Body("team_name"))),
-        }),
-      ).annotate({ identifier: "ExplorationsExplorationGroupResponseDataItem" });
-    case 2:
-      return S.Array(__S(1137, __c71, 1));
-    case 3:
-      return S.suspend(() =>
-        S.Struct({
-          data: __S(1138, __c71, 2),
+          data: __S(1168, __c73, 0),
           pagination: S.optional(__S(736, __c46, 0)),
         }),
-      ).annotate({ identifier: "ExplorationsExplorationGroupResponse" });
+      ).annotate({ identifier: "ExplorationList" });
   }
 }
-function __c72(j: number): any {
+function __c74(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
         S.Struct({
           id: S.String.pipe(T.Label()),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-        }).pipe(T.Http({ method: "GET", uri: "/api/v4/dashboards/{id}/export", code: 200 })),
+        }).pipe(T.Http({ method: "GET", uri: "/api/v7/dashboards/{id}/export", code: 200 })),
       ).annotate({ identifier: "ExportDashboardRequest" });
     case 1:
       return S.suspend(() =>
         S.Struct({
           name: S.optional(S.String),
           variableType: S.optional(S.String.pipe(T.Body("variable_type"))),
-          values: S.optional(S.NullOr(__S(1120, __c70, 0))),
-          defaultValues: S.optional(S.NullOr(__S(1120, __c70, 0)).pipe(T.Body("default_values"))),
+          values: S.optional(S.NullOr(__S(1136, __c71, 0))),
+          defaultValues: S.optional(S.NullOr(__S(1136, __c71, 0)).pipe(T.Body("default_values"))),
           sqlDefinition: S.optional(S.NullOr(S.String).pipe(T.Body("sql_definition"))),
           structuredValue: S.optional(
-            S.NullOr(__S(1168, __c73, 0)).pipe(T.Body("structured_value")),
+            S.NullOr(__S(2290, __c143, 2)).pipe(T.Body("structured_value")),
           ),
           allowMultipleValues: S.optional(S.Boolean.pipe(T.Body("allow_multiple_values"))),
         }),
       ).annotate({ identifier: "ExportDashboardResponseDataPresetPresetVariablesItem" });
     case 2:
-      return S.Array(__S(1153, __c72, 1));
+      return S.Array(__S(1185, __c74, 1));
     case 3:
       return S.suspend(() =>
         S.Struct({
-          id: S.optional(S.Number),
+          id: S.optional(S.String),
           name: S.optional(S.NullOr(S.String)),
           presetType: S.optional(S.String.pipe(T.Body("preset_type"))),
-          presetVariables: S.optional(__S(1154, __c72, 2).pipe(T.Body("preset_variables"))),
+          presetVariables: S.optional(__S(1186, __c74, 2).pipe(T.Body("preset_variables"))),
         }),
       ).annotate({ identifier: "ExportDashboardResponseDataPreset" });
     case 4:
@@ -12132,26 +12300,26 @@ function __c72(j: number): any {
           sqlQuery: S.optional(S.NullOr(S.String).pipe(T.Body("sql_query"))),
           whereCondition: S.optional(S.NullOr(S.String).pipe(T.Body("where_condition"))),
           staticText: S.optional(S.NullOr(S.String).pipe(T.Body("static_text"))),
-          xAxis: S.optional(__S(1184, __c74, 0).pipe(T.Body("x_axis"))),
-          yAxis: S.optional(S.NullOr(__S(1184, __c74, 0)).pipe(T.Body("y_axis"))),
-          pointSize: S.optional(S.NullOr(__S(1184, __c74, 0)).pipe(T.Body("point_size"))),
-          coordinates: S.optional(__S(1184, __c74, 0)),
-          filters: S.optional(S.NullOr(__S(1184, __c74, 0))),
-          where: S.optional(__S(1184, __c74, 0)),
-          groupBy: S.optional(S.NullOr(__S(1184, __c74, 0)).pipe(T.Body("group_by"))),
-          having: S.optional(__S(1184, __c74, 0)),
-          orderBy: S.optional(__S(1184, __c74, 0).pipe(T.Body("order_by"))),
+          xAxis: S.optional(__S(74, __c4, 10).pipe(T.Body("x_axis"))),
+          yAxis: S.optional(S.NullOr(__S(74, __c4, 10)).pipe(T.Body("y_axis"))),
+          pointSize: S.optional(S.NullOr(__S(74, __c4, 10)).pipe(T.Body("point_size"))),
+          coordinates: S.optional(__S(74, __c4, 10)),
+          filters: S.optional(S.NullOr(__S(74, __c4, 10))),
+          where: S.optional(__S(74, __c4, 10)),
+          groupBy: S.optional(S.NullOr(__S(74, __c4, 10)).pipe(T.Body("group_by"))),
+          having: S.optional(__S(74, __c4, 10)),
+          orderBy: S.optional(__S(74, __c4, 10).pipe(T.Body("order_by"))),
           sourceVariable: S.optional(S.NullOr(S.String).pipe(T.Body("source_variable"))),
           promqlQuery: S.optional(S.NullOr(S.String).pipe(T.Body("promql_query"))),
           pqlQuery: S.optional(S.NullOr(S.String).pipe(T.Body("pql_query"))),
           funnelQuery: S.optional(S.NullOr(__S(99, __c6, 3)).pipe(T.Body("funnel_query"))),
           mergeableSplitAggregations: S.optional(
-            S.NullOr(__S(1156, __c72, 4)).pipe(T.Body("mergeable_split_aggregations")),
+            S.NullOr(__S(1188, __c74, 4)).pipe(T.Body("mergeable_split_aggregations")),
           ),
         }),
       ).annotate({ identifier: "ExportDashboardResponseDataChartsItemChartQueriesItem" });
     case 6:
-      return S.Array(__S(1157, __c72, 5));
+      return S.Array(__S(1189, __c74, 5));
     case 7:
       return S.suspend(() =>
         S.Struct({
@@ -12167,8 +12335,8 @@ function __c72(j: number): any {
           nameAutogenerated: S.optional(S.Boolean.pipe(T.Body("name_autogenerated"))),
           aggregationInterval: S.optional(S.NullOr(S.Number).pipe(T.Body("aggregation_interval"))),
           sourceMode: S.optional(S.String.pipe(T.Body("source_mode"))),
-          sourcePlatforms: S.optional(__S(1120, __c70, 0).pipe(T.Body("source_platforms"))),
-          metadata: S.optional(S.NullOr(__S(1072, __c67, 0))),
+          sourcePlatforms: S.optional(__S(1136, __c71, 0).pipe(T.Body("source_platforms"))),
+          metadata: S.optional(S.NullOr(__S(1088, __c68, 0))),
           checkPeriod: S.optional(S.Number.pipe(T.Body("check_period"))),
           incidentPerSeries: S.optional(S.Boolean.pipe(T.Body("incident_per_series"))),
           shownInterval: S.optional(S.NullOr(S.Number).pipe(T.Body("shown_interval"))),
@@ -12179,12 +12347,12 @@ function __c72(j: number): any {
           incidentName: S.optional(S.NullOr(S.String).pipe(T.Body("incident_name"))),
           onMissingData: S.optional(S.String.pipe(T.Body("on_missing_data"))),
           additionalConditions: S.optional(
-            __S(1089, __c68, 1).pipe(T.Body("additional_conditions")),
+            __S(1105, __c69, 1).pipe(T.Body("additional_conditions")),
           ),
         }),
       ).annotate({ identifier: "ExportDashboardResponseDataChartsItemChartAlertsItem" });
     case 8:
-      return S.Array(__S(1159, __c72, 7));
+      return S.Array(__S(1191, __c74, 7));
     case 9:
       return S.suspend(() =>
         S.StructWithRest(
@@ -12198,17 +12366,17 @@ function __c72(j: number): any {
             h: S.optional(S.Number),
             transformWith: S.optional(S.NullOr(S.String).pipe(T.Body("transform_with"))),
             finalizeWith: S.optional(S.NullOr(S.String).pipe(T.Body("finalize_with"))),
-            settings: S.optional(__S(1168, __c73, 0)),
+            settings: S.optional(__S(80, __c5, 0)),
             explanation: S.optional(S.NullOr(S.String)),
             exploreLinkUrl: S.optional(S.NullOr(S.String).pipe(T.Body("explore_link_url"))),
-            chartQueries: S.optional(__S(1158, __c72, 6).pipe(T.Body("chart_queries"))),
-            chartAlerts: S.optional(__S(1160, __c72, 8).pipe(T.Body("chart_alerts"))),
+            chartQueries: S.optional(__S(1190, __c74, 6).pipe(T.Body("chart_queries"))),
+            chartAlerts: S.optional(__S(1192, __c74, 8).pipe(T.Body("chart_alerts"))),
           }),
           [S.Record(S.String, S.Unknown)],
         ),
       ).annotate({ identifier: "ExportDashboardResponseDataChartsItem" });
     case 10:
-      return S.Array(__S(1161, __c72, 9));
+      return S.Array(__S(1193, __c74, 9));
     case 11:
       return S.suspend(() =>
         S.Struct({
@@ -12219,7 +12387,7 @@ function __c72(j: number): any {
         }),
       ).annotate({ identifier: "ExportDashboardResponseDataSectionsItem" });
     case 12:
-      return S.Array(__S(1163, __c72, 11));
+      return S.Array(__S(1195, __c74, 11));
     case 13:
       return S.suspend(() =>
         S.Struct({
@@ -12230,9 +12398,9 @@ function __c72(j: number): any {
           sourceEligibilitySql: S.optional(
             S.NullOr(S.String).pipe(T.Body("source_eligibility_sql")),
           ),
-          preset: S.optional(__S(1155, __c72, 3)),
-          charts: S.optional(__S(1162, __c72, 10)),
-          sections: S.optional(__S(1164, __c72, 12)),
+          preset: S.optional(__S(1187, __c74, 3)),
+          charts: S.optional(__S(1194, __c74, 10)),
+          sections: S.optional(__S(1196, __c74, 12)),
         }),
       ).annotate({ identifier: "ExportDashboardResponseData" });
     case 14:
@@ -12240,21 +12408,9 @@ function __c72(j: number): any {
         S.Struct({
           id: S.optional(S.String),
           name: S.optional(S.String),
-          data: S.optional(__S(1165, __c72, 13)),
+          data: S.optional(__S(1197, __c74, 13)),
         }),
       ).annotate({ identifier: "ExportDashboardResponse" });
-  }
-}
-function __c73(j: number): any {
-  switch (j) {
-    case 0:
-      return S.Record(S.String, S.Unknown);
-  }
-}
-function __c74(j: number): any {
-  switch (j) {
-    case 0:
-      return S.Array(S.Unknown);
   }
 }
 function __c75(j: number): any {
@@ -12265,7 +12421,7 @@ function __c75(j: number): any {
           id: S.String.pipe(T.Label()),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
         })
-          .pipe(T.Http({ method: "GET", uri: "/api/v3/alerts/{id}", code: 200 }))
+          .pipe(T.Http({ method: "GET", uri: "/api/v6/alerts/{id}", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -12352,7 +12508,7 @@ function __c79(j: number): any {
           id: S.String.pipe(T.Label()),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
         })
-          .pipe(T.Http({ method: "GET", uri: "/api/v4/collectors/{id}", code: 200 }))
+          .pipe(T.Http({ method: "GET", uri: "/api/v5/collectors/{id}", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -12419,7 +12575,7 @@ function __c82(j: number): any {
           id: S.String.pipe(T.Label()),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
         })
-          .pipe(T.Http({ method: "GET", uri: "/api/v4/dashboards/{id}", code: 200 }))
+          .pipe(T.Http({ method: "GET", uri: "/api/v7/dashboards/{id}", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -12488,7 +12644,7 @@ function __c85(j: number): any {
           .pipe(
             T.Http({
               method: "GET",
-              uri: "/api/v4/dashboards/{dashboard_id}/charts/{id}",
+              uri: "/api/v6/dashboards/{dashboard_id}/charts/{id}",
               code: 200,
             }),
           )
@@ -12539,7 +12695,7 @@ function __c87(j: number): any {
           id: S.String.pipe(T.Label()),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
         })
-          .pipe(T.Http({ method: "GET", uri: "/api/v2/dashboard-groups/{id}", code: 200 }))
+          .pipe(T.Http({ method: "GET", uri: "/api/v3/dashboard-groups/{id}", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -12586,7 +12742,7 @@ function __c89(j: number): any {
           id: S.String.pipe(T.Label()),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
         })
-          .pipe(T.Http({ method: "GET", uri: "/api/v3/explorations/{id}", code: 200 }))
+          .pipe(T.Http({ method: "GET", uri: "/api/v5/explorations/{id}", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -12606,7 +12762,7 @@ function __c90(j: number): any {
           id: S.String.pipe(T.Label()),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
         })
-          .pipe(T.Http({ method: "GET", uri: "/api/v2/exploration-groups/{id}", code: 200 }))
+          .pipe(T.Http({ method: "GET", uri: "/api/v3/exploration-groups/{id}", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -12717,13 +12873,13 @@ function __c94(j: number): any {
           type: S.optional(S.String),
           origin: S.optional(S.String),
           layout: S.optional(S.String),
-          aggregations: S.optional(__S(1120, __c70, 0)),
+          aggregations: S.optional(__S(1136, __c71, 0)),
           dataPoints: S.optional(S.Number.pipe(T.Body("data_points"))),
           activeSeries: S.optional(S.Number.pipe(T.Body("active_series"))),
           sqlExpression: S.optional(S.NullOr(S.String).pipe(T.Body("sql_expression"))),
           jsonDotNotation: S.optional(S.NullOr(S.String).pipe(T.Body("json_dot_notation"))),
-          queryExamples: S.optional(__S(1120, __c70, 0).pipe(T.Body("query_examples"))),
-          labels: S.optional(S.NullOr(__S(1120, __c70, 0))),
+          queryExamples: S.optional(__S(1136, __c71, 0).pipe(T.Body("query_examples"))),
+          labels: S.optional(S.NullOr(__S(1136, __c71, 0))),
         }),
       ).annotate({ identifier: "Metric" });
   }
@@ -12741,7 +12897,7 @@ function __c95(j: number): any {
           .pipe(
             T.Http({
               method: "GET",
-              uri: "/api/v4/dashboards/{dashboard_id}/charts/{chart_id}/alerts/{id}",
+              uri: "/api/v6/dashboards/{dashboard_id}/charts/{chart_id}/alerts/{id}",
               code: 200,
             }),
           )
@@ -12768,7 +12924,7 @@ function __c96(j: number): any {
           .pipe(
             T.Http({
               method: "GET",
-              uri: "/api/v3/explorations/{exploration_id}/alerts/{id}",
+              uri: "/api/v6/explorations/{exploration_id}/alerts/{id}",
               code: 200,
             }),
           )
@@ -12816,12 +12972,12 @@ function __c97(j: number): any {
           liveTailPatternSpans: S.optional(
             S.NullOr(S.String).pipe(T.Body("live_tail_pattern_spans")),
           ),
-          blockedMetrics: S.optional(__S(1120, __c70, 0).pipe(T.Body("blocked_metrics"))),
+          blockedMetrics: S.optional(__S(1136, __c71, 0).pipe(T.Body("blocked_metrics"))),
           userVectorConfig: S.optional(S.NullOr(S.String).pipe(T.Body("user_vector_config"))),
           configuration: S.optional(__S(1569, __c98, 1)),
           customBucket: S.optional(S.NullOr(__S(1584, __c99, 0)).pipe(T.Body("custom_bucket"))),
         })
-          .pipe(T.Http({ method: "POST", uri: "/api/v4/collectors", code: 200 }))
+          .pipe(T.Http({ method: "POST", uri: "/api/v5/collectors", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -12876,8 +13032,8 @@ function __c98(j: number): any {
           bufferMaxEvents: S.optional(S.Number.pipe(T.Body("buffer_max_events"))),
           whenFull: S.optional(S.String.pipe(T.Body("when_full"))),
           logLineLengthLimitKb: S.optional(S.Number.pipe(T.Body("log_line_length_limit_kb"))),
-          namespacesOptions: S.optional(__S(1633, __c102, 1).pipe(T.Body("namespaces_options"))),
-          servicesOptions: S.optional(__S(1633, __c102, 1).pipe(T.Body("services_options"))),
+          namespacesOptions: S.optional(__S(1617, __c101, 1).pipe(T.Body("namespaces_options"))),
+          servicesOptions: S.optional(__S(1617, __c101, 1).pipe(T.Body("services_options"))),
         }),
       ).annotate({ identifier: "CreateCollectorRequestConfiguration" });
   }
@@ -12911,22 +13067,18 @@ function __c100(j: number): any {
           keepDataAfterRetention: S.optional(S.Boolean.pipe(T.Body("keep_data_after_retention"))),
         }),
       ).annotate({ identifier: "CollectorCustomBucket" });
-  }
-}
-function __c101(j: number): any {
-  switch (j) {
-    case 0:
+    case 1:
       return S.suspend(() =>
         S.Struct({
           nameKey: S.optional(S.String.pipe(T.Body("name_key"))),
           typeKey: S.optional(S.String.pipe(T.Body("type_key"))),
         }),
       ).annotate({ identifier: "CollectorServiceFieldsItem" });
-    case 1:
-      return S.Array(__S(1616, __c101, 0));
+    case 2:
+      return S.Array(__S(1601, __c100, 1));
   }
 }
-function __c102(j: number): any {
+function __c101(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -12936,7 +13088,7 @@ function __c102(j: number): any {
         }),
       ).annotate({ identifier: "CreateCollectorRequestConfigurationNamespacesOptionsValue" });
     case 1:
-      return S.Record(S.String, __S(1632, __c102, 0));
+      return S.Record(S.String, __S(1616, __c101, 0));
     case 2:
       return S.suspend(() =>
         S.Struct({
@@ -12969,7 +13121,7 @@ function __c102(j: number): any {
     case 3:
       return S.suspend(() =>
         S.Struct({
-          components: S.optional(__S(1634, __c102, 2)),
+          components: S.optional(__S(1618, __c101, 2)),
           logsSampleRate: S.optional(S.Number.pipe(T.Body("logs_sample_rate"))),
           tracesSampleRate: S.optional(S.Number.pipe(T.Body("traces_sample_rate"))),
           mergeLogs: S.optional(S.Boolean.pipe(T.Body("merge_logs"))),
@@ -12979,11 +13131,18 @@ function __c102(j: number): any {
           bufferMaxEvents: S.optional(S.Number.pipe(T.Body("buffer_max_events"))),
           whenFull: S.optional(S.String.pipe(T.Body("when_full"))),
           logLineLengthLimitKb: S.optional(S.Number.pipe(T.Body("log_line_length_limit_kb"))),
-          namespacesOptions: S.optional(__S(1633, __c102, 1).pipe(T.Body("namespaces_options"))),
-          servicesOptions: S.optional(__S(1633, __c102, 1).pipe(T.Body("services_options"))),
+          namespacesOptions: S.optional(__S(1617, __c101, 1).pipe(T.Body("namespaces_options"))),
+          servicesOptions: S.optional(__S(1617, __c101, 1).pipe(T.Body("services_options"))),
         }),
       ).annotate({ identifier: "CollectorConfiguration" });
     case 4:
+      return S.suspend(() =>
+        S.Struct({
+          services: S.optional(__S(1617, __c101, 1)),
+          namespaces: S.optional(__S(1617, __c101, 1)),
+        }),
+      ).annotate({ identifier: "CollectorAnnotations" });
+    case 5:
       return S.suspend(() =>
         S.Struct({
           id: S.String,
@@ -13014,12 +13173,13 @@ function __c102(j: number): any {
           liveTailPatternSpans: S.optional(
             S.NullOr(S.String).pipe(T.Body("live_tail_pattern_spans")),
           ),
-          blockedMetrics: S.optional(__S(1120, __c70, 0).pipe(T.Body("blocked_metrics"))),
+          blockedMetrics: S.optional(__S(1136, __c71, 0).pipe(T.Body("blocked_metrics"))),
           userVectorConfig: S.optional(S.NullOr(S.String).pipe(T.Body("user_vector_config"))),
-          configuration: S.optional(__S(1635, __c102, 3)),
+          configuration: S.optional(__S(1619, __c101, 3)),
           customBucket: S.optional(S.NullOr(__S(1600, __c100, 0)).pipe(T.Body("custom_bucket"))),
-          connectedSourceIds: S.optional(__S(1120, __c70, 0).pipe(T.Body("connected_source_ids"))),
-          serviceFields: S.optional(__S(1617, __c101, 1).pipe(T.Body("service_fields"))),
+          connectedSourceIds: S.optional(__S(1136, __c71, 0).pipe(T.Body("connected_source_ids"))),
+          serviceFields: S.optional(__S(1602, __c100, 2).pipe(T.Body("service_fields"))),
+          annotations: S.optional(S.NullOr(__S(1620, __c101, 4))),
           secret: S.optional(S.String.pipe(T.SensitiveValue({}))),
           status: S.optional(S.String),
           sourceId: S.optional(S.NullOr(S.String).pipe(T.Body("source_id"))),
@@ -13033,7 +13193,7 @@ function __c102(j: number): any {
       ).annotate({ identifier: "Collector" });
   }
 }
-function __c103(j: number): any {
+function __c102(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -13056,7 +13216,7 @@ function __c103(j: number): any {
       ).annotate({ identifier: "GetOnSourceMetricRequest" });
   }
 }
-function __c104(j: number): any {
+function __c103(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -13079,7 +13239,7 @@ function __c104(j: number): any {
       ).annotate({ identifier: "GetServiceRequest" });
   }
 }
-function __c105(j: number): any {
+function __c104(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -13091,8 +13251,8 @@ function __c105(j: number): any {
           platform: S.optional(S.NullOr(S.String)),
           platformTitle: S.optional(S.NullOr(S.String).pipe(T.Body("platform_title"))),
           matching: S.optional(S.String),
-          sourceTypes: S.optional(__S(1120, __c70, 0).pipe(T.Body("source_types"))),
-          nameFields: S.optional(__S(1072, __c67, 0).pipe(T.Body("name_fields"))),
+          sourceTypes: S.optional(__S(1136, __c71, 0).pipe(T.Body("source_types"))),
+          nameFields: S.optional(__S(1088, __c68, 0).pipe(T.Body("name_fields"))),
           kubernetesLabels: S.optional(__S(48, __c3, 0).pipe(T.Body("kubernetes_labels"))),
           createdAt: S.optional(S.String.pipe(T.Body("created_at"))),
           lastSeenAt: S.optional(S.NullOr(S.String).pipe(T.Body("last_seen_at"))),
@@ -13100,7 +13260,7 @@ function __c105(j: number): any {
       ).annotate({ identifier: "Service" });
   }
 }
-function __c106(j: number): any {
+function __c105(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -13131,8 +13291,8 @@ function __c106(j: number): any {
           name: S.optional(S.String),
           kind: S.optional(S.String),
           platform: S.optional(S.NullOr(S.String)),
-          containers: S.optional(__S(1120, __c70, 0)),
-          listenAddresses: S.optional(__S(1120, __c70, 0).pipe(T.Body("listen_addresses"))),
+          containers: S.optional(__S(1136, __c71, 0)),
+          listenAddresses: S.optional(__S(1136, __c71, 0).pipe(T.Body("listen_addresses"))),
           requestsPerSecond: S.optional(S.NullOr(S.Number).pipe(T.Body("requests_per_second"))),
           serverErrorShare: S.optional(S.NullOr(S.Number).pipe(T.Body("server_error_share"))),
           clientErrorShare: S.optional(S.NullOr(S.Number).pipe(T.Body("client_error_share"))),
@@ -13142,7 +13302,7 @@ function __c106(j: number): any {
         }),
       ).annotate({ identifier: "ServiceMapNodesItem" });
     case 2:
-      return S.Array(__S(1697, __c106, 1));
+      return S.Array(__S(1681, __c105, 1));
     case 3:
       return S.suspend(() =>
         S.Struct({
@@ -13150,7 +13310,7 @@ function __c106(j: number): any {
           destination: S.optional(S.String),
           destinationAddress: S.optional(S.NullOr(S.String).pipe(T.Body("destination_address"))),
           external: S.optional(S.Boolean),
-          protocols: S.optional(__S(1120, __c70, 0)),
+          protocols: S.optional(__S(1136, __c71, 0)),
           requestsPerSecond: S.optional(S.NullOr(S.Number).pipe(T.Body("requests_per_second"))),
           serverErrorShare: S.optional(S.NullOr(S.Number).pipe(T.Body("server_error_share"))),
           clientErrorShare: S.optional(S.NullOr(S.Number).pipe(T.Body("client_error_share"))),
@@ -13169,20 +13329,20 @@ function __c106(j: number): any {
         }),
       ).annotate({ identifier: "ServiceMapConnectionsItem" });
     case 4:
-      return S.Array(__S(1699, __c106, 3));
+      return S.Array(__S(1683, __c105, 3));
     case 5:
       return S.suspend(() =>
         S.Struct({
           id: S.String,
           sourceId: S.optional(S.String.pipe(T.Body("source_id"))),
           displayMode: S.optional(S.String.pipe(T.Body("display_mode"))),
-          nodes: S.optional(__S(1698, __c106, 2)),
-          connections: S.optional(__S(1700, __c106, 4)),
+          nodes: S.optional(__S(1682, __c105, 2)),
+          connections: S.optional(__S(1684, __c105, 4)),
         }),
       ).annotate({ identifier: "ServiceMap" });
   }
 }
-function __c107(j: number): any {
+function __c106(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -13190,7 +13350,7 @@ function __c107(j: number): any {
           id: S.String.pipe(T.Label()),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
         })
-          .pipe(T.Http({ method: "GET", uri: "/api/v4/sources/{id}", code: 200 }))
+          .pipe(T.Http({ method: "GET", uri: "/api/v6/sources/{id}", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -13202,7 +13362,7 @@ function __c107(j: number): any {
       ).annotate({ identifier: "GetSourceRequest" });
   }
 }
-function __c108(j: number): any {
+function __c107(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -13210,7 +13370,7 @@ function __c108(j: number): any {
           id: S.String.pipe(T.Label()),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
         })
-          .pipe(T.Http({ method: "GET", uri: "/api/v1/source-groups/{id}", code: 200 }))
+          .pipe(T.Http({ method: "GET", uri: "/api/v2/source-groups/{id}", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -13222,7 +13382,7 @@ function __c108(j: number): any {
       ).annotate({ identifier: "GetSourceGroupRequest" });
   }
 }
-function __c109(j: number): any {
+function __c108(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -13251,7 +13411,7 @@ function __c109(j: number): any {
       ).annotate({ identifier: "GetTraceRequest" });
   }
 }
-function __c110(j: number): any {
+function __c109(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -13261,7 +13421,7 @@ function __c110(j: number): any {
         }),
       ).annotate({ identifier: "TraceSpansItemExceptionsItem" });
     case 1:
-      return S.Array(__S(1760, __c110, 0));
+      return S.Array(__S(1744, __c109, 0));
     case 2:
       return S.suspend(() =>
         S.Struct({
@@ -13281,11 +13441,11 @@ function __c110(j: number): any {
           status: S.optional(S.String),
           eventCount: S.optional(S.Number.pipe(T.Body("event_count"))),
           detail: S.optional(S.String),
-          exceptions: S.optional(__S(1761, __c110, 1)),
+          exceptions: S.optional(__S(1745, __c109, 1)),
         }),
       ).annotate({ identifier: "TraceSpansItem" });
     case 3:
-      return S.Array(__S(1762, __c110, 2));
+      return S.Array(__S(1746, __c109, 2));
     case 4:
       return S.suspend(() =>
         S.Struct({
@@ -13297,16 +13457,16 @@ function __c110(j: number): any {
           rootOperation: S.optional(S.NullOr(S.String).pipe(T.Body("root_operation"))),
           spanCount: S.optional(S.Number.pipe(T.Body("span_count"))),
           errorCount: S.optional(S.Number.pipe(T.Body("error_count"))),
-          services: S.optional(__S(1120, __c70, 0)),
-          spans: S.optional(__S(1763, __c110, 3)),
+          services: S.optional(__S(1136, __c71, 0)),
+          spans: S.optional(__S(1747, __c109, 3)),
           truncatedRowCount: S.optional(S.Number.pipe(T.Body("truncated_row_count"))),
           orphanedSpanCount: S.optional(S.Number.pipe(T.Body("orphaned_span_count"))),
-          warnings: S.optional(__S(1120, __c70, 0)),
+          warnings: S.optional(__S(1136, __c71, 0)),
         }),
       ).annotate({ identifier: "Trace" });
   }
 }
-function __c111(j: number): any {
+function __c110(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -13314,10 +13474,30 @@ function __c111(j: number): any {
           id: S.String.pipe(T.Label()),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
         })
-          .pipe(T.Http({ method: "GET", uri: "/api/v4/collectors/{id}/hosts", code: 200 }))
+          .pipe(T.Http({ method: "GET", uri: "/api/v5/collectors/{id}/hosts", code: 200 }))
           .pipe(T.ResponseEnvelope({ kind: "list", path: ["data"], attributes: [] })),
       ).annotate({ identifier: "HostsCollectorRequest" });
     case 1:
+      return S.suspend(() =>
+        S.Struct({
+          ebpfSupported: S.optional(S.Boolean.pipe(T.Body("ebpf_supported"))),
+          kernelVersion: S.optional(S.String.pipe(T.Body("kernel_version"))),
+          architecture: S.optional(S.String),
+          distribution: S.optional(S.String),
+          ringBufferSupported: S.optional(S.Boolean.pipe(T.Body("ring_buffer_supported"))),
+          bpfFilesystemMounted: S.optional(S.Boolean.pipe(T.Body("bpf_filesystem_mounted"))),
+          btfSupportAvailable: S.optional(S.Boolean.pipe(T.Body("btf_support_available"))),
+          bpfSyscallEnabled: S.optional(S.NullOr(S.Boolean).pipe(T.Body("bpf_syscall_enabled"))),
+          bpfJitEnabled: S.optional(S.NullOr(S.Boolean).pipe(T.Body("bpf_jit_enabled"))),
+          uprobesAvailable: S.optional(S.NullOr(S.Boolean).pipe(T.Body("uprobes_available"))),
+          kprobesAvailable: S.optional(S.NullOr(S.Boolean).pipe(T.Body("kprobes_available"))),
+          kernelLockdown: S.optional(S.NullOr(S.String).pipe(T.Body("kernel_lockdown"))),
+          fionreadRegressionKernel: S.optional(
+            S.Boolean.pipe(T.Body("fionread_regression_kernel")),
+          ),
+        }),
+      ).annotate({ identifier: "HostsCollectorResponseDataItemSystemInformation" });
+    case 2:
       return S.suspend(() =>
         S.Struct({
           hostname: S.optional(S.String),
@@ -13325,22 +13505,22 @@ function __c111(j: number): any {
           installedAs: S.optional(S.String.pipe(T.Body("installed_as"))),
           collectorVersion: S.optional(S.NullOr(S.String).pipe(T.Body("collector_version"))),
           lastError: S.optional(S.NullOr(S.String).pipe(T.Body("last_error"))),
-          systemInformation: S.optional(__S(1168, __c73, 0).pipe(T.Body("system_information"))),
+          systemInformation: S.optional(__S(1761, __c110, 1).pipe(T.Body("system_information"))),
           firstPingedAt: S.optional(S.NullOr(S.String).pipe(T.Body("first_pinged_at"))),
           pingedAt: S.optional(S.NullOr(S.String).pipe(T.Body("pinged_at"))),
         }),
       ).annotate({ identifier: "HostsCollectorResponseDataItem" });
-    case 2:
-      return S.Array(__S(1777, __c111, 1));
     case 3:
+      return S.Array(__S(1762, __c110, 2));
+    case 4:
       return S.suspend(() =>
         S.Struct({
-          data: S.optional(__S(1778, __c111, 2)),
+          data: S.optional(__S(1763, __c110, 3)),
         }),
       ).annotate({ identifier: "HostsCollectorResponse" });
   }
 }
-function __c112(j: number): any {
+function __c111(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -13349,20 +13529,21 @@ function __c112(j: number): any {
           data: S.Unknown,
           name: S.optional(S.String),
           product: S.optional(S.String),
-        })
-          .pipe(T.Http({ method: "POST", uri: "/api/v4/dashboards/import", code: 200 }))
-          .pipe(
-            T.ResponseEnvelope({
-              kind: "item",
-              path: ["data"],
-              attributes: ["attributes"],
-              id: ["id"],
-            }),
-          ),
+        }).pipe(T.Http({ method: "POST", uri: "/api/v7/dashboards/import", code: 200 })),
       ).annotate({ identifier: "ImportDashboardRequest" });
+    case 1:
+      return S.suspend(() =>
+        S.Struct({
+          id: S.optional(S.String),
+          name: S.optional(S.String),
+          chartsCount: S.optional(S.Number.pipe(T.Body("charts_count"))),
+          sectionsCount: S.optional(S.Number.pipe(T.Body("sections_count"))),
+          warnings: S.optional(__S(1136, __c71, 0)),
+        }),
+      ).annotate({ identifier: "ImportDashboardResponse" });
   }
 }
-function __c113(j: number): any {
+function __c112(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -13375,15 +13556,15 @@ function __c113(j: number): any {
         }),
       ).annotate({ identifier: "LayoutDashboardRequestChartsItem" });
     case 1:
-      return S.Array(__S(1808, __c113, 0));
+      return S.Array(__S(1792, __c112, 0));
     case 2:
       return S.suspend(() =>
         S.Struct({
           id: S.String.pipe(T.Label()),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-          charts: __S(1809, __c113, 1),
+          charts: __S(1793, __c112, 1),
         })
-          .pipe(T.Http({ method: "PUT", uri: "/api/v4/dashboards/{id}/layout", code: 200 }))
+          .pipe(T.Http({ method: "PUT", uri: "/api/v7/dashboards/{id}/layout", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -13395,7 +13576,7 @@ function __c113(j: number): any {
       ).annotate({ identifier: "LayoutDashboardRequest" });
   }
 }
-function __c114(j: number): any {
+function __c113(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -13407,7 +13588,7 @@ function __c114(j: number): any {
           perPage: S.optional(S.Number.pipe(T.Query("per_page"))),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
         })
-          .pipe(T.Http({ method: "GET", uri: "/api/v3/alerts", code: 200 }))
+          .pipe(T.Http({ method: "GET", uri: "/api/v6/alerts", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "list",
@@ -13419,20 +13600,20 @@ function __c114(j: number): any {
       ).annotate({ identifier: "ListAlertRequest" });
   }
 }
-function __c115(j: number): any {
+function __c114(j: number): any {
   switch (j) {
     case 0:
-      return S.Array(__S(1106, __c69, 2));
+      return S.Array(__S(1122, __c70, 2));
     case 1:
       return S.suspend(() =>
         S.Struct({
-          data: __S(1840, __c115, 0),
+          data: __S(1824, __c114, 0),
           pagination: S.optional(__S(736, __c46, 0)),
         }),
       ).annotate({ identifier: "AlertList" });
   }
 }
-function __c116(j: number): any {
+function __c115(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -13467,7 +13648,7 @@ function __c116(j: number): any {
       ).annotate({ identifier: "CreateCollectorTargetRequest" });
   }
 }
-function __c117(j: number): any {
+function __c116(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -13479,7 +13660,7 @@ function __c117(j: number): any {
         }),
       ).annotate({ identifier: "CollectorTargetAnnotationsKeysItem" });
     case 1:
-      return S.Array(__S(1872, __c117, 0));
+      return S.Array(__S(1856, __c116, 0));
     case 2:
       return S.suspend(() =>
         S.Struct({
@@ -13496,10 +13677,10 @@ function __c117(j: number): any {
     case 4:
       return S.suspend(() =>
         S.Struct({
-          keys: S.optional(__S(1873, __c117, 1)),
-          username: S.optional(__S(1874, __c117, 2)),
-          password: S.optional(__S(1875, __c117, 3)),
-          apiKey: S.optional(__S(1875, __c117, 3).pipe(T.Body("api_key"))),
+          keys: S.optional(__S(1857, __c116, 1)),
+          username: S.optional(__S(1858, __c116, 2)),
+          password: S.optional(__S(1859, __c116, 3)),
+          apiKey: S.optional(__S(1859, __c116, 3).pipe(T.Body("api_key"))),
           sslMode: S.optional(S.String.pipe(T.Body("ssl_mode"))),
           tls: S.optional(S.String),
           scheme: S.optional(S.String),
@@ -13507,7 +13688,7 @@ function __c117(j: number): any {
       ).annotate({ identifier: "CollectorTargetAnnotations" });
   }
 }
-function __c118(j: number): any {
+function __c117(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -13526,7 +13707,7 @@ function __c118(j: number): any {
           tls: S.optional(S.String),
           status: S.optional(S.String),
           container: S.optional(S.NullOr(S.String)),
-          annotations: S.optional(S.NullOr(__S(1876, __c117, 4))),
+          annotations: S.optional(S.NullOr(__S(1860, __c116, 4))),
           createdAt: S.optional(S.String.pipe(T.Body("created_at"))),
           updatedAt: S.optional(S.String.pipe(T.Body("updated_at"))),
           teamId: S.optional(S.String.pipe(T.Body("team_id"))),
@@ -13534,7 +13715,7 @@ function __c118(j: number): any {
       ).annotate({ identifier: "CollectorTarget" });
   }
 }
-function __c119(j: number): any {
+function __c118(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -13565,13 +13746,13 @@ function __c119(j: number): any {
     case 2:
       return S.suspend(() =>
         S.Struct({
-          data: __S(1905, __c119, 1),
+          data: __S(1889, __c118, 1),
           pagination: S.optional(__S(736, __c46, 0)),
         }),
       ).annotate({ identifier: "AwsLogGroupSubscriptionList" });
   }
 }
-function __c120(j: number): any {
+function __c119(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -13581,7 +13762,7 @@ function __c120(j: number): any {
           perPage: S.optional(S.Number.pipe(T.Query("per_page"))),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
         })
-          .pipe(T.Http({ method: "GET", uri: "/api/v4/collectors", code: 200 }))
+          .pipe(T.Http({ method: "GET", uri: "/api/v5/collectors", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "list",
@@ -13592,17 +13773,17 @@ function __c120(j: number): any {
           ),
       ).annotate({ identifier: "ListCollectorRequest" });
     case 1:
-      return S.Array(__S(1636, __c102, 4));
+      return S.Array(__S(1621, __c101, 5));
     case 2:
       return S.suspend(() =>
         S.Struct({
-          data: __S(1921, __c120, 1),
+          data: __S(1905, __c119, 1),
           pagination: S.optional(__S(736, __c46, 0)),
         }),
       ).annotate({ identifier: "CollectorList" });
   }
 }
-function __c121(j: number): any {
+function __c120(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -13625,17 +13806,17 @@ function __c121(j: number): any {
           ),
       ).annotate({ identifier: "ListCollectorTargetRequest" });
     case 1:
-      return S.Array(__S(1888, __c118, 0));
+      return S.Array(__S(1872, __c117, 0));
     case 2:
       return S.suspend(() =>
         S.Struct({
-          data: __S(1937, __c121, 1),
+          data: __S(1921, __c120, 1),
           pagination: S.optional(__S(736, __c46, 0)),
         }),
       ).annotate({ identifier: "CollectorTargetList" });
   }
 }
-function __c122(j: number): any {
+function __c121(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -13655,17 +13836,17 @@ function __c122(j: number): any {
           ),
       ).annotate({ identifier: "ListConnectionRequest" });
     case 1:
-      return S.Array(__S(2101, __c131, 5));
+      return S.Array(__S(2085, __c130, 5));
     case 2:
       return S.suspend(() =>
         S.Struct({
-          data: __S(1953, __c122, 1),
+          data: __S(1937, __c121, 1),
           pagination: S.optional(__S(736, __c46, 0)),
         }),
       ).annotate({ identifier: "ConnectionList" });
   }
 }
-function __c123(j: number): any {
+function __c122(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -13678,7 +13859,7 @@ function __c123(j: number): any {
           perPage: S.optional(S.Number.pipe(T.Query("per_page"))),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
         })
-          .pipe(T.Http({ method: "GET", uri: "/api/v4/dashboards", code: 200 }))
+          .pipe(T.Http({ method: "GET", uri: "/api/v7/dashboards", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "list",
@@ -13688,18 +13869,9 @@ function __c123(j: number): any {
             }),
           ),
       ).annotate({ identifier: "ListDashboardRequest" });
-    case 1:
-      return S.Array(__S(2326, __c145, 6));
-    case 2:
-      return S.suspend(() =>
-        S.Struct({
-          data: __S(1969, __c123, 1),
-          pagination: S.optional(__S(736, __c46, 0)),
-        }),
-      ).annotate({ identifier: "DashboardList" });
   }
 }
-function __c124(j: number): any {
+function __c123(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -13708,7 +13880,7 @@ function __c124(j: number): any {
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
         })
           .pipe(
-            T.Http({ method: "GET", uri: "/api/v4/dashboards/{dashboard_id}/charts", code: 200 }),
+            T.Http({ method: "GET", uri: "/api/v6/dashboards/{dashboard_id}/charts", code: 200 }),
           )
           .pipe(
             T.ResponseEnvelope({
@@ -13724,12 +13896,12 @@ function __c124(j: number): any {
     case 2:
       return S.suspend(() =>
         S.Struct({
-          data: S.optional(__S(1985, __c124, 1)),
+          data: S.optional(__S(1969, __c123, 1)),
         }),
       ).annotate({ identifier: "DashboardChartList" });
   }
 }
-function __c125(j: number): any {
+function __c124(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -13761,13 +13933,13 @@ function __c125(j: number): any {
     case 2:
       return S.suspend(() =>
         S.Struct({
-          data: __S(2001, __c125, 1),
+          data: __S(1985, __c124, 1),
           pagination: S.optional(__S(736, __c46, 0)),
         }),
       ).annotate({ identifier: "DashboardChartCommentList" });
   }
 }
-function __c126(j: number): any {
+function __c125(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -13777,7 +13949,7 @@ function __c126(j: number): any {
           perPage: S.optional(S.Number.pipe(T.Query("per_page"))),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
         })
-          .pipe(T.Http({ method: "GET", uri: "/api/v2/dashboard-groups", code: 200 }))
+          .pipe(T.Http({ method: "GET", uri: "/api/v3/dashboard-groups", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "list",
@@ -13789,20 +13961,20 @@ function __c126(j: number): any {
       ).annotate({ identifier: "ListDashboardGroupRequest" });
   }
 }
-function __c127(j: number): any {
+function __c126(j: number): any {
   switch (j) {
     case 0:
       return S.Array(__S(480, __c30, 0));
     case 1:
       return S.suspend(() =>
         S.Struct({
-          data: __S(2032, __c127, 0),
+          data: __S(2016, __c126, 0),
           pagination: S.optional(__S(736, __c46, 0)),
         }),
       ).annotate({ identifier: "DashboardGroupList" });
   }
 }
-function __c128(j: number): any {
+function __c127(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -13827,12 +13999,12 @@ function __c128(j: number): any {
     case 2:
       return S.suspend(() =>
         S.Struct({
-          data: S.optional(__S(2049, __c128, 1)),
+          data: S.optional(__S(2033, __c127, 1)),
         }),
       ).annotate({ identifier: "DashboardSectionList" });
   }
 }
-function __c129(j: number): any {
+function __c128(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -13841,7 +14013,7 @@ function __c129(j: number): any {
           perPage: S.optional(S.Number.pipe(T.Query("per_page"))),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
         })
-          .pipe(T.Http({ method: "GET", uri: "/api/v4/dashboards/templates", code: 200 }))
+          .pipe(T.Http({ method: "GET", uri: "/api/v7/dashboards/templates", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "list",
@@ -13857,21 +14029,21 @@ function __c129(j: number): any {
           id: S.String,
           name: S.optional(S.String),
           description: S.optional(S.NullOr(S.String)),
-          categories: S.optional(__S(1120, __c70, 0)),
+          categories: S.optional(__S(1136, __c71, 0)),
         }),
       ).annotate({ identifier: "DashboardTemplate" });
     case 2:
-      return S.Array(__S(2065, __c129, 1));
+      return S.Array(__S(2049, __c128, 1));
     case 3:
       return S.suspend(() =>
         S.Struct({
-          data: __S(2066, __c129, 2),
+          data: __S(2050, __c128, 2),
           pagination: S.optional(__S(736, __c46, 0)),
         }),
       ).annotate({ identifier: "DashboardTemplateList" });
   }
 }
-function __c130(j: number): any {
+function __c129(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -13879,8 +14051,8 @@ function __c130(j: number): any {
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
           clientType: S.String.pipe(T.Body("client_type")),
           cluster: S.optional(S.NullOr(S.String)),
-          teamIds: __S(1120, __c70, 0).pipe(T.Body("team_ids")),
-          ipAllowlist: S.optional(__S(1120, __c70, 0).pipe(T.Body("ip_allowlist"))),
+          teamIds: __S(1136, __c71, 0).pipe(T.Body("team_ids")),
+          ipAllowlist: S.optional(__S(1136, __c71, 0).pipe(T.Body("ip_allowlist"))),
           validUntil: S.optional(S.NullOr(S.String).pipe(T.Body("valid_until"))),
           note: S.optional(S.NullOr(S.String)),
         })
@@ -13896,7 +14068,7 @@ function __c130(j: number): any {
       ).annotate({ identifier: "CreateConnectionRequest" });
   }
 }
-function __c131(j: number): any {
+function __c130(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -13906,7 +14078,7 @@ function __c131(j: number): any {
         }),
       ).annotate({ identifier: "ConnectionClustersItem" });
     case 1:
-      return S.Array(__S(2096, __c131, 0));
+      return S.Array(__S(2080, __c130, 0));
     case 2:
       return S.suspend(() =>
         S.Struct({
@@ -13921,36 +14093,36 @@ function __c131(j: number): any {
           sourceName: S.optional(S.String.pipe(T.Body("source_name"))),
           teamName: S.optional(S.String.pipe(T.Body("team_name"))),
           connectionUrl: S.optional(S.String.pipe(T.Body("connection_url"), T.SensitiveValue({}))),
-          dataSources: S.optional(__S(1120, __c70, 0).pipe(T.Body("data_sources"))),
+          dataSources: S.optional(__S(1136, __c71, 0).pipe(T.Body("data_sources"))),
         }),
       ).annotate({ identifier: "ConnectionDataSourcesItem" });
     case 4:
-      return S.Array(__S(2099, __c131, 3));
+      return S.Array(__S(2083, __c130, 3));
     case 5:
       return S.suspend(() =>
         S.Struct({
           id: S.String,
           clientType: S.optional(S.String.pipe(T.Body("client_type"))),
           cluster: S.optional(S.NullOr(S.String)),
-          clusters: S.optional(__S(2097, __c131, 1)),
-          teamIds: S.optional(__S(1120, __c70, 0).pipe(T.Body("team_ids"))),
-          teamNames: S.optional(__S(1120, __c70, 0).pipe(T.Body("team_names"))),
-          ipAllowlist: S.optional(__S(1120, __c70, 0).pipe(T.Body("ip_allowlist"))),
+          clusters: S.optional(__S(2081, __c130, 1)),
+          teamIds: S.optional(__S(1136, __c71, 0).pipe(T.Body("team_ids"))),
+          teamNames: S.optional(__S(1136, __c71, 0).pipe(T.Body("team_names"))),
+          ipAllowlist: S.optional(__S(1136, __c71, 0).pipe(T.Body("ip_allowlist"))),
           validUntil: S.optional(S.NullOr(S.String).pipe(T.Body("valid_until"))),
           note: S.optional(S.NullOr(S.String)),
           host: S.optional(S.NullOr(S.String)),
           port: S.optional(S.Number),
           username: S.optional(S.String),
           password: S.optional(S.String.pipe(T.SensitiveValue({}))),
-          createdBy: S.optional(S.NullOr(__S(2098, __c131, 2)).pipe(T.Body("created_by"))),
+          createdBy: S.optional(S.NullOr(__S(2082, __c130, 2)).pipe(T.Body("created_by"))),
           sampleQuery: S.optional(S.String.pipe(T.Body("sample_query"), T.SensitiveValue({}))),
-          dataSources: S.optional(__S(2100, __c131, 4).pipe(T.Body("data_sources"))),
+          dataSources: S.optional(__S(2084, __c130, 4).pipe(T.Body("data_sources"))),
           createdAt: S.optional(S.String.pipe(T.Body("created_at"))),
         }),
       ).annotate({ identifier: "Connection" });
   }
 }
-function __c132(j: number): any {
+function __c131(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -13961,7 +14133,7 @@ function __c132(j: number): any {
           perPage: S.optional(S.Number.pipe(T.Query("per_page"))),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
         })
-          .pipe(T.Http({ method: "GET", uri: "/api/v4/dashboards/{id}/versions", code: 200 }))
+          .pipe(T.Http({ method: "GET", uri: "/api/v7/dashboards/{id}/versions", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "list",
@@ -13985,17 +14157,17 @@ function __c132(j: number): any {
         }),
       ).annotate({ identifier: "DashboardVersion" });
     case 2:
-      return S.Array(__S(2113, __c132, 1));
+      return S.Array(__S(2097, __c131, 1));
     case 3:
       return S.suspend(() =>
         S.Struct({
-          data: __S(2114, __c132, 2),
+          data: __S(2098, __c131, 2),
           pagination: S.optional(__S(736, __c46, 0)),
         }),
       ).annotate({ identifier: "DashboardVersionList" });
   }
 }
-function __c133(j: number): any {
+function __c132(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -14021,16 +14193,16 @@ function __c133(j: number): any {
         }),
       ).annotate({ identifier: "DataRegion" });
     case 2:
-      return S.Array(__S(2129, __c133, 1));
+      return S.Array(__S(2113, __c132, 1));
     case 3:
       return S.suspend(() =>
         S.Struct({
-          data: S.optional(__S(2130, __c133, 2)),
+          data: S.optional(__S(2114, __c132, 2)),
         }),
       ).annotate({ identifier: "DataRegionList" });
   }
 }
-function __c134(j: number): any {
+function __c133(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -14043,7 +14215,7 @@ function __c134(j: number): any {
           perPage: S.optional(S.Number.pipe(T.Query("per_page"))),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
         })
-          .pipe(T.Http({ method: "GET", uri: "/api/v3/explorations", code: 200 }))
+          .pipe(T.Http({ method: "GET", uri: "/api/v5/explorations", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "list",
@@ -14053,18 +14225,9 @@ function __c134(j: number): any {
             }),
           ),
       ).annotate({ identifier: "ListExplorationRequest" });
-    case 1:
-      return S.Array(__S(569, __c35, 9));
-    case 2:
-      return S.suspend(() =>
-        S.Struct({
-          data: __S(2145, __c134, 1),
-          pagination: S.optional(__S(736, __c46, 0)),
-        }),
-      ).annotate({ identifier: "ExplorationList" });
   }
 }
-function __c135(j: number): any {
+function __c134(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -14074,7 +14237,7 @@ function __c135(j: number): any {
           perPage: S.optional(S.Number.pipe(T.Query("per_page"))),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
         })
-          .pipe(T.Http({ method: "GET", uri: "/api/v2/exploration-groups", code: 200 }))
+          .pipe(T.Http({ method: "GET", uri: "/api/v3/exploration-groups", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "list",
@@ -14086,7 +14249,7 @@ function __c135(j: number): any {
       ).annotate({ identifier: "ListExplorationGroupRequest" });
   }
 }
-function __c136(j: number): any {
+function __c135(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -14117,13 +14280,13 @@ function __c136(j: number): any {
     case 2:
       return S.suspend(() =>
         S.Struct({
-          data: __S(2177, __c136, 1),
+          data: __S(2161, __c135, 1),
           pagination: S.optional(__S(736, __c46, 0)),
         }),
       ).annotate({ identifier: "ExtractedMetricList" });
   }
 }
-function __c137(j: number): any {
+function __c136(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -14158,17 +14321,17 @@ function __c137(j: number): any {
         }),
       ).annotate({ identifier: "GcpMetric" });
     case 2:
-      return S.Array(__S(2193, __c137, 1));
+      return S.Array(__S(2177, __c136, 1));
     case 3:
       return S.suspend(() =>
         S.Struct({
-          data: __S(2194, __c137, 2),
+          data: __S(2178, __c136, 2),
           pagination: S.optional(__S(736, __c46, 0)),
         }),
       ).annotate({ identifier: "GcpMetricList" });
   }
 }
-function __c138(j: number): any {
+function __c137(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -14199,12 +14362,12 @@ function __c138(j: number): any {
     case 2:
       return S.suspend(() =>
         S.Struct({
-          data: S.optional(__S(2209, __c138, 1)),
+          data: S.optional(__S(2193, __c137, 1)),
         }),
       ).annotate({ identifier: "LogPatternList" });
   }
 }
-function __c139(j: number): any {
+function __c138(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -14229,21 +14392,21 @@ function __c139(j: number): any {
       ).annotate({ identifier: "ListMetricRequest" });
   }
 }
-function __c140(j: number): any {
+function __c139(j: number): any {
   switch (j) {
     case 0:
       return S.Array(__S(1504, __c94, 0));
     case 1:
       return S.suspend(() =>
         S.Struct({
-          data: __S(2240, __c140, 0),
+          data: __S(2224, __c139, 0),
           pagination: S.optional(__S(736, __c46, 0)),
           usageAvailable: S.optional(S.Boolean.pipe(T.Body("usage_available"))),
         }),
       ).annotate({ identifier: "ListMetricResponse" });
   }
 }
-function __c141(j: number): any {
+function __c140(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -14255,7 +14418,7 @@ function __c141(j: number): any {
           .pipe(
             T.Http({
               method: "GET",
-              uri: "/api/v4/dashboards/{dashboard_id}/charts/{chart_id}/alerts",
+              uri: "/api/v6/dashboards/{dashboard_id}/charts/{chart_id}/alerts",
               code: 200,
             }),
           )
@@ -14270,7 +14433,7 @@ function __c141(j: number): any {
       ).annotate({ identifier: "ListOnChartAlertRequest" });
   }
 }
-function __c142(j: number): any {
+function __c141(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -14281,7 +14444,7 @@ function __c142(j: number): any {
           .pipe(
             T.Http({
               method: "GET",
-              uri: "/api/v3/explorations/{exploration_id}/alerts",
+              uri: "/api/v6/explorations/{exploration_id}/alerts",
               code: 200,
             }),
           )
@@ -14296,7 +14459,7 @@ function __c142(j: number): any {
       ).annotate({ identifier: "ListOnExplorationAlertRequest" });
   }
 }
-function __c143(j: number): any {
+function __c142(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -14310,13 +14473,13 @@ function __c143(j: number): any {
           sourceEligibilitySql: S.optional(
             S.NullOr(S.String).pipe(T.Body("source_eligibility_sql")),
           ),
-          variables: S.optional(__S(2321, __c145, 1)),
+          variables: S.optional(__S(2305, __c144, 1)),
           templateId: S.optional(S.String.pipe(T.Body("template_id"))),
           sourceId: S.optional(S.String.pipe(T.Body("source_id"))),
           product: S.optional(S.String),
           resourceGroupName: S.optional(S.String.pipe(T.Body("resource_group_name"))),
         })
-          .pipe(T.Http({ method: "POST", uri: "/api/v4/dashboards", code: 200 }))
+          .pipe(T.Http({ method: "POST", uri: "/api/v7/dashboards", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -14328,7 +14491,7 @@ function __c143(j: number): any {
       ).annotate({ identifier: "CreateDashboardRequest" });
   }
 }
-function __c144(j: number): any {
+function __c143(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -14338,37 +14501,37 @@ function __c144(j: number): any {
         }),
       ).annotate({ identifier: "CreateDashboardRequestVariablesItemStructuredValueFiltersItem" });
     case 1:
-      return S.Array(__S(2304, __c144, 0));
+      return S.Array(__S(2288, __c143, 0));
     case 2:
       return S.suspend(() =>
         S.Struct({
           selectedLabel: S.optional(S.String.pipe(T.Body("selected_label"))),
-          canonicalSourceIds: S.optional(__S(1120, __c70, 0)),
-          serviceIds: S.optional(__S(1120, __c70, 0)),
-          filters: S.optional(__S(2305, __c144, 1)),
+          canonicalSourceIds: S.optional(__S(1136, __c71, 0)),
+          serviceIds: S.optional(__S(1136, __c71, 0)),
+          filters: S.optional(__S(2289, __c143, 1)),
         }),
       ).annotate({ identifier: "CreateDashboardRequestVariablesItemStructuredValue" });
   }
 }
-function __c145(j: number): any {
+function __c144(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
         S.Struct({
           name: S.optional(S.String),
           variableType: S.optional(S.String.pipe(T.Body("variable_type"))),
-          values: S.optional(__S(1120, __c70, 0)),
-          defaultValues: S.optional(__S(1120, __c70, 0).pipe(T.Body("default_values"))),
+          values: S.optional(__S(1136, __c71, 0)),
+          defaultValues: S.optional(__S(1136, __c71, 0).pipe(T.Body("default_values"))),
           sqlDefinition: S.optional(S.String.pipe(T.Body("sql_definition"))),
-          structuredValue: S.optional(__S(2306, __c144, 2).pipe(T.Body("structured_value"))),
+          structuredValue: S.optional(__S(2290, __c143, 2).pipe(T.Body("structured_value"))),
           allowMultipleValues: S.optional(S.Boolean.pipe(T.Body("allow_multiple_values"))),
-          sourceIds: S.optional(__S(1120, __c70, 0).pipe(T.Body("source_ids"))),
-          filters: S.optional(__S(2305, __c144, 1)),
+          sourceIds: S.optional(__S(1136, __c71, 0).pipe(T.Body("source_ids"))),
+          filters: S.optional(__S(2289, __c143, 1)),
           selectedLabel: S.optional(S.String.pipe(T.Body("selected_label"))),
         }),
       ).annotate({ identifier: "CreateDashboardRequestVariablesItem" });
     case 1:
-      return S.Array(__S(2320, __c145, 0));
+      return S.Array(__S(2304, __c144, 0));
     case 2:
       return S.suspend(() =>
         S.Struct({
@@ -14382,7 +14545,7 @@ function __c145(j: number): any {
         }),
       ).annotate({ identifier: "DashboardChartsItem" });
     case 3:
-      return S.Array(__S(2322, __c145, 2));
+      return S.Array(__S(2306, __c144, 2));
     case 4:
       return S.suspend(() =>
         S.Struct({
@@ -14393,7 +14556,7 @@ function __c145(j: number): any {
         }),
       ).annotate({ identifier: "DashboardSectionsItem" });
     case 5:
-      return S.Array(__S(2324, __c145, 4));
+      return S.Array(__S(2308, __c144, 4));
     case 6:
       return S.suspend(() =>
         S.Struct({
@@ -14406,9 +14569,9 @@ function __c145(j: number): any {
           sourceEligibilitySql: S.optional(
             S.NullOr(S.String).pipe(T.Body("source_eligibility_sql")),
           ),
-          variables: S.optional(__S(2321, __c145, 1)),
-          charts: S.optional(__S(2323, __c145, 3)),
-          sections: S.optional(__S(2325, __c145, 5)),
+          variables: S.optional(__S(2305, __c144, 1)),
+          charts: S.optional(__S(2307, __c144, 3)),
+          sections: S.optional(__S(2309, __c144, 5)),
           hasOverlaps: S.optional(S.Boolean.pipe(T.Body("has_overlaps"))),
           product: S.optional(S.String),
           createdAt: S.optional(S.String.pipe(T.Body("created_at"))),
@@ -14420,7 +14583,7 @@ function __c145(j: number): any {
       ).annotate({ identifier: "Dashboard" });
   }
 }
-function __c146(j: number): any {
+function __c145(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -14444,7 +14607,7 @@ function __c146(j: number): any {
       ).annotate({ identifier: "ListOnSourceMetricRequest" });
   }
 }
-function __c147(j: number): any {
+function __c146(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -14466,17 +14629,17 @@ function __c147(j: number): any {
           ),
       ).annotate({ identifier: "ListServiceRequest" });
     case 1:
-      return S.Array(__S(1680, __c105, 0));
+      return S.Array(__S(1664, __c104, 0));
     case 2:
       return S.suspend(() =>
         S.Struct({
-          data: __S(2353, __c147, 1),
+          data: __S(2337, __c146, 1),
           pagination: S.optional(__S(736, __c46, 0)),
         }),
       ).annotate({ identifier: "ServiceList" });
   }
 }
-function __c148(j: number): any {
+function __c147(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -14518,16 +14681,16 @@ function __c148(j: number): any {
         }),
       ).annotate({ identifier: "ServiceOperation" });
     case 2:
-      return S.Array(__S(2369, __c148, 1));
+      return S.Array(__S(2353, __c147, 1));
     case 3:
       return S.suspend(() =>
         S.Struct({
-          data: S.optional(__S(2370, __c148, 2)),
+          data: S.optional(__S(2354, __c147, 2)),
         }),
       ).annotate({ identifier: "ServiceOperationList" });
   }
 }
-function __c149(j: number): any {
+function __c148(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -14538,7 +14701,7 @@ function __c149(j: number): any {
           perPage: S.optional(S.Number.pipe(T.Query("per_page"))),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
         })
-          .pipe(T.Http({ method: "GET", uri: "/api/v4/sources", code: 200 }))
+          .pipe(T.Http({ method: "GET", uri: "/api/v6/sources", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "list",
@@ -14548,12 +14711,16 @@ function __c149(j: number): any {
             }),
           ),
       ).annotate({ identifier: "ListSourceRequest" });
-    case 1:
+  }
+}
+function __c149(j: number): any {
+  switch (j) {
+    case 0:
       return S.Array(__S(677, __c42, 5));
-    case 2:
+    case 1:
       return S.suspend(() =>
         S.Struct({
-          data: __S(2385, __c149, 1),
+          data: __S(2384, __c149, 0),
           pagination: S.optional(__S(736, __c46, 0)),
         }),
       ).annotate({ identifier: "SourceList" });
@@ -14583,7 +14750,7 @@ function __c150(j: number): any {
         S.Struct({
           id: S.String,
           path: S.optional(S.String),
-          pathParts: S.optional(__S(1120, __c70, 0).pipe(T.Body("path_parts"))),
+          pathParts: S.optional(__S(1136, __c71, 0).pipe(T.Body("path_parts"))),
           type: S.optional(S.String),
         }),
       ).annotate({ identifier: "SourceField" });
@@ -14653,7 +14820,7 @@ function __c152(j: number): any {
           perPage: S.optional(S.Number.pipe(T.Query("per_page"))),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
         })
-          .pipe(T.Http({ method: "GET", uri: "/api/v1/source-groups", code: 200 }))
+          .pipe(T.Http({ method: "GET", uri: "/api/v2/source-groups", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "list",
@@ -14685,7 +14852,7 @@ function __c153(j: number): any {
           limit: S.optional(S.Number.pipe(T.Query())),
           service: S.optional(S.String.pipe(T.Query())),
           operation: S.optional(S.String.pipe(T.Query())),
-          attributes: S.optional(__S(1168, __c73, 0).pipe(T.Query())),
+          attributes: S.optional(__S(48, __c3, 0).pipe(T.Query())),
           minDurationMs: S.optional(S.Number.pipe(T.Query("min_duration_ms"))),
           maxDurationMs: S.optional(S.Number.pipe(T.Query("max_duration_ms"))),
           status: S.optional(S.String.pipe(T.Query())),
@@ -14702,7 +14869,7 @@ function __c153(j: number): any {
           ),
       ).annotate({ identifier: "ListTraceRequest" });
     case 1:
-      return S.Array(__S(1764, __c110, 4));
+      return S.Array(__S(1748, __c109, 4));
     case 2:
       return S.suspend(() =>
         S.Struct({
@@ -14720,8 +14887,8 @@ function __c154(j: number): any {
           operator: S.optional(S.String),
           value: S.optional(S.Number),
           stringValue: S.optional(S.String.pipe(T.Body("string_value"))),
-          seriesNames: S.optional(__S(1120, __c70, 0).pipe(T.Body("series_names"))),
-          seriesNamesExcept: S.optional(__S(1120, __c70, 0).pipe(T.Body("series_names_except"))),
+          seriesNames: S.optional(__S(1136, __c71, 0).pipe(T.Body("series_names"))),
+          seriesNamesExcept: S.optional(__S(1136, __c71, 0).pipe(T.Body("series_names_except"))),
         }),
       ).annotate({ identifier: "PreviewAlertRequestAdditionalConditionsItem" });
     case 1:
@@ -14748,57 +14915,113 @@ function __c154(j: number): any {
           checkPeriod: S.optional(S.Number.pipe(T.Body("check_period"))),
           aggregationInterval: S.optional(S.Number.pipe(T.Body("aggregation_interval"))),
           onMissingData: S.optional(S.String.pipe(T.Body("on_missing_data"))),
-          seriesNames: S.optional(__S(1120, __c70, 0).pipe(T.Body("series_names"))),
-          seriesNamesExcept: S.optional(__S(1120, __c70, 0).pipe(T.Body("series_names_except"))),
+          seriesNames: S.optional(__S(1136, __c71, 0).pipe(T.Body("series_names"))),
+          seriesNamesExcept: S.optional(__S(1136, __c71, 0).pipe(T.Body("series_names_except"))),
           additionalConditions: S.optional(
             __S(2465, __c154, 1).pipe(T.Body("additional_conditions")),
           ),
         })
-          .pipe(T.Http({ method: "POST", uri: "/api/v3/alerts/preview", code: 200 }))
+          .pipe(T.Http({ method: "POST", uri: "/api/v6/alerts/preview", code: 200 }))
           .pipe(T.ResponseEnvelope({ kind: "item", path: ["data"], attributes: [] })),
       ).annotate({ identifier: "PreviewAlertRequest" });
     case 3:
       return S.suspend(() =>
         S.Struct({
+          id: S.optional(S.String),
+          name: S.optional(S.NullOr(S.String)),
+          chartType: S.optional(S.String.pipe(T.Body("chart_type"))),
+        }),
+      ).annotate({ identifier: "PreviewAlertResponseChart" });
+    case 4:
+      return S.suspend(() =>
+        S.Struct({
+          alertType: S.optional(S.String.pipe(T.Body("alert_type"))),
+          operator: S.optional(S.NullOr(S.String)),
+          value: S.optional(S.NullOr(S.Number)),
+          stringValue: S.optional(S.NullOr(S.String).pipe(T.Body("string_value"))),
+          confirmationPeriod: S.optional(S.NullOr(S.Number).pipe(T.Body("confirmation_period"))),
+          recoveryPeriod: S.optional(S.NullOr(S.Number).pipe(T.Body("recovery_period"))),
+          queryPeriod: S.optional(S.NullOr(S.Number).pipe(T.Body("query_period"))),
+          checkPeriod: S.optional(S.NullOr(S.Number).pipe(T.Body("check_period"))),
+          aggregationInterval: S.optional(S.NullOr(S.Number).pipe(T.Body("aggregation_interval"))),
+          seriesNames: S.optional(S.NullOr(__S(1136, __c71, 0)).pipe(T.Body("series_names"))),
+          seriesNamesExcept: S.optional(
+            S.NullOr(__S(1136, __c71, 0)).pipe(T.Body("series_names_except")),
+          ),
+          anomalySensitivity: S.optional(S.NullOr(S.Number).pipe(T.Body("anomaly_sensitivity"))),
+          anomalyTrigger: S.optional(S.NullOr(S.String).pipe(T.Body("anomaly_trigger"))),
+          onMissingData: S.optional(S.NullOr(S.String).pipe(T.Body("on_missing_data"))),
+          additionalConditions: S.optional(
+            S.NullOr(__S(1105, __c69, 1)).pipe(T.Body("additional_conditions")),
+          ),
+        }),
+      ).annotate({ identifier: "PreviewAlertResponseConfiguration" });
+    case 5:
+      return S.suspend(() =>
+        S.Struct({
+          from: S.optional(S.String),
+          to: S.optional(S.String),
+          seconds: S.optional(S.Number),
+          intervalSeconds: S.optional(S.Number.pipe(T.Body("interval_seconds"))),
+          requestedFrom: S.optional(S.String.pipe(T.Body("requested_from"))),
+          requestedTo: S.optional(S.String.pipe(T.Body("requested_to"))),
+          queriedFrom: S.optional(S.String.pipe(T.Body("queried_from"))),
+          missingHeadSeconds: S.optional(S.Number.pipe(T.Body("missing_head_seconds"))),
+          missingTailSeconds: S.optional(S.Number.pipe(T.Body("missing_tail_seconds"))),
+        }),
+      ).annotate({ identifier: "PreviewAlertResponseWindow" });
+    case 6:
+      return S.suspend(() =>
+        S.Struct({
+          incidents: S.optional(S.Number),
+          incidentsPerDay: S.optional(S.Number.pipe(T.Body("incidents_per_day"))),
+          alertingSeconds: S.optional(S.Number.pipe(T.Body("alerting_seconds"))),
+          alertingShare: S.optional(S.Number.pipe(T.Body("alerting_share"))),
+          alertingPoints: S.optional(S.Number.pipe(T.Body("alerting_points"))),
+        }),
+      ).annotate({ identifier: "PreviewAlertResponseTotals" });
+    case 7:
+      return S.suspend(() =>
+        S.Struct({
           startedAt: S.optional(S.String.pipe(T.Body("started_at"))),
           endedAt: S.optional(S.NullOr(S.String).pipe(T.Body("ended_at"))),
           durationSeconds: S.optional(S.Number.pipe(T.Body("duration_seconds"))),
-          seriesNames: S.optional(__S(1120, __c70, 0).pipe(T.Body("series_names"))),
+          seriesNames: S.optional(__S(1136, __c71, 0).pipe(T.Body("series_names"))),
           open: S.optional(S.Boolean),
         }),
       ).annotate({ identifier: "PreviewAlertResponseIncidentsItem" });
-    case 4:
-      return S.Array(__S(2467, __c154, 3));
-    case 5:
+    case 8:
+      return S.Array(__S(2471, __c154, 7));
+    case 9:
       return S.suspend(() =>
         S.Struct({
           name: S.optional(S.String),
           alertingPoints: S.optional(S.Number.pipe(T.Body("alerting_points"))),
         }),
       ).annotate({ identifier: "PreviewAlertResponseSeriesItem" });
-    case 6:
-      return S.Array(__S(2469, __c154, 5));
-    case 7:
+    case 10:
+      return S.Array(__S(2473, __c154, 9));
+    case 11:
       return S.suspend(() =>
         S.Struct({
           code: S.optional(S.String),
           message: S.optional(S.String),
         }),
       ).annotate({ identifier: "PreviewAlertResponseWarningsItem" });
-    case 8:
-      return S.Array(__S(2471, __c154, 7));
-    case 9:
+    case 12:
+      return S.Array(__S(2475, __c154, 11));
+    case 13:
       return S.suspend(() =>
         S.Struct({
-          chart: S.optional(__S(1168, __c73, 0)),
-          configuration: S.optional(__S(1168, __c73, 0)),
-          window: S.optional(__S(1168, __c73, 0)),
-          totals: S.optional(__S(1168, __c73, 0)),
-          incidents: S.optional(__S(2468, __c154, 4)),
-          series: S.optional(__S(2470, __c154, 6)),
-          uncheckedSeries: S.optional(__S(1120, __c70, 0).pipe(T.Body("unchecked_series"))),
-          omittedSeries: S.optional(__S(1120, __c70, 0).pipe(T.Body("omitted_series"))),
-          warnings: S.optional(__S(2472, __c154, 8)),
+          chart: S.optional(__S(2467, __c154, 3)),
+          configuration: S.optional(__S(2468, __c154, 4)),
+          window: S.optional(__S(2469, __c154, 5)),
+          totals: S.optional(__S(2470, __c154, 6)),
+          incidents: S.optional(__S(2472, __c154, 8)),
+          series: S.optional(__S(2474, __c154, 10)),
+          uncheckedSeries: S.optional(__S(1136, __c71, 0).pipe(T.Body("unchecked_series"))),
+          omittedSeries: S.optional(__S(1136, __c71, 0).pipe(T.Body("omitted_series"))),
+          warnings: S.optional(__S(2476, __c154, 12)),
         }),
       ).annotate({ identifier: "PreviewAlertResponse" });
   }
@@ -14829,6 +15052,21 @@ function __c155(j: number): any {
     case 1:
       return S.suspend(() =>
         S.Struct({
+          name: S.optional(S.NullOr(S.String)),
+          min: S.optional(S.Number),
+          max: S.optional(S.Number),
+          first: S.optional(S.Number),
+          last: S.optional(S.Number),
+          points: S.optional(S.Number),
+        }),
+      ).annotate({ identifier: "QueryResponseDataAttributesSeriesItem" });
+    case 2:
+      return S.Array(__S(2481, __c155, 1));
+    case 3:
+      return S.Array(S.Unknown);
+    case 4:
+      return S.suspend(() =>
+        S.Struct({
           kind: S.optional(S.String),
           estimatedRows: S.optional(S.Number.pipe(T.Body("estimated_rows"))),
           read: S.optional(S.Number),
@@ -14839,25 +15077,26 @@ function __c155(j: number): any {
           continueEndTime: S.optional(S.NullOr(S.String).pipe(T.Body("continue_end_time"))),
         }),
       ).annotate({ identifier: "QueryResponseDataAttributesWindows" });
-    case 2:
+    case 5:
       return S.suspend(() =>
         S.Struct({
           query: S.optional(S.String),
-          rows: S.optional(__S(1184, __c74, 0)),
-          notes: S.optional(__S(1120, __c70, 0)),
-          windows: S.optional(__S(2481, __c155, 1)),
+          series: S.optional(__S(2482, __c155, 2)),
+          rows: S.optional(__S(2483, __c155, 3)),
+          notes: S.optional(__S(1136, __c71, 0)),
+          windows: S.optional(__S(2484, __c155, 4)),
         }),
       ).annotate({ identifier: "QueryResponseDataAttributes" });
-    case 3:
+    case 6:
       return S.suspend(() =>
         S.Struct({
-          attributes: S.optional(__S(2482, __c155, 2)),
+          attributes: S.optional(__S(2485, __c155, 5)),
         }),
       ).annotate({ identifier: "QueryResponseData" });
-    case 4:
+    case 7:
       return S.suspend(() =>
         S.Struct({
-          data: S.optional(__S(2483, __c155, 3)),
+          data: S.optional(__S(2486, __c155, 6)),
         }),
       ).annotate({ identifier: "QueryResponse" });
   }

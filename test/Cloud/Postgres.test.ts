@@ -579,7 +579,7 @@ run(
       const created = yield* stack.deploy(credsStack("elsewhere"));
       const before = credsReveal(credsSecrets(created, {})[0]![1]);
       // Rotated in the console / CLI: the props didn't change.
-      yield* sdk(Cloud.rotateCredentialsPostgres({ id: created.id }));
+      yield* sdk(Cloud.rotatePostgresCredentials({ id: created.id }));
       const plan = yield* stack.plan(credsStack("elsewhere"));
       expect((plan.resources as Record<string, { action?: string }>).Creds?.action).toEqual(
         "update",
@@ -618,7 +618,7 @@ run(
       const path = `/v1/postgres/${created.id}`;
       const rotations = () =>
         mode === "offline"
-          ? credsCalls({ mock }, path, mark).filter((op) => op === "rotate_credentials_postgres")
+          ? credsCalls({ mock }, path, mark).filter((op) => op === "rotate_postgres_credentials")
               .length
           : undefined;
       if (mode === "offline") expect(rotations()).toEqual(0);

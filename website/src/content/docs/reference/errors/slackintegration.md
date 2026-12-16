@@ -56,7 +56,7 @@ yield* BetterStack.Errors.SlackIntegration("slack", {
 </div>
 <div class="ref-param" id="prop-applications">
 <p class="ref-param__head"><code class="ref-param__name">applications</code> <code class="ref-param__type">UpdateErrorsSlackIntegrationRequestApplicationsItem[]</code></p>
-<p class="ref-param__desc">Applications whose errors this integration posts, each with its environments. Empty means any application. An update replaces the whole list.</p>
+<p class="ref-param__desc">Applications whose errors this integration posts, each with its environments. Empty means any application. An update replaces the whole list. Order doesn't matter.</p>
 </div>
 <div class="ref-param" id="prop-broadcastupdates">
 <p class="ref-param__head"><code class="ref-param__name">broadcastUpdates</code> <code class="ref-param__type">boolean</code></p>

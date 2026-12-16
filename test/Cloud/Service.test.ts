@@ -602,7 +602,10 @@ run(
       const plain = yield* withAddresses(
         stack.deploy(
           Effect.gen(function* () {
-            const server = yield* deployServer("Plain", { bootstrap: false });
+            const server = yield* deployServer("Plain", {
+              bootstrap: false,
+              sshKeys: ["own-key"],
+            });
             return yield* BetterStack.Cloud.Service("OnPlain", {
               server,
               main: fixture("async-handler.ts"),

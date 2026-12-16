@@ -1,6 +1,7 @@
 import { Resource } from "alchemy/Resource";
 import { crud } from "../internal/crud.ts";
 import { parentsOf, unpaginated } from "../internal/managedService.ts";
+import { listWithParent, parentIdOf } from "../internal/ops.ts";
 import type { ZoneAttribute, ZoneProp } from "../internal/scope.ts";
 import type { Providers } from "../Providers.ts";
 import * as Cloud from "../sdk/services/cloud.ts";
@@ -93,7 +94,9 @@ export const KubernetesScheduledSnapshotProvider = () =>
       create: Cloud.createKubernetesScheduledSnapshot,
       update: Cloud.updateKubernetesScheduledSnapshot,
       delete: Cloud.deleteKubernetesScheduledSnapshot,
-      list: unpaginated(Cloud.listKubernetesScheduledSnapshot),
+      list: listWithParent(unpaginated(Cloud.listKubernetesScheduledSnapshot), [
+        "kubernetesClusterId",
+      ]),
     },
     key: (schedule) => ({ kubernetesClusterId: schedule.kubernetesClusterId, id: schedule.id }),
     // The spec leaves the wire type of `id` open (`unknown`); the parent comes from the
@@ -101,7 +104,7 @@ export const KubernetesScheduledSnapshotProvider = () =>
     toAttributes: (schedule, props) => ({
       ...schedule,
       id: String(schedule.id),
-      kubernetesClusterId: schedule.kubernetesClusterId ?? props?.kubernetesClusterId,
+      kubernetesClusterId: parentIdOf("kubernetesClusterId", schedule, props),
     }),
     // No get endpoint (catalog `readViaList`): find the id in the cluster's schedules.
     readViaList: {

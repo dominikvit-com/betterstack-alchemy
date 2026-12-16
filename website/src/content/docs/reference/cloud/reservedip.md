@@ -78,7 +78,7 @@ const existing = BetterStack.Cloud.ReservedIp.lookup({ ip: "203.0.113.7" });
 <div class="ref-params">
 <div class="ref-param" id="prop-type">
 <p class="ref-param__head"><code class="ref-param__name">type</code> <code class="ref-param__type">&quot;ipv4&quot; | &quot;ipv6&quot; | string</code> <span class="ref-param__flag">required</span></p>
-<p class="ref-param__desc">Whether it's an IPv4 or an IPv6 address. Can't be changed after the reserved IP is created.</p>
+<p class="ref-param__desc">Whether to reserve an IPv4 or an IPv6 address.</p>
 </div>
 <div class="ref-param" id="prop-availabilityzone">
 <p class="ref-param__head"><code class="ref-param__name">availabilityZone</code> <code class="ref-param__type">string</code></p>
@@ -86,15 +86,15 @@ const existing = BetterStack.Cloud.ReservedIp.lookup({ ip: "203.0.113.7" });
 </div>
 <div class="ref-param" id="prop-metadata">
 <p class="ref-param__head"><code class="ref-param__name">metadata</code> <code class="ref-param__type">CreateReservedIpRequestMetadataMap</code></p>
-<p class="ref-param__desc">Your own tags, as an object of string keys and values. An update replaces all tags, so an empty object removes them.</p>
+<p class="ref-param__desc">Your own tags, as string keys and values. At most 10.</p>
 </div>
 <div class="ref-param" id="prop-name">
 <p class="ref-param__head"><code class="ref-param__name">name</code> <code class="ref-param__type">string</code></p>
 <p class="ref-param__desc">The reserved IP's name, unique in the organization.</p>
 </div>
 <div class="ref-param" id="prop-ptrrecord">
-<p class="ref-param__head"><code class="ref-param__name">ptrRecord</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The reverse DNS name for the address. When you send a <code>ptr_record</code> as you assign the address, that one is used while the address stays assigned.</p>
+<p class="ref-param__head"><code class="ref-param__name">ptrRecord</code> <code class="ref-param__type">string | null</code></p>
+<p class="ref-param__desc">The reverse DNS name for the address. Send <code>null</code> for none.</p>
 </div>
 <div class="ref-param" id="prop-serverid">
 <p class="ref-param__head"><code class="ref-param__name">serverId</code> <code class="ref-param__type">string | null</code></p>
@@ -106,7 +106,7 @@ const existing = BetterStack.Cloud.ReservedIp.lookup({ ip: "203.0.113.7" });
 </div>
 <div class="ref-param" id="prop-term">
 <p class="ref-param__head"><code class="ref-param__name">term</code> <code class="ref-param__type">&quot;monthly&quot; | &quot;annual&quot; | string</code></p>
-<p class="ref-param__desc">The billing term. Defaults to <code>monthly</code>. A change applies at once, from <code>monthly</code> to <code>annual</code> or back.</p>
+<p class="ref-param__desc">The billing term. Defaults to <code>monthly</code>.</p>
 </div>
 </div>
 
@@ -135,7 +135,7 @@ const existing = BetterStack.Cloud.ReservedIp.lookup({ ip: "203.0.113.7" });
 </div>
 <div class="ref-param" id="attr-metadata">
 <p class="ref-param__head"><code class="ref-param__name">metadata</code> <code class="ref-param__type">ReservedIpMetadataMap</code></p>
-<p class="ref-param__desc">Your own tags, as an object of string keys and values. An update replaces all tags, so an empty object removes them.</p>
+<p class="ref-param__desc">Your own tags, as string keys and values. At most 10.</p>
 </div>
 <div class="ref-param" id="attr-name">
 <p class="ref-param__head"><code class="ref-param__name">name</code> <code class="ref-param__type">string | null</code></p>
@@ -143,27 +143,27 @@ const existing = BetterStack.Cloud.ReservedIp.lookup({ ip: "203.0.113.7" });
 </div>
 <div class="ref-param" id="attr-ptrrecord">
 <p class="ref-param__head"><code class="ref-param__name">ptrRecord</code> <code class="ref-param__type">string | null</code></p>
-<p class="ref-param__desc">The reverse DNS name for the address. When you send a <code>ptr_record</code> as you assign the address, that one is used while the address stays assigned.</p>
+<p class="ref-param__desc">The reverse DNS name for the address. A <code>ptr_record</code> you send when you assign the address replaces this one while the address stays assigned.</p>
 </div>
 <div class="ref-param" id="attr-server">
 <p class="ref-param__head"><code class="ref-param__name">server</code> <code class="ref-param__type">ReservedIpServer | null</code></p>
-<p class="ref-param__desc">The ID, name and status of the server the address is assigned to, or <code>null</code> when the address isn't assigned.</p>
+<p class="ref-param__desc">The server the address is assigned to, or <code>null</code> when the address isn't assigned.</p>
 </div>
 <div class="ref-param" id="attr-serverid">
 <p class="ref-param__head"><code class="ref-param__name">serverId</code> <code class="ref-param__type">string | null</code></p>
-<p class="ref-param__desc">The ID of the server the address is assigned to, or <code>null</code> when it isn't assigned. Assign and unassign the address to change it.</p>
+<p class="ref-param__desc">The ID of the server the address is assigned to, or <code>null</code> when the address isn't assigned. To change it, use <a href="https://betterstack.com/docs/cloud/api/reserved-ips/assign-reserved-ip/">Assign a reserved IP</a> and <a href="https://betterstack.com/docs/cloud/api/reserved-ips/unassign-reserved-ip/">Unassign a reserved IP</a>.</p>
 </div>
 <div class="ref-param" id="attr-teamid">
 <p class="ref-param__head"><code class="ref-param__name">teamId</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The ID of the team that owns the reserved IP. <code>betterstack team list</code> shows it.</p>
+<p class="ref-param__desc">The ID of the team that owns the reserved IP. Get the team ID via <a href="https://betterstack.com/docs/uptime/api/teams/list/">List teams</a>.</p>
 </div>
 <div class="ref-param" id="attr-term">
 <p class="ref-param__head"><code class="ref-param__name">term</code> <code class="ref-param__type">&quot;monthly&quot; | &quot;annual&quot;</code></p>
-<p class="ref-param__desc">The billing term. Defaults to <code>monthly</code>. A change applies at once, from <code>monthly</code> to <code>annual</code> or back.</p>
+<p class="ref-param__desc">The billing term.</p>
 </div>
 <div class="ref-param" id="attr-type">
 <p class="ref-param__head"><code class="ref-param__name">type</code> <code class="ref-param__type">&quot;ipv4&quot; | &quot;ipv6&quot;</code></p>
-<p class="ref-param__desc">Whether it's an IPv4 or an IPv6 address. Can't be changed after the reserved IP is created.</p>
+<p class="ref-param__desc">Whether it's an IPv4 or an IPv6 address.</p>
 </div>
 <div class="ref-param" id="attr-updatedat">
 <p class="ref-param__head"><code class="ref-param__name">updatedAt</code> <code class="ref-param__type">string</code></p>

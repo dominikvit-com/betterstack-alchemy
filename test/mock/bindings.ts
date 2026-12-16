@@ -10,6 +10,7 @@
  */
 import * as fs from "node:fs";
 import * as path from "node:path";
+import { normPath } from "../../scripts/spec/lib.ts";
 import { ROOT, type ApiName, type Json, type OperationSpec } from "./spec.ts";
 
 export interface Endpoint {
@@ -102,7 +103,10 @@ export const loadSources = () => {
 export const apiOfBinding = (b: Binding): ApiName | undefined => API_OF_BASE[b.BaseURL];
 
 const sameEndpoint = (e: Endpoint | null, op: OperationSpec, api: ApiName, b: Binding) =>
-  e !== null && apiOfBinding(b) === api && e.Method === op.method && e.Path === op.path;
+  e !== null &&
+  apiOfBinding(b) === api &&
+  e.Method === op.method &&
+  normPath(e.Path) === normPath(op.path);
 
 /** Per operation: the binding slots it serves and the in-place changes it makes. */
 export interface OperationFacts {

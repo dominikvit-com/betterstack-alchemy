@@ -44,7 +44,7 @@ yield* BetterStack.Incidents.StatusPage("acme-status", {
 </div>
 <div class="ref-param" id="prop-sortindex">
 <p class="ref-param__head"><code class="ref-param__name">sortIndex</code> <code class="ref-param__type">number | null</code></p>
-<p class="ref-param__desc">Display order among the organization's status page groups. Lower values come first. Writes also accept it as <code>position</code>.</p>
+<p class="ref-param__desc">Display order among the organization's status page groups. Lower values come first.</p>
 </div>
 <div class="ref-param" id="prop-teamid">
 <p class="ref-param__head"><code class="ref-param__name">teamId</code> <code class="ref-param__type">string</code></p>
@@ -69,7 +69,7 @@ yield* BetterStack.Incidents.StatusPage("acme-status", {
 </div>
 <div class="ref-param" id="attr-sortindex">
 <p class="ref-param__head"><code class="ref-param__name">sortIndex</code> <code class="ref-param__type">number | null</code></p>
-<p class="ref-param__desc">Display order among the organization's status page groups. Lower values come first. Writes also accept it as <code>position</code>.</p>
+<p class="ref-param__desc">Display order among the organization's status page groups. Lower values come first.</p>
 </div>
 <div class="ref-param" id="attr-updatedat">
 <p class="ref-param__head"><code class="ref-param__name">updatedAt</code> <code class="ref-param__type">string</code></p>

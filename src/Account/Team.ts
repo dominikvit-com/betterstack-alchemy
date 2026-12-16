@@ -43,7 +43,7 @@ export type Team = Resource<
  * `name` defaults to a generated unique name; an existing team with the same
  * explicit name (ignoring case) is adopted with `--adopt`.
  *
- * **Retained by default.** Deleting a team (`DELETE /api/v3/teams/{id}`)
+ * **Retained by default.** Deleting a team (`DELETE /api/v4/teams/{id}`)
  * deletes everything in it for good, so `alchemy destroy` and removing the
  * declaration leave the team in Better Stack and only forget it (Terraform's
  * `deletion_protection`, as a removal policy). Opt into deletion with

@@ -15,7 +15,8 @@ can't be deleted, and this resource doesn't manage it (nor lists it).
 
 `privileges` change in place: up to 25 entries, each a topic name or a
 prefix ending in `*` (`*` alone is every topic) and a `permission` of
-`consume`, `produce` or `produce_consume`; an empty list allows nothing.
+`consume`, `produce` or `produce_consume`; an empty list allows nothing,
+and so does removing `privileges` from the config.
 `username`, `kafkaId` and `availabilityZone` replace the user. A user is
 gone with its cluster.
 
@@ -69,15 +70,15 @@ const existing = BetterStack.Cloud.KafkaUser.lookup({ kafkaId: "42", id: "7" });
 <div class="ref-params">
 <div class="ref-param" id="prop-kafkaid">
 <p class="ref-param__head"><code class="ref-param__name">kafkaId</code> <code class="ref-param__type">string</code> <span class="ref-param__flag">required</span></p>
-<p class="ref-param__desc">The ID of the parent this kafka belongs to.</p>
+<p class="ref-param__desc">The ID of the Kafka cluster. Get it via <a href="https://betterstack.com/docs/cloud/api/kafkas/list-kafkas/">List Kafka clusters</a>.</p>
 </div>
 <div class="ref-param" id="prop-availabilityzone">
 <p class="ref-param__head"><code class="ref-param__name">availabilityZone</code> <code class="ref-param__type">string</code></p>
 <p class="ref-param__desc">Availability zone the resource lives in, such as <code>us-west-2a</code>. Defaults to the credentials' zone (<code>BETTERSTACK_AVAILABILITY_ZONE</code>, or the profile's). Changing it replaces the resource. A child of a resource in another zone (a firewall rule, a node pool, a snapshot of an instance outside the credentials' zone) must repeat the parent's <code>availabilityZone</code>: it receives only the parent's id, so its zone cannot be derived.</p>
 </div>
 <div class="ref-param" id="prop-privileges">
-<p class="ref-param__head"><code class="ref-param__name">privileges</code> <code class="ref-param__type">CreateKafkaUserRequestPrivilegesItem[]</code></p>
-<p class="ref-param__desc">The topics the user can use and what it can do on them, up to 25 entries. A user with no privileges has an empty list.</p>
+<p class="ref-param__head"><code class="ref-param__name">privileges</code> <code class="ref-param__type">CreateKafkaUserRequestPrivilegesItem[] | null</code></p>
+<p class="ref-param__desc">The topics the user can use and what it can do on them, up to 25 entries. Leave it out, or send <code>null</code> or an empty list, to create a user without privileges.</p>
 </div>
 <div class="ref-param" id="prop-rotatecredentials">
 <p class="ref-param__head"><code class="ref-param__name">rotateCredentials</code> <code class="ref-param__type">string</code></p>

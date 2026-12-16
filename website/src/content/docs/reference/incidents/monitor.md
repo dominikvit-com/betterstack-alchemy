@@ -143,7 +143,7 @@ const homepage = BetterStack.Incidents.Monitor.lookup({ pronounceableName: "Home
 </div>
 <div class="ref-param" id="prop-maintenancetimezone">
 <p class="ref-param__head"><code class="ref-param__name">maintenanceTimezone</code> <code class="ref-param__type">string | null</code></p>
-<p class="ref-param__desc">The time zone of the maintenance window, as a Rails time zone name like <code>Amsterdam</code> or its IANA ID like <code>Europe/Amsterdam</code>. <code>null</code> when it isn't set, which works as UTC.</p>
+<p class="ref-param__desc">The time zone of the maintenance window, as an IANA name like <code>Europe/Amsterdam</code>. A short name like <code>Amsterdam</code> is also accepted. <code>null</code> when it isn't set, which works as UTC.</p>
 </div>
 <div class="ref-param" id="prop-maintenanceto">
 <p class="ref-param__head"><code class="ref-param__name">maintenanceTo</code> <code class="ref-param__type">string | null</code></p>
@@ -207,7 +207,7 @@ const homepage = BetterStack.Incidents.Monitor.lookup({ pronounceableName: "Home
 </div>
 <div class="ref-param" id="prop-requestheaders">
 <p class="ref-param__head"><code class="ref-param__name">requestHeaders</code> <code class="ref-param__type">CreateMonitorRequestRequestHeadersItem[]</code></p>
-<p class="ref-param__desc">Custom request headers, as a list of <code>{name, value}</code> objects. A list replaces all headers, and an empty list removes them all.</p>
+<p class="ref-param__desc">Custom request headers, as a list of <code>{name, value}</code> objects. A list replaces all headers, and an empty list removes them all. Leave a header out to remove it. Send a header back with its <code>id</code>, as a read returns it, to keep that header and update its <code>name</code> or <code>value</code>. An <code>id</code> that isn't one of the monitor's headers is refused. The same <code>id</code> sent twice is refused. A header with <code>_destroy</code> is refused.</p>
 </div>
 <div class="ref-param" id="prop-requesttimeout">
 <p class="ref-param__head"><code class="ref-param__name">requestTimeout</code> <code class="ref-param__type">number</code></p>
@@ -340,7 +340,7 @@ const homepage = BetterStack.Incidents.Monitor.lookup({ pronounceableName: "Home
 </div>
 <div class="ref-param" id="attr-maintenancetimezone">
 <p class="ref-param__head"><code class="ref-param__name">maintenanceTimezone</code> <code class="ref-param__type">string | null</code></p>
-<p class="ref-param__desc">The time zone of the maintenance window, as a Rails time zone name like <code>Amsterdam</code> or its IANA ID like <code>Europe/Amsterdam</code>. <code>null</code> when it isn't set, which works as UTC.</p>
+<p class="ref-param__desc">The time zone of the maintenance window, as an IANA name like <code>Europe/Amsterdam</code>. A short name like <code>Amsterdam</code> is also accepted. <code>null</code> when it isn't set, which works as UTC.</p>
 </div>
 <div class="ref-param" id="attr-maintenanceto">
 <p class="ref-param__head"><code class="ref-param__name">maintenanceTo</code> <code class="ref-param__type">string | null</code></p>
@@ -431,7 +431,7 @@ const homepage = BetterStack.Incidents.Monitor.lookup({ pronounceableName: "Home
 <p class="ref-param__desc">How many days before the SSL certificate expires we alert you. <code>null</code> turns the check off and is the default. Monitors of exactly the same domain share this setting, not its subdomains. For example, monitors of <code>example.com/a</code> and <code>example.com/b</code> share it, while <code>www.example.com</code> has its own. A value set on one monitor is copied to all of them, so set the same value on each.</p>
 </div>
 <div class="ref-param" id="attr-status">
-<p class="ref-param__head"><code class="ref-param__name">status</code> <code class="ref-param__type">&quot;paused&quot; | &quot;pending&quot; | &quot;maintenance&quot; | &quot;up&quot; | &quot;validating&quot; | &quot;down&quot;</code></p>
+<p class="ref-param__head"><code class="ref-param__name">status</code> <code class="ref-param__type">&quot;pending&quot; | &quot;paused&quot; | &quot;maintenance&quot; | &quot;up&quot; | &quot;validating&quot; | &quot;down&quot;</code></p>
 <p class="ref-param__desc">The monitor's current status.</p>
 </div>
 <div class="ref-param" id="attr-teamid">
@@ -457,6 +457,10 @@ const homepage = BetterStack.Incidents.Monitor.lookup({ pronounceableName: "Home
 <div class="ref-param" id="attr-verifyssl">
 <p class="ref-param__head"><code class="ref-param__name">verifySsl</code> <code class="ref-param__type">boolean</code></p>
 <p class="ref-param__desc">Whether a check fails on an invalid SSL certificate.</p>
+</div>
+<div class="ref-param" id="attr-weburl">
+<p class="ref-param__head"><code class="ref-param__name">webUrl</code> <code class="ref-param__type">string</code></p>
+<p class="ref-param__desc">Link to this monitor's page in the Better Stack web app.</p>
 </div>
 </div>
 

@@ -95,7 +95,7 @@ const args = subscribe("arn:aws:sns:us-east-1:123456789012:alarms", Redacted.val
 </div>
 <div class="ref-param" id="prop-escalationpolicyid">
 <p class="ref-param__head"><code class="ref-param__name">escalationPolicyId</code> <code class="ref-param__type">string | null</code></p>
-<p class="ref-param__desc">ID of the escalation policy for alerts, or <code>null</code> to alert the current on-call person directly. Returned as a string.</p>
+<p class="ref-param__desc">ID of the escalation policy for alerts, or <code>null</code> to alert the current on-call person directly.</p>
 </div>
 <div class="ref-param" id="prop-metadata">
 <p class="ref-param__head"><code class="ref-param__name">metadata</code> <code class="ref-param__type">CreateIncidentsAmazonSnsIntegrationRequestMetadataMap</code></p>
@@ -147,7 +147,7 @@ const args = subscribe("arn:aws:sns:us-east-1:123456789012:alarms", Redacted.val
 </div>
 <div class="ref-param" id="prop-startedalertidfield">
 <p class="ref-param__head"><code class="ref-param__name">startedAlertIdField</code> <code class="ref-param__type">CreateIncidentsAmazonSnsIntegrationRequestStartedAlertIdField | null</code></p>
-<p class="ref-param__desc">How to extract the alert ID from the notification that starts an incident, with the same keys as <code>cause_field</code>. Later notifications acknowledge or resolve the open incident with the same alert ID. Required when <code>acknowledged_rule_type</code> or <code>resolved_rule_type</code> isn't <code>unused</code>.</p>
+<p class="ref-param__desc">How to extract the alert ID from the notification that starts an incident, with the same keys as <code>cause_field</code>. Defaults to the whole message. Later notifications acknowledge or resolve the open incident with the same alert ID. Required when <code>acknowledged_rule_type</code> or <code>resolved_rule_type</code> isn't <code>unused</code>.</p>
 </div>
 <div class="ref-param" id="prop-startedrules">
 <p class="ref-param__head"><code class="ref-param__name">startedRules</code> <code class="ref-param__type">CreateIncidentsAmazonSnsIntegrationRequestStartedRulesItem[]</code></p>
@@ -212,7 +212,7 @@ const args = subscribe("arn:aws:sns:us-east-1:123456789012:alarms", Redacted.val
 </div>
 <div class="ref-param" id="attr-escalationpolicyid">
 <p class="ref-param__head"><code class="ref-param__name">escalationPolicyId</code> <code class="ref-param__type">string | null</code></p>
-<p class="ref-param__desc">ID of the escalation policy for alerts, or <code>null</code> to alert the current on-call person directly. Returned as a string.</p>
+<p class="ref-param__desc">ID of the escalation policy for alerts, or <code>null</code> to alert the current on-call person directly.</p>
 </div>
 <div class="ref-param" id="attr-metadata">
 <p class="ref-param__head"><code class="ref-param__name">metadata</code> <code class="ref-param__type">IncidentsAmazonSnsIntegrationMetadataMap</code></p>
@@ -276,7 +276,7 @@ const args = subscribe("arn:aws:sns:us-east-1:123456789012:alarms", Redacted.val
 </div>
 <div class="ref-param" id="attr-startedalertidfield">
 <p class="ref-param__head"><code class="ref-param__name">startedAlertIdField</code> <code class="ref-param__type">IncidentsAmazonSnsIntegrationStartedAlertIdField | null</code></p>
-<p class="ref-param__desc">How to extract the alert ID from the notification that starts an incident, with the same keys as <code>cause_field</code>. Later notifications acknowledge or resolve the open incident with the same alert ID. Required when <code>acknowledged_rule_type</code> or <code>resolved_rule_type</code> isn't <code>unused</code>.</p>
+<p class="ref-param__desc">How to extract the alert ID from the notification that starts an incident, with the same keys as <code>cause_field</code>. Defaults to the whole message. Later notifications acknowledge or resolve the open incident with the same alert ID. Required when <code>acknowledged_rule_type</code> or <code>resolved_rule_type</code> isn't <code>unused</code>.</p>
 </div>
 <div class="ref-param" id="attr-startedrules">
 <p class="ref-param__head"><code class="ref-param__name">startedRules</code> <code class="ref-param__type">IncidentsAmazonSnsIntegrationStartedRulesItem[]</code></p>

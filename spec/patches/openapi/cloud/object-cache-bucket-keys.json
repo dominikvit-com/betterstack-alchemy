@@ -1,0 +1,15 @@
+{
+  "description": "Creating an object cache takes its first buckets inline, and the origin keys in them are not marked sensitive (they are on ObjectCacheBucketCreateAttributes, and in the Terraform provider); mark them x-sensitive.",
+  "patches": [
+    {
+      "op": "add",
+      "path": "/paths/~1v1~1object-proxies/post/requestBody/content/application~1json/schema/properties/buckets/items/properties/origin_access_key_id/x-sensitive",
+      "value": true
+    },
+    {
+      "op": "add",
+      "path": "/paths/~1v1~1object-proxies/post/requestBody/content/application~1json/schema/properties/buckets/items/properties/origin_secret_access_key/x-sensitive",
+      "value": true
+    }
+  ]
+}

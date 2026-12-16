@@ -251,10 +251,10 @@ export const ValkeyProvider = () =>
       list: Cloud.listValkey,
       rescale: Cloud.rescaleValkey,
       upgrade: Cloud.upgradeValkey,
-      addNetwork: Cloud.addValkeyNetwork,
-      removeNetwork: Cloud.removeValkeyNetwork,
-      addFirewall: Cloud.addValkeyFirewall,
-      removeFirewall: Cloud.removeValkeyFirewall,
+      addNetwork: Cloud.attachValkeyNetwork,
+      removeNetwork: Cloud.detachValkeyNetwork,
+      addFirewall: Cloud.attachValkeyFirewall,
+      removeFirewall: Cloud.detachValkeyFirewall,
     },
     connection: (valkey: Cloud.Valkey) => ({
       host: valkey.endpoint?.hostname,
@@ -265,7 +265,7 @@ export const ValkeyProvider = () =>
     lookup: { match: (lookup, instance) => "name" in lookup && instance.name === lookup.name },
     credentials: {
       fetch: ({ id, availabilityZone }) => Cloud.credentialsValkey({ id, availabilityZone }),
-      rotate: ({ id, availabilityZone }) => Cloud.rotateCredentialsValkey({ id, availabilityZone }),
+      rotate: ({ id, availabilityZone }) => Cloud.rotateValkeyCredentials({ id, availabilityZone }),
       keys: [
         "user",
         "authToken",

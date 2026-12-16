@@ -44,23 +44,42 @@ interface Rule {
 export const RULES: readonly Rule[] = [
   // Cloud
   {
-    spec: "spec/manual/cloud.json",
-    match: /^list_[a-z_]+_event$/,
+    spec: "spec/openapi/cloud.json",
+    match: /^list_([a-z_]+_)?event$/,
     class: "out-of-scope",
     reason: "An instance's event history: read-only operational data, not configuration.",
   },
   {
-    spec: "spec/manual/cloud.json",
+    spec: "spec/openapi/cloud.json",
     match: /^(create|list)_kubernetes_snapshot$/,
     class: "action-not-modelled",
     reason:
       "On-demand cluster snapshots are not modelled (KubernetesScheduledSnapshot manages the schedule).",
   },
   {
-    spec: "spec/manual/cloud.json",
+    spec: "spec/openapi/cloud.json",
     match: /^(list|update)_server_public_ip$/,
     class: "action-not-modelled",
     reason: "Per-address settings of a server's public IPs (reverse DNS) are not modelled.",
+  },
+  // Account
+  {
+    spec: "spec/openapi/account.json",
+    match: /^(get_pricing|(get|list)_usage|get_payment)$/,
+    class: "out-of-scope",
+    reason: "Prices, usage and invoices: billing data to read, not configuration.",
+  },
+  {
+    spec: "spec/openapi/account.json",
+    match: /^(search_documentation|get_documentation_article|submit_feedback)$/,
+    class: "out-of-scope",
+    reason: "Searching the documentation and sending feedback: nothing to deploy.",
+  },
+  {
+    spec: "spec/openapi/account.json",
+    match: /^(create|get)_secret$/,
+    class: "out-of-scope",
+    reason: "One-time links that hand a secret to a person or program: gone once read.",
   },
   // Ingest
   {

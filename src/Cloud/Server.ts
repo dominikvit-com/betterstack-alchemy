@@ -46,7 +46,16 @@ export interface ServerProps
   extends
     Omit<
       Cloud.CreateServerRequest,
-      "teamId" | "availabilityZone" | "name" | "sshKeys" | "userData" | "term"
+      | "teamId"
+      | "availabilityZone"
+      | "name"
+      | "sshKeys"
+      | "userData"
+      | "term"
+      // Only in the create's answer; the deploy key logs in.
+      | "rootPassword"
+      // The API can't change them after the create.
+      | "cloudflareRecords"
     >,
     TeamProp,
     ZoneProp {
@@ -85,7 +94,8 @@ export interface ServerProps
    * Whether Alchemy manages a deploy key for the server and proves it
    * answers SSH before the deploy continues. `false` makes a plain server:
    * no deploy key, no bootstrap script, no SSH check, and so no
-   * `Cloud.Ssh` / `Cloud.Service` without your own key. Changing it
+   * `Cloud.Ssh` / `Cloud.Service` without your own key. The API creates no
+   * server without a key, so list at least one in `sshKeys`. Changing it
    * replaces the server.
    *
    * @default true
@@ -219,12 +229,12 @@ export type Server = Resource<
  *
  * **What replaces, what changes in place.** `image`, `userData`,
  * `bootstrap`, `publicIpv4`, `placementGroupId`, `ddosProtection`,
- * `observability`, `aiEngineerAccess`, `teamId` and `availabilityZone`
+ * `observability`, `nestedVirtualization`, `teamId` and `availabilityZone`
  * replace the server (a new server is created, dependents move to it, the
  * old one is deleted; with an explicit `name` or shared `reservedIpIds` the
  * old one is deleted first). Everything else changes in place: `name`,
- * `metadata`, `subdomain`, `term` and `vulnerabilityMonitoring` through an
- * update; `serverType` through a rescale (the server reboots, and the deploy
+ * `metadata`, `subdomain`, `term`, `aiEngineerAccess` and
+ * `vulnerabilityMonitoring` through an update; `serverType` through a rescale (the server reboots, and the deploy
  * waits until it runs again with the new type); `networkIds`,
  * `firewallIds` and `sshKeys` through attach/detach actions; reserved IPs
  * ADDED to `reservedIpIds` after the create through assign/unassign. The
@@ -568,12 +578,19 @@ interface DeployKey {
 // ---------------------------------------------------------------------------
 
 /** The mutable server fields `update_server` carries. */
-const UPDATE_FIELDS = ["name", "metadata", "subdomain", "term", "vulnerabilityMonitoring"] as const;
+const UPDATE_FIELDS = [
+  "name",
+  "metadata",
+  "subdomain",
+  "term",
+  "aiEngineerAccess",
+  "vulnerabilityMonitoring",
+] as const;
 /** Props whose change replaces the server. */
 const REPLACE_FIELDS = [
-  "aiEngineerAccess",
   "ddosProtection",
   "image",
+  "nestedVirtualization",
   "observability",
   "placementGroupId",
   "publicIpv4",
@@ -1093,7 +1110,10 @@ export const ServerProvider = () =>
           }
           if ((next.bootstrap !== false) !== (prev.bootstrap !== false)) return replace;
           for (const key of REPLACE_FIELDS) {
-            if (!same(next[key], prev[key])) return replace;
+            // Writing out what the API filled in (`nestedVirtualization: false`) is no change.
+            const filled = (output as Record<string, unknown> | undefined)?.[key];
+            const before = prev[key] ?? (next[key] === undefined ? undefined : filled);
+            if (!same(next[key], before)) return replace;
           }
           // A boot address can't be unassigned: dropping one needs a new server (Y3).
           const boot = output?.bootReservedIpIds ?? [];

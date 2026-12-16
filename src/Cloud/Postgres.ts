@@ -368,10 +368,10 @@ export const PostgresProvider = () =>
       list: Cloud.listPostgres,
       rescale: Cloud.rescalePostgres,
       upgrade: Cloud.upgradePostgres,
-      addNetwork: Cloud.addPostgresNetwork,
-      removeNetwork: Cloud.removePostgresNetwork,
-      addFirewall: Cloud.addPostgresFirewall,
-      removeFirewall: Cloud.removePostgresFirewall,
+      addNetwork: Cloud.attachPostgresNetwork,
+      removeNetwork: Cloud.detachPostgresNetwork,
+      addFirewall: Cloud.attachPostgresFirewall,
+      removeFirewall: Cloud.detachPostgresFirewall,
     },
     connection: (postgres: Cloud.Postgres, props: PostgresProps | undefined) => {
       const databases = postgres.databases ?? [];
@@ -390,7 +390,7 @@ export const PostgresProvider = () =>
     credentials: {
       fetch: ({ id, availabilityZone }) => Cloud.credentialsPostgres({ id, availabilityZone }),
       rotate: ({ id, availabilityZone }) =>
-        Cloud.rotateCredentialsPostgres({ id, availabilityZone }),
+        Cloud.rotatePostgresCredentials({ id, availabilityZone }),
       keys: POSTGRES_CREDENTIAL_KEYS,
       toAttributes: postgresCredentials,
     },

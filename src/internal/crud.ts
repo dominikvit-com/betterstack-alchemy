@@ -158,6 +158,8 @@ export interface CrudSpec<
   readonly compare?: { readonly [K in keyof Props & string]?: "subset" };
   /** Props removed from the config that must be cleared with `null` on update. */
   readonly nullOnRemove?: ReadonlyArray<keyof Props & string>;
+  /** Props the API takes only together with another one: `{ sourceType: "sourceId" }`. */
+  readonly sentWith?: { readonly [K in keyof Props & string]?: keyof Props & string };
   /** Props synced through action endpoints instead of the update body. */
   readonly inPlace?: { readonly [K in keyof Props & string]?: InPlace<Attrs> };
   /** An object that still answers but is gone (a server with `status: "destroyed"`). */
@@ -927,6 +929,11 @@ export const crud = <
                 if (!subsetMatches(want, live[key], previous?.[key])) delta[key] = want;
               } else if (previous === undefined && live[key] === undefined) delta[key] = want;
               else if (!same(want, have)) delta[key] = want;
+            }
+            for (const [key, other] of Object.entries(spec.sentWith ?? {})) {
+              if (key in delta && props[other as string] !== undefined) {
+                delta[other as string] ??= props[other as string];
+              }
             }
             if (Object.keys(delta).length > 0) {
               yield* ops.update({ ...address(ops.update, attrs, scope), ...delta });

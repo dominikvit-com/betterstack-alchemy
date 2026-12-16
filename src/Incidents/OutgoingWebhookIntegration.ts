@@ -55,7 +55,7 @@ export type OutgoingWebhookIntegration = Resource<
  * `customWebhookTemplateAttributes` are detected against the previous
  * deploy and the saved template is edited in place (its id is sent along);
  * removing the template from the config keeps the saved one. `name`
- * defaults to a generated unique name; `paused` is read-only here.
+ * defaults to a generated unique name. `paused: true` stops its requests.
  *
  * Header values and `authUsername` are plain strings in the SDK (the API
  * description does not mark them sensitive): keep secrets in `authPassword`.
@@ -109,7 +109,7 @@ export const OutgoingWebhookIntegration = Resource<OutgoingWebhookIntegration>(
 const updateTemplateInPlace = Object.assign(
   (input: Incidents.UpdateIncidentsOutgoingWebhookIntegrationRequest) => {
     const template = input.customWebhookTemplateAttributes;
-    if (template === undefined || template.id !== undefined) {
+    if (template === undefined || template === null || template.id !== undefined) {
       return Incidents.updateIncidentsOutgoingWebhookIntegration(input);
     }
     return Effect.flatMap(

@@ -74,11 +74,11 @@ const existing = BetterStack.Cloud.LoadBalancerTarget.lookup({ loadBalancerId: "
 <div class="ref-params">
 <div class="ref-param" id="prop-loadbalancerid">
 <p class="ref-param__head"><code class="ref-param__name">loadBalancerId</code> <code class="ref-param__type">string</code> <span class="ref-param__flag">required</span></p>
-<p class="ref-param__desc">The ID of the parent this load balancer belongs to.</p>
+<p class="ref-param__desc">The ID of the load balancer. Get it via <a href="https://betterstack.com/docs/cloud/api/load-balancers/list-load-balancers/">List load balancers</a>.</p>
 </div>
 <div class="ref-param" id="prop-type">
 <p class="ref-param__head"><code class="ref-param__name">type</code> <code class="ref-param__type">&quot;server&quot; | &quot;label_selector&quot; | string</code> <span class="ref-param__flag">required</span></p>
-<p class="ref-param__desc">What the target points at. - <code>server</code>: One server. Send <code>server_id</code> and leave out <code>selector</code>. - <code>label_selector</code>: Every server whose metadata matches <code>selector</code>. Send <code>selector</code> and leave out <code>server_id</code>.</p>
+<p class="ref-param__desc">What the target points at.</p>
 </div>
 <div class="ref-param" id="prop-availabilityzone">
 <p class="ref-param__head"><code class="ref-param__name">availabilityZone</code> <code class="ref-param__type">string</code></p>
@@ -89,7 +89,7 @@ const existing = BetterStack.Cloud.LoadBalancerTarget.lookup({ loadBalancerId: "
 <p class="ref-param__desc">The tags a server must have to receive traffic, as string pairs (a server must have every pair), for <code>type: &quot;label_selector&quot;</code>. Leave it out for <code>type: &quot;server&quot;</code>. Changing it replaces the target.</p>
 </div>
 <div class="ref-param" id="prop-serverid">
-<p class="ref-param__head"><code class="ref-param__name">serverId</code> <code class="ref-param__type">string</code></p>
+<p class="ref-param__head"><code class="ref-param__name">serverId</code> <code class="ref-param__type">string | null</code></p>
 <p class="ref-param__desc">The ID of the server to send traffic to. The server must be in the load balancer's team. A load balancer can have each server as a target once.</p>
 </div>
 <div class="ref-param" id="prop-useprivateip">
@@ -123,11 +123,11 @@ const existing = BetterStack.Cloud.LoadBalancerTarget.lookup({ loadBalancerId: "
 </div>
 <div class="ref-param" id="attr-serverid">
 <p class="ref-param__head"><code class="ref-param__name">serverId</code> <code class="ref-param__type">string | null</code></p>
-<p class="ref-param__desc">The ID of the server to send traffic to. The server must be in the load balancer's team. A load balancer can have each server as a target once.</p>
+<p class="ref-param__desc">The ID of the server to send traffic to.</p>
 </div>
 <div class="ref-param" id="attr-type">
 <p class="ref-param__head"><code class="ref-param__name">type</code> <code class="ref-param__type">&quot;server&quot; | &quot;label_selector&quot;</code></p>
-<p class="ref-param__desc">What the target points at. - <code>server</code>: One server. Send <code>server_id</code> and leave out <code>selector</code>. - <code>label_selector</code>: Every server whose metadata matches <code>selector</code>. Send <code>selector</code> and leave out <code>server_id</code>.</p>
+<p class="ref-param__desc">What the target points at.</p>
 </div>
 <div class="ref-param" id="attr-updatedat">
 <p class="ref-param__head"><code class="ref-param__name">updatedAt</code> <code class="ref-param__type">string</code></p>

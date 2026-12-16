@@ -98,11 +98,11 @@ export interface ApplicationsApplicationGroupRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 /** The SDK or framework the application reports errors from. */
-export type ApplicationsApplicationGroupResponseDataItemPlatform =
+export type ApplicationPlatform =
   | "aiohttp_errors"
   | "android_errors"
   | "angular_errors"
@@ -199,7 +199,7 @@ export type ApplicationsApplicationGroupResponseDataItemPlatform =
   | "wpf_errors"
   | "wsgi_errors";
 /** Your own S3-compatible bucket to archive data in, or `null` when the application uses Better Stack storage. Changing only `access_key_id` and `secret_access_key` rotates the bucket's key pair. */
-export interface ApplicationsApplicationGroupResponseDataItemCustomBucket {
+export interface ApplicationCustomBucket {
   /** The bucket's name, taken from `endpoint`. */
   name?: string | undefined;
   /** The S3-compatible endpoint URL of the bucket. Can't be changed after the bucket is set. */
@@ -211,20 +211,106 @@ export interface ApplicationsApplicationGroupResponseDataItemCustomBucket {
   /** Whether data stays in the bucket after the retention period. Can't be changed after the bucket is set. */
   keepDataAfterRetention?: boolean | undefined;
 }
-export interface ApplicationsApplicationGroupResponseDataItem {
+/** The features the JavaScript tag collects, each on or off. */
+export interface ApplicationJsTagConfigurationCollect {
+  /** Collect frontend errors. */
+  errors?: boolean | undefined;
+  /** Record web vitals. */
+  webVitals?: boolean | undefined;
+  /** Collect `console.log` calls. */
+  console?: boolean | undefined;
+  /** Record JavaScript heap memory, in Chrome only. */
+  memory?: boolean | undefined;
+  /** Record website analytics. */
+  analytics?: boolean | undefined;
+  /** Capture anonymous user events. */
+  anonymousEvents?: boolean | undefined;
+  /** Record session replays. */
+  replays?: boolean | undefined;
+  /** Capture identified user events. */
+  identifiedEvents?: boolean | undefined;
+  /** Collect the browser fingerprint. */
+  fingerprint?: boolean | undefined;
+}
+/** Sampling rates of the JavaScript tag, as percentages. */
+export interface ApplicationJsTagConfigurationSampling {
+  /** Percentage of errors sent, from 0 to 100. */
+  errors?: number | undefined;
+  /** Percentage of sessions recorded as session replays, from 0 to 100. */
+  replays?: number | undefined;
+  /** Percentage of sessions that send web events, from 0 to 100. */
+  webEvents?: number | undefined;
+}
+/** CSS selectors of elements excluded from session replays and autocapture. */
+export type ApplicationJsTagConfigurationExcludeSelectorsList = Array<string>;
+/** CSS selectors of elements whose text session replays mask. */
+export type ApplicationJsTagConfigurationMaskSelectorsList = Array<string>;
+/** Your other domains to share sessions with. */
+export type ApplicationJsTagConfigurationSharedSessionDomainsList = Array<string>;
+/** Settings of the JavaScript tag, as on the application's **Frontend** page. `null` for an application without a JavaScript tag. */
+export interface ApplicationJsTagConfiguration {
+  /** The features the JavaScript tag collects, each on or off. */
+  collect?: ApplicationJsTagConfigurationCollect | undefined;
+  /** Sampling rates of the JavaScript tag, as percentages. */
+  sampling?: ApplicationJsTagConfigurationSampling | undefined;
+  /** CSS selectors of elements excluded from session replays and autocapture. */
+  excludeSelectors?: ApplicationJsTagConfigurationExcludeSelectorsList | undefined;
+  /** CSS selectors of elements whose text session replays mask. */
+  maskSelectors?: ApplicationJsTagConfigurationMaskSelectorsList | undefined;
+  /** Your other domains to share sessions with. */
+  sharedSessionDomains?: ApplicationJsTagConfigurationSharedSessionDomainsList | undefined;
+  /** Continue sessions that arrive from your other domains. */
+  acceptIncomingSessions?: boolean | undefined;
+  /** Also share sessions through forms that submit to your other domains. */
+  decorateForms?: boolean | undefined;
+  /** JavaScript code the tag runs when it loads. */
+  customConfig?: string | null | undefined;
+  /** Session timeout in minutes, from 1 to 60. */
+  sessionTimeoutMinutes?: number | undefined;
+  /** Seconds between batches of events, at least 2. */
+  eventsBatchIntervalSeconds?: number | undefined;
+  /** Your own subdomain to serve the tag from. The subdomain's CNAME record must point to `proxy.betterstack.net`. */
+  ownDomain?: string | null | undefined;
+}
+/** Whether the CNAME record of your own subdomain points to `proxy.betterstack.net`. `null` when `js_tag_configuration` has no `own_domain`. */
+export type ApplicationJsTagOwnDomainStatus = "checking" | "missing" | "invalid" | "valid";
+/** The kinds of data the application holds, such as `exceptions`, `logs`, `metrics`, `replays`, `spans` or `web_events`, sorted by name. */
+export type ApplicationSourceTypesList = Array<string>;
+/** The collections that hold the last 30 minutes of data, one for each kind of data the application holds, such as `exceptions` or `metrics`. */
+export type ApplicationQueryCollectionsRecentMap = { [key: string]: string | undefined };
+/** The ClickHouse database, table and collections to use when you query the application's data. */
+export interface ApplicationQueryCollections {
+  /** The ClickHouse database that holds the application's data. */
+  database?: string | undefined;
+  /** The table that holds the application's data, as `database.table`. */
+  table?: string | undefined;
+  /** The collections that hold the last 30 minutes of data, one for each kind of data the application holds, such as `exceptions` or `metrics`. */
+  recent?: ApplicationQueryCollectionsRecentMap | undefined;
+  /** The collection that holds older data of every kind. */
+  s3?: string | undefined;
+  /** The condition that selects only this application's data in the collections of its connected source. `null` unless the application is connected to a source. */
+  appFilter?: string | null | undefined;
+  /** The condition that selects only this application's data in the metrics collection of its connected source. `null` unless the application is connected to a source. */
+  metricsAppFilter?: string | null | undefined;
+}
+export interface Application {
   /** The application's id. */
   id: string;
   /** Application name. */
   name?: string | undefined;
   /** The SDK or framework the application reports errors from. */
-  platform?: ApplicationsApplicationGroupResponseDataItemPlatform | undefined;
+  platform?: ApplicationPlatform | undefined;
   /** The ID of the application group to put this application in, from [List application groups](/docs/errors/api/applications-groups/list/). */
-  applicationGroupId?: number | null | undefined;
+  applicationGroupId?: string | null | undefined;
   /** Whether ingestion is paused for this application. */
   ingestingPaused?: boolean | undefined;
   /** Days to keep errors. Accepts one of the retention periods your plan offers, or the value already set. */
   errorsRetention?: number | undefined;
-  /** The data region, `europe`, `us`, `singapore` or a dedicated cluster's name from [List data regions](/docs/errors/api/data-regions/). An application created with `correlate_with_source_id` uses that source's region, and a different region here is refused. */
+  /** Days to keep web events. Accepts one of the retention periods your plan offers, or the value already set. A connected application's web events retention is set on its connected source. */
+  webEventsRetention?: number | undefined;
+  /** Days to keep session replays. Accepts one of the retention periods your plan offers, or the value already set. A change applies to every application connected to the same source. Only an application that records session replays accepts it. */
+  replaysRetention?: number | null | undefined;
+  /** The data region or dedicated cluster to store the application's data in. Get it via [List data regions](/docs/errors/api/data-regions/). An application created with `correlate_with_source_id` uses that source's region, and a different region here is refused. */
   dataRegion?: string | undefined;
   /** The ID of the telemetry source whose logs and traces are linked to these errors. Get it via [List sources](/docs/logs/api/list-all-existing-sources/). */
   correlateWithSourceId?: string | null | undefined;
@@ -237,9 +323,35 @@ export interface ApplicationsApplicationGroupResponseDataItem {
   /** The path from your repository's root to the deployed source code, such as `apps/backend/`. A stack frame's path under `code_mapping_stack_root` is looked up under this path in the linked repository. */
   codeMappingSourceRoot?: string | null | undefined;
   /** Your own S3-compatible bucket to archive data in, or `null` when the application uses Better Stack storage. Changing only `access_key_id` and `secret_access_key` rotates the bucket's key pair. */
-  customBucket?: ApplicationsApplicationGroupResponseDataItemCustomBucket | null | undefined;
-  /** Ingestion token, the DSN to configure your SDK with. */
+  customBucket?: ApplicationCustomBucket | null | undefined;
+  /** The VRL program that groups incoming exceptions into errors. A new application starts with its platform's default grouping. Read more about [exception grouping](/docs/errors/using-the-product/exception-grouping/). */
+  vrlTransformationExceptions?: string | undefined;
+  /** The VRL program applied to session replays during ingestion. */
+  vrlTransformationReplays?: string | undefined;
+  /** The VRL program applied to web events, such as page views and web vitals, during ingestion. A new application starts with the default web events program. */
+  vrlTransformationWebEvents?: string | undefined;
+  /** The VRL program applied to logs collected alongside errors, during ingestion. Read more about [VRL transformations](/docs/logs/using-logtail/transforming-ingested-data/logs-vrl/). */
+  vrlTransformationLogs?: string | undefined;
+  /** The VRL program applied to spans collected alongside errors, during ingestion. */
+  vrlTransformationSpans?: string | undefined;
+  /** The baseline multiplier of spike protection, from 0 to 100. Lower values start sampling sooner, and higher values allow bigger bursts before sampling starts. `null` while spike protection is off. */
+  spikeProtectionBaselineMultiplier?: number | null | undefined;
+  /** The AI prompt used to fix this application's errors, or the default prompt when the application has none of its own. */
+  aiPromptTemplate?: string | null | undefined;
+  /** Settings of the JavaScript tag, as on the application's **Frontend** page. `null` for an application without a JavaScript tag. */
+  jsTagConfiguration?: ApplicationJsTagConfiguration | null | undefined;
+  /** Whether the CNAME record of your own subdomain points to `proxy.betterstack.net`. `null` when `js_tag_configuration` has no `own_domain`. */
+  jsTagOwnDomainStatus?: ApplicationJsTagOwnDomainStatus | null | undefined;
+  /** The kinds of data the application holds, such as `exceptions`, `logs`, `metrics`, `replays`, `spans` or `web_events`, sorted by name. */
+  sourceTypes?: ApplicationSourceTypesList | undefined;
+  /** The ID of the telemetry source this application is connected to. `query_collections` names that source's collections. `null` when the application isn't connected to a source. */
+  parentSourceId?: string | null | undefined;
+  /** The ClickHouse database, table and collections to use when you query the application's data. */
+  queryCollections?: ApplicationQueryCollections | undefined;
+  /** The ingestion token. `dsn` already includes it. */
   token?: string | Redacted.Redacted<string> | undefined;
+  /** The DSN to configure your SDK with, including `token` and the host to send data to. */
+  dsn?: string | Redacted.Redacted<string> | undefined;
   /** The token of the browser tag, separate from `token`. Pass it as the `?t=` value when you load the `/b.js` browser tag. `null` for a platform without a browser tag. */
   jsTagToken?: string | Redacted.Redacted<string> | null | undefined;
   /** The application's table name, which identifies its data in SQL queries. */
@@ -251,12 +363,11 @@ export interface ApplicationsApplicationGroupResponseDataItem {
   /** When the application was last updated. */
   updatedAt?: string | undefined;
   /** The team that owns the application, such as `t123`. */
-  teamId?: number | undefined;
+  teamId?: string | undefined;
   /** Name of the team that owns the application. */
   teamName?: string | undefined;
 }
-export type ApplicationsApplicationGroupResponseDataList =
-  Array<ApplicationsApplicationGroupResponseDataItem>;
+export type ApplicationListDataList = Array<Application>;
 /** Pick a page with the `page` and `per_page` query parameters. The response has a `pagination` object with links to the other pages. */
 export interface PaginationPageNumber {
   first?: string | undefined;
@@ -266,8 +377,8 @@ export interface PaginationPageNumber {
   /** How many results the whole list holds, across every page. */
   totalCount?: number | undefined;
 }
-export interface ApplicationsApplicationGroupResponse {
-  data: ApplicationsApplicationGroupResponseDataList;
+export interface ApplicationList {
+  data: ApplicationListDataList;
   pagination?: PaginationPageNumber | undefined;
 }
 /** The SDK or framework the application reports errors from. Can't be changed after the application is created. */
@@ -379,35 +490,11 @@ export interface CreateApplicationRequestCustomBucket {
   keepDataAfterRetention?: boolean | undefined;
 }
 /** The features the JavaScript tag collects, each on or off. */
-export interface CreateApplicationRequestJsTagConfigurationCollect {
-  /** Collect frontend errors. */
-  errors?: boolean | undefined;
-  /** Record web vitals. */
-  webVitals?: boolean | undefined;
-  /** Collect `console.log` calls. */
-  console?: boolean | undefined;
-  /** Record JavaScript heap memory, in Chrome only. */
-  memory?: boolean | undefined;
-  /** Record website analytics. */
-  analytics?: boolean | undefined;
-  /** Capture anonymous user events. */
-  anonymousEvents?: boolean | undefined;
-  /** Record session replays. */
-  replays?: boolean | undefined;
-  /** Capture identified user events. */
-  identifiedEvents?: boolean | undefined;
-  /** Collect the browser fingerprint. */
-  fingerprint?: boolean | undefined;
-}
+export type CreateApplicationRequestJsTagConfigurationCollect =
+  ApplicationJsTagConfigurationCollect;
 /** Sampling rates of the JavaScript tag, as percentages. */
-export interface CreateApplicationRequestJsTagConfigurationSampling {
-  /** Percentage of errors sent, from 0 to 100. */
-  errors?: number | undefined;
-  /** Percentage of sessions recorded as session replays, from 0 to 100. */
-  replays?: number | undefined;
-  /** Percentage of sessions that send web events, from 0 to 100. */
-  webEvents?: number | undefined;
-}
+export type CreateApplicationRequestJsTagConfigurationSampling =
+  ApplicationJsTagConfigurationSampling;
 /** CSS selectors of elements excluded from session replays and autocapture. */
 export type CreateApplicationRequestJsTagConfigurationExcludeSelectorsList = Array<string>;
 /** CSS selectors of elements whose text session replays mask. */
@@ -417,9 +504,9 @@ export type CreateApplicationRequestJsTagConfigurationSharedSessionDomainsList =
 /** Settings of the JavaScript tag, as on the application's **Frontend** page. `null` for an application without a JavaScript tag. An update changes only the keys you send, inside `collect` and `sampling` too. Only `custom_config` and `own_domain` accept `null`. */
 export interface CreateApplicationRequestJsTagConfiguration {
   /** The features the JavaScript tag collects, each on or off. */
-  collect?: CreateApplicationRequestJsTagConfigurationCollect | undefined;
+  collect?: ApplicationJsTagConfigurationCollect | undefined;
   /** Sampling rates of the JavaScript tag, as percentages. */
-  sampling?: CreateApplicationRequestJsTagConfigurationSampling | undefined;
+  sampling?: ApplicationJsTagConfigurationSampling | undefined;
   /** CSS selectors of elements excluded from session replays and autocapture. */
   excludeSelectors?: CreateApplicationRequestJsTagConfigurationExcludeSelectorsList | undefined;
   /** CSS selectors of elements whose text session replays mask. */
@@ -452,15 +539,15 @@ export interface CreateApplicationRequest {
   applicationGroupId?: string | null | undefined;
   /** Whether ingestion is paused for this application. */
   ingestingPaused?: boolean | undefined;
-  /** Days to keep errors. Accepts one of the retention periods your plan offers, or the value already set. Defaults to your plan's default retention, or to a longer one your other applications already use. */
+  /** Days to keep errors. Accepts one of the retention periods your plan offers, or the value already set. Defaults to your plan's default retention, or to the longest retention your other applications use when that's longer. */
   errorsRetention?: number | undefined;
   /** Days to keep web events. Accepts one of the retention periods your plan offers, or the value already set. A connected application's web events retention is set on its connected source. */
   webEventsRetention?: number | undefined;
   /** Days to keep session replays. Accepts one of the retention periods your plan offers, or the value already set. A change applies to every application connected to the same source. Only an application that records session replays accepts it. `null` can't be sent. */
   replaysRetention?: number | null | undefined;
-  /** The data region, `europe`, `us`, `singapore` or a dedicated cluster's name from [List data regions](/docs/errors/api/data-regions/). An application created with `correlate_with_source_id` uses that source's region, and a different region here is refused. Omit it to use the organization's default. Set on create only. Sending it on update is refused. */
+  /** The data region or dedicated cluster to store the application's data in. Get it via [List data regions](/docs/errors/api/data-regions/). An application created with `correlate_with_source_id` uses that source's region, and a different region here is refused. Omit it to use the organization's default. Set on create only. Sending it on update is refused. */
   dataRegion?: string | undefined;
-  /** The ID of the telemetry source whose logs and traces are linked to these errors. Get it via [List sources](/docs/logs/api/list-all-existing-sources/). Set when the application is created and can't be changed. Sending it on update returns 422, even with the same value. */
+  /** The ID of the telemetry source whose logs and traces are linked to these errors. Get it via [List sources](/docs/logs/api/list-all-existing-sources/). Set when the application is created. Sending it on update returns 422, even with the same value. To link an existing application, send its ID in the source's `connected_source_ids` with [Update a source](/docs/logs/api/update-source/). */
   correlateWithSourceId?: string | null | undefined;
   /** The linked GitHub repository for source-code mapping, as `owner/name`, such as `acme/web`. Connect it to your team with the [GitHub integration](/docs/errors/integrations/github/) first. Send an empty string to disconnect it. Can't be set together with `gitlab_repository_name`. */
   githubRepositoryName?: string | null | undefined;
@@ -472,7 +559,7 @@ export interface CreateApplicationRequest {
   codeMappingSourceRoot?: string | null | undefined;
   /** Your own S3-compatible bucket to archive data in, or `null` when the application uses Better Stack storage. Changing only `access_key_id` and `secret_access_key` rotates the bucket's key pair. */
   customBucket?: CreateApplicationRequestCustomBucket | null | undefined;
-  /** The VRL program that groups incoming exceptions into errors. A new application starts with its platform's default grouping, which groups exceptions by error name and call stack on most platforms. Read more about [exception grouping](/docs/errors/using-the-product/exception-grouping/). Send an empty string to remove it. Send `null` to go back to the default grouping. */
+  /** The VRL program that groups incoming exceptions into errors. A new application starts with its platform's default grouping. Read more about [exception grouping](/docs/errors/using-the-product/exception-grouping/). Send an empty string to remove it. Send `null` to go back to the default grouping. */
   vrlTransformationExceptions?: string | undefined;
   /** The VRL program applied to session replays during ingestion. Send an empty string to remove it. */
   vrlTransformationReplays?: string | undefined;
@@ -488,235 +575,6 @@ export interface CreateApplicationRequest {
   aiPromptTemplate?: string | null | undefined;
   /** Settings of the JavaScript tag, as on the application's **Frontend** page. `null` for an application without a JavaScript tag. An update changes only the keys you send, inside `collect` and `sampling` too. Only `custom_config` and `own_domain` accept `null`. */
   jsTagConfiguration?: CreateApplicationRequestJsTagConfiguration | null | undefined;
-}
-/** The SDK or framework the application reports errors from. */
-export type ApplicationPlatform =
-  | "aiohttp_errors"
-  | "android_errors"
-  | "angular_errors"
-  | "asgi_errors"
-  | "asp_dot_net_core_errors"
-  | "asp_dot_net_errors"
-  | "astro_errors"
-  | "aws_lambda_dot_net_errors"
-  | "aws_lambda_node_errors"
-  | "aws_lambda_python_errors"
-  | "azure_functions_node_errors"
-  | "bottle_errors"
-  | "bun_errors"
-  | "celery_errors"
-  | "chalice_errors"
-  | "cli_errors"
-  | "cloudflare_pages_errors"
-  | "connect_errors"
-  | "dart_errors"
-  | "deno_errors"
-  | "django_errors"
-  | "dot_net_errors"
-  | "dot_net_http_errors"
-  | "dot_net_maui_errors"
-  | "echo_errors"
-  | "electron_errors"
-  | "elixir_errors"
-  | "ember_errors"
-  | "express_errors"
-  | "falcon_errors"
-  | "fastapi_errors"
-  | "fasthttp_errors"
-  | "fastify_errors"
-  | "fiber_errors"
-  | "flask_errors"
-  | "flutter_errors"
-  | "gatsby_errors"
-  | "gin_errors"
-  | "go_errors"
-  | "godot_errors"
-  | "google_cloud_function_dot_net_errors"
-  | "google_cloud_function_node_errors"
-  | "google_cloud_function_python_errors"
-  | "hapi_errors"
-  | "ios_errors"
-  | "iris_errors"
-  | "java_errors"
-  | "javascript_errors"
-  | "koa_errors"
-  | "kotlin_errors"
-  | "laravel_errors"
-  | "log4j_errors"
-  | "logback_errors"
-  | "macos_errors"
-  | "minidump_errors"
-  | "native_errors"
-  | "negroni_errors"
-  | "nest_js_errors"
-  | "next_js_errors"
-  | "node_errors"
-  | "nuxt_errors"
-  | "php_errors"
-  | "powershell_errors"
-  | "pyramid_errors"
-  | "python_errors"
-  | "qt_errors"
-  | "quart_errors"
-  | "rack_middleware_errors"
-  | "rails_errors"
-  | "react_errors"
-  | "react_native_errors"
-  | "react_router_framework_errors"
-  | "remix_errors"
-  | "rq_errors"
-  | "ruby_errors"
-  | "rust_errors"
-  | "sanic_errors"
-  | "serverless_python_errors"
-  | "solid_errors"
-  | "solidstart_errors"
-  | "spring_boot_errors"
-  | "spring_errors"
-  | "starlette_errors"
-  | "svelte_errors"
-  | "sveltekit_errors"
-  | "symfony_errors"
-  | "tanstack_start_react_errors"
-  | "tornado_errors"
-  | "tryton_errors"
-  | "unity_errors"
-  | "unreal_engine_errors"
-  | "vue_errors"
-  | "windows_forms_errors"
-  | "wpf_errors"
-  | "wsgi_errors";
-/** Your own S3-compatible bucket to archive data in, or `null` when the application uses Better Stack storage. Changing only `access_key_id` and `secret_access_key` rotates the bucket's key pair. */
-export type ApplicationCustomBucket = ApplicationsApplicationGroupResponseDataItemCustomBucket;
-/** The features the JavaScript tag collects, each on or off. */
-export type ApplicationJsTagConfigurationCollect =
-  CreateApplicationRequestJsTagConfigurationCollect;
-/** Sampling rates of the JavaScript tag, as percentages. */
-export type ApplicationJsTagConfigurationSampling =
-  CreateApplicationRequestJsTagConfigurationSampling;
-/** CSS selectors of elements excluded from session replays and autocapture. */
-export type ApplicationJsTagConfigurationExcludeSelectorsList = Array<string>;
-/** CSS selectors of elements whose text session replays mask. */
-export type ApplicationJsTagConfigurationMaskSelectorsList = Array<string>;
-/** Your other domains to share sessions with. */
-export type ApplicationJsTagConfigurationSharedSessionDomainsList = Array<string>;
-/** Settings of the JavaScript tag, as on the application's **Frontend** page. `null` for an application without a JavaScript tag. */
-export interface ApplicationJsTagConfiguration {
-  /** The features the JavaScript tag collects, each on or off. */
-  collect?: CreateApplicationRequestJsTagConfigurationCollect | undefined;
-  /** Sampling rates of the JavaScript tag, as percentages. */
-  sampling?: CreateApplicationRequestJsTagConfigurationSampling | undefined;
-  /** CSS selectors of elements excluded from session replays and autocapture. */
-  excludeSelectors?: ApplicationJsTagConfigurationExcludeSelectorsList | undefined;
-  /** CSS selectors of elements whose text session replays mask. */
-  maskSelectors?: ApplicationJsTagConfigurationMaskSelectorsList | undefined;
-  /** Your other domains to share sessions with. */
-  sharedSessionDomains?: ApplicationJsTagConfigurationSharedSessionDomainsList | undefined;
-  /** Continue sessions that arrive from your other domains. */
-  acceptIncomingSessions?: boolean | undefined;
-  /** Also share sessions through forms that submit to your other domains. */
-  decorateForms?: boolean | undefined;
-  /** JavaScript code the tag runs when it loads. */
-  customConfig?: string | null | undefined;
-  /** Session timeout in minutes, from 1 to 60. */
-  sessionTimeoutMinutes?: number | undefined;
-  /** Seconds between batches of events, at least 2. */
-  eventsBatchIntervalSeconds?: number | undefined;
-  /** Your own subdomain to serve the tag from. The subdomain's CNAME record must point to `proxy.betterstack.net`. */
-  ownDomain?: string | null | undefined;
-}
-/** Whether the CNAME record of your own subdomain points to `proxy.betterstack.net`. `null` when `js_tag_configuration` has no `own_domain`. */
-export type ApplicationJsTagOwnDomainStatus = "checking" | "missing" | "invalid" | "valid";
-/** The kinds of data the application holds, such as `exceptions`, `logs`, `metrics`, `replays`, `spans` or `web_events`, sorted by name. */
-export type ApplicationSourceTypesList = Array<string>;
-/** The collections that hold the last 30 minutes of data, one for each kind of data the application holds, such as `exceptions` or `metrics`. */
-export type ApplicationQueryCollectionsRecentMap = { [key: string]: string | undefined };
-/** The ClickHouse database, table and collections to use when you query the application's data. */
-export interface ApplicationQueryCollections {
-  /** The ClickHouse database that holds the application's data. */
-  database?: string | undefined;
-  /** The table that holds the application's data, as `database.table`. */
-  table?: string | undefined;
-  /** The collections that hold the last 30 minutes of data, one for each kind of data the application holds, such as `exceptions` or `metrics`. */
-  recent?: ApplicationQueryCollectionsRecentMap | undefined;
-  /** The collection that holds older data of every kind. */
-  s3?: string | undefined;
-  /** The condition that selects only this application's data in the collections of its connected source. `null` unless the application is connected to a source. */
-  appFilter?: string | null | undefined;
-  /** The condition that selects only this application's data in the metrics collection of its connected source. `null` unless the application is connected to a source. */
-  metricsAppFilter?: string | null | undefined;
-}
-export interface Application {
-  /** The application's id. */
-  id: string;
-  /** Application name. */
-  name?: string | undefined;
-  /** The SDK or framework the application reports errors from. */
-  platform?: ApplicationPlatform | undefined;
-  /** The ID of the application group to put this application in, from [List application groups](/docs/errors/api/applications-groups/list/). */
-  applicationGroupId?: string | null | undefined;
-  /** Whether ingestion is paused for this application. */
-  ingestingPaused?: boolean | undefined;
-  /** Days to keep errors. Accepts one of the retention periods your plan offers, or the value already set. */
-  errorsRetention?: number | undefined;
-  /** Days to keep web events. Accepts one of the retention periods your plan offers, or the value already set. A connected application's web events retention is set on its connected source. */
-  webEventsRetention?: number | undefined;
-  /** Days to keep session replays. Accepts one of the retention periods your plan offers, or the value already set. A change applies to every application connected to the same source. Only an application that records session replays accepts it. */
-  replaysRetention?: number | null | undefined;
-  /** The data region, `europe`, `us`, `singapore` or a dedicated cluster's name from [List data regions](/docs/errors/api/data-regions/). An application created with `correlate_with_source_id` uses that source's region, and a different region here is refused. */
-  dataRegion?: string | undefined;
-  /** The ID of the telemetry source whose logs and traces are linked to these errors. Get it via [List sources](/docs/logs/api/list-all-existing-sources/). */
-  correlateWithSourceId?: string | null | undefined;
-  /** The linked GitHub repository for source-code mapping, as `owner/name`, such as `acme/web`. Connect it to your team with the [GitHub integration](/docs/errors/integrations/github/) first. */
-  githubRepositoryName?: string | null | undefined;
-  /** The linked GitLab repository for source-code mapping, as `group/name`, such as `acme/web`, from your connected repositories. */
-  gitlabRepositoryName?: string | null | undefined;
-  /** The absolute path to the root of the stack trace on your server, such as `/usr/src/app/`. Stack frames under it are mapped to files in the linked repository. */
-  codeMappingStackRoot?: string | null | undefined;
-  /** The path from your repository's root to the deployed source code, such as `apps/backend/`. A stack frame's path under `code_mapping_stack_root` is looked up under this path in the linked repository. */
-  codeMappingSourceRoot?: string | null | undefined;
-  /** Your own S3-compatible bucket to archive data in, or `null` when the application uses Better Stack storage. Changing only `access_key_id` and `secret_access_key` rotates the bucket's key pair. */
-  customBucket?: ApplicationsApplicationGroupResponseDataItemCustomBucket | null | undefined;
-  /** The VRL program that groups incoming exceptions into errors. A new application starts with its platform's default grouping, which groups exceptions by error name and call stack on most platforms. Read more about [exception grouping](/docs/errors/using-the-product/exception-grouping/). */
-  vrlTransformationExceptions?: string | undefined;
-  /** The VRL program applied to session replays during ingestion. */
-  vrlTransformationReplays?: string | undefined;
-  /** The VRL program applied to web events, such as page views and web vitals, during ingestion. A new application starts with the default web events program. */
-  vrlTransformationWebEvents?: string | undefined;
-  /** The VRL program applied to logs collected alongside errors, during ingestion. Read more about [VRL transformations](/docs/logs/using-logtail/transforming-ingested-data/logs-vrl/). */
-  vrlTransformationLogs?: string | undefined;
-  /** The VRL program applied to spans collected alongside errors, during ingestion. */
-  vrlTransformationSpans?: string | undefined;
-  /** The baseline multiplier of spike protection, from 0 to 100. Lower values start sampling sooner, and higher values allow bigger bursts before sampling starts. `null` while spike protection is off. */
-  spikeProtectionBaselineMultiplier?: number | null | undefined;
-  /** The AI prompt used to fix this application's errors, or the default prompt when the application has none of its own. */
-  aiPromptTemplate?: string | null | undefined;
-  /** Settings of the JavaScript tag, as on the application's **Frontend** page. `null` for an application without a JavaScript tag. */
-  jsTagConfiguration?: ApplicationJsTagConfiguration | null | undefined;
-  /** Whether the CNAME record of your own subdomain points to `proxy.betterstack.net`. `null` when `js_tag_configuration` has no `own_domain`. */
-  jsTagOwnDomainStatus?: ApplicationJsTagOwnDomainStatus | null | undefined;
-  /** The kinds of data the application holds, such as `exceptions`, `logs`, `metrics`, `replays`, `spans` or `web_events`, sorted by name. */
-  sourceTypes?: ApplicationSourceTypesList | undefined;
-  /** The ID of the telemetry source this application is connected to. `query_collections` names that source's collections. `null` when the application isn't connected to a source. */
-  parentSourceId?: string | null | undefined;
-  /** The ClickHouse database, table and collections to use when you query the application's data. */
-  queryCollections?: ApplicationQueryCollections | undefined;
-  /** Ingestion token, the DSN to configure your SDK with. */
-  token?: string | Redacted.Redacted<string> | undefined;
-  /** The token of the browser tag, separate from `token`. Pass it as the `?t=` value when you load the `/b.js` browser tag. `null` for a platform without a browser tag. */
-  jsTagToken?: string | Redacted.Redacted<string> | null | undefined;
-  /** The application's table name, which identifies its data in SQL queries. */
-  tableName?: string | undefined;
-  /** Host to send data to. */
-  ingestingHost?: string | undefined;
-  /** When the application was created. */
-  createdAt?: string | undefined;
-  /** When the application was last updated. */
-  updatedAt?: string | undefined;
-  /** The team that owns the application, such as `t123`. */
-  teamId?: string | undefined;
-  /** Name of the team that owns the application. */
-  teamName?: string | undefined;
 }
 export interface CreateApplicationGroupRequest {
   /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
@@ -747,7 +605,7 @@ export interface CreateErrorCommentRequest {
   applicationId: string;
   /** The error's `id`, from [List errors](/docs/errors/api/errors/list/). Can contain dots. */
   errorId: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** Comment text, in Markdown. A mention is a `**M_START**{...}**M_END**` block whose `id` is the team member's user ID, such as `**M_START**{"id":"u123"}**M_END**`. To mention someone, send that block with their `u123` ID or e-mail as `id`. Get the user ID via [List team members](/docs/uptime/api/team-members/list/). */
   content: string;
@@ -786,15 +644,19 @@ export interface ErrorComment {
   /** When the comment was last updated. */
   updatedAt?: string | undefined;
 }
+/** The tracker of `integration_id`. Needed only when a Linear and a Jira integration have the same ID. */
+export type CreateErrorIssueRequestIntegrationType = "linear" | "jira";
 export interface CreateErrorIssueRequest {
   /** The ID of the application, from [List applications](/docs/errors/api/applications/list/). */
   applicationId: string;
   /** The error's `id`, from [List errors](/docs/errors/api/errors/list/). Can contain dots. */
   errorId: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
-  /** The ID of the Linear or Jira integration to create the issue with. Needed only when your team has several. Leave it out then, and the request is refused with 422 and `integration_ids` lists them. */
+  /** The ID of the Linear or Jira integration to create the issue with. Get it from [List Linear integrations](/docs/errors/api/integrations/linear/list/) or [List Jira integrations](/docs/errors/api/integrations/jira/list/). Needed only when your team has several. Leave it out then, and the request is refused with 422 and `integration_ids` lists them. */
   integrationId?: string | undefined;
+  /** The tracker of `integration_id`. Needed only when a Linear and a Jira integration have the same ID. */
+  integrationType?: CreateErrorIssueRequestIntegrationType | (string & {}) | undefined;
   /** The issue's title. Defaults to the application's name in brackets, then the error's type and message. */
   title?: string | undefined;
   /** Text added at the top of the issue's description. */
@@ -805,7 +667,7 @@ export type ErrorIssueOperation = "created_automatically" | "created_manually" |
 export interface ErrorIssue {
   /** The error_issue's id. */
   id: string;
-  /** The ID of the Linear or Jira integration the issue is linked through. */
+  /** The ID of the Linear or Jira integration the issue is linked through, as [List Linear integrations](/docs/errors/api/integrations/linear/list/) or [List Jira integrations](/docs/errors/api/integrations/jira/list/) returns it. */
   integrationId?: string | undefined;
   /** The tracker, such as `linear` or `jira`. */
   integrationType?: string | undefined;
@@ -857,7 +719,7 @@ export interface CreateErrorsSlackIntegrationRequest {
   teamId?: string | undefined;
 }
 /** IDs of the applications to register this release on. For a connected application, the release is registered on the application it's connected to. Leave it out to register the release on every application already reporting this version. When no application reports this version, nothing is registered and the response is still 201. */
-export type CreateReleaseRequestApplicationsList = Array<number>;
+export type CreateReleaseRequestApplicationsList = Array<string>;
 /** Environments this release was deployed to. A single string is accepted too. Added to any environments the release already has. */
 export type CreateReleaseRequestEnvironmentList = Array<string>;
 export interface CreateReleaseRequest {
@@ -867,21 +729,22 @@ export interface CreateReleaseRequest {
   applications?: CreateReleaseRequestApplicationsList | undefined;
   /** Environments this release was deployed to. A single string is accepted too. Added to any environments the release already has. */
   environment?: CreateReleaseRequestEnvironmentList | undefined;
-  /** The team the release is for, as `t123` or as the team ID the Sentry CLI sends as `SENTRY_ORG`. When you send only a version, the release is registered only on this team's applications. An unknown team is refused. */
+  /** The ID of the team the release is for, such as `t123`. Get it via [List teams](/docs/uptime/api/teams/list/). When you send only a version, the release is registered only on this team's applications. */
   teamId?: string | undefined;
   /** The ID of the one Errors application to register the release on, as the Terraform provider sends it (its required `application_id`). Use it or `applications`. */
-  applicationId?: number | undefined;
+  applicationId?: string | undefined;
 }
 export interface CreateReleaseResponseReleasesItem {
   /** ID of the registered release. */
-  id?: number | undefined;
+  id?: string | undefined;
   /** The application the release was registered on. */
-  applicationId?: number | undefined;
+  applicationId?: string | undefined;
 }
 export type CreateReleaseResponseReleasesList = Array<CreateReleaseResponseReleasesItem>;
 /** IDs of the applications the version was registered on. */
-export type CreateReleaseResponseApplicationsList = Array<number>;
+export type CreateReleaseResponseApplicationsList = Array<string>;
 export type CreateReleaseResponseEnvironmentCase1List = Array<string>;
+/** The environment as it was sent, a string or a list. `null` when none was sent. */
 export type CreateReleaseResponseEnvironment = string | CreateReleaseResponseEnvironmentCase1List;
 export interface CreateReleaseResponse {
   releases: CreateReleaseResponseReleasesList;
@@ -896,13 +759,13 @@ export interface DeleteApplicationRequest {
   id: string;
   /** Set to `true` to delete an application that has received data, together with all of that data. Without it, deleting such an application is refused. */
   force?: boolean | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface DeleteApplicationResponse {}
 export interface DeleteApplicationGroupRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface DeleteApplicationGroupResponse {}
@@ -913,7 +776,7 @@ export interface DeleteErrorIssueRequest {
   errorId: string;
   /** The linked issue, as its `id` or `label`, such as `ENG-123`, from `linked_issues` in [Get an error](/docs/errors/api/errors/get/). */
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface DeleteErrorIssueResponse {}
@@ -922,22 +785,24 @@ export interface DeleteIgnoredErrorRequest {
   applicationId: string;
   /** The ignored error's `pattern` to remove, from the list of ignored errors. Can contain dots. */
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface DeleteIgnoredErrorResponse {}
 export interface DeleteReleaseRequest {
   id: string;
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
+  teamId?: string | undefined;
 }
 export interface DeleteReleaseResponse {}
 export interface GetApplicationRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface GetApplicationGroupRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface GetApplicationMetricRequest {
@@ -945,7 +810,7 @@ export interface GetApplicationMetricRequest {
   applicationId: string;
   /** The metric name. Can contain dots. */
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 /** Where the metric comes from. */
@@ -989,7 +854,7 @@ export interface GetErrorRequest {
   applicationId: string;
   /** The ID of the error, a hex string like `6f1c2b9a8e4d7f3012ab45cd`. */
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 /** The environments the error occurred in, like `production`. List returns only those in the queried time range. */
@@ -999,7 +864,7 @@ export type ErrorState = "unhandled" | "unresolved" | "reoccurred" | "ignored" |
 export interface ErrorLinkedIssuesItem {
   /** The link's ID. */
   id?: string | undefined;
-  /** The ID of the tracker integration the issue lives in. */
+  /** The ID of the tracker integration the issue lives in, as the Linear and Jira integrations lists show it. */
   integrationId?: string | undefined;
   /** The tracker, one of `linear`, `jira` or `gitlab`. */
   integrationType?: string | undefined;
@@ -1012,14 +877,14 @@ export interface ErrorLinkedIssuesItem {
   /** How the issue was linked, one of `created_automatically`, `created_manually` or `linked_manually`. */
   operation?: string | undefined;
 }
-/** The issues linked to the error in a connected tracker, such as Linear or Jira. Returned by get and update only. */
+/** The issues linked to the error in a connected tracker, such as Linear or Jira. */
 export type ErrorLinkedIssuesList = Array<ErrorLinkedIssuesItem>;
 export interface Error {
   /** The error's id. */
   id: string;
   /** The application this error belongs to. */
   applicationId?: string | undefined;
-  /** The exception's class or type name. The `type` next to the record's `id` is always `error`. */
+  /** The exception's class or type name. */
   type?: string | undefined;
   /** Exception message. */
   message?: string | undefined;
@@ -1043,14 +908,14 @@ export interface Error {
   resolvedInReleaseId?: string | null | undefined;
   /** The occurrence count at which the ignore ends. `null` when there is no countdown, because the error is ignored forever or isn't ignored. */
   ignoredUntilCount?: number | null | undefined;
-  /** The issues linked to the error in a connected tracker, such as Linear or Jira. Returned by get and update only. */
+  /** The issues linked to the error in a connected tracker, such as Linear or Jira. */
   linkedIssues?: ErrorLinkedIssuesList | undefined;
   /** Link to this error's page in the Better Stack web app. */
   url?: string | undefined;
 }
 export interface GetErrorsGithubIntegrationRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 /** Whether the GitHub account is an organization or a user. */
@@ -1059,7 +924,7 @@ export type ErrorsGitHubIntegrationAccountType = "Organization" | "User";
 export type ErrorsGitHubIntegrationStatus = "active" | "suspended";
 export interface ErrorsGitHubIntegrationRepositoriesItem {
   /** ID of the repository. */
-  id?: number | undefined;
+  id?: string | undefined;
   /** The repository's owner and name, such as `acme/api`. */
   fullName?: string | undefined;
   /** The repository's default branch. */
@@ -1090,24 +955,24 @@ export interface ErrorsGitHubIntegration {
 }
 export interface GetErrorsIntegrationAuthorizationRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface GetErrorsJiraIntegrationRequest {
   /** Get the ID via [List Jira integrations](/docs/errors/api/integrations/jira/list/). */
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 /** Environments whose errors the integration files work items for. Empty means every environment. */
 export type ErrorsJiraIntegrationApplicationsItemEnvironmentsList = Array<string>;
 export interface ErrorsJiraIntegrationApplicationsItem {
   /** ID of an Error tracking application. */
-  applicationId?: number | undefined;
+  applicationId?: string | undefined;
   /** Environments whose errors the integration files work items for. Empty means every environment. */
   environments?: ErrorsJiraIntegrationApplicationsItemEnvironmentsList | undefined;
 }
-/** Applications this integration files work items for, each with its environments. Empty means any application. An update replaces the whole list. */
+/** Applications this integration files work items for, each with its environments. Empty means any application. An update replaces the whole list. Order doesn't matter. */
 export type ErrorsJiraIntegrationApplicationsList = Array<ErrorsJiraIntegrationApplicationsItem>;
 /** Which events file a Jira work item, as under **Automatic work item creation** in the web app. An update changes only the toggles sent. */
 export interface ErrorsJiraIntegrationNotifications {
@@ -1141,7 +1006,7 @@ export type ErrorsJiraIntegrationJiraFieldsMap = { [key: string]: unknown | unde
 export interface ErrorsJiraIntegration {
   /** The errors_jira_integration's id. */
   id: string;
-  /** Applications this integration files work items for, each with its environments. Empty means any application. An update replaces the whole list. */
+  /** Applications this integration files work items for, each with its environments. Empty means any application. An update replaces the whole list. Order doesn't matter. */
   applications?: ErrorsJiraIntegrationApplicationsList | undefined;
   /** Which events file a Jira work item, as under **Automatic work item creation** in the web app. An update changes only the toggles sent. */
   notifications?: ErrorsJiraIntegrationNotifications | undefined;
@@ -1171,18 +1036,18 @@ export interface ErrorsJiraIntegration {
 export interface GetErrorsLinearIntegrationRequest {
   /** Get the ID via [List Linear integrations](/docs/errors/api/integrations/linear/list/). */
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 /** Environments whose errors the integration files issues for. Empty means every environment. */
 export type ErrorsLinearIntegrationApplicationsItemEnvironmentsList = Array<string>;
 export interface ErrorsLinearIntegrationApplicationsItem {
   /** ID of an Error tracking application. */
-  applicationId?: number | undefined;
+  applicationId?: string | undefined;
   /** Environments whose errors the integration files issues for. Empty means every environment. */
   environments?: ErrorsLinearIntegrationApplicationsItemEnvironmentsList | undefined;
 }
-/** Applications this integration files issues for, each with its environments. Empty means any application. An update replaces the whole list. */
+/** Applications this integration files issues for, each with its environments. Empty means any application. An update replaces the whole list. Order doesn't matter. */
 export type ErrorsLinearIntegrationApplicationsList =
   Array<ErrorsLinearIntegrationApplicationsItem>;
 /** Which events file a Linear issue, as under **Automatic issue creation** in the web app. An update changes only the toggles sent. */
@@ -1224,7 +1089,7 @@ export type ErrorsLinearIntegrationLinearPriority =
 export interface ErrorsLinearIntegration {
   /** The errors_linear_integration's id. */
   id: string;
-  /** Applications this integration files issues for, each with its environments. Empty means any application. An update replaces the whole list. */
+  /** Applications this integration files issues for, each with its environments. Empty means any application. An update replaces the whole list. Order doesn't matter. */
   applications?: ErrorsLinearIntegrationApplicationsList | undefined;
   /** Which events file a Linear issue, as under **Automatic issue creation** in the web app. An update changes only the toggles sent. */
   notifications?: ErrorsLinearIntegrationNotifications | undefined;
@@ -1266,7 +1131,7 @@ export interface ErrorsLinearIntegration {
 export interface GetErrorsMicrosoftTeamsIntegrationRequest {
   /** Get the ID via [List Microsoft Teams integrations](/docs/errors/api/integrations/microsoft-teams/list/). */
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 /** Which events post to the channels, as under **Notify me when** in the web app. An update changes only the toggles sent. */
@@ -1310,7 +1175,7 @@ export type ErrorsMicrosoftTeamsIntegrationRoutesItemApplicationsItemEnvironment
   Array<string>;
 export interface ErrorsMicrosoftTeamsIntegrationRoutesItemApplicationsItem {
   /** The ID of the application whose errors the route sends. */
-  applicationId?: number | undefined;
+  applicationId?: string | undefined;
   /** The environments whose errors the route sends, such as `production`. Empty means every environment. */
   environments?:
     | ErrorsMicrosoftTeamsIntegrationRoutesItemApplicationsItemEnvironmentsList
@@ -1366,18 +1231,18 @@ export interface ErrorsMicrosoftTeamsIntegration {
 export interface GetErrorsSlackIntegrationRequest {
   /** Get the ID via [List Slack integrations](/docs/errors/api/integrations/slack/list/). */
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 /** Environments whose errors the integration posts. Empty means every environment. */
 export type ErrorsSlackIntegrationApplicationsItemEnvironmentsList = Array<string>;
 export interface ErrorsSlackIntegrationApplicationsItem {
   /** ID of an Error tracking application. */
-  applicationId?: number | undefined;
+  applicationId?: string | undefined;
   /** Environments whose errors the integration posts. Empty means every environment. */
   environments?: ErrorsSlackIntegrationApplicationsItemEnvironmentsList | undefined;
 }
-/** Applications whose errors this integration posts, each with its environments. Empty means any application. An update replaces the whole list. */
+/** Applications whose errors this integration posts, each with its environments. Empty means any application. An update replaces the whole list. Order doesn't matter. */
 export type ErrorsSlackIntegrationApplicationsList = Array<ErrorsSlackIntegrationApplicationsItem>;
 /** Which events post to the channel, as under **Notify me when** in the web app. An update changes only the toggles sent. */
 export type ErrorsSlackIntegrationNotifications = ErrorsMicrosoftTeamsIntegrationNotifications;
@@ -1398,7 +1263,7 @@ export type ErrorsSlackIntegrationPostUpdates = "single_channel" | "thread_based
 export interface ErrorsSlackIntegration {
   /** The errors_slack_integration's id. */
   id: string;
-  /** Applications whose errors this integration posts, each with its environments. Empty means any application. An update replaces the whole list. */
+  /** Applications whose errors this integration posts, each with its environments. Empty means any application. An update replaces the whole list. Order doesn't matter. */
   applications?: ErrorsSlackIntegrationApplicationsList | undefined;
   /** Which events post to the channel, as under **Notify me when** in the web app. An update changes only the toggles sent. */
   notifications?: ErrorsMicrosoftTeamsIntegrationNotifications | undefined;
@@ -1427,6 +1292,8 @@ export interface ErrorsSlackIntegration {
 }
 export interface GetReleaseRequest {
   id: string;
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
+  teamId?: string | undefined;
 }
 /** Environments this release was deployed to. Registering only a version, without `applications`, adds the environment to that version's release on every application that has one. */
 export type ReleaseEnvironmentsList = Array<string>;
@@ -1438,14 +1305,14 @@ export interface Release {
   /** Release version or commit ref. */
   version?: string | undefined;
   /** The application this release belongs to. */
-  applicationId?: number | undefined;
+  applicationId?: string | undefined;
   /** Environments this release was deployed to. Registering only a version, without `applications`, adds the environment to that version's release on every application that has one. */
   environments?: ReleaseEnvironmentsList | undefined;
   /** How the release first became known. */
   origin?: ReleaseOrigin | undefined;
   /** When the release was registered or first seen in an event, whichever came first. Later registrations and events don't change it. */
   firstSeenAt?: string | undefined;
-  /** When an event last carried the release. A registered release shows its registration time until its first event. `null` for a release with no event since this field was added. */
+  /** When an event last carried the release. A registered release shows its registration time until its first event. */
   lastSeenAt?: string | null | undefined;
   /** When the release was created. */
   createdAt?: string | undefined;
@@ -1457,11 +1324,11 @@ export interface GetRumGroupRequest {
   applicationId: string;
   /** The group's `id` from listing RUM groups. For a group sent without an ID, the `id` is its name. */
   id: string;
-  /** Start of the time range in ISO 8601. Defaults to 14 days before `to`. RUM data is kept for 90 days, so an earlier `from` counts from 90 days ago. */
+  /** Start of the time range. Accepts an ISO 8601 timestamp, `now`, a time relative to now like `now-1h` or `now-2h45m`, or a Unix timestamp. A timestamp without a time zone is read as UTC. Defaults to 14 days before `to`. RUM data is kept for 90 days, so an earlier `from` counts from 90 days ago. */
   from?: string | undefined;
-  /** End of the time range in ISO 8601. Defaults to now. Must be after `from` and within the last 90 days. */
+  /** End of the time range, in the same forms as `from`. Defaults to now. Must be after `from` and within the last 90 days. */
   to?: string | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface RumGroup {
@@ -1495,11 +1362,11 @@ export interface GetRumSessionRequest {
   applicationId: string;
   /** The session's `id` from listing RUM sessions. */
   id: string;
-  /** Start of the time range to look for the session in, in ISO 8601. Defaults to 90 days before `to`. RUM data is kept for 90 days, so an earlier `from` counts from 90 days ago. */
+  /** Start of the time range to look for the session in. Accepts an ISO 8601 timestamp, `now`, a time relative to now like `now-1h` or `now-2h45m`, or a Unix timestamp. A timestamp without a time zone is read as UTC. Defaults to 90 days before `to`. RUM data is kept for 90 days, so an earlier `from` counts from 90 days ago. */
   from?: string | undefined;
-  /** End of the time range to look for the session in, in ISO 8601. Defaults to now. Must be after `from` and within the last 90 days. */
+  /** End of the time range to look for the session in, in the same forms as `from`. Defaults to now. Must be after `from` and within the last 90 days. */
   to?: string | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 /** Whether the session was resolved on the Sessions page. */
@@ -1595,11 +1462,11 @@ export interface GetRumUserRequest {
   applicationId: string;
   /** The user's `id` from listing RUM users, the user ID or e-mail the application sent. */
   id: string;
-  /** Start of the time range in ISO 8601. Defaults to 14 days before `to`. RUM data is kept for 90 days, so an earlier `from` counts from 90 days ago. */
+  /** Start of the time range. Accepts an ISO 8601 timestamp, `now`, a time relative to now like `now-1h` or `now-2h45m`, or a Unix timestamp. A timestamp without a time zone is read as UTC. Defaults to 14 days before `to`. RUM data is kept for 90 days, so an earlier `from` counts from 90 days ago. */
   from?: string | undefined;
-  /** End of the time range in ISO 8601. Defaults to now. Must be after `from` and within the last 90 days. */
+  /** End of the time range, in the same forms as `from`. Defaults to now. Must be after `from` and within the last 90 days. */
   to?: string | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 /** The `utm_` campaign parameters of the user's latest visit, keyed without the prefix as `source`, `medium`, `campaign`, `term` and `content`. Holds only the ones sent. */
@@ -1634,17 +1501,21 @@ export interface RumUser {
   /** Link to the Sessions page in the Better Stack web app, filtered to this user. */
   sessionsUrl?: string | undefined;
 }
+/** The tracker of `integration_id`. Needed only when a Linear and a Jira integration have the same ID. */
+export type LinkErrorIssueRequestIntegrationType = "linear" | "jira";
 export interface LinkErrorIssueRequest {
   /** The ID of the application, from [List applications](/docs/errors/api/applications/list/). */
   applicationId: string;
   /** The error's `id`, from [List errors](/docs/errors/api/errors/list/). Can contain dots. */
   errorId: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** The issue to link, as a Linear issue identifier such as `ENG-123`, a Jira work item key such as `PROJ-45`, or the issue's URL. */
   issue: string;
-  /** The ID of the Linear or Jira integration the issue belongs to. Needed only when your team has several. Leave it out then, and the request is refused with 422 and `integration_ids` lists them. */
+  /** The ID of the Linear or Jira integration the issue belongs to. Get it from [List Linear integrations](/docs/errors/api/integrations/linear/list/) or [List Jira integrations](/docs/errors/api/integrations/jira/list/). Needed only when your team has several. Leave it out then, and the request is refused with 422 and `integration_ids` lists them. */
   integrationId?: string | undefined;
+  /** The tracker of `integration_id`. Needed only when a Linear and a Jira integration have the same ID. */
+  integrationType?: LinkErrorIssueRequestIntegrationType | (string & {}) | undefined;
 }
 export interface ListApplicationRequest {
   /** Sort by `created_at`, `updated_at` or `name`. Put `-` before it to sort in descending order, like `-created_at`. Defaults to creation order. Any other value is ignored, and ties are ordered by ID. */
@@ -1655,13 +1526,8 @@ export interface ListApplicationRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
-}
-export type ApplicationListDataList = Array<Application>;
-export interface ApplicationList {
-  data: ApplicationListDataList;
-  pagination?: PaginationPageNumber | undefined;
 }
 export type ListApplicationFieldRequestSourceType = "logs" | "spans" | "exceptions" | "web_events";
 export interface ListApplicationFieldRequest {
@@ -1669,7 +1535,7 @@ export interface ListApplicationFieldRequest {
   applicationId: string;
   /** The kind of data whose fields are listed. */
   sourceType?: ListApplicationFieldRequestSourceType | (string & {}) | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 /** The path split into segments, each single-quoted, ready to pass to `JSONExtract` in a query, such as `'error', 'message'`. */
@@ -1693,7 +1559,7 @@ export interface ListApplicationGroupRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
 }
 export type ApplicationGroupListDataList = Array<ApplicationGroup>;
@@ -1713,7 +1579,7 @@ export interface ListApplicationMetricRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export type ListApplicationMetricResponseDataList = Array<ApplicationMetric>;
@@ -1724,7 +1590,7 @@ export interface ListApplicationMetricResponse {
   usageAvailable?: boolean | undefined;
 }
 export interface ListDataRegionRequest {
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
 }
 /** The kind of place the data is stored in. */
@@ -1751,9 +1617,9 @@ export interface ListErrorRequest {
   applicationId: string;
   /** One of `all`, `new`, `unresolved`, `ignored`, `resolved`, `reoccurred` and `unhandled`. Defaults to `unresolved`, which includes `unhandled` and `reoccurred`. `new` is unresolved errors with no linked issue, incident or pull request. */
   state?: string | undefined;
-  /** Start of the time range in ISO 8601. Defaults to 3 days ago. */
+  /** Start of the time range. Accepts an ISO 8601 timestamp, `now`, a time relative to now like `now-1h` or `now-2h45m`, or a Unix timestamp. A timestamp without a time zone is read as UTC. Defaults to 3 days ago. */
   from?: string | undefined;
-  /** End of the time range in ISO 8601. Defaults to now. Must be after `from`. */
+  /** End of the time range, in the same forms as `from`. Defaults to now. Must be after `from`. */
   to?: string | undefined;
   /** Only errors seen in this environment. */
   environment?: string | undefined;
@@ -1767,7 +1633,7 @@ export interface ListErrorRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export type ErrorListDataList = Array<Error>;
@@ -1784,7 +1650,7 @@ export interface ListErrorCommentRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export type ErrorCommentListDataList = Array<ErrorComment>;
@@ -1797,7 +1663,7 @@ export interface ListErrorsGithubIntegrationRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
 }
 export type ErrorsGitHubIntegrationListDataList = Array<ErrorsGitHubIntegration>;
@@ -1810,7 +1676,7 @@ export interface ListErrorsJiraIntegrationRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
 }
 export type ErrorsJiraIntegrationListDataList = Array<ErrorsJiraIntegration>;
@@ -1823,7 +1689,7 @@ export interface ListErrorsLinearIntegrationRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
 }
 export type ErrorsLinearIntegrationListDataList = Array<ErrorsLinearIntegration>;
@@ -1836,7 +1702,7 @@ export interface ListErrorsMicrosoftTeamsIntegrationRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
 }
 export type ErrorsMicrosoftTeamsIntegrationListDataList = Array<ErrorsMicrosoftTeamsIntegration>;
@@ -1849,7 +1715,7 @@ export interface ListErrorsSlackIntegrationRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
   teamId?: string | undefined;
 }
 export type ErrorsSlackIntegrationListDataList = Array<ErrorsSlackIntegration>;
@@ -1864,7 +1730,7 @@ export interface ListIgnoredErrorRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export interface IgnoredError {
@@ -1880,21 +1746,24 @@ export interface IgnoredErrorList {
   data: IgnoredErrorListDataList;
   pagination?: PaginationPageNumber | undefined;
 }
+export type ListReleaseRequestEnvironmentList = Array<string>;
 export interface ListReleaseRequest {
   /** Only releases of this application. */
   applicationId?: string | undefined;
   /** Only releases with exactly this version. */
   version?: string | undefined;
-  /** Only releases deployed to this environment. Repeat the parameter for several environments, as in `?environment[]=staging&environment[]=production`. A release matches if it has any of them. */
-  environment?: string | undefined;
-  /** Only releases first seen at or after this time. */
+  /** Only releases deployed to one of these environments. Repeat it as `environment[]=` for several. */
+  environment?: ListReleaseRequestEnvironmentList | undefined;
+  /** Only releases first seen at or after this time. Accepts an ISO 8601 timestamp, `now`, a time relative to now like `now-1h` or `now-2h45m`, or a Unix timestamp. A timestamp without a time zone is read as UTC. */
   from?: string | undefined;
-  /** Only releases first seen at or before this time. */
+  /** Only releases first seen at or before this time, in the same forms as `from`. */
   to?: string | undefined;
   /** Page to return, starting at 1. */
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to work across every team you can access. */
+  teamId?: string | undefined;
 }
 export type ReleaseListDataList = Array<Release>;
 export interface ReleaseList {
@@ -1909,9 +1778,9 @@ export type ListRumGroupRequestOrderBy =
 export interface ListRumGroupRequest {
   /** The RUM application to list groups of. */
   applicationId: string;
-  /** Start of the time range in ISO 8601. Defaults to 14 days before `to`. RUM data is kept for 90 days, so an earlier `from` counts from 90 days ago. */
+  /** Start of the time range. Accepts an ISO 8601 timestamp, `now`, a time relative to now like `now-1h` or `now-2h45m`, or a Unix timestamp. A timestamp without a time zone is read as UTC. Defaults to 14 days before `to`. RUM data is kept for 90 days, so an earlier `from` counts from 90 days ago. */
   from?: string | undefined;
-  /** End of the time range in ISO 8601. Defaults to now. Must be after `from` and within the last 90 days. */
+  /** End of the time range, in the same forms as `from`. Defaults to now. Must be after `from` and within the last 90 days. */
   to?: string | undefined;
   /** Only groups whose ID or name contains this text, ignoring letter case. */
   query?: string | undefined;
@@ -1921,7 +1790,7 @@ export interface ListRumGroupRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export type RumGroupListDataList = Array<RumGroup>;
@@ -1939,9 +1808,9 @@ export type ListRumSessionRequestOrderBy =
 export interface ListRumSessionRequest {
   /** The RUM application to list sessions of. */
   applicationId: string;
-  /** Start of the time range in ISO 8601. Defaults to 14 days before `to`. RUM data is kept for 90 days, so an earlier `from` counts from 90 days ago. */
+  /** Start of the time range. Accepts an ISO 8601 timestamp, `now`, a time relative to now like `now-1h` or `now-2h45m`, or a Unix timestamp. A timestamp without a time zone is read as UTC. Defaults to 14 days before `to`. RUM data is kept for 90 days, so an earlier `from` counts from 90 days ago. */
   from?: string | undefined;
-  /** End of the time range in ISO 8601. Defaults to now. Must be after `from` and within the last 90 days. */
+  /** End of the time range, in the same forms as `from`. Defaults to now. Must be after `from` and within the last 90 days. */
   to?: string | undefined;
   /** Only sessions of this user, by the user's `id` from listing RUM users. */
   userId?: string | undefined;
@@ -1957,7 +1826,7 @@ export interface ListRumSessionRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export type RumSessionListDataList = Array<RumSession>;
@@ -1970,15 +1839,15 @@ export interface ListRumSessionSegmentRequest {
   applicationId: string;
   /** The session's `id` from listing RUM sessions. */
   sessionId: string;
-  /** Start of the time range to look for the session in, in ISO 8601. Defaults to 90 days before `to`. RUM data is kept for 90 days, so an earlier `from` counts from 90 days ago. */
+  /** Start of the time range to look for the session in. Accepts an ISO 8601 timestamp, `now`, a time relative to now like `now-1h` or `now-2h45m`, or a Unix timestamp. A timestamp without a time zone is read as UTC. Defaults to 90 days before `to`. RUM data is kept for 90 days, so an earlier `from` counts from 90 days ago. */
   from?: string | undefined;
-  /** End of the time range to look for the session in, in ISO 8601. Defaults to now. Must be after `from` and within the last 90 days. */
+  /** End of the time range to look for the session in, in the same forms as `from`. Defaults to now. Must be after `from` and within the last 90 days. */
   to?: string | undefined;
   /** Page to return, starting at 1. */
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 /** The segment's rrweb events, in the format the rrweb player reads. */
@@ -2010,9 +1879,9 @@ export type ListRumUserRequestOrderBy =
 export interface ListRumUserRequest {
   /** The RUM application to list users of. */
   applicationId: string;
-  /** Start of the time range in ISO 8601. Defaults to 14 days before `to`. RUM data is kept for 90 days, so an earlier `from` counts from 90 days ago. */
+  /** Start of the time range. Accepts an ISO 8601 timestamp, `now`, a time relative to now like `now-1h` or `now-2h45m`, or a Unix timestamp. A timestamp without a time zone is read as UTC. Defaults to 14 days before `to`. RUM data is kept for 90 days, so an earlier `from` counts from 90 days ago. */
   from?: string | undefined;
-  /** End of the time range in ISO 8601. Defaults to now. Must be after `from` and within the last 90 days. */
+  /** End of the time range, in the same forms as `from`. Defaults to now. Must be after `from` and within the last 90 days. */
   to?: string | undefined;
   /** Only users whose identifier or name contains this text, ignoring letter case. */
   query?: string | undefined;
@@ -2024,7 +1893,7 @@ export interface ListRumUserRequest {
   page?: number | undefined;
   /** Results per page. */
   perPage?: number | undefined;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
 }
 export type RumUserListDataList = Array<RumUser>;
@@ -2041,10 +1910,10 @@ export interface UpdateApplicationRequestCustomBucket {
 }
 /** The features the JavaScript tag collects, each on or off. */
 export type UpdateApplicationRequestJsTagConfigurationCollect =
-  CreateApplicationRequestJsTagConfigurationCollect;
+  ApplicationJsTagConfigurationCollect;
 /** Sampling rates of the JavaScript tag, as percentages. */
 export type UpdateApplicationRequestJsTagConfigurationSampling =
-  CreateApplicationRequestJsTagConfigurationSampling;
+  ApplicationJsTagConfigurationSampling;
 /** CSS selectors of elements excluded from session replays and autocapture. */
 export type UpdateApplicationRequestJsTagConfigurationExcludeSelectorsList = Array<string>;
 /** CSS selectors of elements whose text session replays mask. */
@@ -2054,9 +1923,9 @@ export type UpdateApplicationRequestJsTagConfigurationSharedSessionDomainsList =
 /** Settings of the JavaScript tag, as on the application's **Frontend** page. `null` for an application without a JavaScript tag. An update changes only the keys you send, inside `collect` and `sampling` too. Only `custom_config` and `own_domain` accept `null`. */
 export interface UpdateApplicationRequestJsTagConfiguration {
   /** The features the JavaScript tag collects, each on or off. */
-  collect?: CreateApplicationRequestJsTagConfigurationCollect | undefined;
+  collect?: ApplicationJsTagConfigurationCollect | undefined;
   /** Sampling rates of the JavaScript tag, as percentages. */
-  sampling?: CreateApplicationRequestJsTagConfigurationSampling | undefined;
+  sampling?: ApplicationJsTagConfigurationSampling | undefined;
   /** CSS selectors of elements excluded from session replays and autocapture. */
   excludeSelectors?: UpdateApplicationRequestJsTagConfigurationExcludeSelectorsList | undefined;
   /** CSS selectors of elements whose text session replays mask. */
@@ -2080,7 +1949,7 @@ export interface UpdateApplicationRequestJsTagConfiguration {
 }
 export interface UpdateApplicationRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** Application name. */
   name?: string | undefined;
@@ -2088,7 +1957,7 @@ export interface UpdateApplicationRequest {
   applicationGroupId?: string | null | undefined;
   /** Whether ingestion is paused for this application. */
   ingestingPaused?: boolean | undefined;
-  /** Days to keep errors. Accepts one of the retention periods your plan offers, or the value already set. Defaults to your plan's default retention, or to a longer one your other applications already use. */
+  /** Days to keep errors. Accepts one of the retention periods your plan offers, or the value already set. Defaults to your plan's default retention, or to the longest retention your other applications use when that's longer. */
   errorsRetention?: number | undefined;
   /** Days to keep web events. Accepts one of the retention periods your plan offers, or the value already set. A connected application's web events retention is set on its connected source. */
   webEventsRetention?: number | undefined;
@@ -2104,7 +1973,7 @@ export interface UpdateApplicationRequest {
   codeMappingSourceRoot?: string | null | undefined;
   /** Your own S3-compatible bucket to archive data in, or `null` when the application uses Better Stack storage. Changing only `access_key_id` and `secret_access_key` rotates the bucket's key pair. */
   customBucket?: UpdateApplicationRequestCustomBucket | null | undefined;
-  /** The VRL program that groups incoming exceptions into errors. A new application starts with its platform's default grouping, which groups exceptions by error name and call stack on most platforms. Read more about [exception grouping](/docs/errors/using-the-product/exception-grouping/). Send an empty string to remove it. Send `null` to go back to the default grouping. */
+  /** The VRL program that groups incoming exceptions into errors. A new application starts with its platform's default grouping. Read more about [exception grouping](/docs/errors/using-the-product/exception-grouping/). Send an empty string to remove it. Send `null` to go back to the default grouping. */
   vrlTransformationExceptions?: string | undefined;
   /** The VRL program applied to session replays during ingestion. Send an empty string to remove it. */
   vrlTransformationReplays?: string | undefined;
@@ -2123,7 +1992,7 @@ export interface UpdateApplicationRequest {
 }
 export interface UpdateApplicationGroupRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** Group name. */
   name: string;
@@ -2137,14 +2006,14 @@ export type UpdateErrorRequestState =
   | "reoccurred"
   | "ignored"
   | "resolved";
-/** Set to `current` to resolve the error in the application's current release, the highest version seen in the last week. Use it with `state` set to `resolved`. The error reopens only if it occurs in a newer release. Needs at least one recorded release. */
+/** Set to `current` to resolve the error in the application's current release. Use it with `state` set to `resolved`. The error reopens only if it occurs in a newer release. Needs at least one recorded release. */
 export type UpdateErrorRequestResolveInRelease = "current";
 export interface UpdateErrorRequest {
   /** The application the error belongs to. */
   applicationId: string;
   /** The ID of the error, a hex string like `6f1c2b9a8e4d7f3012ab45cd`. */
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** Triage state. */
   state: UpdateErrorRequestState | (string & {});
@@ -2152,7 +2021,7 @@ export interface UpdateErrorRequest {
   ignoreNextCount?: number | undefined;
   /** Whether to notify on every occurrence of this error, not only when it first appears or reoccurs. */
   notifyEveryException?: boolean | undefined;
-  /** Set to `current` to resolve the error in the application's current release, the highest version seen in the last week. Use it with `state` set to `resolved`. The error reopens only if it occurs in a newer release. Needs at least one recorded release. */
+  /** Set to `current` to resolve the error in the application's current release. Use it with `state` set to `resolved`. The error reopens only if it occurs in a newer release. Needs at least one recorded release. */
   resolveInRelease?: UpdateErrorRequestResolveInRelease | (string & {}) | undefined;
 }
 export interface UpdateErrorsGithubIntegrationRequestRepositoriesItem {
@@ -2164,7 +2033,7 @@ export type UpdateErrorsGithubIntegrationRequestRepositoriesList =
   Array<UpdateErrorsGithubIntegrationRequestRepositoriesItem>;
 export interface UpdateErrorsGithubIntegrationRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** The repositories of this GitHub account the team uses. Send the repositories to keep, each by its `id`. The others are removed from the team. To add one, connect GitHub again. */
   repositories?: UpdateErrorsGithubIntegrationRequestRepositoriesList | undefined;
@@ -2177,7 +2046,7 @@ export interface UpdateErrorsJiraIntegrationRequestApplicationsItem {
   /** Environments whose errors the integration files work items for. Empty means every environment. */
   environments?: UpdateErrorsJiraIntegrationRequestApplicationsItemEnvironmentsList | undefined;
 }
-/** Applications this integration files work items for, each with its environments. Empty means any application. An update replaces the whole list. */
+/** Applications this integration files work items for, each with its environments. Empty means any application. An update replaces the whole list. Order doesn't matter. */
 export type UpdateErrorsJiraIntegrationRequestApplicationsList =
   Array<UpdateErrorsJiraIntegrationRequestApplicationsItem>;
 /** Which events file a Jira work item, as under **Automatic work item creation** in the web app. An update changes only the toggles sent. */
@@ -2205,9 +2074,9 @@ export type UpdateErrorsJiraIntegrationRequestJiraFieldsMap = {
 };
 export interface UpdateErrorsJiraIntegrationRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
-  /** Applications this integration files work items for, each with its environments. Empty means any application. An update replaces the whole list. */
+  /** Applications this integration files work items for, each with its environments. Empty means any application. An update replaces the whole list. Order doesn't matter. */
   applications?: UpdateErrorsJiraIntegrationRequestApplicationsList | undefined;
   /** Which events file a Jira work item, as under **Automatic work item creation** in the web app. An update changes only the toggles sent. */
   notifications?: ErrorsJiraIntegrationNotifications | undefined;
@@ -2239,7 +2108,7 @@ export interface UpdateErrorsLinearIntegrationRequestApplicationsItem {
   /** Environments whose errors the integration files issues for. Empty means every environment. */
   environments?: UpdateErrorsLinearIntegrationRequestApplicationsItemEnvironmentsList | undefined;
 }
-/** Applications this integration files issues for, each with its environments. Empty means any application. An update replaces the whole list. */
+/** Applications this integration files issues for, each with its environments. Empty means any application. An update replaces the whole list. Order doesn't matter. */
 export type UpdateErrorsLinearIntegrationRequestApplicationsList =
   Array<UpdateErrorsLinearIntegrationRequestApplicationsItem>;
 /** Which events file a Linear issue, as under **Automatic issue creation** in the web app. An update changes only the toggles sent. */
@@ -2272,11 +2141,11 @@ export type UpdateErrorsLinearIntegrationRequestLinearPriority =
   | "medium"
   | "low";
 export interface UpdateErrorsLinearIntegrationRequest {
-  /** The ID of the Errors Linear integration to update, in the URL of its Configure page. */
+  /** The ID of the Errors Linear integration to update. Get it via [List Linear integrations](/docs/errors/api/integrations/linear/list/). */
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
-  /** Applications this integration files issues for, each with its environments. Empty means any application. An update replaces the whole list. */
+  /** Applications this integration files issues for, each with its environments. Empty means any application. An update replaces the whole list. Order doesn't matter. */
   applications?: UpdateErrorsLinearIntegrationRequestApplicationsList | undefined;
   /** Which events file a Linear issue, as under **Automatic issue creation** in the web app. An update changes only the toggles sent. */
   notifications?: ErrorsLinearIntegrationNotifications | undefined;
@@ -2366,7 +2235,7 @@ export type UpdateErrorsMicrosoftTeamsIntegrationRequestRoutesList =
   Array<UpdateErrorsMicrosoftTeamsIntegrationRequestRoutesItem>;
 export interface UpdateErrorsMicrosoftTeamsIntegrationRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
   /** Which events post to the channels, as under **Notify me when** in the web app. An update changes only the toggles sent. */
   notifications?: ErrorsMicrosoftTeamsIntegrationNotifications | undefined;
@@ -2392,7 +2261,7 @@ export interface UpdateErrorsSlackIntegrationRequestApplicationsItem {
   /** Environments whose errors the integration posts. Empty means every environment. */
   environments?: UpdateErrorsSlackIntegrationRequestApplicationsItemEnvironmentsList | undefined;
 }
-/** Applications whose errors this integration posts, each with its environments. Empty means any application. An update replaces the whole list. */
+/** Applications whose errors this integration posts, each with its environments. Empty means any application. An update replaces the whole list. Order doesn't matter. */
 export type UpdateErrorsSlackIntegrationRequestApplicationsList =
   Array<UpdateErrorsSlackIntegrationRequestApplicationsItem>;
 /** Which events post to the channel, as under **Notify me when** in the web app. An update changes only the toggles sent. */
@@ -2419,9 +2288,9 @@ export type UpdateErrorsSlackIntegrationRequestTagFilterList =
 export type UpdateErrorsSlackIntegrationRequestPostUpdates = "single_channel" | "thread_based";
 export interface UpdateErrorsSlackIntegrationRequest {
   id: string;
-  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Required when you can access more than one team. */
+  /** Team to use, such as `t123`. Get the ID via [List teams](/docs/uptime/api/teams/list/). Leave it out to look in every team you can access. */
   teamId?: string | undefined;
-  /** Applications whose errors this integration posts, each with its environments. Empty means any application. An update replaces the whole list. */
+  /** Applications whose errors this integration posts, each with its environments. Empty means any application. An update replaces the whole list. Order doesn't matter. */
   applications?: UpdateErrorsSlackIntegrationRequestApplicationsList | undefined;
   /** Which events post to the channel, as under **Notify me when** in the web app. An update changes only the toggles sent. */
   notifications?: ErrorsMicrosoftTeamsIntegrationNotifications | undefined;
@@ -2451,6 +2320,8 @@ export interface TelemetryError {
   requiredAttributes?: unknown | undefined;
   /** Invalid attributes. */
   invalidAttributes?: unknown | undefined;
+  /** Reasons. */
+  reasons?: unknown | undefined;
   /** Invalid values. */
   invalidValues?: unknown | undefined;
 }
@@ -2462,14 +2333,14 @@ export type ApplicationsApplicationGroupError =
 /** List the error-tracking applications in this group, ordered by ID. */
 export const applicationsApplicationGroup: API.PaginatedOperationMethod<
   ApplicationsApplicationGroupRequest,
-  ApplicationsApplicationGroupResponse,
+  ApplicationList,
   ApplicationsApplicationGroupError,
   BetterStackOpContext,
-  ApplicationsApplicationGroupResponseDataItem
+  Application
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
     input: __S(368, __c46, 0) as any as S.Schema<ApplicationsApplicationGroupRequest>,
-    output: __S(371, __c46, 3) as any as S.Schema<ApplicationsApplicationGroupResponse>,
+    output: __S(377, __c47, 1) as any as S.Schema<ApplicationList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: ErrorsProtocol,
@@ -2498,8 +2369,8 @@ export const createApplication: API.OperationMethod<
   CreateApplicationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(473, __c59, 1) as any as S.Schema<CreateApplicationRequest>,
-  output: __S(500, __c62, 4) as any as S.Schema<Application>,
+  input: __S(497, __c62, 1) as any as S.Schema<CreateApplicationRequest>,
+  output: __S(413, __c51, 5) as any as S.Schema<Application>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: ErrorsProtocol,
@@ -2520,8 +2391,8 @@ export const createApplicationGroup: API.OperationMethod<
   CreateApplicationGroupError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(600, __c75, 0) as any as S.Schema<CreateApplicationGroupRequest>,
-  output: __S(608, __c76, 0) as any as S.Schema<ApplicationGroup>,
+  input: __S(592, __c74, 0) as any as S.Schema<CreateApplicationGroupRequest>,
+  output: __S(600, __c75, 0) as any as S.Schema<ApplicationGroup>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: ErrorsProtocol,
@@ -2542,8 +2413,8 @@ export const createErrorComment: API.OperationMethod<
   CreateErrorCommentError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(616, __c77, 0) as any as S.Schema<CreateErrorCommentRequest>,
-  output: __S(624, __c78, 0) as any as S.Schema<ErrorComment>,
+  input: __S(608, __c76, 0) as any as S.Schema<CreateErrorCommentRequest>,
+  output: __S(616, __c77, 0) as any as S.Schema<ErrorComment>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: ErrorsProtocol,
@@ -2560,8 +2431,8 @@ export const createErrorIssue: API.OperationMethod<
   CreateErrorIssueError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(632, __c79, 0) as any as S.Schema<CreateErrorIssueRequest>,
-  output: __S(640, __c80, 0) as any as S.Schema<ErrorIssue>,
+  input: __S(624, __c78, 0) as any as S.Schema<CreateErrorIssueRequest>,
+  output: __S(632, __c79, 0) as any as S.Schema<ErrorIssue>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: ErrorsProtocol,
@@ -2582,8 +2453,8 @@ export const createErrorsGithubIntegration: API.OperationMethod<
   CreateErrorsGithubIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(648, __c81, 0) as any as S.Schema<CreateErrorsGithubIntegrationRequest>,
-  output: __S(656, __c82, 0) as any as S.Schema<ErrorsIntegrationAuthorization>,
+  input: __S(640, __c80, 0) as any as S.Schema<CreateErrorsGithubIntegrationRequest>,
+  output: __S(648, __c81, 0) as any as S.Schema<ErrorsIntegrationAuthorization>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: ErrorsProtocol,
@@ -2605,7 +2476,7 @@ export const createErrorsJiraIntegration: API.OperationMethod<
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
   input: __S(8, __c1, 0) as any as S.Schema<CreateErrorsJiraIntegrationRequest>,
-  output: __S(656, __c82, 0) as any as S.Schema<ErrorsIntegrationAuthorization>,
+  output: __S(648, __c81, 0) as any as S.Schema<ErrorsIntegrationAuthorization>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: ErrorsProtocol,
@@ -2627,7 +2498,7 @@ export const createErrorsLinearIntegration: API.OperationMethod<
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
   input: __S(16, __c2, 0) as any as S.Schema<CreateErrorsLinearIntegrationRequest>,
-  output: __S(656, __c82, 0) as any as S.Schema<ErrorsIntegrationAuthorization>,
+  output: __S(648, __c81, 0) as any as S.Schema<ErrorsIntegrationAuthorization>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: ErrorsProtocol,
@@ -2649,7 +2520,7 @@ export const createErrorsSlackIntegration: API.OperationMethod<
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
   input: __S(24, __c3, 0) as any as S.Schema<CreateErrorsSlackIntegrationRequest>,
-  output: __S(656, __c82, 0) as any as S.Schema<ErrorsIntegrationAuthorization>,
+  output: __S(648, __c81, 0) as any as S.Schema<ErrorsIntegrationAuthorization>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: ErrorsProtocol,
@@ -2666,8 +2537,8 @@ export const createRelease: API.OperationMethod<
   CreateReleaseError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(33, __c4, 1) as any as S.Schema<CreateReleaseRequest>,
-  output: __S(36, __c4, 4) as any as S.Schema<CreateReleaseResponse>,
+  input: __S(32, __c4, 0) as any as S.Schema<CreateReleaseRequest>,
+  output: __S(35, __c4, 3) as any as S.Schema<CreateReleaseResponse>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: ErrorsProtocol,
@@ -2682,7 +2553,7 @@ export type DeleteApplicationError =
   | Conflict
   | UnprocessableEntity
   | BetterStackOpError;
-/** Delete an application permanently. Ingestion stops and stored errors are scheduled for removal. The application can still be fetched for a short time while deletion finishes. */
+/** Delete an application permanently. Ingestion stops and its stored data is removed. */
 export const deleteApplication: API.OperationMethod<
   DeleteApplicationRequest,
   DeleteApplicationResponse,
@@ -2762,7 +2633,7 @@ export const deleteIgnoredError: API.OperationMethod<
 }));
 
 export type DeleteReleaseError = Forbidden | NotFound | UnprocessableEntity | BetterStackOpError;
-/** Delete a release. The release's errors are kept. A release that still receives events is detected again by the next periodic scan. */
+/** Delete a release. The release's errors are kept. A release that still receives events comes back. */
 export const deleteRelease: API.OperationMethod<
   DeleteReleaseRequest,
   DeleteReleaseResponse,
@@ -2788,7 +2659,7 @@ export const getApplication: API.OperationMethod<
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
   input: __S(88, __c11, 0) as any as S.Schema<GetApplicationRequest>,
-  output: __S(500, __c62, 4) as any as S.Schema<Application>,
+  output: __S(413, __c51, 5) as any as S.Schema<Application>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: ErrorsProtocol,
@@ -2810,7 +2681,7 @@ export const getApplicationGroup: API.OperationMethod<
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
   input: __S(96, __c12, 0) as any as S.Schema<GetApplicationGroupRequest>,
-  output: __S(608, __c76, 0) as any as S.Schema<ApplicationGroup>,
+  output: __S(600, __c75, 0) as any as S.Schema<ApplicationGroup>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: ErrorsProtocol,
@@ -2894,7 +2765,7 @@ export const getErrorsIntegrationAuthorization: API.OperationMethod<
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
   input: __S(152, __c19, 0) as any as S.Schema<GetErrorsIntegrationAuthorizationRequest>,
-  output: __S(656, __c82, 0) as any as S.Schema<ErrorsIntegrationAuthorization>,
+  output: __S(648, __c81, 0) as any as S.Schema<ErrorsIntegrationAuthorization>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: ErrorsProtocol,
@@ -2908,7 +2779,7 @@ export type GetErrorsJiraIntegrationError =
   | NotFound
   | UnprocessableEntity
   | BetterStackOpError;
-/** Get an Errors Jira integration's settings. An integration's ID is in the URL of its Configure page. */
+/** Get an Errors Jira integration's settings. */
 export const getErrorsJiraIntegration: API.OperationMethod<
   GetErrorsJiraIntegrationRequest,
   ErrorsJiraIntegration,
@@ -2930,7 +2801,7 @@ export type GetErrorsLinearIntegrationError =
   | NotFound
   | UnprocessableEntity
   | BetterStackOpError;
-/** Get an Errors Linear integration's settings. An integration's ID is in the URL of its Configure page. */
+/** Get an Errors Linear integration's settings. */
 export const getErrorsLinearIntegration: API.OperationMethod<
   GetErrorsLinearIntegrationRequest,
   ErrorsLinearIntegration,
@@ -2952,7 +2823,7 @@ export type GetErrorsMicrosoftTeamsIntegrationError =
   | NotFound
   | UnprocessableEntity
   | BetterStackOpError;
-/** Get an Errors Microsoft Teams integration's settings. An integration's ID is in the URL of its Configure page. */
+/** Get an Errors Microsoft Teams integration's settings. */
 export const getErrorsMicrosoftTeamsIntegration: API.OperationMethod<
   GetErrorsMicrosoftTeamsIntegrationRequest,
   ErrorsMicrosoftTeamsIntegration,
@@ -2974,7 +2845,7 @@ export type GetErrorsSlackIntegrationError =
   | NotFound
   | UnprocessableEntity
   | BetterStackOpError;
-/** Get an Errors Slack integration's settings. An integration's ID is in the URL of its Configure page. */
+/** Get an Errors Slack integration's settings. */
 export const getErrorsSlackIntegration: API.OperationMethod<
   GetErrorsSlackIntegrationRequest,
   ErrorsSlackIntegration,
@@ -3072,7 +2943,7 @@ export const linkErrorIssue: API.OperationMethod<
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
   input: __S(312, __c39, 0) as any as S.Schema<LinkErrorIssueRequest>,
-  output: __S(640, __c80, 0) as any as S.Schema<ErrorIssue>,
+  output: __S(632, __c79, 0) as any as S.Schema<ErrorIssue>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: ErrorsProtocol,
@@ -3092,7 +2963,7 @@ export const listApplication: API.PaginatedOperationMethod<
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
     input: __S(320, __c40, 0) as any as S.Schema<ListApplicationRequest>,
-    output: __S(322, __c40, 2) as any as S.Schema<ApplicationList>,
+    output: __S(377, __c47, 1) as any as S.Schema<ApplicationList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: ErrorsProtocol,
@@ -3251,8 +3122,8 @@ export const listErrorComment: API.PaginatedOperationMethod<
   ErrorComment
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(392, __c49, 0) as any as S.Schema<ListErrorCommentRequest>,
-    output: __S(394, __c49, 2) as any as S.Schema<ErrorCommentList>,
+    input: __S(416, __c52, 0) as any as S.Schema<ListErrorCommentRequest>,
+    output: __S(418, __c52, 2) as any as S.Schema<ErrorCommentList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: ErrorsProtocol,
@@ -3283,8 +3154,8 @@ export const listErrorsGithubIntegration: API.PaginatedOperationMethod<
   ErrorsGitHubIntegration
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(400, __c50, 0) as any as S.Schema<ListErrorsGithubIntegrationRequest>,
-    output: __S(402, __c50, 2) as any as S.Schema<ErrorsGitHubIntegrationList>,
+    input: __S(424, __c53, 0) as any as S.Schema<ListErrorsGithubIntegrationRequest>,
+    output: __S(426, __c53, 2) as any as S.Schema<ErrorsGitHubIntegrationList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: ErrorsProtocol,
@@ -3315,8 +3186,8 @@ export const listErrorsJiraIntegration: API.PaginatedOperationMethod<
   ErrorsJiraIntegration
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(408, __c51, 0) as any as S.Schema<ListErrorsJiraIntegrationRequest>,
-    output: __S(410, __c51, 2) as any as S.Schema<ErrorsJiraIntegrationList>,
+    input: __S(432, __c54, 0) as any as S.Schema<ListErrorsJiraIntegrationRequest>,
+    output: __S(434, __c54, 2) as any as S.Schema<ErrorsJiraIntegrationList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: ErrorsProtocol,
@@ -3347,8 +3218,8 @@ export const listErrorsLinearIntegration: API.PaginatedOperationMethod<
   ErrorsLinearIntegration
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(416, __c52, 0) as any as S.Schema<ListErrorsLinearIntegrationRequest>,
-    output: __S(418, __c52, 2) as any as S.Schema<ErrorsLinearIntegrationList>,
+    input: __S(440, __c55, 0) as any as S.Schema<ListErrorsLinearIntegrationRequest>,
+    output: __S(442, __c55, 2) as any as S.Schema<ErrorsLinearIntegrationList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: ErrorsProtocol,
@@ -3379,8 +3250,8 @@ export const listErrorsMicrosoftTeamsIntegration: API.PaginatedOperationMethod<
   ErrorsMicrosoftTeamsIntegration
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(424, __c53, 0) as any as S.Schema<ListErrorsMicrosoftTeamsIntegrationRequest>,
-    output: __S(426, __c53, 2) as any as S.Schema<ErrorsMicrosoftTeamsIntegrationList>,
+    input: __S(448, __c56, 0) as any as S.Schema<ListErrorsMicrosoftTeamsIntegrationRequest>,
+    output: __S(450, __c56, 2) as any as S.Schema<ErrorsMicrosoftTeamsIntegrationList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: ErrorsProtocol,
@@ -3411,8 +3282,8 @@ export const listErrorsSlackIntegration: API.PaginatedOperationMethod<
   ErrorsSlackIntegration
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(432, __c54, 0) as any as S.Schema<ListErrorsSlackIntegrationRequest>,
-    output: __S(434, __c54, 2) as any as S.Schema<ErrorsSlackIntegrationList>,
+    input: __S(456, __c57, 0) as any as S.Schema<ListErrorsSlackIntegrationRequest>,
+    output: __S(458, __c57, 2) as any as S.Schema<ErrorsSlackIntegrationList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: ErrorsProtocol,
@@ -3439,8 +3310,8 @@ export const listIgnoredError: API.PaginatedOperationMethod<
   IgnoredError
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(440, __c55, 0) as any as S.Schema<ListIgnoredErrorRequest>,
-    output: __S(443, __c55, 3) as any as S.Schema<IgnoredErrorList>,
+    input: __S(464, __c58, 0) as any as S.Schema<ListIgnoredErrorRequest>,
+    output: __S(467, __c58, 3) as any as S.Schema<IgnoredErrorList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: ErrorsProtocol,
@@ -3467,8 +3338,8 @@ export const listRelease: API.PaginatedOperationMethod<
   Release
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(448, __c56, 0) as any as S.Schema<ListReleaseRequest>,
-    output: __S(450, __c56, 2) as any as S.Schema<ReleaseList>,
+    input: __S(472, __c59, 0) as any as S.Schema<ListReleaseRequest>,
+    output: __S(474, __c59, 2) as any as S.Schema<ReleaseList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: ErrorsProtocol,
@@ -3495,8 +3366,8 @@ export const listRumGroup: API.PaginatedOperationMethod<
   RumGroup
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(456, __c57, 0) as any as S.Schema<ListRumGroupRequest>,
-    output: __S(458, __c57, 2) as any as S.Schema<RumGroupList>,
+    input: __S(480, __c60, 0) as any as S.Schema<ListRumGroupRequest>,
+    output: __S(482, __c60, 2) as any as S.Schema<RumGroupList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: ErrorsProtocol,
@@ -3523,8 +3394,8 @@ export const listRumSession: API.PaginatedOperationMethod<
   RumSession
 > = /*@__PURE__*/ API.makePaginated(
   () => ({
-    input: __S(464, __c58, 0) as any as S.Schema<ListRumSessionRequest>,
-    output: __S(466, __c58, 2) as any as S.Schema<RumSessionList>,
+    input: __S(488, __c61, 0) as any as S.Schema<ListRumSessionRequest>,
+    output: __S(490, __c61, 2) as any as S.Schema<RumSessionList>,
     errors: [Forbidden, NotFound, UnprocessableEntity],
     serviceErrors: BetterStackServiceErrors,
     protocol: ErrorsProtocol,
@@ -3614,7 +3485,7 @@ export const updateApplication: API.OperationMethod<
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
   input: __S(521, __c65, 1) as any as S.Schema<UpdateApplicationRequest>,
-  output: __S(500, __c62, 4) as any as S.Schema<Application>,
+  output: __S(413, __c51, 5) as any as S.Schema<Application>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: ErrorsProtocol,
@@ -3636,7 +3507,7 @@ export const updateApplicationGroup: API.OperationMethod<
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
   input: __S(528, __c66, 0) as any as S.Schema<UpdateApplicationGroupRequest>,
-  output: __S(608, __c76, 0) as any as S.Schema<ApplicationGroup>,
+  output: __S(600, __c75, 0) as any as S.Schema<ApplicationGroup>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
   protocol: ErrorsProtocol,
@@ -3719,7 +3590,7 @@ export const updateErrorsLinearIntegration: API.OperationMethod<
   UpdateErrorsLinearIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(576, __c72, 0) as any as S.Schema<UpdateErrorsLinearIntegrationRequest>,
+  input: __S(568, __c71, 0) as any as S.Schema<UpdateErrorsLinearIntegrationRequest>,
   output: __S(200, __c25, 0) as any as S.Schema<ErrorsLinearIntegration>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
@@ -3741,7 +3612,7 @@ export const updateErrorsMicrosoftTeamsIntegration: API.OperationMethod<
   UpdateErrorsMicrosoftTeamsIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(586, __c73, 2) as any as S.Schema<UpdateErrorsMicrosoftTeamsIntegrationRequest>,
+  input: __S(578, __c72, 2) as any as S.Schema<UpdateErrorsMicrosoftTeamsIntegrationRequest>,
   output: __S(228, __c28, 4) as any as S.Schema<ErrorsMicrosoftTeamsIntegration>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
@@ -3763,7 +3634,7 @@ export const updateErrorsSlackIntegration: API.OperationMethod<
   UpdateErrorsSlackIntegrationError,
   BetterStackOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(592, __c74, 0) as any as S.Schema<UpdateErrorsSlackIntegrationRequest>,
+  input: __S(584, __c73, 0) as any as S.Schema<UpdateErrorsSlackIntegrationRequest>,
   output: __S(240, __c30, 0) as any as S.Schema<ErrorsSlackIntegration>,
   errors: [Forbidden, NotFound, UnprocessableEntity],
   serviceErrors: BetterStackServiceErrors,
@@ -3782,6 +3653,7 @@ function __c0(j: number): any {
           errors: S.optional(S.Unknown),
           requiredAttributes: S.optional(S.Unknown.pipe(T.Body("required_attributes"))),
           invalidAttributes: S.optional(S.Unknown.pipe(T.Body("invalid_attributes"))),
+          reasons: S.optional(S.Unknown),
           invalidValues: S.optional(S.Unknown.pipe(T.Body("invalid_values"))),
         }),
       ).annotate({ identifier: "TelemetryError" });
@@ -3794,7 +3666,7 @@ function __c1(j: number): any {
         S.Struct({
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
         })
-          .pipe(T.Http({ method: "POST", uri: "/api/v1/jira-integrations", code: 200 }))
+          .pipe(T.Http({ method: "POST", uri: "/api/v3/jira-integrations", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -3813,7 +3685,7 @@ function __c2(j: number): any {
         S.Struct({
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
         })
-          .pipe(T.Http({ method: "POST", uri: "/api/v1/linear-integrations", code: 200 }))
+          .pipe(T.Http({ method: "POST", uri: "/api/v3/linear-integrations", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -3832,7 +3704,7 @@ function __c3(j: number): any {
         S.Struct({
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
         })
-          .pipe(T.Http({ method: "POST", uri: "/api/v1/slack-integrations", code: 200 }))
+          .pipe(T.Http({ method: "POST", uri: "/api/v3/slack-integrations", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -3847,36 +3719,34 @@ function __c3(j: number): any {
 function __c4(j: number): any {
   switch (j) {
     case 0:
-      return S.Array(S.Number);
-    case 1:
       return S.suspend(() =>
         S.Struct({
           version: S.String,
-          applications: S.optional(__S(32, __c4, 0)),
-          environment: S.optional(__S(480, __c60, 0)),
+          applications: S.optional(__S(392, __c49, 0)),
+          environment: S.optional(__S(392, __c49, 0)),
           teamId: S.optional(S.String.pipe(T.Body("team_id"))),
-          applicationId: S.optional(S.Number.pipe(T.Body("application_id"))),
+          applicationId: S.optional(S.String.pipe(T.Body("application_id"))),
         })
-          .pipe(T.Http({ method: "POST", uri: "/api/v1/releases", code: 200 }))
+          .pipe(T.Http({ method: "POST", uri: "/api/v4/releases", code: 200 }))
           .pipe(
             T.ResponseEnvelope({ kind: "list", path: ["releases"], attributes: [], id: ["id"] }),
           ),
       ).annotate({ identifier: "CreateReleaseRequest" });
-    case 2:
+    case 1:
       return S.suspend(() =>
         S.Struct({
-          id: S.optional(S.Number),
-          applicationId: S.optional(S.Number.pipe(T.Body("application_id"))),
+          id: S.optional(S.String),
+          applicationId: S.optional(S.String.pipe(T.Body("application_id"))),
         }),
       ).annotate({ identifier: "CreateReleaseResponseReleasesItem" });
+    case 2:
+      return S.Array(__S(33, __c4, 1));
     case 3:
-      return S.Array(__S(34, __c4, 2));
-    case 4:
       return S.suspend(() =>
         S.Struct({
-          releases: __S(35, __c4, 3),
+          releases: __S(34, __c4, 2),
           version: S.optional(S.String),
-          applications: S.optional(__S(32, __c4, 0)),
+          applications: S.optional(__S(392, __c49, 0)),
           environment: S.optional(S.NullOr(S.Unknown)),
         }),
       ).annotate({ identifier: "CreateReleaseResponse" });
@@ -3907,7 +3777,7 @@ function __c7(j: number): any {
         S.Struct({
           id: S.String.pipe(T.Label()),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-        }).pipe(T.Http({ method: "DELETE", uri: "/api/v1/application-groups/{id}", code: 200 })),
+        }).pipe(T.Http({ method: "DELETE", uri: "/api/v2/application-groups/{id}", code: 200 })),
       ).annotate({ identifier: "DeleteApplicationGroupRequest" });
   }
 }
@@ -3954,7 +3824,8 @@ function __c10(j: number): any {
       return S.suspend(() =>
         S.Struct({
           id: S.String.pipe(T.Label()),
-        }).pipe(T.Http({ method: "DELETE", uri: "/api/v1/releases/{id}", code: 200 })),
+          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
+        }).pipe(T.Http({ method: "DELETE", uri: "/api/v4/releases/{id}", code: 200 })),
       ).annotate({ identifier: "DeleteReleaseRequest" });
   }
 }
@@ -3986,7 +3857,7 @@ function __c12(j: number): any {
           id: S.String.pipe(T.Label()),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
         })
-          .pipe(T.Http({ method: "GET", uri: "/api/v1/application-groups/{id}", code: 200 }))
+          .pipe(T.Http({ method: "GET", uri: "/api/v2/application-groups/{id}", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -4035,13 +3906,13 @@ function __c14(j: number): any {
           type: S.optional(S.String),
           origin: S.optional(S.String),
           layout: S.optional(S.String),
-          aggregations: S.optional(__S(480, __c60, 0)),
+          aggregations: S.optional(__S(392, __c49, 0)),
           dataPoints: S.optional(S.Number.pipe(T.Body("data_points"))),
           activeSeries: S.optional(S.Number.pipe(T.Body("active_series"))),
           sqlExpression: S.optional(S.NullOr(S.String).pipe(T.Body("sql_expression"))),
           jsonDotNotation: S.optional(S.NullOr(S.String).pipe(T.Body("json_dot_notation"))),
-          queryExamples: S.optional(__S(480, __c60, 0).pipe(T.Body("query_examples"))),
-          labels: S.optional(S.NullOr(__S(480, __c60, 0))),
+          queryExamples: S.optional(__S(392, __c49, 0).pipe(T.Body("query_examples"))),
+          labels: S.optional(S.NullOr(__S(392, __c49, 0))),
         }),
       ).annotate({ identifier: "ApplicationMetric" });
   }
@@ -4058,7 +3929,7 @@ function __c15(j: number): any {
           .pipe(
             T.Http({
               method: "GET",
-              uri: "/api/v4/applications/{application_id}/errors/{id}",
+              uri: "/api/v6/applications/{application_id}/errors/{id}",
               code: 200,
             }),
           )
@@ -4098,7 +3969,7 @@ function __c16(j: number): any {
           message: S.optional(S.String),
           callSiteFunction: S.optional(S.NullOr(S.String).pipe(T.Body("call_site_function"))),
           callSiteFile: S.optional(S.NullOr(S.String).pipe(T.Body("call_site_file"))),
-          environments: S.optional(__S(480, __c60, 0)),
+          environments: S.optional(__S(392, __c49, 0)),
           state: S.optional(S.String),
           firstSeenAt: S.optional(S.NullOr(S.String).pipe(T.Body("first_seen_at"))),
           lastSeenAt: S.optional(S.NullOr(S.String).pipe(T.Body("last_seen_at"))),
@@ -4122,7 +3993,7 @@ function __c17(j: number): any {
           id: S.String.pipe(T.Label()),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
         })
-          .pipe(T.Http({ method: "GET", uri: "/api/v1/github-integrations/{id}", code: 200 }))
+          .pipe(T.Http({ method: "GET", uri: "/api/v2/github-integrations/{id}", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -4139,7 +4010,7 @@ function __c18(j: number): any {
     case 0:
       return S.suspend(() =>
         S.Struct({
-          id: S.optional(S.Number),
+          id: S.optional(S.String),
           fullName: S.optional(S.String.pipe(T.Body("full_name"))),
           defaultBranch: S.optional(S.String.pipe(T.Body("default_branch"))),
         }),
@@ -4192,7 +4063,7 @@ function __c20(j: number): any {
           id: S.String.pipe(T.Label()),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
         })
-          .pipe(T.Http({ method: "GET", uri: "/api/v1/jira-integrations/{id}", code: 200 }))
+          .pipe(T.Http({ method: "GET", uri: "/api/v3/jira-integrations/{id}", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -4209,8 +4080,8 @@ function __c21(j: number): any {
     case 0:
       return S.suspend(() =>
         S.Struct({
-          applicationId: S.optional(S.Number.pipe(T.Body("application_id"))),
-          environments: S.optional(__S(480, __c60, 0)),
+          applicationId: S.optional(S.String.pipe(T.Body("application_id"))),
+          environments: S.optional(__S(392, __c49, 0)),
         }),
       ).annotate({ identifier: "ErrorsJiraIntegrationApplicationsItem" });
     case 1:
@@ -4219,7 +4090,7 @@ function __c21(j: number): any {
       return S.suspend(() =>
         S.Struct({
           tag: S.optional(S.String),
-          values: S.optional(__S(480, __c60, 0)),
+          values: S.optional(__S(392, __c49, 0)),
         }),
       ).annotate({ identifier: "ErrorsJiraIntegrationTagFilterItem" });
     case 3:
@@ -4278,7 +4149,7 @@ function __c24(j: number): any {
           id: S.String.pipe(T.Label()),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
         })
-          .pipe(T.Http({ method: "GET", uri: "/api/v1/linear-integrations/{id}", code: 200 }))
+          .pipe(T.Http({ method: "GET", uri: "/api/v3/linear-integrations/{id}", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -4309,7 +4180,7 @@ function __c25(j: number): any {
           name: S.optional(S.String),
           linearTeamId: S.optional(S.NullOr(S.String).pipe(T.Body("linear_team_id"))),
           linearAssigneeId: S.optional(S.NullOr(S.String).pipe(T.Body("linear_assignee_id"))),
-          linearLabelIds: S.optional(__S(480, __c60, 0).pipe(T.Body("linear_label_ids"))),
+          linearLabelIds: S.optional(__S(392, __c49, 0).pipe(T.Body("linear_label_ids"))),
           linearPriority: S.optional(S.String.pipe(T.Body("linear_priority"))),
           linearStatusId: S.optional(S.NullOr(S.String).pipe(T.Body("linear_status_id"))),
           linearProjectId: S.optional(S.NullOr(S.String).pipe(T.Body("linear_project_id"))),
@@ -4334,7 +4205,7 @@ function __c26(j: number): any {
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
         })
           .pipe(
-            T.Http({ method: "GET", uri: "/api/v1/microsoft-teams-integrations/{id}", code: 200 }),
+            T.Http({ method: "GET", uri: "/api/v3/microsoft-teams-integrations/{id}", code: 200 }),
           )
           .pipe(
             T.ResponseEnvelope({
@@ -4418,7 +4289,7 @@ function __c29(j: number): any {
           id: S.String.pipe(T.Label()),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
         })
-          .pipe(T.Http({ method: "GET", uri: "/api/v1/slack-integrations/{id}", code: 200 }))
+          .pipe(T.Http({ method: "GET", uri: "/api/v3/slack-integrations/{id}", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -4463,8 +4334,9 @@ function __c31(j: number): any {
       return S.suspend(() =>
         S.Struct({
           id: S.String.pipe(T.Label()),
+          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
         })
-          .pipe(T.Http({ method: "GET", uri: "/api/v1/releases/{id}", code: 200 }))
+          .pipe(T.Http({ method: "GET", uri: "/api/v4/releases/{id}", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -4483,8 +4355,8 @@ function __c32(j: number): any {
         S.Struct({
           id: S.String,
           version: S.optional(S.String),
-          applicationId: S.optional(S.Number.pipe(T.Body("application_id"))),
-          environments: S.optional(__S(480, __c60, 0)),
+          applicationId: S.optional(S.String.pipe(T.Body("application_id"))),
+          environments: S.optional(__S(392, __c49, 0)),
           origin: S.optional(S.String),
           firstSeenAt: S.optional(S.String.pipe(T.Body("first_seen_at"))),
           lastSeenAt: S.optional(S.NullOr(S.String).pipe(T.Body("last_seen_at"))),
@@ -4508,7 +4380,7 @@ function __c33(j: number): any {
           .pipe(
             T.Http({
               method: "GET",
-              uri: "/api/v4/applications/{application_id}/groups/{id}",
+              uri: "/api/v5/applications/{application_id}/groups/{id}",
               code: 200,
             }),
           )
@@ -4558,7 +4430,7 @@ function __c35(j: number): any {
           .pipe(
             T.Http({
               method: "GET",
-              uri: "/api/v4/applications/{application_id}/sessions/{id}",
+              uri: "/api/v5/applications/{application_id}/sessions/{id}",
               code: 200,
             }),
           )
@@ -4648,7 +4520,7 @@ function __c37(j: number): any {
           .pipe(
             T.Http({
               method: "GET",
-              uri: "/api/v4/applications/{application_id}/users/{id}",
+              uri: "/api/v5/applications/{application_id}/users/{id}",
               code: 200,
             }),
           )
@@ -4676,7 +4548,7 @@ function __c38(j: number): any {
           country: S.optional(S.NullOr(S.String)),
           city: S.optional(S.NullOr(S.String)),
           referrer: S.optional(S.NullOr(S.String)),
-          utm: S.optional(__S(488, __c61, 0)),
+          utm: S.optional(__S(400, __c50, 0)),
           firstSeenAt: S.optional(S.NullOr(S.String).pipe(T.Body("first_seen_at"))),
           lastSeenAt: S.optional(S.NullOr(S.String).pipe(T.Body("last_seen_at"))),
           errorCount: S.optional(S.Number.pipe(T.Body("error_count"))),
@@ -4696,6 +4568,7 @@ function __c39(j: number): any {
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
           issue: S.String,
           integrationId: S.optional(S.String.pipe(T.Body("integration_id"))),
+          integrationType: S.optional(S.String.pipe(T.Body("integration_type"))),
         })
           .pipe(
             T.Http({
@@ -4736,15 +4609,6 @@ function __c40(j: number): any {
             }),
           ),
       ).annotate({ identifier: "ListApplicationRequest" });
-    case 1:
-      return S.Array(__S(500, __c62, 4));
-    case 2:
-      return S.suspend(() =>
-        S.Struct({
-          data: __S(321, __c40, 1),
-          pagination: S.optional(__S(376, __c47, 0)),
-        }),
-      ).annotate({ identifier: "ApplicationList" });
   }
 }
 function __c41(j: number): any {
@@ -4777,7 +4641,7 @@ function __c41(j: number): any {
         S.Struct({
           id: S.String,
           path: S.optional(S.String),
-          pathParts: S.optional(__S(480, __c60, 0).pipe(T.Body("path_parts"))),
+          pathParts: S.optional(__S(392, __c49, 0).pipe(T.Body("path_parts"))),
           type: S.optional(S.String),
         }),
       ).annotate({ identifier: "ApplicationField" });
@@ -4800,7 +4664,7 @@ function __c42(j: number): any {
           perPage: S.optional(S.Number.pipe(T.Query("per_page"))),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
         })
-          .pipe(T.Http({ method: "GET", uri: "/api/v1/application-groups", code: 200 }))
+          .pipe(T.Http({ method: "GET", uri: "/api/v2/application-groups", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "list",
@@ -4811,12 +4675,12 @@ function __c42(j: number): any {
           ),
       ).annotate({ identifier: "ListApplicationGroupRequest" });
     case 1:
-      return S.Array(__S(608, __c76, 0));
+      return S.Array(__S(600, __c75, 0));
     case 2:
       return S.suspend(() =>
         S.Struct({
           data: __S(337, __c42, 1),
-          pagination: S.optional(__S(376, __c47, 0)),
+          pagination: S.optional(__S(384, __c48, 0)),
         }),
       ).annotate({ identifier: "ApplicationGroupList" });
   }
@@ -4855,7 +4719,7 @@ function __c43(j: number): any {
       return S.suspend(() =>
         S.Struct({
           data: __S(345, __c43, 1),
-          pagination: S.optional(__S(376, __c47, 0)),
+          pagination: S.optional(__S(384, __c48, 0)),
           usageAvailable: S.optional(S.Boolean.pipe(T.Body("usage_available"))),
         }),
       ).annotate({ identifier: "ListApplicationMetricResponse" });
@@ -4916,7 +4780,7 @@ function __c45(j: number): any {
           .pipe(
             T.Http({
               method: "GET",
-              uri: "/api/v4/applications/{application_id}/errors",
+              uri: "/api/v6/applications/{application_id}/errors",
               code: 200,
             }),
           )
@@ -4935,7 +4799,7 @@ function __c45(j: number): any {
       return S.suspend(() =>
         S.Struct({
           data: __S(361, __c45, 1),
-          pagination: S.optional(__S(376, __c47, 0)),
+          pagination: S.optional(__S(384, __c48, 0)),
         }),
       ).annotate({ identifier: "ErrorList" });
   }
@@ -4953,7 +4817,7 @@ function __c46(j: number): any {
           .pipe(
             T.Http({
               method: "GET",
-              uri: "/api/v1/application-groups/{id}/applications",
+              uri: "/api/v2/application-groups/{id}/applications",
               code: 200,
             }),
           )
@@ -4966,15 +4830,125 @@ function __c46(j: number): any {
             }),
           ),
       ).annotate({ identifier: "ApplicationsApplicationGroupRequest" });
+  }
+}
+function __c47(j: number): any {
+  switch (j) {
+    case 0:
+      return S.Array(__S(413, __c51, 5));
     case 1:
+      return S.suspend(() =>
+        S.Struct({
+          data: __S(376, __c47, 0),
+          pagination: S.optional(__S(384, __c48, 0)),
+        }),
+      ).annotate({ identifier: "ApplicationList" });
+  }
+}
+function __c48(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          first: S.optional(S.String),
+          last: S.optional(S.String),
+          prev: S.optional(S.NullOr(S.String)),
+          next: S.optional(S.NullOr(S.String)),
+          totalCount: S.optional(S.Number.pipe(T.Body("total_count"))),
+        }),
+      ).annotate({ identifier: "PaginationPageNumber" });
+  }
+}
+function __c49(j: number): any {
+  switch (j) {
+    case 0:
+      return S.Array(S.String);
+  }
+}
+function __c50(j: number): any {
+  switch (j) {
+    case 0:
+      return S.Record(S.String, S.String);
+  }
+}
+function __c51(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          name: S.optional(S.String),
+          endpoint: S.optional(S.String),
+          accessKeyId: S.optional(S.String.pipe(T.Body("access_key_id"), T.SensitiveValue({}))),
+          secretAccessKey: S.optional(
+            S.String.pipe(T.Body("secret_access_key"), T.SensitiveValue({})),
+          ),
+          keepDataAfterRetention: S.optional(S.Boolean.pipe(T.Body("keep_data_after_retention"))),
+        }),
+      ).annotate({ identifier: "ApplicationCustomBucket" });
+    case 1:
+      return S.suspend(() =>
+        S.Struct({
+          errors: S.optional(S.Boolean),
+          webVitals: S.optional(S.Boolean.pipe(T.Body("web_vitals"))),
+          console: S.optional(S.Boolean),
+          memory: S.optional(S.Boolean),
+          analytics: S.optional(S.Boolean),
+          anonymousEvents: S.optional(S.Boolean.pipe(T.Body("anonymous_events"))),
+          replays: S.optional(S.Boolean),
+          identifiedEvents: S.optional(S.Boolean.pipe(T.Body("identified_events"))),
+          fingerprint: S.optional(S.Boolean),
+        }),
+      ).annotate({ identifier: "ApplicationJsTagConfigurationCollect" });
+    case 2:
+      return S.suspend(() =>
+        S.Struct({
+          errors: S.optional(S.Number),
+          replays: S.optional(S.Number),
+          webEvents: S.optional(S.Number.pipe(T.Body("web_events"))),
+        }),
+      ).annotate({ identifier: "ApplicationJsTagConfigurationSampling" });
+    case 3:
+      return S.suspend(() =>
+        S.Struct({
+          collect: S.optional(__S(409, __c51, 1)),
+          sampling: S.optional(__S(410, __c51, 2)),
+          excludeSelectors: S.optional(__S(392, __c49, 0).pipe(T.Body("exclude_selectors"))),
+          maskSelectors: S.optional(__S(392, __c49, 0).pipe(T.Body("mask_selectors"))),
+          sharedSessionDomains: S.optional(
+            __S(392, __c49, 0).pipe(T.Body("shared_session_domains")),
+          ),
+          acceptIncomingSessions: S.optional(S.Boolean.pipe(T.Body("accept_incoming_sessions"))),
+          decorateForms: S.optional(S.Boolean.pipe(T.Body("decorate_forms"))),
+          customConfig: S.optional(S.NullOr(S.String).pipe(T.Body("custom_config"))),
+          sessionTimeoutMinutes: S.optional(S.Number.pipe(T.Body("session_timeout_minutes"))),
+          eventsBatchIntervalSeconds: S.optional(
+            S.Number.pipe(T.Body("events_batch_interval_seconds")),
+          ),
+          ownDomain: S.optional(S.NullOr(S.String).pipe(T.Body("own_domain"))),
+        }),
+      ).annotate({ identifier: "ApplicationJsTagConfiguration" });
+    case 4:
+      return S.suspend(() =>
+        S.Struct({
+          database: S.optional(S.String),
+          table: S.optional(S.String),
+          recent: S.optional(__S(400, __c50, 0)),
+          s3: S.optional(S.String),
+          appFilter: S.optional(S.NullOr(S.String).pipe(T.Body("app_filter"))),
+          metricsAppFilter: S.optional(S.NullOr(S.String).pipe(T.Body("metrics_app_filter"))),
+        }),
+      ).annotate({ identifier: "ApplicationQueryCollections" });
+    case 5:
       return S.suspend(() =>
         S.Struct({
           id: S.String,
           name: S.optional(S.String),
           platform: S.optional(S.String),
-          applicationGroupId: S.optional(S.NullOr(S.Number).pipe(T.Body("application_group_id"))),
+          applicationGroupId: S.optional(S.NullOr(S.String).pipe(T.Body("application_group_id"))),
           ingestingPaused: S.optional(S.Boolean.pipe(T.Body("ingesting_paused"))),
           errorsRetention: S.optional(S.Number.pipe(T.Body("errors_retention"))),
+          webEventsRetention: S.optional(S.Number.pipe(T.Body("web_events_retention"))),
+          replaysRetention: S.optional(S.NullOr(S.Number).pipe(T.Body("replays_retention"))),
           dataRegion: S.optional(S.String.pipe(T.Body("data_region"))),
           correlateWithSourceId: S.optional(
             S.NullOr(S.String).pipe(T.Body("correlate_with_source_id")),
@@ -4991,8 +4965,31 @@ function __c46(j: number): any {
           codeMappingSourceRoot: S.optional(
             S.NullOr(S.String).pipe(T.Body("code_mapping_source_root")),
           ),
-          customBucket: S.optional(S.NullOr(__S(384, __c48, 0)).pipe(T.Body("custom_bucket"))),
+          customBucket: S.optional(S.NullOr(__S(408, __c51, 0)).pipe(T.Body("custom_bucket"))),
+          vrlTransformationExceptions: S.optional(
+            S.String.pipe(T.Body("vrl_transformation_exceptions")),
+          ),
+          vrlTransformationReplays: S.optional(S.String.pipe(T.Body("vrl_transformation_replays"))),
+          vrlTransformationWebEvents: S.optional(
+            S.String.pipe(T.Body("vrl_transformation_web_events")),
+          ),
+          vrlTransformationLogs: S.optional(S.String.pipe(T.Body("vrl_transformation_logs"))),
+          vrlTransformationSpans: S.optional(S.String.pipe(T.Body("vrl_transformation_spans"))),
+          spikeProtectionBaselineMultiplier: S.optional(
+            S.NullOr(S.Number).pipe(T.Body("spike_protection_baseline_multiplier")),
+          ),
+          aiPromptTemplate: S.optional(S.NullOr(S.String).pipe(T.Body("ai_prompt_template"))),
+          jsTagConfiguration: S.optional(
+            S.NullOr(__S(411, __c51, 3)).pipe(T.Body("js_tag_configuration")),
+          ),
+          jsTagOwnDomainStatus: S.optional(
+            S.NullOr(S.String).pipe(T.Body("js_tag_own_domain_status")),
+          ),
+          sourceTypes: S.optional(__S(392, __c49, 0).pipe(T.Body("source_types"))),
+          parentSourceId: S.optional(S.NullOr(S.String).pipe(T.Body("parent_source_id"))),
+          queryCollections: S.optional(__S(412, __c51, 4).pipe(T.Body("query_collections"))),
           token: S.optional(S.String.pipe(T.SensitiveValue({}))),
+          dsn: S.optional(S.String.pipe(T.SensitiveValue({}))),
           jsTagToken: S.optional(
             S.NullOr(S.String).pipe(T.Body("js_tag_token"), T.SensitiveValue({})),
           ),
@@ -5000,52 +4997,13 @@ function __c46(j: number): any {
           ingestingHost: S.optional(S.String.pipe(T.Body("ingesting_host"))),
           createdAt: S.optional(S.String.pipe(T.Body("created_at"))),
           updatedAt: S.optional(S.String.pipe(T.Body("updated_at"))),
-          teamId: S.optional(S.Number.pipe(T.Body("team_id"))),
+          teamId: S.optional(S.String.pipe(T.Body("team_id"))),
           teamName: S.optional(S.String.pipe(T.Body("team_name"))),
         }),
-      ).annotate({ identifier: "ApplicationsApplicationGroupResponseDataItem" });
-    case 2:
-      return S.Array(__S(369, __c46, 1));
-    case 3:
-      return S.suspend(() =>
-        S.Struct({
-          data: __S(370, __c46, 2),
-          pagination: S.optional(__S(376, __c47, 0)),
-        }),
-      ).annotate({ identifier: "ApplicationsApplicationGroupResponse" });
+      ).annotate({ identifier: "Application" });
   }
 }
-function __c47(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          first: S.optional(S.String),
-          last: S.optional(S.String),
-          prev: S.optional(S.NullOr(S.String)),
-          next: S.optional(S.NullOr(S.String)),
-          totalCount: S.optional(S.Number.pipe(T.Body("total_count"))),
-        }),
-      ).annotate({ identifier: "PaginationPageNumber" });
-  }
-}
-function __c48(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          name: S.optional(S.String),
-          endpoint: S.optional(S.String),
-          accessKeyId: S.optional(S.String.pipe(T.Body("access_key_id"), T.SensitiveValue({}))),
-          secretAccessKey: S.optional(
-            S.String.pipe(T.Body("secret_access_key"), T.SensitiveValue({})),
-          ),
-          keepDataAfterRetention: S.optional(S.Boolean.pipe(T.Body("keep_data_after_retention"))),
-        }),
-      ).annotate({ identifier: "ApplicationsApplicationGroupResponseDataItemCustomBucket" });
-  }
-}
-function __c49(j: number): any {
+function __c52(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -5073,17 +5031,17 @@ function __c49(j: number): any {
           ),
       ).annotate({ identifier: "ListErrorCommentRequest" });
     case 1:
-      return S.Array(__S(624, __c78, 0));
+      return S.Array(__S(616, __c77, 0));
     case 2:
       return S.suspend(() =>
         S.Struct({
-          data: __S(393, __c49, 1),
-          pagination: S.optional(__S(376, __c47, 0)),
+          data: __S(417, __c52, 1),
+          pagination: S.optional(__S(384, __c48, 0)),
         }),
       ).annotate({ identifier: "ErrorCommentList" });
   }
 }
-function __c50(j: number): any {
+function __c53(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -5092,7 +5050,7 @@ function __c50(j: number): any {
           perPage: S.optional(S.Number.pipe(T.Query("per_page"))),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
         })
-          .pipe(T.Http({ method: "GET", uri: "/api/v1/github-integrations", code: 200 }))
+          .pipe(T.Http({ method: "GET", uri: "/api/v2/github-integrations", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "list",
@@ -5107,13 +5065,13 @@ function __c50(j: number): any {
     case 2:
       return S.suspend(() =>
         S.Struct({
-          data: __S(401, __c50, 1),
-          pagination: S.optional(__S(376, __c47, 0)),
+          data: __S(425, __c53, 1),
+          pagination: S.optional(__S(384, __c48, 0)),
         }),
       ).annotate({ identifier: "ErrorsGitHubIntegrationList" });
   }
 }
-function __c51(j: number): any {
+function __c54(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -5122,7 +5080,7 @@ function __c51(j: number): any {
           perPage: S.optional(S.Number.pipe(T.Query("per_page"))),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
         })
-          .pipe(T.Http({ method: "GET", uri: "/api/v1/jira-integrations", code: 200 }))
+          .pipe(T.Http({ method: "GET", uri: "/api/v3/jira-integrations", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "list",
@@ -5137,13 +5095,13 @@ function __c51(j: number): any {
     case 2:
       return S.suspend(() =>
         S.Struct({
-          data: __S(409, __c51, 1),
-          pagination: S.optional(__S(376, __c47, 0)),
+          data: __S(433, __c54, 1),
+          pagination: S.optional(__S(384, __c48, 0)),
         }),
       ).annotate({ identifier: "ErrorsJiraIntegrationList" });
   }
 }
-function __c52(j: number): any {
+function __c55(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -5152,7 +5110,7 @@ function __c52(j: number): any {
           perPage: S.optional(S.Number.pipe(T.Query("per_page"))),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
         })
-          .pipe(T.Http({ method: "GET", uri: "/api/v1/linear-integrations", code: 200 }))
+          .pipe(T.Http({ method: "GET", uri: "/api/v3/linear-integrations", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "list",
@@ -5167,13 +5125,13 @@ function __c52(j: number): any {
     case 2:
       return S.suspend(() =>
         S.Struct({
-          data: __S(417, __c52, 1),
-          pagination: S.optional(__S(376, __c47, 0)),
+          data: __S(441, __c55, 1),
+          pagination: S.optional(__S(384, __c48, 0)),
         }),
       ).annotate({ identifier: "ErrorsLinearIntegrationList" });
   }
 }
-function __c53(j: number): any {
+function __c56(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -5182,7 +5140,7 @@ function __c53(j: number): any {
           perPage: S.optional(S.Number.pipe(T.Query("per_page"))),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
         })
-          .pipe(T.Http({ method: "GET", uri: "/api/v1/microsoft-teams-integrations", code: 200 }))
+          .pipe(T.Http({ method: "GET", uri: "/api/v3/microsoft-teams-integrations", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "list",
@@ -5197,13 +5155,13 @@ function __c53(j: number): any {
     case 2:
       return S.suspend(() =>
         S.Struct({
-          data: __S(425, __c53, 1),
-          pagination: S.optional(__S(376, __c47, 0)),
+          data: __S(449, __c56, 1),
+          pagination: S.optional(__S(384, __c48, 0)),
         }),
       ).annotate({ identifier: "ErrorsMicrosoftTeamsIntegrationList" });
   }
 }
-function __c54(j: number): any {
+function __c57(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -5212,7 +5170,7 @@ function __c54(j: number): any {
           perPage: S.optional(S.Number.pipe(T.Query("per_page"))),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
         })
-          .pipe(T.Http({ method: "GET", uri: "/api/v1/slack-integrations", code: 200 }))
+          .pipe(T.Http({ method: "GET", uri: "/api/v3/slack-integrations", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "list",
@@ -5227,13 +5185,13 @@ function __c54(j: number): any {
     case 2:
       return S.suspend(() =>
         S.Struct({
-          data: __S(433, __c54, 1),
-          pagination: S.optional(__S(376, __c47, 0)),
+          data: __S(457, __c57, 1),
+          pagination: S.optional(__S(384, __c48, 0)),
         }),
       ).annotate({ identifier: "ErrorsSlackIntegrationList" });
   }
 }
-function __c55(j: number): any {
+function __c58(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -5268,30 +5226,31 @@ function __c55(j: number): any {
         }),
       ).annotate({ identifier: "IgnoredError" });
     case 2:
-      return S.Array(__S(441, __c55, 1));
+      return S.Array(__S(465, __c58, 1));
     case 3:
       return S.suspend(() =>
         S.Struct({
-          data: __S(442, __c55, 2),
-          pagination: S.optional(__S(376, __c47, 0)),
+          data: __S(466, __c58, 2),
+          pagination: S.optional(__S(384, __c48, 0)),
         }),
       ).annotate({ identifier: "IgnoredErrorList" });
   }
 }
-function __c56(j: number): any {
+function __c59(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
         S.Struct({
           applicationId: S.optional(S.String.pipe(T.Query("application_id"))),
           version: S.optional(S.String.pipe(T.Query())),
-          environment: S.optional(S.String.pipe(T.Query())),
+          environment: S.optional(__S(392, __c49, 0).pipe(T.Query())),
           from: S.optional(S.String.pipe(T.Query())),
           to: S.optional(S.String.pipe(T.Query())),
           page: S.optional(S.Number.pipe(T.Query())),
           perPage: S.optional(S.Number.pipe(T.Query("per_page"))),
+          teamId: S.optional(S.String.pipe(T.Query("team_id"))),
         })
-          .pipe(T.Http({ method: "GET", uri: "/api/v1/releases", code: 200 }))
+          .pipe(T.Http({ method: "GET", uri: "/api/v4/releases", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "list",
@@ -5306,13 +5265,13 @@ function __c56(j: number): any {
     case 2:
       return S.suspend(() =>
         S.Struct({
-          data: __S(449, __c56, 1),
-          pagination: S.optional(__S(376, __c47, 0)),
+          data: __S(473, __c59, 1),
+          pagination: S.optional(__S(384, __c48, 0)),
         }),
       ).annotate({ identifier: "ReleaseList" });
   }
 }
-function __c57(j: number): any {
+function __c60(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -5329,7 +5288,7 @@ function __c57(j: number): any {
           .pipe(
             T.Http({
               method: "GET",
-              uri: "/api/v4/applications/{application_id}/groups",
+              uri: "/api/v5/applications/{application_id}/groups",
               code: 200,
             }),
           )
@@ -5347,13 +5306,13 @@ function __c57(j: number): any {
     case 2:
       return S.suspend(() =>
         S.Struct({
-          data: __S(457, __c57, 1),
-          pagination: S.optional(__S(376, __c47, 0)),
+          data: __S(481, __c60, 1),
+          pagination: S.optional(__S(384, __c48, 0)),
         }),
       ).annotate({ identifier: "RumGroupList" });
   }
 }
-function __c58(j: number): any {
+function __c61(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -5373,7 +5332,7 @@ function __c58(j: number): any {
           .pipe(
             T.Http({
               method: "GET",
-              uri: "/api/v4/applications/{application_id}/sessions",
+              uri: "/api/v5/applications/{application_id}/sessions",
               code: 200,
             }),
           )
@@ -5391,13 +5350,13 @@ function __c58(j: number): any {
     case 2:
       return S.suspend(() =>
         S.Struct({
-          data: __S(465, __c58, 1),
-          pagination: S.optional(__S(376, __c47, 0)),
+          data: __S(489, __c61, 1),
+          pagination: S.optional(__S(384, __c48, 0)),
         }),
       ).annotate({ identifier: "RumSessionList" });
   }
 }
-function __c59(j: number): any {
+function __c62(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -5437,7 +5396,7 @@ function __c59(j: number): any {
           codeMappingSourceRoot: S.optional(
             S.NullOr(S.String).pipe(T.Body("code_mapping_source_root")),
           ),
-          customBucket: S.optional(S.NullOr(__S(472, __c59, 0)).pipe(T.Body("custom_bucket"))),
+          customBucket: S.optional(S.NullOr(__S(496, __c62, 0)).pipe(T.Body("custom_bucket"))),
           vrlTransformationExceptions: S.optional(
             S.String.pipe(T.Body("vrl_transformation_exceptions")),
           ),
@@ -5452,7 +5411,7 @@ function __c59(j: number): any {
           ),
           aiPromptTemplate: S.optional(S.NullOr(S.String).pipe(T.Body("ai_prompt_template"))),
           jsTagConfiguration: S.optional(
-            S.NullOr(__S(498, __c62, 2)).pipe(T.Body("js_tag_configuration")),
+            S.NullOr(__S(411, __c51, 3)).pipe(T.Body("js_tag_configuration")),
           ),
         })
           .pipe(T.Http({ method: "POST", uri: "/api/v4/applications", code: 200 }))
@@ -5465,137 +5424,6 @@ function __c59(j: number): any {
             }),
           ),
       ).annotate({ identifier: "CreateApplicationRequest" });
-  }
-}
-function __c60(j: number): any {
-  switch (j) {
-    case 0:
-      return S.Array(S.String);
-  }
-}
-function __c61(j: number): any {
-  switch (j) {
-    case 0:
-      return S.Record(S.String, S.String);
-  }
-}
-function __c62(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          errors: S.optional(S.Boolean),
-          webVitals: S.optional(S.Boolean.pipe(T.Body("web_vitals"))),
-          console: S.optional(S.Boolean),
-          memory: S.optional(S.Boolean),
-          analytics: S.optional(S.Boolean),
-          anonymousEvents: S.optional(S.Boolean.pipe(T.Body("anonymous_events"))),
-          replays: S.optional(S.Boolean),
-          identifiedEvents: S.optional(S.Boolean.pipe(T.Body("identified_events"))),
-          fingerprint: S.optional(S.Boolean),
-        }),
-      ).annotate({ identifier: "CreateApplicationRequestJsTagConfigurationCollect" });
-    case 1:
-      return S.suspend(() =>
-        S.Struct({
-          errors: S.optional(S.Number),
-          replays: S.optional(S.Number),
-          webEvents: S.optional(S.Number.pipe(T.Body("web_events"))),
-        }),
-      ).annotate({ identifier: "CreateApplicationRequestJsTagConfigurationSampling" });
-    case 2:
-      return S.suspend(() =>
-        S.Struct({
-          collect: S.optional(__S(496, __c62, 0)),
-          sampling: S.optional(__S(497, __c62, 1)),
-          excludeSelectors: S.optional(__S(480, __c60, 0).pipe(T.Body("exclude_selectors"))),
-          maskSelectors: S.optional(__S(480, __c60, 0).pipe(T.Body("mask_selectors"))),
-          sharedSessionDomains: S.optional(
-            __S(480, __c60, 0).pipe(T.Body("shared_session_domains")),
-          ),
-          acceptIncomingSessions: S.optional(S.Boolean.pipe(T.Body("accept_incoming_sessions"))),
-          decorateForms: S.optional(S.Boolean.pipe(T.Body("decorate_forms"))),
-          customConfig: S.optional(S.NullOr(S.String).pipe(T.Body("custom_config"))),
-          sessionTimeoutMinutes: S.optional(S.Number.pipe(T.Body("session_timeout_minutes"))),
-          eventsBatchIntervalSeconds: S.optional(
-            S.Number.pipe(T.Body("events_batch_interval_seconds")),
-          ),
-          ownDomain: S.optional(S.NullOr(S.String).pipe(T.Body("own_domain"))),
-        }),
-      ).annotate({ identifier: "CreateApplicationRequestJsTagConfiguration" });
-    case 3:
-      return S.suspend(() =>
-        S.Struct({
-          database: S.optional(S.String),
-          table: S.optional(S.String),
-          recent: S.optional(__S(488, __c61, 0)),
-          s3: S.optional(S.String),
-          appFilter: S.optional(S.NullOr(S.String).pipe(T.Body("app_filter"))),
-          metricsAppFilter: S.optional(S.NullOr(S.String).pipe(T.Body("metrics_app_filter"))),
-        }),
-      ).annotate({ identifier: "ApplicationQueryCollections" });
-    case 4:
-      return S.suspend(() =>
-        S.Struct({
-          id: S.String,
-          name: S.optional(S.String),
-          platform: S.optional(S.String),
-          applicationGroupId: S.optional(S.NullOr(S.String).pipe(T.Body("application_group_id"))),
-          ingestingPaused: S.optional(S.Boolean.pipe(T.Body("ingesting_paused"))),
-          errorsRetention: S.optional(S.Number.pipe(T.Body("errors_retention"))),
-          webEventsRetention: S.optional(S.Number.pipe(T.Body("web_events_retention"))),
-          replaysRetention: S.optional(S.NullOr(S.Number).pipe(T.Body("replays_retention"))),
-          dataRegion: S.optional(S.String.pipe(T.Body("data_region"))),
-          correlateWithSourceId: S.optional(
-            S.NullOr(S.String).pipe(T.Body("correlate_with_source_id")),
-          ),
-          githubRepositoryName: S.optional(
-            S.NullOr(S.String).pipe(T.Body("github_repository_name")),
-          ),
-          gitlabRepositoryName: S.optional(
-            S.NullOr(S.String).pipe(T.Body("gitlab_repository_name")),
-          ),
-          codeMappingStackRoot: S.optional(
-            S.NullOr(S.String).pipe(T.Body("code_mapping_stack_root")),
-          ),
-          codeMappingSourceRoot: S.optional(
-            S.NullOr(S.String).pipe(T.Body("code_mapping_source_root")),
-          ),
-          customBucket: S.optional(S.NullOr(__S(384, __c48, 0)).pipe(T.Body("custom_bucket"))),
-          vrlTransformationExceptions: S.optional(
-            S.String.pipe(T.Body("vrl_transformation_exceptions")),
-          ),
-          vrlTransformationReplays: S.optional(S.String.pipe(T.Body("vrl_transformation_replays"))),
-          vrlTransformationWebEvents: S.optional(
-            S.String.pipe(T.Body("vrl_transformation_web_events")),
-          ),
-          vrlTransformationLogs: S.optional(S.String.pipe(T.Body("vrl_transformation_logs"))),
-          vrlTransformationSpans: S.optional(S.String.pipe(T.Body("vrl_transformation_spans"))),
-          spikeProtectionBaselineMultiplier: S.optional(
-            S.NullOr(S.Number).pipe(T.Body("spike_protection_baseline_multiplier")),
-          ),
-          aiPromptTemplate: S.optional(S.NullOr(S.String).pipe(T.Body("ai_prompt_template"))),
-          jsTagConfiguration: S.optional(
-            S.NullOr(__S(498, __c62, 2)).pipe(T.Body("js_tag_configuration")),
-          ),
-          jsTagOwnDomainStatus: S.optional(
-            S.NullOr(S.String).pipe(T.Body("js_tag_own_domain_status")),
-          ),
-          sourceTypes: S.optional(__S(480, __c60, 0).pipe(T.Body("source_types"))),
-          parentSourceId: S.optional(S.NullOr(S.String).pipe(T.Body("parent_source_id"))),
-          queryCollections: S.optional(__S(499, __c62, 3).pipe(T.Body("query_collections"))),
-          token: S.optional(S.String.pipe(T.SensitiveValue({}))),
-          jsTagToken: S.optional(
-            S.NullOr(S.String).pipe(T.Body("js_tag_token"), T.SensitiveValue({})),
-          ),
-          tableName: S.optional(S.String.pipe(T.Body("table_name"))),
-          ingestingHost: S.optional(S.String.pipe(T.Body("ingesting_host"))),
-          createdAt: S.optional(S.String.pipe(T.Body("created_at"))),
-          updatedAt: S.optional(S.String.pipe(T.Body("updated_at"))),
-          teamId: S.optional(S.String.pipe(T.Body("team_id"))),
-          teamName: S.optional(S.String.pipe(T.Body("team_name"))),
-        }),
-      ).annotate({ identifier: "Application" });
   }
 }
 function __c63(j: number): any {
@@ -5614,7 +5442,7 @@ function __c63(j: number): any {
           .pipe(
             T.Http({
               method: "GET",
-              uri: "/api/v4/applications/{application_id}/sessions/{session_id}/segments",
+              uri: "/api/v5/applications/{application_id}/sessions/{session_id}/segments",
               code: 200,
             }),
           )
@@ -5645,7 +5473,7 @@ function __c63(j: number): any {
       return S.suspend(() =>
         S.Struct({
           data: __S(507, __c63, 3),
-          pagination: S.optional(__S(376, __c47, 0)),
+          pagination: S.optional(__S(384, __c48, 0)),
         }),
       ).annotate({ identifier: "RumSessionSegmentList" });
   }
@@ -5668,7 +5496,7 @@ function __c64(j: number): any {
           .pipe(
             T.Http({
               method: "GET",
-              uri: "/api/v4/applications/{application_id}/users",
+              uri: "/api/v5/applications/{application_id}/users",
               code: 200,
             }),
           )
@@ -5687,7 +5515,7 @@ function __c64(j: number): any {
       return S.suspend(() =>
         S.Struct({
           data: __S(513, __c64, 1),
-          pagination: S.optional(__S(376, __c47, 0)),
+          pagination: S.optional(__S(384, __c48, 0)),
         }),
       ).annotate({ identifier: "RumUserList" });
   }
@@ -5741,7 +5569,7 @@ function __c65(j: number): any {
           ),
           aiPromptTemplate: S.optional(S.NullOr(S.String).pipe(T.Body("ai_prompt_template"))),
           jsTagConfiguration: S.optional(
-            S.NullOr(__S(498, __c62, 2)).pipe(T.Body("js_tag_configuration")),
+            S.NullOr(__S(411, __c51, 3)).pipe(T.Body("js_tag_configuration")),
           ),
         })
           .pipe(T.Http({ method: "PATCH", uri: "/api/v4/applications/{id}", code: 200 }))
@@ -5766,7 +5594,7 @@ function __c66(j: number): any {
           name: S.String,
           sortIndex: S.optional(S.NullOr(S.Number).pipe(T.Body("sort_index"))),
         })
-          .pipe(T.Http({ method: "PATCH", uri: "/api/v1/application-groups/{id}", code: 200 }))
+          .pipe(T.Http({ method: "PATCH", uri: "/api/v2/application-groups/{id}", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -5794,7 +5622,7 @@ function __c67(j: number): any {
           .pipe(
             T.Http({
               method: "PATCH",
-              uri: "/api/v4/applications/{application_id}/errors/{id}",
+              uri: "/api/v6/applications/{application_id}/errors/{id}",
               code: 200,
             }),
           )
@@ -5818,7 +5646,7 @@ function __c68(j: number): any {
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
           repositories: S.optional(__S(553, __c69, 1)),
         })
-          .pipe(T.Http({ method: "PATCH", uri: "/api/v1/github-integrations/{id}", code: 200 }))
+          .pipe(T.Http({ method: "PATCH", uri: "/api/v2/github-integrations/{id}", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -5849,7 +5677,7 @@ function __c70(j: number): any {
         S.Struct({
           id: S.String.pipe(T.Label()),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-          applications: S.optional(__S(569, __c71, 1)),
+          applications: S.optional(__S(169, __c21, 1)),
           notifications: S.optional(__S(176, __c22, 0)),
           occurrenceThresholdCount: S.optional(S.Number.pipe(T.Body("occurrence_threshold_count"))),
           occurrenceThresholdInterval: S.optional(
@@ -5864,7 +5692,7 @@ function __c70(j: number): any {
           jiraIssueTypeId: S.optional(S.String.pipe(T.Body("jira_issue_type_id"))),
           jiraFields: S.optional(__S(184, __c23, 0).pipe(T.Body("jira_fields"))),
         })
-          .pipe(T.Http({ method: "PATCH", uri: "/api/v1/jira-integrations/{id}", code: 200 }))
+          .pipe(T.Http({ method: "PATCH", uri: "/api/v3/jira-integrations/{id}", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -5881,22 +5709,9 @@ function __c71(j: number): any {
     case 0:
       return S.suspend(() =>
         S.Struct({
-          applicationId: S.optional(S.String.pipe(T.Body("application_id"))),
-          environments: S.optional(__S(480, __c60, 0)),
-        }),
-      ).annotate({ identifier: "UpdateErrorsJiraIntegrationRequestApplicationsItem" });
-    case 1:
-      return S.Array(__S(568, __c71, 0));
-  }
-}
-function __c72(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
           id: S.String.pipe(T.Label()),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-          applications: S.optional(__S(569, __c71, 1)),
+          applications: S.optional(__S(169, __c21, 1)),
           notifications: S.optional(__S(176, __c22, 0)),
           occurrenceThresholdCount: S.optional(S.Number.pipe(T.Body("occurrence_threshold_count"))),
           occurrenceThresholdInterval: S.optional(
@@ -5909,7 +5724,7 @@ function __c72(j: number): any {
           name: S.optional(S.String),
           linearTeamId: S.optional(S.NullOr(S.String).pipe(T.Body("linear_team_id"))),
           linearAssigneeId: S.optional(S.NullOr(S.String).pipe(T.Body("linear_assignee_id"))),
-          linearLabelIds: S.optional(__S(480, __c60, 0).pipe(T.Body("linear_label_ids"))),
+          linearLabelIds: S.optional(__S(392, __c49, 0).pipe(T.Body("linear_label_ids"))),
           linearPriority: S.optional(S.String.pipe(T.Body("linear_priority"))),
           linearStatusId: S.optional(S.NullOr(S.String).pipe(T.Body("linear_status_id"))),
           linearProjectId: S.optional(S.NullOr(S.String).pipe(T.Body("linear_project_id"))),
@@ -5920,7 +5735,7 @@ function __c72(j: number): any {
           autoReopen: S.optional(S.Boolean.pipe(T.Body("auto_reopen"))),
           syncComments: S.optional(S.Boolean.pipe(T.Body("sync_comments"))),
         })
-          .pipe(T.Http({ method: "PATCH", uri: "/api/v1/linear-integrations/{id}", code: 200 }))
+          .pipe(T.Http({ method: "PATCH", uri: "/api/v3/linear-integrations/{id}", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -5932,17 +5747,17 @@ function __c72(j: number): any {
       ).annotate({ identifier: "UpdateErrorsLinearIntegrationRequest" });
   }
 }
-function __c73(j: number): any {
+function __c72(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
         S.Struct({
-          applications: S.optional(__S(569, __c71, 1)),
+          applications: S.optional(__S(169, __c21, 1)),
           channels: S.optional(__S(553, __c69, 1)),
         }),
       ).annotate({ identifier: "UpdateErrorsMicrosoftTeamsIntegrationRequestRoutesItem" });
     case 1:
-      return S.Array(__S(584, __c73, 0));
+      return S.Array(__S(576, __c72, 0));
     case 2:
       return S.suspend(() =>
         S.Struct({
@@ -5957,12 +5772,12 @@ function __c73(j: number): any {
             S.Number.pipe(T.Body("affected_users_threshold_count")),
           ),
           tagFilter: S.optional(__S(171, __c21, 3).pipe(T.Body("tag_filter"))),
-          routes: S.optional(__S(585, __c73, 1)),
+          routes: S.optional(__S(577, __c72, 1)),
         })
           .pipe(
             T.Http({
               method: "PATCH",
-              uri: "/api/v1/microsoft-teams-integrations/{id}",
+              uri: "/api/v3/microsoft-teams-integrations/{id}",
               code: 200,
             }),
           )
@@ -5977,14 +5792,14 @@ function __c73(j: number): any {
       ).annotate({ identifier: "UpdateErrorsMicrosoftTeamsIntegrationRequest" });
   }
 }
-function __c74(j: number): any {
+function __c73(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
         S.Struct({
           id: S.String.pipe(T.Label()),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
-          applications: S.optional(__S(569, __c71, 1)),
+          applications: S.optional(__S(169, __c21, 1)),
           notifications: S.optional(__S(216, __c27, 0)),
           occurrenceThresholdCount: S.optional(S.Number.pipe(T.Body("occurrence_threshold_count"))),
           occurrenceThresholdInterval: S.optional(
@@ -5998,7 +5813,7 @@ function __c74(j: number): any {
           broadcastUpdates: S.optional(S.Boolean.pipe(T.Body("broadcast_updates"))),
           aiSreOnMention: S.optional(S.Boolean.pipe(T.Body("ai_sre_on_mention"))),
         })
-          .pipe(T.Http({ method: "PATCH", uri: "/api/v1/slack-integrations/{id}", code: 200 }))
+          .pipe(T.Http({ method: "PATCH", uri: "/api/v3/slack-integrations/{id}", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -6010,7 +5825,7 @@ function __c74(j: number): any {
       ).annotate({ identifier: "UpdateErrorsSlackIntegrationRequest" });
   }
 }
-function __c75(j: number): any {
+function __c74(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -6019,7 +5834,7 @@ function __c75(j: number): any {
           name: S.String,
           sortIndex: S.optional(S.NullOr(S.Number).pipe(T.Body("sort_index"))),
         })
-          .pipe(T.Http({ method: "POST", uri: "/api/v1/application-groups", code: 200 }))
+          .pipe(T.Http({ method: "POST", uri: "/api/v2/application-groups", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -6031,7 +5846,7 @@ function __c75(j: number): any {
       ).annotate({ identifier: "CreateApplicationGroupRequest" });
   }
 }
-function __c76(j: number): any {
+function __c75(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -6047,7 +5862,7 @@ function __c76(j: number): any {
       ).annotate({ identifier: "ApplicationGroup" });
   }
 }
-function __c77(j: number): any {
+function __c76(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -6075,7 +5890,7 @@ function __c77(j: number): any {
       ).annotate({ identifier: "CreateErrorCommentRequest" });
   }
 }
-function __c78(j: number): any {
+function __c77(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -6094,7 +5909,7 @@ function __c78(j: number): any {
       ).annotate({ identifier: "ErrorComment" });
   }
 }
-function __c79(j: number): any {
+function __c78(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -6103,6 +5918,7 @@ function __c79(j: number): any {
           errorId: S.String.pipe(T.Label("error_id")),
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
           integrationId: S.optional(S.String.pipe(T.Body("integration_id"))),
+          integrationType: S.optional(S.String.pipe(T.Body("integration_type"))),
           title: S.optional(S.String),
           notes: S.optional(S.String),
         })
@@ -6124,7 +5940,7 @@ function __c79(j: number): any {
       ).annotate({ identifier: "CreateErrorIssueRequest" });
   }
 }
-function __c80(j: number): any {
+function __c79(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -6140,14 +5956,14 @@ function __c80(j: number): any {
       ).annotate({ identifier: "ErrorIssue" });
   }
 }
-function __c81(j: number): any {
+function __c80(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
         S.Struct({
           teamId: S.optional(S.String.pipe(T.Query("team_id"))),
         })
-          .pipe(T.Http({ method: "POST", uri: "/api/v1/github-integrations", code: 200 }))
+          .pipe(T.Http({ method: "POST", uri: "/api/v2/github-integrations", code: 200 }))
           .pipe(
             T.ResponseEnvelope({
               kind: "item",
@@ -6159,7 +5975,7 @@ function __c81(j: number): any {
       ).annotate({ identifier: "CreateErrorsGithubIntegrationRequest" });
   }
 }
-function __c82(j: number): any {
+function __c81(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>

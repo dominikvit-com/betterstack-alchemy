@@ -14,9 +14,9 @@ through `explorationGroupId`). `Chart.exploration(...)` turns any
 `Chart` helper's chart into its `chart` and `queries`. An
 [`Alert`](/reference/telemetry/alert/) can watch it through `explorationId`.
 
-`name` defaults to a generated unique name. A funnel's `sourceId` and
-`sourceType` are create-only and never returned: changing one replaces
-the exploration. `chart` and `queries` are compared member by member
+`name` defaults to a generated unique name. `sourceId` and `sourceType`
+are never returned by the API: changes are detected against the previous
+deploy and switch the source in place. `chart` and `queries` are compared member by member
 with the live exploration, so what the API fills in (the chart's name,
 setting defaults) is not a change; `variables` are matched by name,
 ignoring the built-in variables it adds. An update replaces each of them
@@ -59,7 +59,7 @@ yield* BetterStack.Telemetry.Exploration("errors-raw", {
 <div class="ref-params">
 <div class="ref-param" id="prop-chart">
 <p class="ref-param__head"><code class="ref-param__name">chart</code> <code class="ref-param__type">CreateExplorationRequestChart</code> <span class="ref-param__flag">required</span></p>
-<p class="ref-param__desc">Chart settings. <code>chart_type</code> is required on create. A funnel's <code>settings</code> accept <code>funnel_unit_name</code>, the word the chart counts in. The chart is always placed at <code>x: 0, y: 0, w: 12, h: 10</code>, and its name comes from the exploration's name. Returned without an <code>id</code>.</p>
+<p class="ref-param__desc">Chart settings. <code>chart_type</code> is required on create. A funnel's <code>settings</code> accept <code>funnel_unit_name</code>, the word the chart counts in. The chart's name comes from the exploration's name. Returned without an <code>id</code>.</p>
 </div>
 <div class="ref-param" id="prop-queries">
 <p class="ref-param__head"><code class="ref-param__name">queries</code> <code class="ref-param__type">CreateExplorationRequestQueriesItem[]</code> <span class="ref-param__flag">required</span></p>
@@ -83,15 +83,15 @@ yield* BetterStack.Telemetry.Exploration("errors-raw", {
 </div>
 <div class="ref-param" id="prop-product">
 <p class="ref-param__head"><code class="ref-param__name">product</code> <code class="ref-param__type">&quot;telemetry&quot; | &quot;rum&quot; | string</code></p>
-<p class="ref-param__desc">The Explore the exploration lives in. Leave it out on create to put the exploration in Telemetry's Explore. A funnel over web events goes in RUM's Explore instead. Changing it moves the exploration to the other Explore.</p>
+<p class="ref-param__desc">The Explore the exploration lives in. Leave it out on create to put the exploration in Telemetry's Explore. A funnel that reads only web events goes in RUM's Explore instead. Changing it moves the exploration to the other Explore.</p>
 </div>
 <div class="ref-param" id="prop-sourceid">
 <p class="ref-param__head"><code class="ref-param__name">sourceId</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">ID of the source a funnel reads. Required when creating a funnel, and accepted only then. Other explorations pick their sources in the <code>source</code> variable.</p>
+<p class="ref-param__desc">ID of the source the exploration reads. On create, <code>source_id</code> becomes the exploration's <code>source</code> variable. Send either <code>source_id</code> or a <code>source</code> variable, not both. A funnel needs a source in one of them. The variable keeps its name and ID, and the exploration keeps its alerts and other variables. When you also send <code>variables</code>, the switched variable joins that list under its name, so <code>variables</code> can't also hold a variable with that name or named <code>source</code>.</p>
 </div>
 <div class="ref-param" id="prop-sourcetype">
-<p class="ref-param__head"><code class="ref-param__name">sourceType</code> <code class="ref-param__type">&quot;web_events&quot; | &quot;logs&quot; | &quot;spans&quot; | string</code></p>
-<p class="ref-param__desc">The events a funnel reads from its source. When <code>source_type</code> is left out or the source doesn't have those events, the funnel reads the first of web events, logs and spans that the source has.</p>
+<p class="ref-param__head"><code class="ref-param__name">sourceType</code> <code class="ref-param__type">&quot;web_events&quot; | &quot;logs&quot; | &quot;spans&quot; | &quot;metrics&quot; | string</code></p>
+<p class="ref-param__desc">The data the exploration reads from the <code>source_id</code> source. Accepted only with <code>source_id</code>. When left out, a funnel reads the first of web events, logs and spans that the source has, and any other chart the first of logs, spans, metrics and web events. A funnel can't read metrics.</p>
 </div>
 <div class="ref-param" id="prop-teamid">
 <p class="ref-param__head"><code class="ref-param__name">teamId</code> <code class="ref-param__type">string</code></p>
@@ -99,7 +99,7 @@ yield* BetterStack.Telemetry.Exploration("errors-raw", {
 </div>
 <div class="ref-param" id="prop-variables">
 <p class="ref-param__head"><code class="ref-param__name">variables</code> <code class="ref-param__type">CreateExplorationRequestVariablesItem[]</code></p>
-<p class="ref-param__desc">Template variables, which the queries use by name. See <a href="https://betterstack.com/docs/logs/dashboards/variables/">Query variables</a>. An update replaces all variables, so a variable you leave out is removed, except the built-in <code>time</code>, <code>start_time</code>, <code>end_time</code> and <code>source</code> variables, which always exist. For a variable that already exists, any of <code>default_values</code>, <code>sql_definition</code> and <code>structured_value</code> you leave out keeps its value, unless <code>variable_type</code> changes, which clears them. <code>allow_multiple_values</code> you leave out keeps its value too. A variable sent without <code>values</code> gets empty <code>values</code>, except a <code>source</code> variable, which keeps its sources when you leave out both <code>values</code> and <code>structured_value</code>. <code>sql_definition</code> applies only to <code>select_with_sql</code> and <code>multi_select_with_sql</code> variables. <code>allow_multiple_values</code> is saved only for <code>select_value</code> and <code>select_with_sql</code> variables. When a variable is saved with empty <code>values</code>, a <code>select_value</code> variable gets the first of its <code>default_values</code>, and a <code>string</code>, <code>number</code>, <code>boolean</code> or <code>sql_expression</code> variable gets all of them. A <code>select_with_sql</code> variable whose <code>sql_definition</code> is new or changed gets the first option its SQL returns. An ISO 8601 date in a <code>date</code> or <code>datetime</code> variable is saved in <code>values</code> as a Unix timestamp in microseconds. A new or changed <code>sql_definition</code> or filter <code>sql</code> runs against the selected source, and the change is refused when the query fails. A <code>source</code> variable's values are the IDs of your sources. In a <code>rum</code> exploration, pick each source as its web events, <code>&lt;table_name&gt;:web_events</code>. A funnel can't have variables, and its source is set in <code>source_id</code>.</p>
+<p class="ref-param__desc">Template variables, which the queries use by name. See <a href="https://betterstack.com/docs/logs/dashboards/variables/">Query variables</a>. An update replaces all variables, so a variable you leave out is removed, except the built-in <code>time</code>, <code>start_time</code>, <code>end_time</code> and <code>source</code> variables, which always exist. For a variable that already exists, any of <code>default_values</code>, <code>sql_definition</code> and <code>structured_value</code> you leave out keeps its value, unless <code>variable_type</code> changes, which clears them. <code>allow_multiple_values</code> you leave out keeps its value too. A variable sent without <code>values</code> gets empty <code>values</code>, except a <code>source</code> variable, which keeps its sources when you leave out both <code>values</code> and <code>structured_value</code>. <code>sql_definition</code> applies only to <code>select_with_sql</code> variables. <code>allow_multiple_values</code> is saved only for <code>select_value</code> and <code>select_with_sql</code> variables. A <code>select_with_sql</code> variable whose <code>sql_definition</code> is new or changed gets the first option its SQL returns. An ISO 8601 date in a <code>date</code> or <code>datetime</code> variable is saved in <code>values</code> as a Unix timestamp in microseconds. A new or changed <code>sql_definition</code> or filter <code>sql</code> runs against the selected source, and the change is refused when the query fails. A <code>source</code> variable's values are the IDs of your sources. In a <code>rum</code> exploration, pick each source as its web events, <code>&lt;table_name&gt;:web_events</code>. A funnel reads one source, picked in its <code>source</code> variable or in <code>source_id</code>. A funnel's <code>source</code> variable that picks one source by ID reads the source as <code>source_id</code> does.</p>
 </div>
 </div>
 
@@ -112,7 +112,7 @@ yield* BetterStack.Telemetry.Exploration("errors-raw", {
 </div>
 <div class="ref-param" id="attr-chart">
 <p class="ref-param__head"><code class="ref-param__name">chart</code> <code class="ref-param__type">ExplorationChart</code></p>
-<p class="ref-param__desc">Chart settings. <code>chart_type</code> is required on create. A funnel's <code>settings</code> accept <code>funnel_unit_name</code>, the word the chart counts in. The chart is always placed at <code>x: 0, y: 0, w: 12, h: 10</code>, and its name comes from the exploration's name. Returned without an <code>id</code>.</p>
+<p class="ref-param__desc">Chart settings. <code>chart_type</code> is required on create. A funnel's <code>settings</code> accept <code>funnel_unit_name</code>, the word the chart counts in. The chart's name comes from the exploration's name. Returned without an <code>id</code>.</p>
 </div>
 <div class="ref-param" id="attr-createdat">
 <p class="ref-param__head"><code class="ref-param__name">createdAt</code> <code class="ref-param__type">string</code></p>
@@ -136,11 +136,15 @@ yield* BetterStack.Telemetry.Exploration("errors-raw", {
 </div>
 <div class="ref-param" id="attr-product">
 <p class="ref-param__head"><code class="ref-param__name">product</code> <code class="ref-param__type">&quot;telemetry&quot; | &quot;rum&quot;</code></p>
-<p class="ref-param__desc">The Explore the exploration lives in. Leave it out on create to put the exploration in Telemetry's Explore. A funnel over web events goes in RUM's Explore instead. Changing it moves the exploration to the other Explore.</p>
+<p class="ref-param__desc">The Explore the exploration lives in. Leave it out on create to put the exploration in Telemetry's Explore. A funnel that reads only web events goes in RUM's Explore instead. Changing it moves the exploration to the other Explore.</p>
 </div>
 <div class="ref-param" id="attr-queries">
 <p class="ref-param__head"><code class="ref-param__name">queries</code> <code class="ref-param__type">ExplorationQueriesItem[]</code></p>
 <p class="ref-param__desc">The chart's queries, oldest first. Updating an exploration replaces all of its queries. Each query accepts only the keys its <code>query_type</code> uses. A <code>sql_expression</code> query uses <code>sql_query</code> and <code>source_variable</code>. A <code>tail_query</code> uses <code>where_condition</code> and <code>source_variable</code>. A <code>static_text</code> query uses <code>static_text</code>, and a <code>funnel_query</code> uses <code>funnel_query</code>. A key another type uses, or more than one query on a chart other than <code>line_chart</code>, is refused.</p>
+</div>
+<div class="ref-param" id="attr-sourcenames">
+<p class="ref-param__head"><code class="ref-param__name">sourceNames</code> <code class="ref-param__type">string[]</code></p>
+<p class="ref-param__desc">The names of the sources the exploration reads. Returned by the list only.</p>
 </div>
 <div class="ref-param" id="attr-teamid">
 <p class="ref-param__head"><code class="ref-param__name">teamId</code> <code class="ref-param__type">string</code></p>
@@ -156,7 +160,7 @@ yield* BetterStack.Telemetry.Exploration("errors-raw", {
 </div>
 <div class="ref-param" id="attr-variables">
 <p class="ref-param__head"><code class="ref-param__name">variables</code> <code class="ref-param__type">ExplorationVariablesItem[]</code></p>
-<p class="ref-param__desc">Template variables, which the queries use by name. See <a href="https://betterstack.com/docs/logs/dashboards/variables/">Query variables</a>. An update replaces all variables, so a variable you leave out is removed, except the built-in <code>time</code>, <code>start_time</code>, <code>end_time</code> and <code>source</code> variables, which always exist. For a variable that already exists, any of <code>default_values</code>, <code>sql_definition</code> and <code>structured_value</code> you leave out keeps its value, unless <code>variable_type</code> changes, which clears them. <code>allow_multiple_values</code> you leave out keeps its value too. A variable sent without <code>values</code> gets empty <code>values</code>, except a <code>source</code> variable, which keeps its sources when you leave out both <code>values</code> and <code>structured_value</code>. <code>sql_definition</code> applies only to <code>select_with_sql</code> and <code>multi_select_with_sql</code> variables. <code>allow_multiple_values</code> is saved only for <code>select_value</code> and <code>select_with_sql</code> variables. When a variable is saved with empty <code>values</code>, a <code>select_value</code> variable gets the first of its <code>default_values</code>, and a <code>string</code>, <code>number</code>, <code>boolean</code> or <code>sql_expression</code> variable gets all of them. A <code>select_with_sql</code> variable whose <code>sql_definition</code> is new or changed gets the first option its SQL returns. An ISO 8601 date in a <code>date</code> or <code>datetime</code> variable is saved in <code>values</code> as a Unix timestamp in microseconds. A new or changed <code>sql_definition</code> or filter <code>sql</code> runs against the selected source, and the change is refused when the query fails. A <code>source</code> variable's values are the IDs of your sources. In a <code>rum</code> exploration, pick each source as its web events, <code>&lt;table_name&gt;:web_events</code>. A funnel can't have variables, and its source is set in <code>source_id</code>.</p>
+<p class="ref-param__desc">Template variables, which the queries use by name. See <a href="https://betterstack.com/docs/logs/dashboards/variables/">Query variables</a>. An update replaces all variables, so a variable you leave out is removed, except the built-in <code>time</code>, <code>start_time</code>, <code>end_time</code> and <code>source</code> variables, which always exist. For a variable that already exists, any of <code>default_values</code>, <code>sql_definition</code> and <code>structured_value</code> you leave out keeps its value, unless <code>variable_type</code> changes, which clears them. <code>allow_multiple_values</code> you leave out keeps its value too. A variable sent without <code>values</code> gets empty <code>values</code>, except a <code>source</code> variable, which keeps its sources when you leave out both <code>values</code> and <code>structured_value</code>. <code>sql_definition</code> applies only to <code>select_with_sql</code> variables. <code>allow_multiple_values</code> is saved only for <code>select_value</code> and <code>select_with_sql</code> variables. A <code>select_with_sql</code> variable whose <code>sql_definition</code> is new or changed gets the first option its SQL returns. An ISO 8601 date in a <code>date</code> or <code>datetime</code> variable is saved in <code>values</code> as a Unix timestamp in microseconds. A new or changed <code>sql_definition</code> or filter <code>sql</code> runs against the selected source, and the change is refused when the query fails. A <code>source</code> variable's values are the IDs of your sources. In a <code>rum</code> exploration, pick each source as its web events, <code>&lt;table_name&gt;:web_events</code>. A funnel reads one source, picked in its <code>source</code> variable or in <code>source_id</code>. A funnel's <code>source</code> variable that picks one source by ID reads the source as <code>source_id</code> does.</p>
 </div>
 </div>
 

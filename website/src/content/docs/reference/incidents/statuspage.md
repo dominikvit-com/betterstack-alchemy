@@ -107,7 +107,7 @@ yield* BetterStack.Incidents.StatusPage("internal", {
 </div>
 <div class="ref-param" id="prop-timezone">
 <p class="ref-param__head"><code class="ref-param__name">timezone</code> <code class="ref-param__type">string</code> <span class="ref-param__flag">required</span></p>
-<p class="ref-param__desc">Time zone the page shows times in, as a Rails time zone name such as <code>Tokyo</code> or an IANA ID such as <code>Europe/Prague</code>. Returned as the Rails name.</p>
+<p class="ref-param__desc">Time zone the page shows times in, as an IANA name such as <code>Europe/Prague</code>. A short name such as <code>Tokyo</code> is also accepted.</p>
 </div>
 <div class="ref-param" id="prop-announcement">
 <p class="ref-param__head"><code class="ref-param__name">announcement</code> <code class="ref-param__type">string | null</code></p>
@@ -219,11 +219,11 @@ yield* BetterStack.Incidents.StatusPage("internal", {
 </div>
 <div class="ref-param" id="prop-password">
 <p class="ref-param__head"><code class="ref-param__name">password</code> <code class="ref-param__type">string | Redacted&lt;string&gt; | null</code></p>
-<p class="ref-param__desc">Password visitors enter to view the page. Never returned. Setting a password also turns on <code>password_enabled</code>, unless <code>password_enabled</code> is set too. An empty password removes the password and turns protection off.</p>
+<p class="ref-param__desc">The password visitors enter to view the page. Never returned. Sending a password turns on <code>password_enabled</code>, unless the same request sends <code>password_enabled</code>. An empty password removes the password and turns off <code>password_enabled</code>. An empty password sent with <code>password_enabled</code> set to <code>true</code> is refused.</p>
 </div>
 <div class="ref-param" id="prop-passwordenabled">
 <p class="ref-param__head"><code class="ref-param__name">passwordEnabled</code> <code class="ref-param__type">boolean</code></p>
-<p class="ref-param__desc">Whether visitors need a password to view the page. Off unless you turn it on or set <code>password</code>.</p>
+<p class="ref-param__desc">Whether visitors need a password to view the page. Off unless you turn it on or set <code>password</code>. Turning it on needs a password, sent in <code>password</code> or saved earlier.</p>
 </div>
 <div class="ref-param" id="prop-published">
 <p class="ref-param__head"><code class="ref-param__name">published</code> <code class="ref-param__type">boolean</code></p>
@@ -271,7 +271,7 @@ yield* BetterStack.Incidents.StatusPage("internal", {
 <p class="ref-param__desc">The status_page's id.</p>
 </div>
 <div class="ref-param" id="attr-aggregatestate">
-<p class="ref-param__head"><code class="ref-param__name">aggregateState</code> <code class="ref-param__type">&quot;maintenance&quot; | &quot;operational&quot; | &quot;degraded&quot; | &quot;downtime&quot;</code></p>
+<p class="ref-param__head"><code class="ref-param__name">aggregateState</code> <code class="ref-param__type">&quot;degraded&quot; | &quot;maintenance&quot; | &quot;operational&quot; | &quot;downtime&quot;</code></p>
 <p class="ref-param__desc">The page's overall status.</p>
 </div>
 <div class="ref-param" id="attr-announcement">
@@ -388,7 +388,7 @@ yield* BetterStack.Incidents.StatusPage("internal", {
 </div>
 <div class="ref-param" id="attr-publicurl">
 <p class="ref-param__head"><code class="ref-param__name">publicUrl</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The address visitors open the page at. The <code>custom_domain</code> when the page has one, otherwise the betterstack.com <code>subdomain</code>.</p>
+<p class="ref-param__desc">The address visitors open the page at.</p>
 </div>
 <div class="ref-param" id="attr-published">
 <p class="ref-param__head"><code class="ref-param__name">published</code> <code class="ref-param__type">boolean</code></p>
@@ -420,7 +420,7 @@ yield* BetterStack.Incidents.StatusPage("internal", {
 </div>
 <div class="ref-param" id="attr-timezone">
 <p class="ref-param__head"><code class="ref-param__name">timezone</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">Time zone the page shows times in, as a Rails time zone name such as <code>Tokyo</code> or an IANA ID such as <code>Europe/Prague</code>. Returned as the Rails name.</p>
+<p class="ref-param__desc">Time zone the page shows times in, as an IANA name such as <code>Europe/Prague</code>. A short name such as <code>Tokyo</code> is also accepted.</p>
 </div>
 <div class="ref-param" id="attr-treatnotmonitoredasoperational">
 <p class="ref-param__head"><code class="ref-param__name">treatNotMonitoredAsOperational</code> <code class="ref-param__type">boolean</code></p>

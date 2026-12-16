@@ -129,7 +129,7 @@ const byName = BetterStack.Errors.Application.lookup({ name: "Production API" })
 </div>
 <div class="ref-param" id="prop-correlatewithsourceid">
 <p class="ref-param__head"><code class="ref-param__name">correlateWithSourceId</code> <code class="ref-param__type">string | null</code></p>
-<p class="ref-param__desc">The ID of the telemetry source whose logs and traces are linked to these errors. Get it via <a href="https://betterstack.com/docs/logs/api/list-all-existing-sources/">List sources</a>. Set when the application is created and can't be changed. Sending it on update returns 422, even with the same value.</p>
+<p class="ref-param__desc">The ID of the telemetry source whose logs and traces are linked to these errors. Get it via <a href="https://betterstack.com/docs/logs/api/list-all-existing-sources/">List sources</a>. Set when the application is created. Sending it on update returns 422, even with the same value. To link an existing application, send its ID in the source's <code>connected_source_ids</code> with <a href="https://betterstack.com/docs/logs/api/update-source/">Update a source</a>.</p>
 </div>
 <div class="ref-param" id="prop-custombucket">
 <p class="ref-param__head"><code class="ref-param__name">customBucket</code> <code class="ref-param__type">CreateApplicationRequestCustomBucket | null</code></p>
@@ -137,11 +137,11 @@ const byName = BetterStack.Errors.Application.lookup({ name: "Production API" })
 </div>
 <div class="ref-param" id="prop-dataregion">
 <p class="ref-param__head"><code class="ref-param__name">dataRegion</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The data region, <code>europe</code>, <code>us</code>, <code>singapore</code> or a dedicated cluster's name from <a href="https://betterstack.com/docs/errors/api/data-regions/">List data regions</a>. An application created with <code>correlate_with_source_id</code> uses that source's region, and a different region here is refused. Omit it to use the organization's default. Set on create only. Sending it on update is refused.</p>
+<p class="ref-param__desc">The data region or dedicated cluster to store the application's data in. Get it via <a href="https://betterstack.com/docs/errors/api/data-regions/">List data regions</a>. An application created with <code>correlate_with_source_id</code> uses that source's region, and a different region here is refused. Omit it to use the organization's default. Set on create only. Sending it on update is refused.</p>
 </div>
 <div class="ref-param" id="prop-errorsretention">
 <p class="ref-param__head"><code class="ref-param__name">errorsRetention</code> <code class="ref-param__type">number</code></p>
-<p class="ref-param__desc">Days to keep errors. Accepts one of the retention periods your plan offers, or the value already set. Defaults to your plan's default retention, or to a longer one your other applications already use.</p>
+<p class="ref-param__desc">Days to keep errors. Accepts one of the retention periods your plan offers, or the value already set. Defaults to your plan's default retention, or to the longest retention your other applications use when that's longer.</p>
 </div>
 <div class="ref-param" id="prop-githubrepositoryname">
 <p class="ref-param__head"><code class="ref-param__name">githubRepositoryName</code> <code class="ref-param__type">string | null</code></p>
@@ -177,7 +177,7 @@ const byName = BetterStack.Errors.Application.lookup({ name: "Production API" })
 </div>
 <div class="ref-param" id="prop-vrltransformationexceptions">
 <p class="ref-param__head"><code class="ref-param__name">vrlTransformationExceptions</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The VRL program that groups incoming exceptions into errors. A new application starts with its platform's default grouping, which groups exceptions by error name and call stack on most platforms. Read more about <a href="https://betterstack.com/docs/errors/using-the-product/exception-grouping/">exception grouping</a>. Send an empty string to remove it. Send <code>null</code> to go back to the default grouping.</p>
+<p class="ref-param__desc">The VRL program that groups incoming exceptions into errors. A new application starts with its platform's default grouping. Read more about <a href="https://betterstack.com/docs/errors/using-the-product/exception-grouping/">exception grouping</a>. Send an empty string to remove it. Send <code>null</code> to go back to the default grouping.</p>
 </div>
 <div class="ref-param" id="prop-vrltransformationlogs">
 <p class="ref-param__head"><code class="ref-param__name">vrlTransformationLogs</code> <code class="ref-param__type">string</code></p>
@@ -233,12 +233,12 @@ const byName = BetterStack.Errors.Application.lookup({ name: "Production API" })
 <p class="ref-param__desc">When the application was created.</p>
 </div>
 <div class="ref-param" id="attr-custombucket">
-<p class="ref-param__head"><code class="ref-param__name">customBucket</code> <code class="ref-param__type">ApplicationsApplicationGroupResponseDataItemCustomBucket | null</code></p>
+<p class="ref-param__head"><code class="ref-param__name">customBucket</code> <code class="ref-param__type">ApplicationCustomBucket | null</code></p>
 <p class="ref-param__desc">Your own S3-compatible bucket to archive data in, or <code>null</code> when the application uses Better Stack storage. Changing only <code>access_key_id</code> and <code>secret_access_key</code> rotates the bucket's key pair.</p>
 </div>
 <div class="ref-param" id="attr-dataregion">
 <p class="ref-param__head"><code class="ref-param__name">dataRegion</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The data region, <code>europe</code>, <code>us</code>, <code>singapore</code> or a dedicated cluster's name from <a href="https://betterstack.com/docs/errors/api/data-regions/">List data regions</a>. An application created with <code>correlate_with_source_id</code> uses that source's region, and a different region here is refused.</p>
+<p class="ref-param__desc">The data region or dedicated cluster to store the application's data in. Get it via <a href="https://betterstack.com/docs/errors/api/data-regions/">List data regions</a>. An application created with <code>correlate_with_source_id</code> uses that source's region, and a different region here is refused.</p>
 </div>
 <div class="ref-param" id="attr-dsn">
 <p class="ref-param__head"><code class="ref-param__name">dsn</code> <code class="ref-param__type">Redacted&lt;string&gt;</code></p>
@@ -326,7 +326,7 @@ const byName = BetterStack.Errors.Application.lookup({ name: "Production API" })
 </div>
 <div class="ref-param" id="attr-vrltransformationexceptions">
 <p class="ref-param__head"><code class="ref-param__name">vrlTransformationExceptions</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The VRL program that groups incoming exceptions into errors. A new application starts with its platform's default grouping, which groups exceptions by error name and call stack on most platforms. Read more about <a href="https://betterstack.com/docs/errors/using-the-product/exception-grouping/">exception grouping</a>.</p>
+<p class="ref-param__desc">The VRL program that groups incoming exceptions into errors. A new application starts with its platform's default grouping. Read more about <a href="https://betterstack.com/docs/errors/using-the-product/exception-grouping/">exception grouping</a>.</p>
 </div>
 <div class="ref-param" id="attr-vrltransformationlogs">
 <p class="ref-param__head"><code class="ref-param__name">vrlTransformationLogs</code> <code class="ref-param__type">string</code></p>

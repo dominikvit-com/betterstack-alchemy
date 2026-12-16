@@ -71,20 +71,20 @@ const existing = BetterStack.Cloud.Certificate.lookup({ name: "site" });
 <p class="ref-param__desc">Availability zone the resource lives in, such as <code>us-west-2a</code>. Defaults to the credentials' zone (<code>BETTERSTACK_AVAILABILITY_ZONE</code>, or the profile's). Changing it replaces the resource. A child of a resource in another zone (a firewall rule, a node pool, a snapshot of an instance outside the credentials' zone) must repeat the parent's <code>availabilityZone</code>: it receives only the parent's id, so its zone cannot be derived.</p>
 </div>
 <div class="ref-param" id="prop-certificate">
-<p class="ref-param__head"><code class="ref-param__name">certificate</code> <code class="ref-param__type">string</code></p>
+<p class="ref-param__head"><code class="ref-param__name">certificate</code> <code class="ref-param__type">string | null</code></p>
 <p class="ref-param__desc">The certificate chain in PEM format, with the certificate first. An uploaded certificate requires it. A managed certificate has none until we issue it.</p>
 </div>
 <div class="ref-param" id="prop-certificatetype">
 <p class="ref-param__head"><code class="ref-param__name">certificateType</code> <code class="ref-param__type">&quot;uploaded&quot; | &quot;managed&quot; | string</code></p>
-<p class="ref-param__desc">Whether you upload the certificate or we issue it. - <code>uploaded</code>: You upload the certificate. Send <code>certificate</code> and <code>private_key</code>. - <code>managed</code>: We issue and renew the certificate with Let's Encrypt. Send <code>domain_names</code>.</p>
+<p class="ref-param__desc">Whether you upload the certificate or we issue it.</p>
 </div>
 <div class="ref-param" id="prop-domainnames">
 <p class="ref-param__head"><code class="ref-param__name">domainNames</code> <code class="ref-param__type">string[]</code></p>
-<p class="ref-param__desc">The domains the certificate covers, from 1 to 100. A managed certificate requires domain names, and wildcard domains aren't allowed. For an uploaded certificate, we read the domains from the certificate.</p>
+<p class="ref-param__desc">The domains the certificate covers, from 1 to 100. A managed certificate requires them and can't use wildcard domains. An uploaded certificate gets its domains from the certificate itself.</p>
 </div>
 <div class="ref-param" id="prop-metadata">
 <p class="ref-param__head"><code class="ref-param__name">metadata</code> <code class="ref-param__type">CreateCertificateRequestMetadataMap</code></p>
-<p class="ref-param__desc">Your own tags, as string keys and values, at most 10. An update replaces all tags.</p>
+<p class="ref-param__desc">Your own tags, as string keys and values. At most 10. An update replaces every tag. Send an empty object to remove them all.</p>
 </div>
 <div class="ref-param" id="prop-name">
 <p class="ref-param__head"><code class="ref-param__name">name</code> <code class="ref-param__type">string</code></p>
@@ -117,7 +117,7 @@ const existing = BetterStack.Cloud.Certificate.lookup({ name: "site" });
 </div>
 <div class="ref-param" id="attr-certificatetype">
 <p class="ref-param__head"><code class="ref-param__name">certificateType</code> <code class="ref-param__type">&quot;uploaded&quot; | &quot;managed&quot;</code></p>
-<p class="ref-param__desc">Whether you upload the certificate or we issue it. - <code>uploaded</code>: You upload the certificate. Send <code>certificate</code> and <code>private_key</code>. - <code>managed</code>: We issue and renew the certificate with Let's Encrypt. Send <code>domain_names</code>.</p>
+<p class="ref-param__desc">Whether you upload the certificate or we issue it.</p>
 </div>
 <div class="ref-param" id="attr-createdat">
 <p class="ref-param__head"><code class="ref-param__name">createdAt</code> <code class="ref-param__type">string</code></p>
@@ -125,7 +125,7 @@ const existing = BetterStack.Cloud.Certificate.lookup({ name: "site" });
 </div>
 <div class="ref-param" id="attr-domainnames">
 <p class="ref-param__head"><code class="ref-param__name">domainNames</code> <code class="ref-param__type">string[]</code></p>
-<p class="ref-param__desc">The domains the certificate covers, from 1 to 100. A managed certificate requires domain names, and wildcard domains aren't allowed. For an uploaded certificate, we read the domains from the certificate.</p>
+<p class="ref-param__desc">The domains the certificate covers, from 1 to 100. A managed certificate requires them and can't use wildcard domains. An uploaded certificate gets its domains from the certificate itself.</p>
 </div>
 <div class="ref-param" id="attr-fingerprint">
 <p class="ref-param__head"><code class="ref-param__name">fingerprint</code> <code class="ref-param__type">string | null</code></p>
@@ -133,11 +133,11 @@ const existing = BetterStack.Cloud.Certificate.lookup({ name: "site" });
 </div>
 <div class="ref-param" id="attr-lastissuedat">
 <p class="ref-param__head"><code class="ref-param__name">lastIssuedAt</code> <code class="ref-param__type">string | null</code></p>
-<p class="ref-param__desc">When we last issued or renewed a managed certificate, always <code>null</code> for an uploaded certificate.</p>
+<p class="ref-param__desc">When we last issued or renewed a managed certificate. Always <code>null</code> for an uploaded certificate.</p>
 </div>
 <div class="ref-param" id="attr-metadata">
 <p class="ref-param__head"><code class="ref-param__name">metadata</code> <code class="ref-param__type">CertificateMetadataMap</code></p>
-<p class="ref-param__desc">Your own tags, as string keys and values, at most 10. An update replaces all tags.</p>
+<p class="ref-param__desc">Your own tags, as string keys and values. At most 10.</p>
 </div>
 <div class="ref-param" id="attr-name">
 <p class="ref-param__head"><code class="ref-param__name">name</code> <code class="ref-param__type">string</code></p>
@@ -152,8 +152,8 @@ const existing = BetterStack.Cloud.Certificate.lookup({ name: "site" });
 <p class="ref-param__desc">When the certificate becomes valid.</p>
 </div>
 <div class="ref-param" id="attr-status">
-<p class="ref-param__head"><code class="ref-param__name">status</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">Whether the certificate is ready. - <code>pending</code>: We haven't issued the certificate yet. - <code>issued</code>: The certificate is ready. An uploaded certificate starts in this state. - <code>failed</code>: We couldn't issue the certificate. <code>status_message</code> says why, and we try again every day.</p>
+<p class="ref-param__head"><code class="ref-param__name">status</code> <code class="ref-param__type">&quot;pending&quot; | &quot;issued&quot; | &quot;failed&quot;</code></p>
+<p class="ref-param__desc">Whether the certificate is ready.</p>
 </div>
 <div class="ref-param" id="attr-statusmessage">
 <p class="ref-param__head"><code class="ref-param__name">statusMessage</code> <code class="ref-param__type">string | null</code></p>
@@ -161,7 +161,7 @@ const existing = BetterStack.Cloud.Certificate.lookup({ name: "site" });
 </div>
 <div class="ref-param" id="attr-teamid">
 <p class="ref-param__head"><code class="ref-param__name">teamId</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The ID of the team that owns the certificate. <code>betterstack team list</code> shows it.</p>
+<p class="ref-param__desc">The ID of the team that owns the certificate. Get the team ID via <a href="https://betterstack.com/docs/uptime/api/teams/list/">List teams</a>.</p>
 </div>
 <div class="ref-param" id="attr-updatedat">
 <p class="ref-param__head"><code class="ref-param__name">updatedAt</code> <code class="ref-param__type">string</code></p>

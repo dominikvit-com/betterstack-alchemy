@@ -66,8 +66,8 @@ export type DashboardChart = Resource<
  * else updates in place. `queries` and `settings` are compared against the
  * previous deploy rather than the live chart (the API fills in query ids,
  * editor blocks and setting defaults), so an edit made in the web app is not
- * reverted until they change here. Removing `description` or `explanation`
- * clears it. Alerts on the chart are {@link Alert}s with its `dashboardId`
+ * reverted until they change here. Removing `description`, `explanation` or
+ * `exploreLinkUrl` clears it. Alerts on the chart are {@link Alert}s with its `dashboardId`
  * and `chartId`.
  *
  * @see https://betterstack.com/docs/logs/api/charts/create/
@@ -133,7 +133,7 @@ export const DashboardChartProvider = () =>
       list: listWithParent(unpaged(Telemetry.listDashboardChart), parent),
     },
     key: (chart) => ({ dashboardId: chart.dashboardId, id: chart.id }),
-    nullOnRemove: ["description", "explanation"],
+    nullOnRemove: ["description", "explanation", "exploreLinkUrl"],
     // Compared against the previous deploy: the API answers them with ids,
     // editor blocks and setting defaults filled in.
     inPlace: {

@@ -17,7 +17,7 @@ export interface ClickHouseSnapshotProps
 /** Attributes of {@link ClickHouseSnapshot}: the snapshot as the API returns it. */
 export interface ClickHouseSnapshotAttributes
   extends
-    Omit<Cloud.ClickhouseSnapshot, "id" | "clickhouseId" | "availabilityZone">,
+    Omit<Cloud.ClickHouseSnapshot, "id" | "clickhouseId" | "availabilityZone">,
     ZoneAttribute {
   /** The snapshot's ID, a UUID. */
   id: string;

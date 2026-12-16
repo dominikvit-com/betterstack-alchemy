@@ -183,7 +183,7 @@ run(
       const error = yield* Effect.flip(
         stack.deploy(scheduleStack("rejected", { frequency: "every-minute" })),
       );
-      expect(error._tag).toEqual("UnprocessableEntity");
+      expect(error._tag).toEqual("ValidationFailed");
       yield* stack.destroy();
     }),
   options,

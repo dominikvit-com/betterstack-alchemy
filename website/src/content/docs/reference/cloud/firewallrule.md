@@ -91,11 +91,11 @@ const existing = BetterStack.Cloud.FirewallRule.lookup({
 <div class="ref-params">
 <div class="ref-param" id="prop-direction">
 <p class="ref-param__head"><code class="ref-param__name">direction</code> <code class="ref-param__type">&quot;inbound&quot; | &quot;outbound&quot; | string</code> <span class="ref-param__flag">required</span></p>
-<p class="ref-param__desc">Which traffic the rule matches. - <code>inbound</code>: The rule matches traffic that arrives at the server. - <code>outbound</code>: The rule matches traffic that leaves the server.</p>
+<p class="ref-param__desc">Which traffic the rule matches.</p>
 </div>
 <div class="ref-param" id="prop-firewallid">
 <p class="ref-param__head"><code class="ref-param__name">firewallId</code> <code class="ref-param__type">string</code> <span class="ref-param__flag">required</span></p>
-<p class="ref-param__desc">The ID of the parent this firewall belongs to.</p>
+<p class="ref-param__desc">The ID of the firewall to add the rule to. Get it via <a href="https://betterstack.com/docs/cloud/api/firewalls/list-firewalls/">List firewalls</a>.</p>
 </div>
 <div class="ref-param" id="prop-ipaddresses">
 <p class="ref-param__head"><code class="ref-param__name">ipAddresses</code> <code class="ref-param__type">string[]</code> <span class="ref-param__flag">required</span></p>
@@ -103,7 +103,7 @@ const existing = BetterStack.Cloud.FirewallRule.lookup({
 </div>
 <div class="ref-param" id="prop-portfrom">
 <p class="ref-param__head"><code class="ref-param__name">portFrom</code> <code class="ref-param__type">number</code> <span class="ref-param__flag">required</span></p>
-<p class="ref-param__desc">The first port of the range, from <code>0</code> to <code>65535</code>. Every rule needs it. A protocol without ports, such as <code>icmp</code>, ignores it.</p>
+<p class="ref-param__desc">The first port of the range, from <code>0</code> to <code>65535</code>. Send it for every protocol. A protocol without ports, such as <code>icmp</code>, ignores it.</p>
 </div>
 <div class="ref-param" id="prop-protocol">
 <p class="ref-param__head"><code class="ref-param__name">protocol</code> <code class="ref-param__type">&quot;tcp&quot; | &quot;udp&quot; | &quot;icmp&quot; | &quot;gre&quot; | &quot;esp&quot; | &quot;any&quot; | string</code> <span class="ref-param__flag">required</span></p>
@@ -114,7 +114,7 @@ const existing = BetterStack.Cloud.FirewallRule.lookup({
 <p class="ref-param__desc">Availability zone the resource lives in, such as <code>us-west-2a</code>. Defaults to the credentials' zone (<code>BETTERSTACK_AVAILABILITY_ZONE</code>, or the profile's). Changing it replaces the resource. A child of a resource in another zone (a firewall rule, a node pool, a snapshot of an instance outside the credentials' zone) must repeat the parent's <code>availabilityZone</code>: it receives only the parent's id, so its zone cannot be derived.</p>
 </div>
 <div class="ref-param" id="prop-portto">
-<p class="ref-param__head"><code class="ref-param__name">portTo</code> <code class="ref-param__type">number</code></p>
+<p class="ref-param__head"><code class="ref-param__name">portTo</code> <code class="ref-param__type">number | null</code></p>
 <p class="ref-param__desc">The last port of the range, from <code>port_from</code> to <code>65535</code>. Leave it out to match only <code>port_from</code>.</p>
 </div>
 </div>
@@ -136,7 +136,7 @@ const existing = BetterStack.Cloud.FirewallRule.lookup({
 </div>
 <div class="ref-param" id="attr-direction">
 <p class="ref-param__head"><code class="ref-param__name">direction</code> <code class="ref-param__type">&quot;inbound&quot; | &quot;outbound&quot;</code></p>
-<p class="ref-param__desc">Which traffic the rule matches. - <code>inbound</code>: The rule matches traffic that arrives at the server. - <code>outbound</code>: The rule matches traffic that leaves the server.</p>
+<p class="ref-param__desc">Which traffic the rule matches.</p>
 </div>
 <div class="ref-param" id="attr-ipaddresses">
 <p class="ref-param__head"><code class="ref-param__name">ipAddresses</code> <code class="ref-param__type">string[]</code></p>
@@ -144,11 +144,11 @@ const existing = BetterStack.Cloud.FirewallRule.lookup({
 </div>
 <div class="ref-param" id="attr-portfrom">
 <p class="ref-param__head"><code class="ref-param__name">portFrom</code> <code class="ref-param__type">number</code></p>
-<p class="ref-param__desc">The first port of the range, from <code>0</code> to <code>65535</code>. Every rule needs it. A protocol without ports, such as <code>icmp</code>, ignores it.</p>
+<p class="ref-param__desc">The first port of the range, from <code>0</code> to <code>65535</code>. Send it for every protocol. A protocol without ports, such as <code>icmp</code>, ignores it.</p>
 </div>
 <div class="ref-param" id="attr-portto">
 <p class="ref-param__head"><code class="ref-param__name">portTo</code> <code class="ref-param__type">number | null</code></p>
-<p class="ref-param__desc">The last port of the range, from <code>port_from</code> to <code>65535</code>. Leave it out to match only <code>port_from</code>.</p>
+<p class="ref-param__desc">The last port of the range, from <code>port_from</code> to <code>65535</code>.</p>
 </div>
 <div class="ref-param" id="attr-protocol">
 <p class="ref-param__head"><code class="ref-param__name">protocol</code> <code class="ref-param__type">&quot;tcp&quot; | &quot;udp&quot; | &quot;icmp&quot; | &quot;gre&quot; | &quot;esp&quot; | &quot;any&quot;</code></p>

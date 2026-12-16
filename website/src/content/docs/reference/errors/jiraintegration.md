@@ -55,7 +55,7 @@ yield* BetterStack.Errors.JiraIntegration("jira", {
 </div>
 <div class="ref-param" id="prop-applications">
 <p class="ref-param__head"><code class="ref-param__name">applications</code> <code class="ref-param__type">UpdateErrorsJiraIntegrationRequestApplicationsItem[]</code></p>
-<p class="ref-param__desc">Applications this integration files work items for, each with its environments. Empty means any application. An update replaces the whole list.</p>
+<p class="ref-param__desc">Applications this integration files work items for, each with its environments. Empty means any application. An update replaces the whole list. Order doesn't matter.</p>
 </div>
 <div class="ref-param" id="prop-jirafields">
 <p class="ref-param__head"><code class="ref-param__name">jiraFields</code> <code class="ref-param__type">UpdateErrorsJiraIntegrationRequestJiraFieldsMap</code></p>

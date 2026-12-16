@@ -74,7 +74,7 @@ const existing = BetterStack.Cloud.ValkeySnapshot.lookup({
 <div class="ref-params">
 <div class="ref-param" id="prop-valkeyid">
 <p class="ref-param__head"><code class="ref-param__name">valkeyId</code> <code class="ref-param__type">string</code> <span class="ref-param__flag">required</span></p>
-<p class="ref-param__desc">The ID of the valkey the Valkey snapshot belongs to.</p>
+<p class="ref-param__desc">The ID of the Valkey instance. Get it via <a href="https://betterstack.com/docs/cloud/api/valkeys/list-valkeys/">List Valkey instances</a>.</p>
 </div>
 <div class="ref-param" id="prop-availabilityzone">
 <p class="ref-param__head"><code class="ref-param__name">availabilityZone</code> <code class="ref-param__type">string</code></p>
@@ -86,7 +86,7 @@ const existing = BetterStack.Cloud.ValkeySnapshot.lookup({
 </div>
 <div class="ref-param" id="prop-name">
 <p class="ref-param__head"><code class="ref-param__name">name</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The snapshot's name. Defaults to the instance's name and the date, such as <code>cache-2026-11-24</code>.</p>
+<p class="ref-param__desc">The snapshot's name. Defaults to the instance's name followed by the date, such as <code>cache-2026-11-24</code>.</p>
 </div>
 </div>
 
@@ -107,43 +107,47 @@ const existing = BetterStack.Cloud.ValkeySnapshot.lookup({
 </div>
 <div class="ref-param" id="attr-createdat">
 <p class="ref-param__head"><code class="ref-param__name">createdAt</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">When the snapshot was created. In ISO 8601 format, such as <code>2026-07-01T12:00:00Z</code>.</p>
+<p class="ref-param__desc">When the snapshot was created.</p>
 </div>
 <div class="ref-param" id="attr-failurereason">
 <p class="ref-param__head"><code class="ref-param__name">failureReason</code> <code class="ref-param__type">string | null</code></p>
 <p class="ref-param__desc">Why the snapshot couldn't be created, or <code>null</code> unless the snapshot is <code>failed</code>.</p>
+</div>
+<div class="ref-param" id="attr-instancemetadata">
+<p class="ref-param__head"><code class="ref-param__name">instanceMetadata</code> <code class="ref-param__type">ValkeySnapshotInstanceMetadataMap</code></p>
+<p class="ref-param__desc">The tags the instance had when the snapshot was taken. An instance restored from the snapshot gets these tags.</p>
 </div>
 <div class="ref-param" id="attr-lock">
 <p class="ref-param__head"><code class="ref-param__name">lock</code> <code class="ref-param__type">ValkeySnapshotLock | null</code></p>
 <p class="ref-param__desc">Our lock on the snapshot, or <code>null</code> when it isn't locked.</p>
 </div>
 <div class="ref-param" id="attr-metadata">
-<p class="ref-param__head"><code class="ref-param__name">metadata</code> <code class="ref-param__type">unknown</code></p>
-<p class="ref-param__desc">Your own tags, as string keys and values.</p>
+<p class="ref-param__head"><code class="ref-param__name">metadata</code> <code class="ref-param__type">ValkeySnapshotMetadataMap</code></p>
+<p class="ref-param__desc">Your own tags, as string keys and values. At most 10.</p>
 </div>
 <div class="ref-param" id="attr-name">
 <p class="ref-param__head"><code class="ref-param__name">name</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The snapshot's name. Defaults to the instance's name and the date, such as <code>cache-2026-11-24</code>.</p>
+<p class="ref-param__desc">The snapshot's name.</p>
 </div>
 <div class="ref-param" id="attr-serverid">
 <p class="ref-param__head"><code class="ref-param__name">serverId</code> <code class="ref-param__type">string | null</code></p>
-<p class="ref-param__desc">The ID of the server that ran the instance's primary. The server isn't in your list of servers. Can become <code>null</code> after the server is deleted.</p>
+<p class="ref-param__desc">The ID of the server the snapshot was taken from. <code>null</code> once that server is removed.</p>
 </div>
 <div class="ref-param" id="attr-sizebytes">
 <p class="ref-param__head"><code class="ref-param__name">sizeBytes</code> <code class="ref-param__type">number | null</code></p>
-<p class="ref-param__desc">The size of the instance's disk when the snapshot was taken, in bytes. We bill by this size. Is <code>null</code> until the snapshot is ready.</p>
+<p class="ref-param__desc">The size of the instance's disk when the snapshot was taken, in bytes. We bill by this size. <code>null</code> until the snapshot is ready.</p>
 </div>
 <div class="ref-param" id="attr-snapshottype">
-<p class="ref-param__head"><code class="ref-param__name">snapshotType</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">How the snapshot was created.&lt;br/&gt;Valid values:&lt;br/&gt;<code>manual</code>: A request created the snapshot.&lt;br/&gt;<code>scheduled</code>: A snapshot schedule created the snapshot.</p>
+<p class="ref-param__head"><code class="ref-param__name">snapshotType</code> <code class="ref-param__type">&quot;manual&quot; | &quot;scheduled&quot;</code></p>
+<p class="ref-param__desc">How the snapshot was created.</p>
 </div>
 <div class="ref-param" id="attr-status">
-<p class="ref-param__head"><code class="ref-param__name">status</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The snapshot's state. A new snapshot is ready once it's <code>available</code>.&lt;br/&gt;Valid values:&lt;br/&gt;<code>pending</code>: We're creating the snapshot.&lt;br/&gt;<code>available</code>: The snapshot is ready to restore.&lt;br/&gt;<code>failed</code>: The snapshot couldn't be created. <code>failure_reason</code> says why.&lt;br/&gt;<code>deleting</code>: We're removing the snapshot's data.</p>
+<p class="ref-param__head"><code class="ref-param__name">status</code> <code class="ref-param__type">&quot;pending&quot; | &quot;failed&quot; | &quot;available&quot; | &quot;deleting&quot;</code></p>
+<p class="ref-param__desc">The snapshot's state. A new snapshot is ready once it's <code>available</code>.</p>
 </div>
 <div class="ref-param" id="attr-updatedat">
 <p class="ref-param__head"><code class="ref-param__name">updatedAt</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">When the snapshot was last updated. In ISO 8601 format, such as <code>2026-07-01T12:00:00Z</code>.</p>
+<p class="ref-param__desc">When the snapshot was last updated.</p>
 </div>
 </div>
 

@@ -67,7 +67,7 @@ const detected = BetterStack.Errors.Release.lookup({ applicationId: "4321", vers
 </div>
 <div class="ref-param" id="prop-teamid">
 <p class="ref-param__head"><code class="ref-param__name">teamId</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The team the release is for, as <code>t123</code> or as the team ID the Sentry CLI sends as <code>SENTRY_ORG</code>. When you send only a version, the release is registered only on this team's applications. An unknown team is refused.</p>
+<p class="ref-param__desc">The ID of the team the release is for, such as <code>t123</code>. Get it via <a href="https://betterstack.com/docs/uptime/api/teams/list/">List teams</a>. When you send only a version, the release is registered only on this team's applications.</p>
 </div>
 </div>
 
@@ -100,7 +100,7 @@ const detected = BetterStack.Errors.Release.lookup({ applicationId: "4321", vers
 </div>
 <div class="ref-param" id="attr-lastseenat">
 <p class="ref-param__head"><code class="ref-param__name">lastSeenAt</code> <code class="ref-param__type">string | null</code></p>
-<p class="ref-param__desc">When an event last carried the release. A registered release shows its registration time until its first event. <code>null</code> for a release with no event since this field was added.</p>
+<p class="ref-param__desc">When an event last carried the release. A registered release shows its registration time until its first event.</p>
 </div>
 <div class="ref-param" id="attr-origin">
 <p class="ref-param__head"><code class="ref-param__name">origin</code> <code class="ref-param__type">&quot;detected&quot; | &quot;reported&quot;</code></p>

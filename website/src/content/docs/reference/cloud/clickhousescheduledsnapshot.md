@@ -65,11 +65,11 @@ const existing = BetterStack.Cloud.ClickHouseScheduledSnapshot.lookup({
 <div class="ref-params">
 <div class="ref-param" id="prop-clickhouseid">
 <p class="ref-param__head"><code class="ref-param__name">clickhouseId</code> <code class="ref-param__type">string</code> <span class="ref-param__flag">required</span></p>
-<p class="ref-param__desc">The ID of the ClickHouse instance the schedule belongs to.</p>
+<p class="ref-param__desc">The ID of the ClickHouse instance. Get it via <a href="https://betterstack.com/docs/cloud/api/clickhouses/list-clickhouses/">List ClickHouse instances</a>.</p>
 </div>
 <div class="ref-param" id="prop-frequency">
 <p class="ref-param__head"><code class="ref-param__name">frequency</code> <code class="ref-param__type">&quot;monthly&quot; | &quot;hourly&quot; | &quot;daily&quot; | &quot;weekly&quot; | string</code> <span class="ref-param__flag">required</span></p>
-<p class="ref-param__desc">How often we create a snapshot.</p>
+<p class="ref-param__desc">How often we create a snapshot. A <code>monthly</code> schedule follows calendar months.</p>
 </div>
 <div class="ref-param" id="prop-availabilityzone">
 <p class="ref-param__head"><code class="ref-param__name">availabilityZone</code> <code class="ref-param__type">string</code></p>
@@ -98,7 +98,7 @@ const existing = BetterStack.Cloud.ClickHouseScheduledSnapshot.lookup({
 </div>
 <div class="ref-param" id="attr-frequency">
 <p class="ref-param__head"><code class="ref-param__name">frequency</code> <code class="ref-param__type">&quot;monthly&quot; | &quot;hourly&quot; | &quot;daily&quot; | &quot;weekly&quot;</code></p>
-<p class="ref-param__desc">How often we create a snapshot.</p>
+<p class="ref-param__desc">How often we create a snapshot. A <code>monthly</code> schedule follows calendar months.</p>
 </div>
 <div class="ref-param" id="attr-lastrunat">
 <p class="ref-param__head"><code class="ref-param__name">lastRunAt</code> <code class="ref-param__type">string | null</code></p>
@@ -106,7 +106,7 @@ const existing = BetterStack.Cloud.ClickHouseScheduledSnapshot.lookup({
 </div>
 <div class="ref-param" id="attr-serverid">
 <p class="ref-param__head"><code class="ref-param__name">serverId</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The ID of the server that runs the instance.</p>
+<p class="ref-param__desc">The ID of the server the schedule's snapshots are taken from.</p>
 </div>
 <div class="ref-param" id="attr-updatedat">
 <p class="ref-param__head"><code class="ref-param__name">updatedAt</code> <code class="ref-param__type">string</code></p>

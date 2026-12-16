@@ -121,7 +121,7 @@ const byName = BetterStack.Cloud.ClickHouse.lookup({ name: "analytics" });
 <div class="ref-params">
 <div class="ref-param" id="prop-type">
 <p class="ref-param__head"><code class="ref-param__name">type</code> <code class="ref-param__type">string</code> <span class="ref-param__flag">required</span></p>
-<p class="ref-param__desc">The instance's plan, such as <code>CH2</code>. Get the plans via <code>betterstack clickhouse-type list</code>.</p>
+<p class="ref-param__desc">The instance's type, such as <code>CH2</code>. Get the types via <a href="https://betterstack.com/docs/cloud/api/clickhouse-types/list-clickhouse-types/">List ClickHouse types</a>. To change it later, use <a href="https://betterstack.com/docs/cloud/api/clickhouses/rescale-clickhouse/">Rescale a ClickHouse instance</a>.</p>
 </div>
 <div class="ref-param" id="prop-availabilityzone">
 <p class="ref-param__head"><code class="ref-param__name">availabilityZone</code> <code class="ref-param__type">string</code></p>
@@ -129,15 +129,15 @@ const byName = BetterStack.Cloud.ClickHouse.lookup({ name: "analytics" });
 </div>
 <div class="ref-param" id="prop-engineversion">
 <p class="ref-param__head"><code class="ref-param__name">engineVersion</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The ClickHouse LTS version, such as <code>26.8</code>. Get the versions via <code>betterstack clickhouse-version list</code>. Defaults to the latest version.</p>
+<p class="ref-param__desc">The ClickHouse LTS version, such as <code>26.8</code>. Get the versions via <a href="https://betterstack.com/docs/cloud/api/clickhouse-versions/list-clickhouse-versions/">List ClickHouse versions</a>. Defaults to the latest version. To change it later, use <a href="https://betterstack.com/docs/cloud/api/clickhouses/upgrade-clickhouse/">Upgrade a ClickHouse instance</a>.</p>
 </div>
 <div class="ref-param" id="prop-firewallids">
 <p class="ref-param__head"><code class="ref-param__name">firewallIds</code> <code class="ref-param__type">string[]</code></p>
-<p class="ref-param__desc">The IDs of the firewalls attached to the instance, at most one.</p>
+<p class="ref-param__desc">The ID of the firewall attached to the instance. An instance can have at most one firewall. Order doesn't matter.</p>
 </div>
 <div class="ref-param" id="prop-metadata">
 <p class="ref-param__head"><code class="ref-param__name">metadata</code> <code class="ref-param__type">CreateClickhouseRequestMetadataMap</code></p>
-<p class="ref-param__desc">Your own tags as string pairs, at most 10. An update replaces all tags, so an empty object removes every tag.</p>
+<p class="ref-param__desc">Your own tags, as string keys and values. At most 10.</p>
 </div>
 <div class="ref-param" id="prop-name">
 <p class="ref-param__head"><code class="ref-param__name">name</code> <code class="ref-param__type">string</code></p>
@@ -145,7 +145,7 @@ const byName = BetterStack.Cloud.ClickHouse.lookup({ name: "analytics" });
 </div>
 <div class="ref-param" id="prop-networkids">
 <p class="ref-param__head"><code class="ref-param__name">networkIds</code> <code class="ref-param__type">string[]</code></p>
-<p class="ref-param__desc">The IDs of the private networks attached to the instance. Must be in the instance's team.</p>
+<p class="ref-param__desc">The IDs of the private networks attached to the instance. Each network must be in the instance's team. To change them later, attach or detach a network. Order doesn't matter.</p>
 </div>
 <div class="ref-param" id="prop-publicaccess">
 <p class="ref-param__head"><code class="ref-param__name">publicAccess</code> <code class="ref-param__type">boolean</code></p>
@@ -161,7 +161,7 @@ const byName = BetterStack.Cloud.ClickHouse.lookup({ name: "analytics" });
 </div>
 <div class="ref-param" id="prop-term">
 <p class="ref-param__head"><code class="ref-param__name">term</code> <code class="ref-param__type">&quot;monthly&quot; | &quot;annual&quot; | string</code></p>
-<p class="ref-param__desc">The billing term. A change applies at once, from <code>monthly</code> to <code>annual</code> or back. Billing ends the current term and starts the new one. Sending the current term changes nothing. - <code>monthly</code>: Billed every month. - <code>annual</code>: Paid for a year.</p>
+<p class="ref-param__desc">The billing term.</p>
 </div>
 <div class="ref-param" id="prop-timezone">
 <p class="ref-param__head"><code class="ref-param__name">timezone</code> <code class="ref-param__type">string</code></p>
@@ -226,14 +226,14 @@ const byName = BetterStack.Cloud.ClickHouse.lookup({ name: "analytics" });
 </div>
 <div class="ref-param" id="attr-availableengineversions">
 <p class="ref-param__head"><code class="ref-param__name">availableEngineVersions</code> <code class="ref-param__type">string[]</code></p>
-<p class="ref-param__desc">The versions you can upgrade the instance to now. Holds the next LTS version once we offer it, and is empty until then.</p>
+<p class="ref-param__desc">The versions you can upgrade the instance to now. The next LTS version shows up here once we offer it.</p>
 </div>
 <div class="ref-param" id="attr-createdat">
 <p class="ref-param__head"><code class="ref-param__name">createdAt</code> <code class="ref-param__type">string</code></p>
 <p class="ref-param__desc">When the instance was created.</p>
 </div>
 <div class="ref-param" id="attr-endpoint">
-<p class="ref-param__head"><code class="ref-param__name">endpoint</code> <code class="ref-param__type">ClickhouseEndpoint</code></p>
+<p class="ref-param__head"><code class="ref-param__name">endpoint</code> <code class="ref-param__type">ClickHouseEndpoint</code></p>
 <p class="ref-param__desc">Where to connect to the instance.</p>
 </div>
 <div class="ref-param" id="attr-enginepatchversion">
@@ -242,11 +242,11 @@ const byName = BetterStack.Cloud.ClickHouse.lookup({ name: "analytics" });
 </div>
 <div class="ref-param" id="attr-engineversion">
 <p class="ref-param__head"><code class="ref-param__name">engineVersion</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The ClickHouse LTS version, such as <code>26.8</code>. Get the versions via <code>betterstack clickhouse-version list</code>. Defaults to the latest version.</p>
+<p class="ref-param__desc">The ClickHouse LTS version, such as <code>26.8</code>. Get the versions via <a href="https://betterstack.com/docs/cloud/api/clickhouse-versions/list-clickhouse-versions/">List ClickHouse versions</a>.</p>
 </div>
 <div class="ref-param" id="attr-firewallids">
 <p class="ref-param__head"><code class="ref-param__name">firewallIds</code> <code class="ref-param__type">string[]</code></p>
-<p class="ref-param__desc">The IDs of the firewalls attached to the instance, at most one.</p>
+<p class="ref-param__desc">The ID of the firewall attached to the instance. An instance can have at most one firewall. Order doesn't matter.</p>
 </div>
 <div class="ref-param" id="attr-latestsnapshotat">
 <p class="ref-param__head"><code class="ref-param__name">latestSnapshotAt</code> <code class="ref-param__type">string | null</code></p>
@@ -254,35 +254,31 @@ const byName = BetterStack.Cloud.ClickHouse.lookup({ name: "analytics" });
 </div>
 <div class="ref-param" id="attr-maxconcurrentqueries">
 <p class="ref-param__head"><code class="ref-param__name">maxConcurrentQueries</code> <code class="ref-param__type">number</code></p>
-<p class="ref-param__desc">The most queries the plan runs at the same time. A query over this limit fails at once.</p>
+<p class="ref-param__desc">The most queries the type runs at the same time. A query over this limit fails at once.</p>
 </div>
 <div class="ref-param" id="attr-members">
-<p class="ref-param__head"><code class="ref-param__name">members</code> <code class="ref-param__type">ClickhouseMembersItem[]</code></p>
+<p class="ref-param__head"><code class="ref-param__name">members</code> <code class="ref-param__type">ClickHouseMembersItem[]</code></p>
 <p class="ref-param__desc">The node that runs the instance. An instance has one.</p>
 </div>
 <div class="ref-param" id="attr-metadata">
-<p class="ref-param__head"><code class="ref-param__name">metadata</code> <code class="ref-param__type">ClickhouseMetadataMap</code></p>
-<p class="ref-param__desc">Your own tags as string pairs, at most 10. An update replaces all tags, so an empty object removes every tag.</p>
+<p class="ref-param__head"><code class="ref-param__name">metadata</code> <code class="ref-param__type">ClickHouseMetadataMap</code></p>
+<p class="ref-param__desc">Your own tags, as string keys and values. At most 10.</p>
 </div>
 <div class="ref-param" id="attr-name">
 <p class="ref-param__head"><code class="ref-param__name">name</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The instance's name, up to 255 characters. Must differ from the names of the organization's other ClickHouse instances, except <code>failed</code> and <code>destroyed</code> ones.</p>
+<p class="ref-param__desc">The instance's name, at most 255 characters.</p>
 </div>
 <div class="ref-param" id="attr-networkids">
 <p class="ref-param__head"><code class="ref-param__name">networkIds</code> <code class="ref-param__type">string[]</code></p>
-<p class="ref-param__desc">The IDs of the private networks attached to the instance. Must be in the instance's team.</p>
-</div>
-<div class="ref-param" id="attr-preupgradesnapshotid">
-<p class="ref-param__head"><code class="ref-param__name">preUpgradeSnapshotId</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The ID of the snapshot we created before the upgrade.</p>
+<p class="ref-param__desc">The IDs of the private networks attached to the instance. Order doesn't matter.</p>
 </div>
 <div class="ref-param" id="attr-publicaccess">
 <p class="ref-param__head"><code class="ref-param__name">publicAccess</code> <code class="ref-param__type">boolean</code></p>
 <p class="ref-param__desc">Whether the instance accepts connections on a public IP. The TLS ports <code>9440</code> and <code>8443</code> are public. The ports without TLS stay on private networks.</p>
 </div>
 <div class="ref-param" id="attr-status">
-<p class="ref-param__head"><code class="ref-param__name">status</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The instance's state. - <code>provisioning</code>: We're creating the instance. - <code>running</code>: The instance is ready. - <code>degraded</code>: The instance works, but needs attention. <code>status_message</code> says why. - <code>rescaling</code>: We're changing the plan. When the change doesn't complete, the instance returns to <code>running</code> with a <code>status_message</code>. - <code>upgrading</code>: We're upgrading the ClickHouse version. The upgrade is done when the instance is <code>running</code> on the new <code>engine_version</code>. When the instance is <code>running</code> on the old version with a <code>status_message</code>, the upgrade failed. - <code>restoring</code>: We're restoring a snapshot onto the instance. The instance is <code>running</code> again once ClickHouse responds to queries. - <code>failed</code>: The instance couldn't be created or recovered. A failed instance stays in this state. - <code>destroyed</code>: The instance is deleted.</p>
+<p class="ref-param__head"><code class="ref-param__name">status</code> <code class="ref-param__type">&quot;failed&quot; | &quot;provisioning&quot; | &quot;running&quot; | &quot;degraded&quot; | &quot;rescaling&quot; | &quot;upgrading&quot; | &quot;restoring&quot; | &quot;destroyed&quot;</code></p>
+<p class="ref-param__desc">The instance's state.</p>
 </div>
 <div class="ref-param" id="attr-statusmessage">
 <p class="ref-param__head"><code class="ref-param__name">statusMessage</code> <code class="ref-param__type">string | null</code></p>
@@ -290,19 +286,19 @@ const byName = BetterStack.Cloud.ClickHouse.lookup({ name: "analytics" });
 </div>
 <div class="ref-param" id="attr-teamid">
 <p class="ref-param__head"><code class="ref-param__name">teamId</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The ID of the team that owns the instance. <code>betterstack team list</code> shows it. Can't be changed after the instance is created.</p>
+<p class="ref-param__desc">The ID of the team that owns the instance. Get the team ID via <a href="https://betterstack.com/docs/uptime/api/teams/list/">List teams</a>.</p>
 </div>
 <div class="ref-param" id="attr-term">
 <p class="ref-param__head"><code class="ref-param__name">term</code> <code class="ref-param__type">&quot;monthly&quot; | &quot;annual&quot;</code></p>
-<p class="ref-param__desc">The billing term. A change applies at once, from <code>monthly</code> to <code>annual</code> or back. Billing ends the current term and starts the new one. Sending the current term changes nothing. - <code>monthly</code>: Billed every month. - <code>annual</code>: Paid for a year.</p>
+<p class="ref-param__desc">The billing term.</p>
 </div>
 <div class="ref-param" id="attr-timezone">
 <p class="ref-param__head"><code class="ref-param__name">timezone</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The default time zone for date and time functions, <code>UTC</code> or an IANA name such as <code>Europe/Prague</code>. A change applies to connections opened after it.</p>
+<p class="ref-param__desc">The default time zone for date and time functions, <code>UTC</code> or an IANA name such as <code>Europe/Prague</code>.</p>
 </div>
 <div class="ref-param" id="attr-type">
 <p class="ref-param__head"><code class="ref-param__name">type</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The instance's plan, such as <code>CH2</code>. Get the plans via <code>betterstack clickhouse-type list</code>.</p>
+<p class="ref-param__desc">The instance's type, such as <code>CH2</code>. Get the types via <a href="https://betterstack.com/docs/cloud/api/clickhouse-types/list-clickhouse-types/">List ClickHouse types</a>.</p>
 </div>
 <div class="ref-param" id="attr-updatedat">
 <p class="ref-param__head"><code class="ref-param__name">updatedAt</code> <code class="ref-param__type">string</code></p>

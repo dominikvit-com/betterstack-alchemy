@@ -126,7 +126,7 @@ const byName = BetterStack.Cloud.Valkey.lookup({ name: "sessions" });
 </div>
 <div class="ref-param" id="prop-evictionpolicy">
 <p class="ref-param__head"><code class="ref-param__name">evictionPolicy</code> <code class="ref-param__type">&quot;noeviction&quot; | &quot;allkeys-lru&quot; | &quot;allkeys-lfu&quot; | &quot;allkeys-random&quot; | &quot;volatile-lru&quot; | &quot;volatile-lfu&quot; | &quot;volatile-random&quot; | &quot;volatile-ttl&quot; | string</code></p>
-<p class="ref-param__desc">What Valkey does when memory is full, as its <code>maxmemory-policy</code> setting. - <code>noeviction</code>: Valkey refuses writes when memory is full. - <code>allkeys-lru</code>: Valkey evicts the least recently used keys. - <code>allkeys-lfu</code>: Valkey evicts the least frequently used keys. - <code>allkeys-random</code>: Valkey evicts random keys. - <code>volatile-lru</code>: Valkey evicts the least recently used keys that have an expiry. - <code>volatile-lfu</code>: Valkey evicts the least frequently used keys that have an expiry. - <code>volatile-random</code>: Valkey evicts random keys that have an expiry. - <code>volatile-ttl</code>: Valkey evicts the keys with an expiry that expire soonest.</p>
+<p class="ref-param__desc">What Valkey does when memory is full, as its <code>maxmemory-policy</code> setting.</p>
 </div>
 <div class="ref-param" id="prop-firewallids">
 <p class="ref-param__head"><code class="ref-param__name">firewallIds</code> <code class="ref-param__type">string[]</code></p>
@@ -134,7 +134,7 @@ const byName = BetterStack.Cloud.Valkey.lookup({ name: "sessions" });
 </div>
 <div class="ref-param" id="prop-metadata">
 <p class="ref-param__head"><code class="ref-param__name">metadata</code> <code class="ref-param__type">CreateValkeyRequestMetadataMap</code></p>
-<p class="ref-param__desc">Your own tags as string pairs, at most 10. An update replaces all tags. Set it to an empty object to remove every tag.</p>
+<p class="ref-param__desc">Your own tags, as string keys and values. At most 10.</p>
 </div>
 <div class="ref-param" id="prop-name">
 <p class="ref-param__head"><code class="ref-param__name">name</code> <code class="ref-param__type">string</code></p>
@@ -146,15 +146,15 @@ const byName = BetterStack.Cloud.Valkey.lookup({ name: "sessions" });
 </div>
 <div class="ref-param" id="prop-persistence">
 <p class="ref-param__head"><code class="ref-param__name">persistence</code> <code class="ref-param__type">&quot;none&quot; | &quot;rdb&quot; | string</code></p>
-<p class="ref-param__desc">Whether Valkey keeps the data across restarts. Snapshots work either way. - <code>rdb</code>: Valkey keeps the data across restarts. - <code>none</code>: Valkey keeps the data in memory only, as a pure cache.</p>
+<p class="ref-param__desc">Whether Valkey keeps the data across restarts. Snapshots work either way.</p>
 </div>
 <div class="ref-param" id="prop-publicaccess">
 <p class="ref-param__head"><code class="ref-param__name">publicAccess</code> <code class="ref-param__type">boolean</code></p>
-<p class="ref-param__desc">Whether the primary accepts connections with TLS on a public IP, on port 6380. The port opens shortly after the change.</p>
+<p class="ref-param__desc">Whether the primary accepts connections with TLS on a public IP. Private networks work either way.</p>
 </div>
 <div class="ref-param" id="prop-replicacount">
 <p class="ref-param__head"><code class="ref-param__name">replicaCount</code> <code class="ref-param__type">number</code></p>
-<p class="ref-param__desc">How many replicas the instance has besides the primary, from 0 to 2. We add or remove replicas shortly after the change.</p>
+<p class="ref-param__desc">How many replicas the instance has besides the primary, from <code>0</code> to <code>2</code>.</p>
 </div>
 <div class="ref-param" id="prop-rotatecredentials">
 <p class="ref-param__head"><code class="ref-param__name">rotateCredentials</code> <code class="ref-param__type">string</code></p>
@@ -235,23 +235,23 @@ const byName = BetterStack.Cloud.Valkey.lookup({ name: "sessions" });
 </div>
 <div class="ref-param" id="attr-engineversion">
 <p class="ref-param__head"><code class="ref-param__name">engineVersion</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The Valkey version, such as <code>9.1</code>.</p>
+<p class="ref-param__desc">The Valkey version, such as <code>9.1</code>. Get the versions via <a href="https://betterstack.com/docs/cloud/api/valkey-versions/list-valkey-versions/">List Valkey versions</a>.</p>
 </div>
 <div class="ref-param" id="attr-evictionpolicy">
 <p class="ref-param__head"><code class="ref-param__name">evictionPolicy</code> <code class="ref-param__type">&quot;noeviction&quot; | &quot;allkeys-lru&quot; | &quot;allkeys-lfu&quot; | &quot;allkeys-random&quot; | &quot;volatile-lru&quot; | &quot;volatile-lfu&quot; | &quot;volatile-random&quot; | &quot;volatile-ttl&quot;</code></p>
-<p class="ref-param__desc">What Valkey does when memory is full, as its <code>maxmemory-policy</code> setting. - <code>noeviction</code>: Valkey refuses writes when memory is full. - <code>allkeys-lru</code>: Valkey evicts the least recently used keys. - <code>allkeys-lfu</code>: Valkey evicts the least frequently used keys. - <code>allkeys-random</code>: Valkey evicts random keys. - <code>volatile-lru</code>: Valkey evicts the least recently used keys that have an expiry. - <code>volatile-lfu</code>: Valkey evicts the least frequently used keys that have an expiry. - <code>volatile-random</code>: Valkey evicts random keys that have an expiry. - <code>volatile-ttl</code>: Valkey evicts the keys with an expiry that expire soonest.</p>
+<p class="ref-param__desc">What Valkey does when memory is full, as its <code>maxmemory-policy</code> setting.</p>
 </div>
 <div class="ref-param" id="attr-firewallids">
 <p class="ref-param__head"><code class="ref-param__name">firewallIds</code> <code class="ref-param__type">string[]</code></p>
-<p class="ref-param__desc">The IDs of the firewalls attached to the instance. An instance can have one firewall.</p>
+<p class="ref-param__desc">The ID of the firewall attached to the instance. An instance can have at most one firewall. Order doesn't matter.</p>
 </div>
 <div class="ref-param" id="attr-latestsnapshotat">
 <p class="ref-param__head"><code class="ref-param__name">latestSnapshotAt</code> <code class="ref-param__type">string | null</code></p>
-<p class="ref-param__desc">When the newest available snapshot was created.</p>
+<p class="ref-param__desc">When the newest available snapshot was created, or <code>null</code> when the instance has no snapshot.</p>
 </div>
 <div class="ref-param" id="attr-maxconnections">
 <p class="ref-param__head"><code class="ref-param__name">maxConnections</code> <code class="ref-param__type">number</code></p>
-<p class="ref-param__desc">The most client connections the plan accepts.</p>
+<p class="ref-param__desc">The most client connections the type accepts.</p>
 </div>
 <div class="ref-param" id="attr-members">
 <p class="ref-param__head"><code class="ref-param__name">members</code> <code class="ref-param__type">ValkeyMembersItem[]</code></p>
@@ -259,51 +259,47 @@ const byName = BetterStack.Cloud.Valkey.lookup({ name: "sessions" });
 </div>
 <div class="ref-param" id="attr-metadata">
 <p class="ref-param__head"><code class="ref-param__name">metadata</code> <code class="ref-param__type">ValkeyMetadataMap</code></p>
-<p class="ref-param__desc">Your own tags as string pairs, at most 10. An update replaces all tags. Set it to an empty object to remove every tag.</p>
+<p class="ref-param__desc">Your own tags, as string keys and values. At most 10.</p>
 </div>
 <div class="ref-param" id="attr-name">
 <p class="ref-param__head"><code class="ref-param__name">name</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The instance's name, up to 255 characters. Must be unique among the organization's live Valkey instances.</p>
+<p class="ref-param__desc">The instance's name, at most 255 characters.</p>
 </div>
 <div class="ref-param" id="attr-networkids">
 <p class="ref-param__head"><code class="ref-param__name">networkIds</code> <code class="ref-param__type">string[]</code></p>
-<p class="ref-param__desc">The IDs of the private networks attached to the instance.</p>
+<p class="ref-param__desc">The IDs of the private networks attached to the instance. Order doesn't matter.</p>
 </div>
 <div class="ref-param" id="attr-persistence">
 <p class="ref-param__head"><code class="ref-param__name">persistence</code> <code class="ref-param__type">&quot;none&quot; | &quot;rdb&quot;</code></p>
-<p class="ref-param__desc">Whether Valkey keeps the data across restarts. Snapshots work either way. - <code>rdb</code>: Valkey keeps the data across restarts. - <code>none</code>: Valkey keeps the data in memory only, as a pure cache.</p>
-</div>
-<div class="ref-param" id="attr-preupgradesnapshotid">
-<p class="ref-param__head"><code class="ref-param__name">preUpgradeSnapshotId</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The ID of the snapshot we created before the upgrade. Later responses don't include it.</p>
+<p class="ref-param__desc">Whether Valkey keeps the data across restarts. Snapshots work either way.</p>
 </div>
 <div class="ref-param" id="attr-publicaccess">
 <p class="ref-param__head"><code class="ref-param__name">publicAccess</code> <code class="ref-param__type">boolean</code></p>
-<p class="ref-param__desc">Whether the primary accepts connections with TLS on a public IP, on port 6380. The port opens shortly after the change.</p>
+<p class="ref-param__desc">Whether the primary accepts connections with TLS on a public IP, on port 6380.</p>
 </div>
 <div class="ref-param" id="attr-replicacount">
 <p class="ref-param__head"><code class="ref-param__name">replicaCount</code> <code class="ref-param__type">number</code></p>
-<p class="ref-param__desc">How many replicas the instance has besides the primary, from 0 to 2. We add or remove replicas shortly after the change.</p>
+<p class="ref-param__desc">How many replicas the instance has besides the primary, from <code>0</code> to <code>2</code>.</p>
 </div>
 <div class="ref-param" id="attr-status">
-<p class="ref-param__head"><code class="ref-param__name">status</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The instance's state. A new instance is ready once it's <code>running</code>. A <code>running</code> instance can still be adding a replica or opening its public TLS endpoint. - <code>provisioning</code>: We're creating the instance. - <code>running</code>: The instance is ready. - <code>degraded</code>: A member doesn't respond. <code>status_message</code> says which. - <code>rescaling</code>: We're changing the plan. - <code>upgrading</code>: We're upgrading the Valkey version. - <code>restoring</code>: We're restoring a snapshot onto the instance. - <code>failed</code>: The instance couldn't be created and stays in this state. - <code>destroyed</code>: The instance is deleted.</p>
+<p class="ref-param__head"><code class="ref-param__name">status</code> <code class="ref-param__type">&quot;failed&quot; | &quot;provisioning&quot; | &quot;running&quot; | &quot;degraded&quot; | &quot;rescaling&quot; | &quot;upgrading&quot; | &quot;restoring&quot; | &quot;destroyed&quot;</code></p>
+<p class="ref-param__desc">The instance's state. A new instance is ready once it's <code>running</code>. A <code>running</code> instance can still be adding a replica or opening its public TLS endpoint.</p>
 </div>
 <div class="ref-param" id="attr-statusmessage">
 <p class="ref-param__head"><code class="ref-param__name">statusMessage</code> <code class="ref-param__type">string | null</code></p>
-<p class="ref-param__desc">What needs attention now, such as a member that doesn't respond or a rescale or upgrade that didn't complete. Is <code>null</code> when all is well.</p>
+<p class="ref-param__desc">What needs attention now, such as a node that doesn't respond or a rescale or upgrade that didn't complete. <code>null</code> when nothing needs attention.</p>
 </div>
 <div class="ref-param" id="attr-teamid">
 <p class="ref-param__head"><code class="ref-param__name">teamId</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The ID of the team that owns the instance. Can't be changed after the instance is created.</p>
+<p class="ref-param__desc">The ID of the team that owns the instance.</p>
 </div>
 <div class="ref-param" id="attr-term">
 <p class="ref-param__head"><code class="ref-param__name">term</code> <code class="ref-param__type">&quot;monthly&quot; | &quot;annual&quot;</code></p>
-<p class="ref-param__desc">The billing term. Defaults to <code>monthly</code>. A change applies at once, from <code>monthly</code> to <code>annual</code> or back. Billing ends the current term and starts the new one. - <code>monthly</code>: The instance is billed every month. - <code>annual</code>: The instance is paid for a year.</p>
+<p class="ref-param__desc">The billing term.</p>
 </div>
 <div class="ref-param" id="attr-type">
 <p class="ref-param__head"><code class="ref-param__name">type</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The plan, such as <code>VK2</code>.</p>
+<p class="ref-param__desc">The instance's type, such as <code>VK2</code>. Get the types via <a href="https://betterstack.com/docs/cloud/api/valkey-types/list-valkey-types/">List Valkey types</a>.</p>
 </div>
 <div class="ref-param" id="attr-updatedat">
 <p class="ref-param__head"><code class="ref-param__name">updatedAt</code> <code class="ref-param__type">string</code></p>
@@ -311,7 +307,7 @@ const byName = BetterStack.Cloud.Valkey.lookup({ name: "sessions" });
 </div>
 <div class="ref-param" id="attr-usablememorygb">
 <p class="ref-param__head"><code class="ref-param__name">usableMemoryGb</code> <code class="ref-param__type">number</code></p>
-<p class="ref-param__desc">Memory for your data on each member, in GiB.</p>
+<p class="ref-param__desc">Memory for your data on each node, in GiB.</p>
 </div>
 </div>
 

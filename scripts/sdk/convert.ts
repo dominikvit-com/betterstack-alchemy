@@ -4,14 +4,14 @@
  * `.generated-specs/` (gitignored), the distilled way.
  *
  * Input:  every spec in `scripts/sdk/apis.ts` that exists on disk
- *         (`spec/openapi/{incidents,telemetry,errors}.json`, and
- *         `spec/manual/{cloud,account}.json` once they are written).
+ *         (`spec/openapi/*.json` as published, `spec/manual/*.json` ours),
+ *         read through `scripts/spec/documents.ts`, which patches them and
+ *         adds the extensions below.
  *         Patches, RFC-6902, each file `{ description, patches }`, applied in
  *         name order:
  *         - `spec/patches/openapi/<api>/*.json` on the OpenAPI document,
  *           before anything else reads it -- for what must be right before
- *           conversion (a missing `x-response-envelope`), as distilled's
- *           axiom and hetzner patch their documents;
+ *           conversion, as distilled's axiom and hetzner patch their documents;
  *         - `spec/patches/smithy/<api>/*.json` on the converted Smithy model
  *           (`/shapes`, `/metadata`), applied by distilled's `finalizeConvert`
  *           under the names the spec gives (typed errors, nullability,
@@ -50,40 +50,18 @@
  */
 import * as fs from "node:fs";
 import * as path from "node:path";
+import { loadDocument } from "../spec/documents.ts";
+import type { SpecEnvelope } from "../spec/envelope.ts";
 import { APIS, NAMESPACE, RESPONSE_ENVELOPE_TRAIT, type ApiEntry } from "./apis.ts";
 import { codegen, root } from "./distilled.ts";
 
 const { convertOpenApiToSmithy } = await codegen("openapi");
 const { writeModel, readModel, clearModels } = await codegen("models");
 const { finalizeConvert } = await codegen("patches");
-const { applyPatch } = await codegen("../json-patch");
 
 const outDir = path.join(root, ".generated-specs");
-const openApiPatchesDir = path.join(root, "spec/patches/openapi");
 const smithyPatchesDir = path.join(root, "spec/patches/smithy");
 
-/** Apply `spec/patches/openapi/<api>/*.json` to the document, in name order. */
-const patchDocument = (spec: unknown, api: string): number => {
-  const dir = path.join(openApiPatchesDir, api);
-  if (!fs.existsSync(dir)) return 0;
-  let applied = 0;
-  for (const file of fs
-    .readdirSync(dir)
-    .filter((f) => f.endsWith(".json"))
-    .sort()) {
-    const parsed = JSON.parse(fs.readFileSync(path.join(dir, file), "utf8"));
-    if (typeof parsed.description !== "string" || !Array.isArray(parsed.patches)) {
-      throw new Error(`spec/patches/openapi/${api}/${file}: expected { description, patches }`);
-    }
-    try {
-      applyPatch(spec, parsed.patches);
-    } catch (cause) {
-      throw new Error(`spec/patches/openapi/${api}/${file}: ${String(cause)}`);
-    }
-    applied += parsed.patches.length;
-  }
-  return applied;
-};
 const HTTP_METHODS = ["get", "post", "put", "patch", "delete"] as const;
 const SUCCESS_STATUSES = ["200", "201", "202", "204"];
 
@@ -134,15 +112,6 @@ const addHostVariables = (spec: any): number => {
 // ---------------------------------------------------------------------------
 // Envelope flattening (OpenAPI level)
 // ---------------------------------------------------------------------------
-
-/** The `x-response-envelope` extension as the specs write it. */
-interface SpecEnvelope {
-  readonly item_path?: readonly string[];
-  readonly list_path?: readonly string[];
-  readonly attributes_path?: readonly string[];
-  readonly id_path?: readonly string[];
-  readonly type_path?: readonly string[];
-}
 
 /** What the protocol does to a 2xx body (wire names), see `src/sdk/traits.ts`. */
 interface RuntimeEnvelope {
@@ -303,7 +272,7 @@ const flattenEnvelopes = (spec: any, api: string): Map<string, RuntimeEnvelope> 
   // A resource schema is flattened for every operation that uses it. An
   // operation WITHOUT an envelope whose `data` is such a resource would then
   // be typed flat while its wire stays enveloped -- every value silently
-  // missing. Fail instead: the fix is an `x-response-envelope` patch.
+  // missing. Fail instead: the fix is in `scripts/spec/envelope.ts`.
   const flattenedAt = (schema: any): string | undefined => {
     const data = at(schema, ["data"]);
     if (data === undefined) return undefined;
@@ -320,7 +289,7 @@ const flattenEnvelopes = (spec: any, api: string): Map<string, RuntimeEnvelope> 
         const name = schema === undefined ? undefined : flattenedAt(schema);
         if (name !== undefined) {
           throw new Error(
-            `${api} ${method.toUpperCase()} ${route} (${op.operationId}) returns the enveloped resource ${name} but has no x-response-envelope -- add one in spec/patches/openapi/${api}/`,
+            `${api} ${method.toUpperCase()} ${route} (${op.operationId}) returns the enveloped resource ${name} but has no x-response-envelope -- see scripts/spec/envelope.ts`,
           );
         }
       }
@@ -599,8 +568,7 @@ for (const api of skipped) console.log(`   – ${api.name}: ${api.spec} not foun
 clearModels(outDir);
 const specsByName = new Map<string, any>();
 for (const api of present) {
-  const spec = JSON.parse(fs.readFileSync(path.join(root, api.spec), "utf8"));
-  const documentPatches = patchDocument(spec, api.name);
+  const { doc: spec, patches: documentPatches } = loadDocument(api);
   const hostVariables = addHostVariables(spec);
   const envelopes = flattenEnvelopes(spec, api.name);
   const model = convertOpenApiToSmithy(spec, {

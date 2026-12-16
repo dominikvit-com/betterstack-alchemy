@@ -151,7 +151,7 @@ run(
       expect(sent.length).toEqual(1);
       expect(sent[0]!.body).toMatchObject({
         version: "1.2.3",
-        applications: [Number(out.app.id)],
+        applications: [out.app.id],
         environment: ["production"],
       });
       expect(mock.requests().filter((r) => r.operationId === "create_release")).toEqual([]);

@@ -290,7 +290,17 @@ export const generate = (
     const member = s.enum.find((e: unknown) => e !== null);
     if (member !== undefined) return structuredClone(member);
   }
-  const example = validExample(schemas, s);
+  // Examples of a collection or an object show objects that don't exist here (a replica among an
+  // instance's `members`): a collection starts empty, an object is built from its own members.
+  // Nor is an example flag (`default_user: true`) true of every object.
+  // Nor does an example id name an object here.
+  const example =
+    type === "array" ||
+    type === "boolean" ||
+    s.properties ||
+    (type === "string" && key !== undefined && /(^|_)id$/.test(key))
+      ? undefined
+      : validExample(schemas, s);
   if (example !== undefined) return example;
   if (s.allOf || s.anyOf || s.oneOf) {
     const branch = s.allOf?.[0] ?? s.anyOf?.[0] ?? s.oneOf?.[0];
@@ -320,7 +330,8 @@ export const generate = (
  * are dropped (unless additionalProperties allows them), and every member
  * the response must carry is synthesized when absent -- required members,
  * readOnly (computed) members, members with a default, and nullable members
- * (as `null`). Strict response validation in the SDK accepts the result.
+ * (as `null`). An object nothing is stored for (an instance's `endpoint`) gets all
+ * its members. Strict response validation in the SDK accepts the result.
  */
 export const fill = (
   schemas: Schemas,
@@ -393,7 +404,13 @@ export const fill = (
     const p = resolve(schemas, prop);
     if (notSchema(p)) continue;
     if (p.writeOnly === true && !view.required.includes(key)) continue;
-    if (view.required.includes(key) || p.readOnly === true || "default" in p || isNullable(p)) {
+    if (
+      stored === undefined ||
+      view.required.includes(key) ||
+      p.readOnly === true ||
+      "default" in p ||
+      isNullable(p)
+    ) {
       const value = generate(schemas, p, key, ctx, depth + 1);
       if (value !== undefined) out[key] = value;
     }
@@ -463,11 +480,24 @@ export const sample = (
   }
   const type = firstType(s);
   if (type !== "object" && type !== "array") {
-    const example = validExample(schemas, s);
+    // The example id of another object points at nothing here.
+    const reference = type === "string" && key !== undefined && /(^|_)id$/.test(key);
+    const example = reference ? undefined : validExample(schemas, s);
     if (example !== undefined) {
-      return typeof example === "string" && key !== undefined && /(^|_)(name|slug)$/.test(key)
-        ? `${example}-${ctx.unique}`.replace(/[^A-Za-z0-9_.-]/g, "-").replace(/^-+|-+$/g, "")
-        : example;
+      if (
+        typeof example !== "string" ||
+        key === undefined ||
+        !/(^|_)(name|slug|subdomain)$/.test(key)
+      )
+        return example;
+      const unique = `${example}-${ctx.unique}`
+        .replace(/[^A-Za-z0-9_.-]/g, "-")
+        .replace(/^-+|-+$/g, "");
+      return (
+        [unique, unique.replace(/[^A-Za-z0-9_]/g, "_")].find(
+          (v) => validate(schemas, s, v).length === 0,
+        ) ?? example
+      );
     }
     if ("default" in s && s.default !== null) return structuredClone(s.default);
   }
@@ -500,7 +530,8 @@ export const sample = (
       for (const k of keys) {
         const prop = view.properties[k] ?? view.branchProperties[k];
         if (prop === undefined) continue;
-        const p = resolve(schemas, prop);
+        // The first branch can narrow a member (`ssh_keys`: at least one).
+        const p = { ...resolve(schemas, prop), ...firstBranch(schemas, s)?.properties[k] };
         if (p?.readOnly === true) continue;
         const value = sample(schemas, p, full, ctx, k, depth + 1);
         if (value !== undefined) out[k] = value;
@@ -551,8 +582,10 @@ export const repairSample = (
 };
 
 /** The required members of the first anyOf/oneOf branch (an object needs one branch to hold). */
-const firstBranchRequired = (schemas: Schemas, schema: Json): string[] => {
-  const branches: Json[] = [...(schema.anyOf ?? []), ...(schema.oneOf ?? [])];
-  if (branches.length === 0) return [];
-  return objectView(schemas, branches[0]).required;
+const firstBranchRequired = (schemas: Schemas, schema: Json): string[] =>
+  firstBranch(schemas, schema)?.required ?? [];
+
+const firstBranch = (schemas: Schemas, schema: Json): ObjectView | undefined => {
+  const branch = schema.anyOf?.[0] ?? schema.oneOf?.[0];
+  return branch === undefined ? undefined : objectView(schemas, branch);
 };

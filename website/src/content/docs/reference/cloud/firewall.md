@@ -123,7 +123,7 @@ const existing = BetterStack.Cloud.Firewall.lookup({ name: "web-public" });
 </div>
 <div class="ref-param" id="attr-rules">
 <p class="ref-param__head"><code class="ref-param__name">rules</code> <code class="ref-param__type">FirewallRulesItem[]</code></p>
-<p class="ref-param__desc">The firewall's rules, oldest first. Add and remove rules with the firewall rule endpoints.</p>
+<p class="ref-param__desc">The firewall's rules. Add a rule via <a href="https://betterstack.com/docs/cloud/api/firewall-rules/create-firewall-rule/">Create a firewall rule</a> and remove one via <a href="https://betterstack.com/docs/cloud/api/firewall-rules/delete-firewall-rule/">Remove a firewall rule</a>.</p>
 </div>
 <div class="ref-param" id="attr-serverids">
 <p class="ref-param__head"><code class="ref-param__name">serverIds</code> <code class="ref-param__type">string[]</code></p>
@@ -131,7 +131,7 @@ const existing = BetterStack.Cloud.Firewall.lookup({ name: "web-public" });
 </div>
 <div class="ref-param" id="attr-teamid">
 <p class="ref-param__head"><code class="ref-param__name">teamId</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The ID of the team that owns the firewall. <code>betterstack team list</code> shows it.</p>
+<p class="ref-param__desc">The ID of the team that owns the firewall. Get the team ID via <a href="https://betterstack.com/docs/uptime/api/teams/list/">List teams</a>.</p>
 </div>
 <div class="ref-param" id="attr-updatedat">
 <p class="ref-param__head"><code class="ref-param__name">updatedAt</code> <code class="ref-param__type">string</code></p>

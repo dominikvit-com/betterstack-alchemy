@@ -199,14 +199,17 @@ run(
 );
 
 offline(
-  "a funnel's create-only source replaces the exploration",
+  "a funnel's write-only source changes in place",
   (stack) =>
     Effect.gen(function* () {
       yield* stack.destroy();
-      const funnel = (sourceId: string): BetterStack.Telemetry.ExplorationProps => ({
+      const funnel = (
+        sourceId: string,
+        sourceType: "web_events" | "logs" = "web_events",
+      ): BetterStack.Telemetry.ExplorationProps => ({
         name: name("exploration-funnel"),
         sourceId,
-        sourceType: "web_events",
+        sourceType,
         chart: { chartType: "funnel_chart" },
         queries: [{ queryType: "funnel_query" }],
       });
@@ -216,8 +219,12 @@ offline(
       yield* stack.deploy(BetterStack.Telemetry.Exploration("Funnel", funnel("11")));
       expect(writes()).toEqual(before);
       const second = yield* stack.deploy(BetterStack.Telemetry.Exploration("Funnel", funnel("12")));
-      expect(second.id).not.toEqual(first.id);
-      expect(yield* getExploration(first.id)).toBeUndefined();
+      expect(second.id).toEqual(first.id);
+      const sent = () => mock.requests({ operationId: "update_exploration" }).at(-1)?.body;
+      expect(sent()).toEqual({ source_id: "12" });
+      // The API takes `source_type` only with `source_id`.
+      yield* stack.deploy(BetterStack.Telemetry.Exploration("Funnel", funnel("12", "logs")));
+      expect(sent()).toEqual({ source_id: "12", source_type: "logs" });
       yield* stack.destroy();
     }),
   offlineOptions,

@@ -124,7 +124,7 @@ const byName = BetterStack.Cloud.Kafka.lookup({ name: "events" });
 <div class="ref-params">
 <div class="ref-param" id="prop-type">
 <p class="ref-param__head"><code class="ref-param__name">type</code> <code class="ref-param__type">string</code> <span class="ref-param__flag">required</span></p>
-<p class="ref-param__desc">The cluster's type, such as <code>KA1</code>.</p>
+<p class="ref-param__desc">The cluster's type, such as <code>KA1</code>. Get the types via <a href="https://betterstack.com/docs/cloud/api/kafka-types/list-kafka-types/">List Kafka types</a>.</p>
 </div>
 <div class="ref-param" id="prop-availabilityzone">
 <p class="ref-param__head"><code class="ref-param__name">availabilityZone</code> <code class="ref-param__type">string</code></p>
@@ -132,19 +132,19 @@ const byName = BetterStack.Cloud.Kafka.lookup({ name: "events" });
 </div>
 <div class="ref-param" id="prop-brokercount">
 <p class="ref-param__head"><code class="ref-param__name">brokerCount</code> <code class="ref-param__type">number</code></p>
-<p class="ref-param__desc">The number of brokers, <code>1</code> for development or <code>3</code> to survive the loss of a broker. Can't be changed after the cluster is created.</p>
+<p class="ref-param__desc">The number of brokers, <code>1</code> or <code>3</code>. Defaults to <code>3</code>. Can't be changed later. With a single broker, your data has one copy, so a lost broker can't be rebuilt from another broker.</p>
 </div>
 <div class="ref-param" id="prop-engineversion">
 <p class="ref-param__head"><code class="ref-param__name">engineVersion</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The Kafka version as major and minor, such as <code>4.4</code>.</p>
+<p class="ref-param__desc">The Kafka version, such as <code>4.4</code>. Defaults to the latest version. Get the versions via <a href="https://betterstack.com/docs/cloud/api/kafka-versions/list-kafka-versions/">List Kafka versions</a>.</p>
 </div>
 <div class="ref-param" id="prop-firewallids">
 <p class="ref-param__head"><code class="ref-param__name">firewallIds</code> <code class="ref-param__type">string[]</code></p>
-<p class="ref-param__desc">The ID of the firewall attached to every broker, at most one.</p>
+<p class="ref-param__desc">The ID of a firewall to attach to every broker, at most one. The firewall must be in the cluster's team. Get it via <a href="https://betterstack.com/docs/cloud/api/firewalls/list-firewalls/">List firewalls</a>.</p>
 </div>
 <div class="ref-param" id="prop-metadata">
 <p class="ref-param__head"><code class="ref-param__name">metadata</code> <code class="ref-param__type">CreateKafkaRequestMetadataMap</code></p>
-<p class="ref-param__desc">Your tags, as an object of string keys and values. An update replaces every tag.</p>
+<p class="ref-param__desc">Your own tags, as string keys and values. At most 10.</p>
 </div>
 <div class="ref-param" id="prop-name">
 <p class="ref-param__head"><code class="ref-param__name">name</code> <code class="ref-param__type">string</code></p>
@@ -152,11 +152,11 @@ const byName = BetterStack.Cloud.Kafka.lookup({ name: "events" });
 </div>
 <div class="ref-param" id="prop-networkids">
 <p class="ref-param__head"><code class="ref-param__name">networkIds</code> <code class="ref-param__type">string[]</code></p>
-<p class="ref-param__desc">The IDs of your networks attached to every broker.</p>
+<p class="ref-param__desc">The IDs of your private networks to attach to every broker. The networks must be in the cluster's team. Get them via <a href="https://betterstack.com/docs/cloud/api/networks/list-networks/">List networks</a>.</p>
 </div>
 <div class="ref-param" id="prop-publicaccess">
 <p class="ref-param__head"><code class="ref-param__name">publicAccess</code> <code class="ref-param__type">boolean</code></p>
-<p class="ref-param__desc">Whether the cluster also has public endpoints. Clients connect with TLS and SCRAM on both the private and the public endpoints.</p>
+<p class="ref-param__desc">Whether the cluster also gets public bootstrap and broker endpoints. The public endpoints use the same TLS and SCRAM credentials as the private ones.</p>
 </div>
 <div class="ref-param" id="prop-rotatecredentials">
 <p class="ref-param__head"><code class="ref-param__name">rotateCredentials</code> <code class="ref-param__type">string</code></p>
@@ -168,7 +168,7 @@ const byName = BetterStack.Cloud.Kafka.lookup({ name: "events" });
 </div>
 <div class="ref-param" id="prop-term">
 <p class="ref-param__head"><code class="ref-param__name">term</code> <code class="ref-param__type">&quot;monthly&quot; | &quot;annual&quot; | string</code></p>
-<p class="ref-param__desc">The billing term. Defaults to <code>monthly</code>. A change applies at once, from <code>monthly</code> to <code>annual</code> or back. Billing ends the current term and starts the new one. Sending the current term changes nothing. - <code>monthly</code>: Billed every month. - <code>annual</code>: Paid for a year.</p>
+<p class="ref-param__desc">The billing term. Defaults to <code>monthly</code>.</p>
 </div>
 </div>
 
@@ -217,11 +217,11 @@ const byName = BetterStack.Cloud.Kafka.lookup({ name: "events" });
 </div>
 <div class="ref-param" id="attr-availableengineversions">
 <p class="ref-param__head"><code class="ref-param__name">availableEngineVersions</code> <code class="ref-param__type">string[]</code></p>
-<p class="ref-param__desc">The version you can upgrade the cluster to, the next one we offer. The list is empty when the cluster runs the newest version.</p>
+<p class="ref-param__desc">The versions you can upgrade the cluster to, which is only the next version we offer. Empty when the cluster runs the newest version.</p>
 </div>
 <div class="ref-param" id="attr-brokercount">
 <p class="ref-param__head"><code class="ref-param__name">brokerCount</code> <code class="ref-param__type">number</code></p>
-<p class="ref-param__desc">The number of brokers, <code>1</code> for development or <code>3</code> to survive the loss of a broker. Can't be changed after the cluster is created.</p>
+<p class="ref-param__desc">The number of brokers, <code>1</code> for development or <code>3</code> to keep the cluster running when a broker fails. Can't be changed after the cluster is created.</p>
 </div>
 <div class="ref-param" id="attr-brokers">
 <p class="ref-param__head"><code class="ref-param__name">brokers</code> <code class="ref-param__type">KafkaBrokersItem[]</code></p>
@@ -233,7 +233,7 @@ const byName = BetterStack.Cloud.Kafka.lookup({ name: "events" });
 </div>
 <div class="ref-param" id="attr-endpoint">
 <p class="ref-param__head"><code class="ref-param__name">endpoint</code> <code class="ref-param__type">KafkaEndpoint</code></p>
-<p class="ref-param__desc">The addresses clients connect to, the bootstrap address and one for each broker. The fields that start with <code>public_</code> are only present when <code>public_access</code> is on. Clients must reach every broker, not only the bootstrap address.</p>
+<p class="ref-param__desc">The addresses clients connect to, with the bootstrap address and one address for each broker. Clients must reach every broker, not only the bootstrap address. The fields that start with <code>public_</code> are present only when <code>public_access</code> is on.</p>
 </div>
 <div class="ref-param" id="attr-enginepatchversion">
 <p class="ref-param__head"><code class="ref-param__name">enginePatchVersion</code> <code class="ref-param__type">string | null</code></p>
@@ -245,7 +245,7 @@ const byName = BetterStack.Cloud.Kafka.lookup({ name: "events" });
 </div>
 <div class="ref-param" id="attr-firewallids">
 <p class="ref-param__head"><code class="ref-param__name">firewallIds</code> <code class="ref-param__type">string[]</code></p>
-<p class="ref-param__desc">The ID of the firewall attached to every broker, at most one.</p>
+<p class="ref-param__desc">The IDs of the firewalls attached to every broker. A cluster can have one firewall. Order doesn't matter.</p>
 </div>
 <div class="ref-param" id="attr-maxpartitions">
 <p class="ref-param__head"><code class="ref-param__name">maxPartitions</code> <code class="ref-param__type">number</code></p>
@@ -253,7 +253,7 @@ const byName = BetterStack.Cloud.Kafka.lookup({ name: "events" });
 </div>
 <div class="ref-param" id="attr-metadata">
 <p class="ref-param__head"><code class="ref-param__name">metadata</code> <code class="ref-param__type">KafkaMetadataMap</code></p>
-<p class="ref-param__desc">Your tags, as an object of string keys and values. An update replaces every tag.</p>
+<p class="ref-param__desc">Your own tags, as string keys and values. At most 10.</p>
 </div>
 <div class="ref-param" id="attr-mininsyncreplicas">
 <p class="ref-param__head"><code class="ref-param__name">minInsyncReplicas</code> <code class="ref-param__type">number</code></p>
@@ -261,11 +261,11 @@ const byName = BetterStack.Cloud.Kafka.lookup({ name: "events" });
 </div>
 <div class="ref-param" id="attr-name">
 <p class="ref-param__head"><code class="ref-param__name">name</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The cluster's name, at most 255 characters, unique among your organization's clusters that aren't destroyed or failed.</p>
+<p class="ref-param__desc">The cluster's name, at most 255 characters. Must be unique among your organization's clusters that aren't <code>failed</code> or <code>destroyed</code>.</p>
 </div>
 <div class="ref-param" id="attr-networkids">
 <p class="ref-param__head"><code class="ref-param__name">networkIds</code> <code class="ref-param__type">string[]</code></p>
-<p class="ref-param__desc">The IDs of your networks attached to every broker.</p>
+<p class="ref-param__desc">The IDs of your networks attached to every broker. Order doesn't matter.</p>
 </div>
 <div class="ref-param" id="attr-partitioncount">
 <p class="ref-param__head"><code class="ref-param__name">partitionCount</code> <code class="ref-param__type">number</code></p>
@@ -277,11 +277,11 @@ const byName = BetterStack.Cloud.Kafka.lookup({ name: "events" });
 </div>
 <div class="ref-param" id="attr-replicationfactor">
 <p class="ref-param__head"><code class="ref-param__name">replicationFactor</code> <code class="ref-param__type">number</code></p>
-<p class="ref-param__desc">The number of copies of each partition, always equal to <code>broker_count</code>. Every broker stores every partition.</p>
+<p class="ref-param__desc">The number of copies of each partition, the same as <code>broker_count</code>. Every broker stores every partition.</p>
 </div>
 <div class="ref-param" id="attr-status">
-<p class="ref-param__head"><code class="ref-param__name">status</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The cluster's state. - <code>provisioning</code>: We're starting the brokers and installing Kafka. - <code>running</code>: The cluster is ready. Right after it's created, brokers can still be starting. - <code>degraded</code>: A broker is down, partitions are missing copies or a disk is almost full. <code>status_message</code> says which. - <code>rescaling</code>: We're changing the cluster's type. - <code>upgrading</code>: We're upgrading the cluster to a newer Kafka version. - <code>failed</code>: We couldn't create the cluster. <code>status_message</code> says why. - <code>destroyed</code>: The cluster is destroyed.</p>
+<p class="ref-param__head"><code class="ref-param__name">status</code> <code class="ref-param__type">&quot;failed&quot; | &quot;provisioning&quot; | &quot;running&quot; | &quot;degraded&quot; | &quot;rescaling&quot; | &quot;upgrading&quot; | &quot;destroyed&quot;</code></p>
+<p class="ref-param__desc">The cluster's state.</p>
 </div>
 <div class="ref-param" id="attr-statusmessage">
 <p class="ref-param__head"><code class="ref-param__name">statusMessage</code> <code class="ref-param__type">string | null</code></p>
@@ -289,23 +289,23 @@ const byName = BetterStack.Cloud.Kafka.lookup({ name: "events" });
 </div>
 <div class="ref-param" id="attr-storagebudgetbytes">
 <p class="ref-param__head"><code class="ref-param__name">storageBudgetBytes</code> <code class="ref-param__type">number</code></p>
-<p class="ref-param__desc">The storage budget of each broker, in bytes. Every topic must fit in it.</p>
+<p class="ref-param__desc">The storage budget of each broker, in bytes. All topics together must fit in it.</p>
 </div>
 <div class="ref-param" id="attr-storagebudgetusedbytes">
 <p class="ref-param__head"><code class="ref-param__name">storageBudgetUsedBytes</code> <code class="ref-param__type">number</code></p>
-<p class="ref-param__desc">The storage your topics reserve, in bytes. Each topic reserves its <code>retention_bytes</code> times its number of partitions, plus one segment for each partition.</p>
+<p class="ref-param__desc">The storage your topics reserve, in bytes.</p>
 </div>
 <div class="ref-param" id="attr-teamid">
 <p class="ref-param__head"><code class="ref-param__name">teamId</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The ID of the team that owns the cluster. Can't be changed after the cluster is created.</p>
+<p class="ref-param__desc">The ID of the team that owns the cluster.</p>
 </div>
 <div class="ref-param" id="attr-term">
 <p class="ref-param__head"><code class="ref-param__name">term</code> <code class="ref-param__type">&quot;monthly&quot; | &quot;annual&quot;</code></p>
-<p class="ref-param__desc">The billing term. Defaults to <code>monthly</code>. A change applies at once, from <code>monthly</code> to <code>annual</code> or back. Billing ends the current term and starts the new one. Sending the current term changes nothing. - <code>monthly</code>: Billed every month. - <code>annual</code>: Paid for a year.</p>
+<p class="ref-param__desc">The billing term.</p>
 </div>
 <div class="ref-param" id="attr-topics">
 <p class="ref-param__head"><code class="ref-param__name">topics</code> <code class="ref-param__type">KafkaTopicsItem[]</code></p>
-<p class="ref-param__desc">The cluster's topics, ordered by name. Add, update or remove them with <code>betterstack kafka-topic</code>.</p>
+<p class="ref-param__desc">The cluster's topics. Add a topic via <a href="https://betterstack.com/docs/cloud/api/kafka-topics/create-kafka-topic/">Create a Kafka topic</a>.</p>
 </div>
 <div class="ref-param" id="attr-type">
 <p class="ref-param__head"><code class="ref-param__name">type</code> <code class="ref-param__type">string</code></p>
@@ -321,7 +321,7 @@ const byName = BetterStack.Cloud.Kafka.lookup({ name: "events" });
 </div>
 <div class="ref-param" id="attr-users">
 <p class="ref-param__head"><code class="ref-param__name">users</code> <code class="ref-param__type">KafkaUsersItem[]</code></p>
-<p class="ref-param__desc">The cluster's users, ordered by username. Add, update or remove them with <code>betterstack kafka-user</code>, which also gets their passwords.</p>
+<p class="ref-param__desc">The cluster's users. Add a user via <a href="https://betterstack.com/docs/cloud/api/kafka-users/create-kafka-user/">Create a Kafka user</a>. Get a user's password via <a href="https://betterstack.com/docs/cloud/api/kafka-users/credentials-kafka-user/">Get a Kafka user's credentials</a>.</p>
 </div>
 </div>
 

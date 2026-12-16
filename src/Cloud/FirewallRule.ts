@@ -2,6 +2,7 @@ import { Resource } from "alchemy/Resource";
 import * as Effect from "effect/Effect";
 import * as Stream from "effect/Stream";
 import { crud } from "../internal/crud.ts";
+import { listWithParent, parentIdOf } from "../internal/ops.ts";
 import type { ZoneAttribute, ZoneProp } from "../internal/scope.ts";
 import type { Providers } from "../Providers.ts";
 import * as Cloud from "../sdk/services/cloud.ts";
@@ -127,36 +128,21 @@ export type FirewallRule = Resource<
  */
 export const FirewallRule = Resource<FirewallRule>("BetterStack.Cloud.FirewallRule");
 
-/**
- * `listFirewallRule`, with each rule carrying the firewall it was listed
- * under, so `list` (nuke), `lookup` and reads always know the rule's parent.
- */
-// FIXME(spec): the cloud spec's FirewallRule response declares `firewall_id`,
-// but the live API never returns it (create and list answer only `id`,
-// `direction`, `protocol`, `ip_addresses`, `port_from`, `port_to`). Remove
-// this wrapper once the response schema drops it or the API sends it.
-const listRules = {
-  input: Cloud.listFirewallRule.input,
-  items: (input: Cloud.ListFirewallRuleRequest) =>
-    Cloud.listFirewallRule
-      .items(input)
-      .pipe(Stream.map((rule) => ({ ...rule, firewallId: rule.firewallId ?? input.firewallId }))),
-};
-
 export const FirewallRuleProvider = () =>
   crud(FirewallRule, {
     // No get and no update (catalog `readViaList`, `noUpdate`): every create member replaces.
     ops: {
       create: Cloud.createFirewallRule,
       delete: Cloud.deleteFirewallRule,
-      list: listRules,
+      // The API's rules don't carry the firewall they belong to.
+      list: listWithParent(Cloud.listFirewallRule, ["firewallId"]),
     },
     key: (rule) => ({ firewallId: rule.firewallId, id: rule.id }),
     toAttributes: (rule, props) => ({
       ...rule,
       // The spec leaves the wire type of `id` open (`unknown`); attributes carry it as a string.
       id: String(rule.id),
-      firewallId: rule.firewallId ?? props?.firewallId,
+      firewallId: parentIdOf("firewallId", rule, props),
     }),
     readViaList: {
       input: (rule) => ({ firewallId: rule.firewallId }),

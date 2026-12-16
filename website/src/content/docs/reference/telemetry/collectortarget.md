@@ -175,7 +175,7 @@ yield* BetterStack.Telemetry.CollectorTarget("api-metrics", {
 <p class="ref-param__desc">The SSL mode for the connection. Required for <code>postgres</code> and <code>pgbouncer</code>, and accepted and returned only for those.</p>
 </div>
 <div class="ref-param" id="attr-status">
-<p class="ref-param__head"><code class="ref-param__name">status</code> <code class="ref-param__type">&quot;disabled&quot; | &quot;pending&quot; | &quot;up&quot; | &quot;down&quot; | &quot;unreachable&quot; | &quot;invalid_credentials&quot; | &quot;configuration_required&quot; | &quot;removed&quot;</code></p>
+<p class="ref-param__head"><code class="ref-param__name">status</code> <code class="ref-param__type">&quot;pending&quot; | &quot;disabled&quot; | &quot;up&quot; | &quot;down&quot; | &quot;unreachable&quot; | &quot;invalid_credentials&quot; | &quot;configuration_required&quot; | &quot;removed&quot;</code></p>
 <p class="ref-param__desc">The connection status. An update that includes <code>host</code>, <code>port</code>, <code>service</code>, <code>listen_ip</code>, <code>endpoint</code>, <code>scheme</code>, <code>username</code>, <code>password</code>, <code>api_key</code>, <code>ssl_mode</code> or <code>tls</code> sets it back to <code>pending</code>.</p>
 </div>
 <div class="ref-param" id="attr-teamid">

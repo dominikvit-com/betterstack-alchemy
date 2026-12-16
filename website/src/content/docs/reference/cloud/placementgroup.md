@@ -68,7 +68,7 @@ const existing = BetterStack.Cloud.PlacementGroup.lookup({ name: "workers" });
 <div class="ref-params">
 <div class="ref-param" id="prop-placementtype">
 <p class="ref-param__head"><code class="ref-param__name">placementType</code> <code class="ref-param__type">&quot;compact&quot; | &quot;spread&quot; | string</code> <span class="ref-param__flag">required</span></p>
-<p class="ref-param__desc">How we place the group's servers. When there isn't room, the server is still created, on another host. Can't be changed after the group is created. - <code>spread</code>: We put each server on a different host when we can. - <code>compact</code>: We put the servers on as few hosts as we can.</p>
+<p class="ref-param__desc">How we place the group's servers. When there isn't room, the server is still created, on another host. Can't be changed after the group is created.</p>
 </div>
 <div class="ref-param" id="prop-availabilityzone">
 <p class="ref-param__head"><code class="ref-param__name">availabilityZone</code> <code class="ref-param__type">string</code></p>
@@ -76,7 +76,7 @@ const existing = BetterStack.Cloud.PlacementGroup.lookup({ name: "workers" });
 </div>
 <div class="ref-param" id="prop-metadata">
 <p class="ref-param__head"><code class="ref-param__name">metadata</code> <code class="ref-param__type">CreatePlacementGroupRequestMetadataMap</code></p>
-<p class="ref-param__desc">Your own tags, as string keys and values. An update replaces all tags, so an empty object removes every tag.</p>
+<p class="ref-param__desc">Your own tags, as string keys and values. At most 10. An update replaces every tag. Send an empty object to remove them all.</p>
 </div>
 <div class="ref-param" id="prop-name">
 <p class="ref-param__head"><code class="ref-param__name">name</code> <code class="ref-param__type">string</code></p>
@@ -105,7 +105,7 @@ const existing = BetterStack.Cloud.PlacementGroup.lookup({ name: "workers" });
 </div>
 <div class="ref-param" id="attr-metadata">
 <p class="ref-param__head"><code class="ref-param__name">metadata</code> <code class="ref-param__type">PlacementGroupMetadataMap</code></p>
-<p class="ref-param__desc">Your own tags, as string keys and values. An update replaces all tags, so an empty object removes every tag.</p>
+<p class="ref-param__desc">Your own tags, as string keys and values. At most 10.</p>
 </div>
 <div class="ref-param" id="attr-name">
 <p class="ref-param__head"><code class="ref-param__name">name</code> <code class="ref-param__type">string</code></p>
@@ -113,7 +113,7 @@ const existing = BetterStack.Cloud.PlacementGroup.lookup({ name: "workers" });
 </div>
 <div class="ref-param" id="attr-placementtype">
 <p class="ref-param__head"><code class="ref-param__name">placementType</code> <code class="ref-param__type">&quot;compact&quot; | &quot;spread&quot;</code></p>
-<p class="ref-param__desc">How we place the group's servers. When there isn't room, the server is still created, on another host. Can't be changed after the group is created. - <code>spread</code>: We put each server on a different host when we can. - <code>compact</code>: We put the servers on as few hosts as we can.</p>
+<p class="ref-param__desc">How we place the group's servers. When there isn't room, the server is still created, on another host.</p>
 </div>
 <div class="ref-param" id="attr-serverids">
 <p class="ref-param__head"><code class="ref-param__name">serverIds</code> <code class="ref-param__type">string[]</code></p>
@@ -121,7 +121,7 @@ const existing = BetterStack.Cloud.PlacementGroup.lookup({ name: "workers" });
 </div>
 <div class="ref-param" id="attr-teamid">
 <p class="ref-param__head"><code class="ref-param__name">teamId</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The ID of the team that owns the group. <code>betterstack team list</code> shows it.</p>
+<p class="ref-param__desc">The ID of the team that owns the group. Get the team ID via <a href="https://betterstack.com/docs/uptime/api/teams/list/">List teams</a>.</p>
 </div>
 <div class="ref-param" id="attr-updatedat">
 <p class="ref-param__head"><code class="ref-param__name">updatedAt</code> <code class="ref-param__type">string</code></p>

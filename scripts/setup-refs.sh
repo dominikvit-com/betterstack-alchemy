@@ -18,8 +18,8 @@ mkdir -p "$refs"
 repos=(
   "alchemy|https://github.com/alchemy-run/alchemy.git|eb7d0a2b4d1d4ab7460481ee25aa2f175be64f0d"
   "distilled|https://github.com/alchemy-run/distilled.git|96f9f57c28fdbbe7ff982e59b39e50c78c76f86f"
-  "terraform-provider-betterstack|https://github.com/BetterStackHQ/terraform-provider-betterstack.git|c538914444f2d8f9dfe1dd26ba34316db48858be"
-  "pulumi-betterstack|https://github.com/BetterStackHQ/pulumi-betterstack.git|9845bf33c6b0f2169121f5eb1fe231da63ffbd68"
+  "terraform-provider-betterstack|https://github.com/BetterStackHQ/terraform-provider-betterstack.git|b933f3956789581a850e8a2ffdecb0f6c3f4d6de"
+  "pulumi-betterstack|https://github.com/BetterStackHQ/pulumi-betterstack.git|0548807cf4eeb65f3f06367b0108d4ba2c101bb7"
   "terraform-provider-better-uptime|https://github.com/BetterStackHQ/terraform-provider-better-uptime.git|0a685ff60c67b2e2f59ccf8c4fadb5b40607cf7c"
   "terraform-provider-logtail|https://github.com/BetterStackHQ/terraform-provider-logtail.git|62101342cd516c9cbfb9ddc7c52dc451ca71e9fc"
 )
@@ -44,14 +44,16 @@ done
 # download with the pinned copy in spec/openapi before regenerating anything.
 openapi="$refs/betterstack-openapi"
 mkdir -p "$openapi"
-for name in incidents telemetry errors; do
+# `betterstack.json` is the teams and account API: spec/openapi/account.json here.
+for name in incidents telemetry errors cloud betterstack; do
+  pinned="$repo_root/spec/openapi/${name/betterstack/account}.json"
   echo "==> openapi/$name.json"
   curl --fail --silent --show-error --location \
     --output "$openapi/$name.json.tmp" \
     "https://betterstack.com/openapi/latest/$name.json"
   mv "$openapi/$name.json.tmp" "$openapi/$name.json"
-  if ! cmp -s "$openapi/$name.json" "$repo_root/spec/openapi/$name.json" 2>/dev/null; then
-    echo "    note: differs from the pinned spec/openapi/$name.json"
+  if ! cmp -s "$openapi/$name.json" "$pinned" 2>/dev/null; then
+    echo "    note: differs from the pinned ${pinned#"$repo_root/"}"
   fi
 done
 

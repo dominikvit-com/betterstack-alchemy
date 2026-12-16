@@ -6,6 +6,50 @@ All notable changes to `betterstack-alchemy` are recorded here. The format follo
 
 ## Unreleased
 
+The SDK is now generated from Better Stack's own OpenAPI documents for Cloud and Account too
+(version 3.1.5), instead of descriptions written by this project.
+
+### Breaking
+
+- `Cloud.ObjectCacheBucket`: the prop and attribute `objectProxyId` is now `objectCacheId`, as the
+  API calls it. Rename it in your code; deployed buckets are kept, and the next deploy updates
+  their saved state.
+- `Cloud.ObjectCache`: the attribute `previousAccessKeyId` is `Redacted`.
+- A value the Cloud API refuses (422) always fails with `ValidationFailed`. Some operations used to
+  fail with `UnprocessableEntity`.
+- `Account.TeamMember`: the typed error `RoleNotFound` is gone. The API takes the role's name
+  itself, so an unknown one is refused by the API.
+- `Cloud.Server` with `bootstrap: false`: list at least one key in `sshKeys`, as the API now
+  requires.
+- SDK (`betterstack-alchemy/sdk`): Cloud's action operations follow the official names. `addXNetwork` /
+  `removeXNetwork` (and `Firewall`) are `attachXNetwork` / `detachXNetwork`, `rotateCredentialsX` is
+  `rotateXCredentials`, `resetPasswordXUser` is `resetXUserPassword`, `enterRescueServer` /
+  `exitRescueServer` are `enterServerRescue` / `exitServerRescue`, and `listServerEvent` is
+  `listEvent`. Release and application ids in `createRelease` are strings.
+
+### Added
+
+- `Cloud.Server`: `nestedVirtualization`.
+- `Incidents.OutgoingWebhookIntegration`: `paused`.
+- `Telemetry.DashboardChart`: `exploreLinkUrl`.
+- SDK: the pricing, usage, documentation search, secrets and feedback operations of the Account API.
+
+### Changed
+
+- `Cloud.Server`: `aiEngineerAccess` changes in place instead of replacing the server.
+- `Telemetry.Exploration`: `sourceId` and `sourceType` change in place instead of replacing the
+  exploration.
+- `Incidents`, `Telemetry` and `Account` use the newer API versions (monitors v6, teams v4).
+
+### Fixed
+
+- `Cloud.KafkaUser`: removing `privileges` from the config takes them from the user. They used to
+  stay.
+- `Cloud.Volume`: a create names the server's team, which the API requires with a global API token.
+- `Cloud.Server`: writing out a default (`ddosProtection: false`) no longer replaces the server.
+- Managed databases: a rescale that ends with the API saying it did not complete fails the deploy,
+  even when the instance already shows the new type.
+
 ## 0.1.0-beta.1 — 2026-12-01
 
 ### Fixed

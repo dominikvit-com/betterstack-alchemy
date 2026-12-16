@@ -57,7 +57,7 @@
     },
     {
       "op": "add",
-      "path": "/paths/~1api~1v4~1dashboards~1{id}~1export/get/responses/200/content/application~1json/schema/properties/data/properties/charts/items/additionalProperties",
+      "path": "/paths/~1api~1v7~1dashboards~1{id}~1export/get/responses/200/content/application~1json/schema/properties/data/properties/charts/items/additionalProperties",
       "value": true
     }
   ]

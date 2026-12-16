@@ -225,7 +225,7 @@ const rows: ReadonlyArray<Row> = [
     resource: BetterStack.Cloud.ObjectCacheBucket,
     seed: "Cloud.ObjectCacheBucket",
     attrs: { name: unique("bucket") },
-    parent: parent("Cloud.ObjectCache", "object_proxy_id", "objectProxyId", {
+    parent: parent("Cloud.ObjectCache", "object_cache_id", "objectCacheId", {
       name: unique("cache-p"),
       ...running,
     }),

@@ -81,7 +81,7 @@ export interface MySQLProps
  * credentials and URIs from `GET /v1/mysql/{id}/credentials`.
  */
 export interface MySQLAttributes
-  extends Omit<Cloud.Mysql, "id">, ZoneAttribute, MigrationsAttributes {
+  extends Omit<Cloud.MySQL, "id">, ZoneAttribute, MigrationsAttributes {
   /** The instance's ID. */
   id: string;
   /**
@@ -333,12 +333,12 @@ export const MySQLProvider = () =>
       list: Cloud.listMysql,
       rescale: Cloud.rescaleMysql,
       upgrade: Cloud.upgradeMysql,
-      addNetwork: Cloud.addMysqlNetwork,
-      removeNetwork: Cloud.removeMysqlNetwork,
-      addFirewall: Cloud.addMysqlFirewall,
-      removeFirewall: Cloud.removeMysqlFirewall,
+      addNetwork: Cloud.attachMysqlNetwork,
+      removeNetwork: Cloud.detachMysqlNetwork,
+      addFirewall: Cloud.attachMysqlFirewall,
+      removeFirewall: Cloud.detachMysqlFirewall,
     },
-    connection: (mysql: Cloud.Mysql) => ({
+    connection: (mysql: Cloud.MySQL) => ({
       host: mysql.endpoint?.hostname,
       port: mysql.endpoint?.port,
       publicHost: mysql.endpoint?.publicHostname ?? undefined,
@@ -349,7 +349,7 @@ export const MySQLProvider = () =>
     replicas: true,
     credentials: {
       fetch: ({ id, availabilityZone }) => Cloud.credentialsMysql({ id, availabilityZone }),
-      rotate: ({ id, availabilityZone }) => Cloud.rotateCredentialsMysql({ id, availabilityZone }),
+      rotate: ({ id, availabilityZone }) => Cloud.rotateMysqlCredentials({ id, availabilityZone }),
       keys: [
         "user",
         "password",

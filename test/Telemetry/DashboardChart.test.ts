@@ -90,6 +90,14 @@ run(
       expect(after?.queries?.[0]?.sqlQuery).toEqual(Chart.timeSeries({ where: warnings }));
       expect(after?.settings?.unit).toEqual("percent");
 
+      // The Explore link: set, then cleared by leaving it out
+      const link = "https://example.com/explore";
+      const base = { ...line(warnings, "percent"), name: "Warnings" };
+      yield* stack.deploy(withChart("main", { ...base, exploreLinkUrl: link }));
+      expect((yield* getChart(created.dashboardId, created.id))?.exploreLinkUrl).toEqual(link);
+      yield* stack.deploy(withChart("main", base));
+      expect((yield* getChart(created.dashboardId, created.id))?.exploreLinkUrl ?? null).toBeNull();
+
       // list (every dashboard's charts) and lookup
       const provider = yield* Provider.findProvider(BetterStack.Telemetry.DashboardChart);
       const listed = yield* provider.list();

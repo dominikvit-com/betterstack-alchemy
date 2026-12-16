@@ -3,10 +3,9 @@
  *
  * `spec` is relative to the repo root. The management APIs authenticate with
  * the API token (`Credentials`); `ingest` with a source's token
- * (`IngestCredentials`), `heartbeat` with nothing but the heartbeat's URL. A spec file that does not exist yet
- * (the hand-maintained Cloud and Account descriptions in `spec/manual/`) is
- * skipped by convert, so adding the file is all it takes to generate its
- * module: no code change.
+ * (`IngestCredentials`), `heartbeat` with nothing but the heartbeat's URL. `spec/openapi/` is exactly what
+ * Better Stack publishes (`account` is its `betterstack.json`); `spec/manual/` is
+ * the data plane, which it doesn't describe.
  */
 export interface ApiEntry {
   /** Module name: `src/sdk/services/<name>.ts`, and the `Endpoints` key its base URL comes from. */
@@ -28,8 +27,8 @@ export const APIS: readonly ApiEntry[] = [
   { name: "incidents", spec: "spec/openapi/incidents.json", serviceName: "Incidents" },
   { name: "telemetry", spec: "spec/openapi/telemetry.json", serviceName: "Telemetry" },
   { name: "errors", spec: "spec/openapi/errors.json", serviceName: "Errors" },
-  { name: "cloud", spec: "spec/manual/cloud.json", serviceName: "Cloud" },
-  { name: "account", spec: "spec/manual/account.json", serviceName: "Account" },
+  { name: "cloud", spec: "spec/openapi/cloud.json", serviceName: "Cloud" },
+  { name: "account", spec: "spec/openapi/account.json", serviceName: "Account" },
   // The data plane: hand-written manual specs (see spec/manual/README.md).
   { name: "ingest", spec: "spec/manual/ingest.json", serviceName: "Ingest" },
   { name: "heartbeat", spec: "spec/manual/heartbeat.json", serviceName: "Heartbeat" },

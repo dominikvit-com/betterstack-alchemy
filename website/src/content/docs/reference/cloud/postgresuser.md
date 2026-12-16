@@ -67,11 +67,11 @@ const existing = BetterStack.Cloud.PostgresUser.lookup({ postgresId: "42", id: "
 <div class="ref-params">
 <div class="ref-param" id="prop-postgresid">
 <p class="ref-param__head"><code class="ref-param__name">postgresId</code> <code class="ref-param__type">string</code> <span class="ref-param__flag">required</span></p>
-<p class="ref-param__desc">The ID of the parent this postgres belongs to.</p>
+<p class="ref-param__desc">The ID of the PostgreSQL instance. Get it via <a href="https://betterstack.com/docs/cloud/api/postgreses/list-postgreses/">List PostgreSQL instances</a>.</p>
 </div>
 <div class="ref-param" id="prop-username">
 <p class="ref-param__head"><code class="ref-param__name">username</code> <code class="ref-param__type">string</code> <span class="ref-param__flag">required</span></p>
-<p class="ref-param__desc">The user name in PostgreSQL. Accepts up to 63 lowercase letters, digits and underscores, starting with a letter or an underscore. Can't be changed after the user is created. Can't be <code>postgres</code> or <code>pgbouncer</code> or start with <code>pg_</code>.</p>
+<p class="ref-param__desc">The user's name in PostgreSQL. Accepts up to 63 lowercase letters, digits and underscores, and must start with a letter or an underscore. Can't be <code>postgres</code> or <code>pgbouncer</code>, or start with <code>pg_</code>. Can't be changed after the user is created.</p>
 </div>
 <div class="ref-param" id="prop-availabilityzone">
 <p class="ref-param__head"><code class="ref-param__name">availabilityZone</code> <code class="ref-param__type">string</code></p>
@@ -140,15 +140,15 @@ const existing = BetterStack.Cloud.PostgresUser.lookup({ postgresId: "42", id: "
 </div>
 <div class="ref-param" id="attr-defaultuser">
 <p class="ref-param__head"><code class="ref-param__name">defaultUser</code> <code class="ref-param__type">boolean</code></p>
-<p class="ref-param__desc">Whether this is the instance's default <code>admin</code> user. We manage the default user's access, and the default user can't be deleted.</p>
+<p class="ref-param__desc">Whether this is the instance's default <code>admin</code> user. The default user's access can't be changed. The default user can't be deleted.</p>
 </div>
 <div class="ref-param" id="attr-privileges">
 <p class="ref-param__head"><code class="ref-param__name">privileges</code> <code class="ref-param__type">PostgresUserPrivilegesMap</code></p>
-<p class="ref-param__desc">The user's access to each database, as an object that maps a database name to an access level, such as <code>{&quot;appdb&quot;: &quot;read_write&quot;}</code>. A database that isn't in the object gets no access. <code>read</code> can read the tables in the <code>public</code> schema. <code>read_write</code> can also add, change and delete rows and run functions, but can't create tables. <code>all</code> can also create tables and schemas and maintain them, such as with <code>VACUUM</code>. <code>none</code> gives no access. Each key must be a database of this instance. Leave it out on create for no access to any database. An update replaces the whole object, and leaving it out removes all access.</p>
+<p class="ref-param__desc">The user's access to each database, as an object that maps a database name to an access level, such as <code>{&quot;appdb&quot;: &quot;read_write&quot;}</code>. A database that isn't in the object gets no access. <code>read</code> can read the tables in the <code>public</code> schema. <code>read_write</code> can also add, change and delete rows and run functions, but can't create tables. <code>all</code> can also create tables and schemas and maintain them, such as with <code>VACUUM</code>. <code>none</code> gives no access.</p>
 </div>
 <div class="ref-param" id="attr-username">
 <p class="ref-param__head"><code class="ref-param__name">username</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The user name in PostgreSQL. Accepts up to 63 lowercase letters, digits and underscores, starting with a letter or an underscore. Can't be changed after the user is created. Can't be <code>postgres</code> or <code>pgbouncer</code> or start with <code>pg_</code>.</p>
+<p class="ref-param__desc">The user's name in PostgreSQL. Accepts up to 63 lowercase letters, digits and underscores, and must start with a letter or an underscore.</p>
 </div>
 </div>
 

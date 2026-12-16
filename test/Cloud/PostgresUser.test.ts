@@ -274,7 +274,7 @@ run(
       const before = credsReveal(credsSecrets(created, {})[0]![1]);
       // Rotated in the console / CLI: the props didn't change.
       yield* sdk(
-        Cloud.resetPasswordPostgresUser({ postgresId: created.postgresId, id: created.id }),
+        Cloud.resetPostgresUserPassword({ postgresId: created.postgresId, id: created.id }),
       );
       const plan = yield* stack.plan(credsStack("elsewhere"));
       expect((plan.resources as Record<string, { action?: string }>).Creds?.action).toEqual(
@@ -314,7 +314,7 @@ run(
       const path = `/v1/postgres/${created.postgresId}/users/${created.id}`;
       const rotations = () =>
         mode === "offline"
-          ? credsCalls({ mock }, path, mark).filter((op) => op === "reset_password_postgres_user")
+          ? credsCalls({ mock }, path, mark).filter((op) => op === "reset_postgres_user_password")
               .length
           : undefined;
       if (mode === "offline") expect(rotations()).toEqual(0);

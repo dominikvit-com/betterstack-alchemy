@@ -1,7 +1,7 @@
 import { Resource } from "alchemy/Resource";
 import { crud } from "../internal/crud.ts";
 import { instancesOf } from "../internal/managedDatabase.ts";
-import { listWithParent } from "../internal/ops.ts";
+import { listWithParent, parentIdOf } from "../internal/ops.ts";
 import type { ZoneAttribute, ZoneProp } from "../internal/scope.ts";
 import { unpaged } from "../internal/unpaged.ts";
 import type { Providers } from "../Providers.ts";
@@ -104,7 +104,7 @@ export const PostgresDatabaseProvider = () =>
     toAttributes: (db, props) => ({
       ...db,
       id: String(db.id),
-      postgresId: db.postgresId ?? props?.postgresId,
+      postgresId: parentIdOf("postgresId", db, props),
       name: db.name ?? props?.name,
     }),
     // No get: read = the instance's databases, found by id. A gone instance answers 404: gone.

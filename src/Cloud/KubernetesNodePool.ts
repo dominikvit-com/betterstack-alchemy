@@ -11,6 +11,7 @@ import {
   readyWait,
   unpaginated,
 } from "../internal/managedService.ts";
+import { listWithParent, parentIdOf, withParent } from "../internal/ops.ts";
 import type { ZoneAttribute, ZoneProp } from "../internal/scope.ts";
 import type { Providers } from "../Providers.ts";
 import * as Cloud from "../sdk/services/cloud.ts";
@@ -128,14 +129,20 @@ export const KubernetesNodePool = Resource<KubernetesNodePool>(
   "BetterStack.Cloud.KubernetesNodePool",
 );
 
+// The API's pools don't carry the cluster they belong to.
+const getPool = withParent(Cloud.getKubernetesNodePool, ["kubernetesClusterId"]);
+
 export const KubernetesNodePoolProvider = () =>
   crud(KubernetesNodePool, {
     ops: {
       create: Cloud.createKubernetesNodePool,
-      read: Cloud.getKubernetesNodePool,
+      read: getPool,
       update: Cloud.updateKubernetesNodePool,
       delete: Cloud.deleteKubernetesNodePool,
-      list: unpaginated(Cloud.listKubernetesNodePool, (pool) => !destroyed(pool)),
+      list: listWithParent(
+        unpaginated(Cloud.listKubernetesNodePool, (pool) => !destroyed(pool)),
+        ["kubernetesClusterId"],
+      ),
     },
     key: (pool) => ({ kubernetesClusterId: pool.kubernetesClusterId, id: pool.id }),
     // Ownership: no `metadata`; the generated name identifies it (see the Ownership note in the JSDoc).
@@ -145,7 +152,7 @@ export const KubernetesNodePoolProvider = () =>
     toAttributes: (pool, props) => ({
       ...pool,
       id: String(pool.id),
-      kubernetesClusterId: pool.kubernetesClusterId ?? props?.kubernetesClusterId,
+      kubernetesClusterId: parentIdOf("kubernetesClusterId", pool, props),
     }),
     physicalName: { prop: "name", maxLength: 30, lowercase: true },
     // An explicit name must be freed before the replacement can take it.
@@ -156,9 +163,8 @@ export const KubernetesNodePoolProvider = () =>
       // name held by another live pool of the cluster fails at once; only a name no live pool
       // has (a deleted one still reserving it) is waited for.
       while: (error, props) => {
-        if (error._tag !== "UnprocessableEntity" || !rejectedFields(error).includes("name")) {
-          return false;
-        }
+        const invalid = error._tag === "ValidationFailed" || error._tag === "UnprocessableEntity";
+        if (!invalid || !rejectedFields(error).includes("name")) return false;
         if (props.name === undefined) return true;
         return Cloud.listKubernetesNodePool({
           kubernetesClusterId: props.kubernetesClusterId,

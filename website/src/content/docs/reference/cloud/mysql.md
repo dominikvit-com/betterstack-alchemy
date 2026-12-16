@@ -209,11 +209,11 @@ const byName = BetterStack.Cloud.MySQL.lookup({ name: "app-db" });
 </div>
 <div class="ref-param" id="prop-maxallowedpacket">
 <p class="ref-param__head"><code class="ref-param__name">maxAllowedPacket</code> <code class="ref-param__type">number</code></p>
-<p class="ref-param__desc">The largest packet MySQL accepts, in bytes, from 16777216 to 1073741824.</p>
+<p class="ref-param__desc">The largest packet MySQL accepts, in bytes, from <code>16777216</code> to <code>1073741824</code>.</p>
 </div>
 <div class="ref-param" id="prop-metadata">
 <p class="ref-param__head"><code class="ref-param__name">metadata</code> <code class="ref-param__type">CreateMysqlRequestMetadataMap</code></p>
-<p class="ref-param__desc">Your tags, as an object of string keys and values. An update replaces every tag.</p>
+<p class="ref-param__desc">Your own tags, as string keys and values. At most 10.</p>
 </div>
 <div class="ref-param" id="prop-migrations">
 <p class="ref-param__head"><code class="ref-param__name">migrations</code> <code class="ref-param__type">string | { dir: string; table?: string | undefined; } | { out: string; }</code></p>
@@ -229,11 +229,11 @@ const byName = BetterStack.Cloud.MySQL.lookup({ name: "app-db" });
 </div>
 <div class="ref-param" id="prop-publicaccess">
 <p class="ref-param__head"><code class="ref-param__name">publicAccess</code> <code class="ref-param__type">boolean</code></p>
-<p class="ref-param__desc">Whether the instance is also reachable on public IP addresses. Clients must connect with TLS.</p>
+<p class="ref-param__desc">Whether clients can also connect to the instance from the internet. Connections use TLS.</p>
 </div>
 <div class="ref-param" id="prop-replicacount">
 <p class="ref-param__head"><code class="ref-param__name">replicaCount</code> <code class="ref-param__type">number</code></p>
-<p class="ref-param__desc">The number of read replicas, from 0 to 2.</p>
+<p class="ref-param__desc">How many read replicas the instance has, from <code>0</code> to <code>2</code>.</p>
 </div>
 <div class="ref-param" id="prop-rotatecredentials">
 <p class="ref-param__head"><code class="ref-param__name">rotateCredentials</code> <code class="ref-param__type">string</code></p>
@@ -333,20 +333,20 @@ const byName = BetterStack.Cloud.MySQL.lookup({ name: "app-db" });
 <p class="ref-param__desc">The default time zone. Accepts <code>SYSTEM</code>, <code>UTC</code>, an offset from <code>-13:59</code> to <code>+14:00</code>, or an IANA time zone name such as <code>Europe/Prague</code>.</p>
 </div>
 <div class="ref-param" id="attr-endpoint">
-<p class="ref-param__head"><code class="ref-param__name">endpoint</code> <code class="ref-param__type">MysqlEndpoint</code></p>
-<p class="ref-param__desc">Where clients connect to the current primary.</p>
+<p class="ref-param__head"><code class="ref-param__name">endpoint</code> <code class="ref-param__type">MySQLEndpoint</code></p>
+<p class="ref-param__desc">Where to connect to the instance's primary.</p>
 </div>
 <div class="ref-param" id="attr-enginepatchversion">
 <p class="ref-param__head"><code class="ref-param__name">enginePatchVersion</code> <code class="ref-param__type">string | null</code></p>
-<p class="ref-param__desc">The exact MySQL release installed, or <code>null</code> until it's known.</p>
+<p class="ref-param__desc">The exact MySQL version the instance runs, or <code>null</code> until we know it.</p>
 </div>
 <div class="ref-param" id="attr-engineversion">
 <p class="ref-param__head"><code class="ref-param__name">engineVersion</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The MySQL version, as major and minor, such as <code>9.7</code>. List the versions with <code>betterstack mysql-version list</code>. Defaults to the latest version.</p>
+<p class="ref-param__desc">The MySQL version, as major and minor, such as <code>9.7</code>. Get the versions via <a href="https://betterstack.com/docs/cloud/api/mysql-versions/list-mysql-versions/">List MySQL versions</a>.</p>
 </div>
 <div class="ref-param" id="attr-firewallids">
 <p class="ref-param__head"><code class="ref-param__name">firewallIds</code> <code class="ref-param__type">string[]</code></p>
-<p class="ref-param__desc">The ID of the firewall attached to every member. An instance can have one firewall.</p>
+<p class="ref-param__desc">The ID of the firewall attached to every node. An instance can have at most one firewall. Order doesn't matter.</p>
 </div>
 <div class="ref-param" id="attr-latestsnapshotat">
 <p class="ref-param__head"><code class="ref-param__name">latestSnapshotAt</code> <code class="ref-param__type">string | null</code></p>
@@ -354,35 +354,31 @@ const byName = BetterStack.Cloud.MySQL.lookup({ name: "app-db" });
 </div>
 <div class="ref-param" id="attr-maxallowedpacket">
 <p class="ref-param__head"><code class="ref-param__name">maxAllowedPacket</code> <code class="ref-param__type">number</code></p>
-<p class="ref-param__desc">The largest packet MySQL accepts, in bytes, from 16777216 to 1073741824.</p>
+<p class="ref-param__desc">The largest packet MySQL accepts, in bytes, from <code>16777216</code> to <code>1073741824</code>.</p>
 </div>
 <div class="ref-param" id="attr-maxconnections">
 <p class="ref-param__head"><code class="ref-param__name">maxConnections</code> <code class="ref-param__type">number</code></p>
-<p class="ref-param__desc">The most connections the instance accepts at once.</p>
+<p class="ref-param__desc">How many clients can connect to the instance at once.</p>
 </div>
 <div class="ref-param" id="attr-members">
-<p class="ref-param__head"><code class="ref-param__name">members</code> <code class="ref-param__type">MysqlMembersItem[]</code></p>
-<p class="ref-param__desc">The instance's members, the primary and its replicas. A replica's <code>replication_lag_seconds</code> says how far behind the primary it is, and it's <code>null</code> on the primary.</p>
+<p class="ref-param__head"><code class="ref-param__name">members</code> <code class="ref-param__type">MySQLMembersItem[]</code></p>
+<p class="ref-param__desc">The instance's nodes, the primary and its replicas. A replica's <code>replication_lag_seconds</code> says how many seconds the replica is behind the primary. <code>replication_lag_seconds</code> is <code>null</code> on the primary.</p>
 </div>
 <div class="ref-param" id="attr-metadata">
-<p class="ref-param__head"><code class="ref-param__name">metadata</code> <code class="ref-param__type">MysqlMetadataMap</code></p>
-<p class="ref-param__desc">Your tags, as an object of string keys and values. An update replaces every tag.</p>
+<p class="ref-param__head"><code class="ref-param__name">metadata</code> <code class="ref-param__type">MySQLMetadataMap</code></p>
+<p class="ref-param__desc">Your own tags, as string keys and values. At most 10.</p>
 </div>
 <div class="ref-param" id="attr-name">
 <p class="ref-param__head"><code class="ref-param__name">name</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The instance's name, at most 255 characters. Must be unique among your organization's MySQL instances that aren't destroyed or failed.</p>
+<p class="ref-param__desc">The instance's name, at most 255 characters.</p>
 </div>
 <div class="ref-param" id="attr-networkids">
 <p class="ref-param__head"><code class="ref-param__name">networkIds</code> <code class="ref-param__type">string[]</code></p>
-<p class="ref-param__desc">The IDs of your networks attached to every member. Each network must be in the instance's team.</p>
-</div>
-<div class="ref-param" id="attr-preupgradesnapshotid">
-<p class="ref-param__head"><code class="ref-param__name">preUpgradeSnapshotId</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The ID of the snapshot we created before the upgrade.</p>
+<p class="ref-param__desc">The IDs of the private networks attached to every node. Order doesn't matter.</p>
 </div>
 <div class="ref-param" id="attr-publicaccess">
 <p class="ref-param__head"><code class="ref-param__name">publicAccess</code> <code class="ref-param__type">boolean</code></p>
-<p class="ref-param__desc">Whether the instance is also reachable on public IP addresses. Clients must connect with TLS.</p>
+<p class="ref-param__desc">Whether clients can also connect to the instance from the internet. Connections use TLS.</p>
 </div>
 <div class="ref-param" id="attr-readonly">
 <p class="ref-param__head"><code class="ref-param__name">readOnly</code> <code class="ref-param__type">boolean</code></p>
@@ -390,35 +386,35 @@ const byName = BetterStack.Cloud.MySQL.lookup({ name: "app-db" });
 </div>
 <div class="ref-param" id="attr-replicacount">
 <p class="ref-param__head"><code class="ref-param__name">replicaCount</code> <code class="ref-param__type">number</code></p>
-<p class="ref-param__desc">The number of read replicas, from 0 to 2.</p>
+<p class="ref-param__desc">How many read replicas the instance has, from <code>0</code> to <code>2</code>.</p>
 </div>
 <div class="ref-param" id="attr-sqlmode">
 <p class="ref-param__head"><code class="ref-param__name">sqlMode</code> <code class="ref-param__type">string | null</code></p>
-<p class="ref-param__desc">The SQL modes, separated by commas, such as <code>STRICT_TRANS_TABLES,NO_ZERO_DATE</code>. Is <code>null</code> for MySQL's default modes.</p>
+<p class="ref-param__desc">The SQL modes, separated by commas, such as <code>STRICT_TRANS_TABLES,NO_ZERO_DATE</code>. <code>null</code> for MySQL's default modes.</p>
 </div>
 <div class="ref-param" id="attr-sqlrequireprimarykey">
 <p class="ref-param__head"><code class="ref-param__name">sqlRequirePrimaryKey</code> <code class="ref-param__type">boolean</code></p>
 <p class="ref-param__desc">Whether new tables must have a primary key.</p>
 </div>
 <div class="ref-param" id="attr-status">
-<p class="ref-param__head"><code class="ref-param__name">status</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The instance's state. - <code>provisioning</code>: We're starting the members and installing MySQL. - <code>running</code>: The instance is ready. - <code>degraded</code>: A member is down, replication is broken or the disk is almost full. <code>status_message</code> says which. - <code>rescaling</code>: We're changing the instance's type. - <code>upgrading</code>: We're upgrading the instance to a newer MySQL version. - <code>restoring</code>: We're restoring the instance from a snapshot. - <code>failed</code>: We couldn't create the instance. <code>status_message</code> says why. Create a new one instead. - <code>destroyed</code>: The instance is destroyed.</p>
+<p class="ref-param__head"><code class="ref-param__name">status</code> <code class="ref-param__type">&quot;failed&quot; | &quot;provisioning&quot; | &quot;running&quot; | &quot;degraded&quot; | &quot;rescaling&quot; | &quot;upgrading&quot; | &quot;restoring&quot; | &quot;destroyed&quot;</code></p>
+<p class="ref-param__desc">The instance's status. After you create or restore an instance, get it until its status is <code>running</code>.</p>
 </div>
 <div class="ref-param" id="attr-statusmessage">
 <p class="ref-param__head"><code class="ref-param__name">statusMessage</code> <code class="ref-param__type">string | null</code></p>
-<p class="ref-param__desc">Why the instance is in its current state, such as what failed or which operation didn't finish. Is <code>null</code> when there's nothing to report.</p>
+<p class="ref-param__desc">More about the status, such as what failed or which action didn't finish. <code>null</code> when there's nothing to report.</p>
 </div>
 <div class="ref-param" id="attr-teamid">
 <p class="ref-param__head"><code class="ref-param__name">teamId</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The ID of the team that owns the instance. <code>betterstack team list</code> shows it. Can't be changed after the instance is created.</p>
+<p class="ref-param__desc">The ID of the team that owns the instance. Get the team ID via <a href="https://betterstack.com/docs/uptime/api/teams/list/">List teams</a>.</p>
 </div>
 <div class="ref-param" id="attr-term">
 <p class="ref-param__head"><code class="ref-param__name">term</code> <code class="ref-param__type">&quot;monthly&quot; | &quot;annual&quot;</code></p>
-<p class="ref-param__desc">The billing term. Defaults to <code>monthly</code>. A change applies at once, from <code>monthly</code> to <code>annual</code> or back. Billing ends the current term and starts the new one. Sending the current term changes nothing. - <code>monthly</code>: Billed every month. - <code>annual</code>: Paid for a year.</p>
+<p class="ref-param__desc">The billing term.</p>
 </div>
 <div class="ref-param" id="attr-type">
 <p class="ref-param__head"><code class="ref-param__name">type</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The instance's type, such as <code>MY1</code>. List the types with <code>betterstack mysql-type list</code>.</p>
+<p class="ref-param__desc">The instance's type, such as <code>MY1</code>, which sets its size. Get the types via <a href="https://betterstack.com/docs/cloud/api/mysql-types/list-mysql-types/">List MySQL types</a>.</p>
 </div>
 <div class="ref-param" id="attr-updatedat">
 <p class="ref-param__head"><code class="ref-param__name">updatedAt</code> <code class="ref-param__type">string</code></p>

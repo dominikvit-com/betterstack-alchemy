@@ -19,8 +19,8 @@ in the section named by `section` (create-only).
 else updates in place. `queries` and `settings` are compared against the
 previous deploy rather than the live chart (the API fills in query ids,
 editor blocks and setting defaults), so an edit made in the web app is not
-reverted until they change here. Removing `description` or `explanation`
-clears it. Alerts on the chart are [`Alert`](/reference/telemetry/alert/)s with its `dashboardId`
+reverted until they change here. Removing `description`, `explanation` or
+`exploreLinkUrl` clears it. Alerts on the chart are [`Alert`](/reference/telemetry/alert/)s with its `dashboardId`
 and `chartId`.
 
 ## Charting logs
@@ -77,7 +77,7 @@ const latency = BetterStack.Telemetry.DashboardChart.lookup({ dashboardId: "1234
 <div class="ref-params">
 <div class="ref-param" id="prop-charttype">
 <p class="ref-param__head"><code class="ref-param__name">chartType</code> <code class="ref-param__type">&quot;line_chart&quot; | &quot;bar_chart&quot; | &quot;pie_chart&quot; | &quot;scatter_chart&quot; | &quot;gauge_chart&quot; | &quot;number_chart&quot; | &quot;heatmap_chart&quot; | &quot;table_chart&quot; | &quot;map_chart&quot; | &quot;text_chart&quot; | &quot;t…</code> <span class="ref-param__flag">required</span></p>
-<p class="ref-param__desc">Chart type. Only a <code>line_chart</code> can have more than one query. An update can't change it to a type the chart's existing queries or alerts don't work with. Changing it in an update without <code>queries</code> turns Drag &amp; drop queries into <code>sql_expression</code> queries with the same SQL.</p>
+<p class="ref-param__desc">Chart type. Only a <code>line_chart</code> can have more than one query. An update can't change it to a type the chart's existing queries or alerts don't work with, or change the type of a chart whose Log filtering query has query blocks. Changing it in an update without <code>queries</code> turns Drag &amp; drop queries into <code>sql_expression</code> queries with the same SQL.</p>
 </div>
 <div class="ref-param" id="prop-dashboardid">
 <p class="ref-param__head"><code class="ref-param__name">dashboardId</code> <code class="ref-param__type">string</code> <span class="ref-param__flag">required</span></p>
@@ -95,6 +95,10 @@ const latency = BetterStack.Telemetry.DashboardChart.lookup({ dashboardId: "1234
 <p class="ref-param__head"><code class="ref-param__name">explanation</code> <code class="ref-param__type">string | null</code></p>
 <p class="ref-param__desc">Explanation of what the chart shows. AI SRE and the chart's AI summary use it.</p>
 </div>
+<div class="ref-param" id="prop-explorelinkurl">
+<p class="ref-param__head"><code class="ref-param__name">exploreLinkUrl</code> <code class="ref-param__type">string | null</code></p>
+<p class="ref-param__desc">The link the chart's Explore icon opens, as a full URL or a path in the web app. Variables in it, such as <code>{{team_id}}</code>, are filled in when the icon is drawn. <code>null</code> when the chart has none. Send <code>null</code> to remove the link. An empty string removes it too.</p>
+</div>
 <div class="ref-param" id="prop-h">
 <p class="ref-param__head"><code class="ref-param__name">h</code> <code class="ref-param__type">number</code></p>
 <p class="ref-param__desc">Grid height.</p>
@@ -105,7 +109,7 @@ const latency = BetterStack.Telemetry.DashboardChart.lookup({ dashboardId: "1234
 </div>
 <div class="ref-param" id="prop-query">
 <p class="ref-param__head"><code class="ref-param__name">query</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">One query for the chart, written in SQL, instead of <code>queries</code>. The query's <code>FROM</code> must name a source, as <code>{{source}}</code> or a <code>source</code> variable of the dashboard. The chart's settings are worked out from the query's columns, and the <code>settings</code> you send override them. For a <code>static_text_chart</code>, <code>query</code> holds the chart's text. A chart created with <code>query</code> goes on the first free spot, so <code>query</code> can't be sent with <code>x</code> or <code>y</code>.</p>
+<p class="ref-param__desc">One query for the chart, written in SQL, instead of <code>queries</code>. Sending <code>query</code> is the same as sending <code>queries</code> with one <code>sql_expression</code> query that runs this SQL. For a <code>static_text_chart</code>, <code>query</code> holds the chart's text.</p>
 </div>
 <div class="ref-param" id="prop-section">
 <p class="ref-param__head"><code class="ref-param__name">section</code> <code class="ref-param__type">string</code></p>
@@ -113,7 +117,7 @@ const latency = BetterStack.Telemetry.DashboardChart.lookup({ dashboardId: "1234
 </div>
 <div class="ref-param" id="prop-settings">
 <p class="ref-param__head"><code class="ref-param__name">settings</code> <code class="ref-param__type">CreateDashboardChartRequestSettings</code></p>
-<p class="ref-param__desc">Display settings for the <code>chart_type</code>, such as unit, axes, legend, stacking and decimal places. An update replaces all of them. Switching <code>x_axis_type</code> to or from <code>category</code> in an update without <code>queries</code> turns the chart's Drag &amp; drop queries into <code>sql_expression</code> queries with the same SQL. Defaults to an empty object.</p>
+<p class="ref-param__desc">Display settings for the <code>chart_type</code>, such as unit, axes, legend, stacking and decimal places. Switching <code>x_axis_type</code> to or from <code>category</code> in an update without <code>queries</code> turns the chart's Drag &amp; drop queries into <code>sql_expression</code> queries with the same SQL. A new chart gets the default settings of its <code>chart_type</code> and the ones worked out from the columns its first query returns, and the settings you send override them. When an update changes the first query's SQL, the settings worked out from its new columns replace the ones you don't send. An update changes only the settings it sends and keeps the others. A setting sent as <code>null</code> is removed, and <code>settings</code> sent as <code>null</code> returns the chart to the settings a new chart gets. A list inside the settings, such as <code>series_order</code>, is replaced whole.</p>
 </div>
 <div class="ref-param" id="prop-teamid">
 <p class="ref-param__head"><code class="ref-param__name">teamId</code> <code class="ref-param__type">string</code></p>
@@ -125,7 +129,7 @@ const latency = BetterStack.Telemetry.DashboardChart.lookup({ dashboardId: "1234
 </div>
 <div class="ref-param" id="prop-x">
 <p class="ref-param__head"><code class="ref-param__name">x</code> <code class="ref-param__type">number</code></p>
-<p class="ref-param__desc">The chart's horizontal position on the 12-column grid, from <code>0</code> at the left.</p>
+<p class="ref-param__desc">The chart's horizontal position on the 12-column grid, from <code>0</code> at the left. Send <code>x</code> and <code>y</code> together. A new chart sent without them goes on the dashboard's first free spot, or on the first free spot of <code>section</code>.</p>
 </div>
 <div class="ref-param" id="prop-y">
 <p class="ref-param__head"><code class="ref-param__name">y</code> <code class="ref-param__type">number</code></p>
@@ -146,7 +150,7 @@ const latency = BetterStack.Telemetry.DashboardChart.lookup({ dashboardId: "1234
 </div>
 <div class="ref-param" id="attr-charttype">
 <p class="ref-param__head"><code class="ref-param__name">chartType</code> <code class="ref-param__type">&quot;line_chart&quot; | &quot;bar_chart&quot; | &quot;pie_chart&quot; | &quot;scatter_chart&quot; | &quot;gauge_chart&quot; | &quot;number_chart&quot; | &quot;heatmap_chart&quot; | &quot;table_chart&quot; | &quot;map_chart&quot; | &quot;text_chart&quot; | &quot;t…</code></p>
-<p class="ref-param__desc">Chart type. Only a <code>line_chart</code> can have more than one query. An update can't change it to a type the chart's existing queries or alerts don't work with. Changing it in an update without <code>queries</code> turns Drag &amp; drop queries into <code>sql_expression</code> queries with the same SQL.</p>
+<p class="ref-param__desc">Chart type. Only a <code>line_chart</code> can have more than one query. An update can't change it to a type the chart's existing queries or alerts don't work with, or change the type of a chart whose Log filtering query has query blocks. Changing it in an update without <code>queries</code> turns Drag &amp; drop queries into <code>sql_expression</code> queries with the same SQL.</p>
 </div>
 <div class="ref-param" id="attr-description">
 <p class="ref-param__head"><code class="ref-param__name">description</code> <code class="ref-param__type">string | null</code></p>
@@ -155,6 +159,10 @@ const latency = BetterStack.Telemetry.DashboardChart.lookup({ dashboardId: "1234
 <div class="ref-param" id="attr-explanation">
 <p class="ref-param__head"><code class="ref-param__name">explanation</code> <code class="ref-param__type">string | null</code></p>
 <p class="ref-param__desc">Explanation of what the chart shows. AI SRE and the chart's AI summary use it.</p>
+</div>
+<div class="ref-param" id="attr-explorelinkurl">
+<p class="ref-param__head"><code class="ref-param__name">exploreLinkUrl</code> <code class="ref-param__type">string | null</code></p>
+<p class="ref-param__desc">The link the chart's Explore icon opens, as a full URL or a path in the web app. Variables in it, such as <code>{{team_id}}</code>, are filled in when the icon is drawn. <code>null</code> when the chart has none.</p>
 </div>
 <div class="ref-param" id="attr-h">
 <p class="ref-param__head"><code class="ref-param__name">h</code> <code class="ref-param__type">number</code></p>
@@ -166,11 +174,11 @@ const latency = BetterStack.Telemetry.DashboardChart.lookup({ dashboardId: "1234
 </div>
 <div class="ref-param" id="attr-queries">
 <p class="ref-param__head"><code class="ref-param__name">queries</code> <code class="ref-param__type">DashboardChartQueriesItem[]</code></p>
-<p class="ref-param__desc">The chart's queries. You can write <code>sql_expression</code>, <code>tail_query</code> and <code>static_text</code> queries. Other types, such as <code>query_builder</code>, <code>pql_expression</code> and PromQL, are returned but can't be written. Updating a chart replaces all of its queries. A chart created or updated with <code>query</code> gets a single query built from it. A chart other than <code>static_text_chart</code> needs at least one query, and only a <code>line_chart</code> can have more than one.</p>
+<p class="ref-param__desc">The chart's queries. You can write <code>sql_expression</code>, <code>tail_query</code> and <code>static_text</code> queries. Other types, such as <code>query_builder</code>, <code>pql_expression</code> and PromQL, are returned but can't be written. Updating a chart replaces its queries with the ones sent, in order. A chart other than <code>static_text_chart</code> needs at least one query, and only a <code>line_chart</code> can have more than one.</p>
 </div>
 <div class="ref-param" id="attr-settings">
 <p class="ref-param__head"><code class="ref-param__name">settings</code> <code class="ref-param__type">DashboardChartSettings</code></p>
-<p class="ref-param__desc">Display settings for the <code>chart_type</code>, such as unit, axes, legend, stacking and decimal places. An update replaces all of them. Switching <code>x_axis_type</code> to or from <code>category</code> in an update without <code>queries</code> turns the chart's Drag &amp; drop queries into <code>sql_expression</code> queries with the same SQL.</p>
+<p class="ref-param__desc">Display settings for the <code>chart_type</code>, such as unit, axes, legend, stacking and decimal places. Switching <code>x_axis_type</code> to or from <code>category</code> in an update without <code>queries</code> turns the chart's Drag &amp; drop queries into <code>sql_expression</code> queries with the same SQL.</p>
 </div>
 <div class="ref-param" id="attr-teamid">
 <p class="ref-param__head"><code class="ref-param__name">teamId</code> <code class="ref-param__type">string</code></p>

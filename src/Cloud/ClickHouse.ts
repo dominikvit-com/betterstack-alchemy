@@ -23,7 +23,7 @@ export interface ClickHouseProps
 }
 
 /** Attributes of {@link ClickHouse}: the instance as the API returns it, plus where to connect. */
-export interface ClickHouseAttributes extends Omit<Cloud.Clickhouse, "id">, ZoneAttribute {
+export interface ClickHouseAttributes extends Omit<Cloud.ClickHouse, "id">, ZoneAttribute {
   /** The instance's ID. */
   id: string;
   /**
@@ -229,15 +229,15 @@ export const ClickHouseProvider = () =>
     },
     networks: {
       add: ({ id, availabilityZone }, networkId) =>
-        Cloud.addClickhouseNetwork({ id, availabilityZone, networkId }),
+        Cloud.attachClickhouseNetwork({ id, availabilityZone, networkId }),
       remove: ({ id, availabilityZone }, networkId) =>
-        Cloud.removeClickhouseNetwork({ id, availabilityZone, networkId }),
+        Cloud.detachClickhouseNetwork({ id, availabilityZone, networkId }),
     },
     firewalls: {
       add: ({ id, availabilityZone }, firewallId) =>
-        Cloud.addClickhouseFirewall({ id, availabilityZone, firewallId }),
+        Cloud.attachClickhouseFirewall({ id, availabilityZone, firewallId }),
       remove: ({ id, availabilityZone }, firewallId) =>
-        Cloud.removeClickhouseFirewall({ id, availabilityZone, firewallId }),
+        Cloud.detachClickhouseFirewall({ id, availabilityZone, firewallId }),
     },
     limits: {
       create: budget("30 minutes", "10 seconds"),
@@ -249,7 +249,7 @@ export const ClickHouseProvider = () =>
     credentials: {
       fetch: ({ id, availabilityZone }) => Cloud.credentialsClickhouse({ id, availabilityZone }),
       rotate: ({ id, availabilityZone }) =>
-        Cloud.rotateCredentialsClickhouse({ id, availabilityZone }),
+        Cloud.rotateClickhouseCredentials({ id, availabilityZone }),
       keys: [
         "user",
         "password",

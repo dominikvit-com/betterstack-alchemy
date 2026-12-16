@@ -74,10 +74,10 @@ yield* BetterStack.Incidents.Metadata("settlement-policy", {
 </div>
 <div class="ref-param" id="prop-ownertype">
 <p class="ref-param__head"><code class="ref-param__name">ownerType</code> <code class="ref-param__type">string</code> <span class="ref-param__flag">required</span></p>
-<p class="ref-param__desc">Type of object this metadata is attached to, one of <code>Monitor</code>, <code>Heartbeat</code>, <code>Incident</code>, <code>WebhookIntegration</code>, <code>EmailIntegration</code>, <code>IncomingWebhook</code>, <code>AmazonSnsIntegration</code> or <code>CallRouting</code>. Create and update accept every type except <code>CallRouting</code>. Changing it together with <code>owner_id</code> moves the key to another object.</p>
+<p class="ref-param__desc">Type of object this metadata is attached to, one of <code>Monitor</code>, <code>Heartbeat</code>, <code>Incident</code>, <code>WebhookIntegration</code>, <code>EmailIntegration</code>, <code>IncomingWebhook</code>, <code>AmazonSnsIntegration</code> or <code>CallRouting</code>. Create and update accept every type except <code>CallRouting</code>. Changing it together with <code>owner_id</code> moves the key to another object. An update that sends it without <code>owner_id</code> is refused.</p>
 </div>
 <div class="ref-param" id="prop-values">
-<p class="ref-param__head"><code class="ref-param__name">values</code> <code class="ref-param__type">CreateHeartbeatRequestMetadataValueItem[]</code> <span class="ref-param__flag">required</span></p>
+<p class="ref-param__head"><code class="ref-param__name">values</code> <code class="ref-param__type">IncidentMetadataValueCase1ItemCase1[]</code> <span class="ref-param__flag">required</span></p>
 <p class="ref-param__desc">Values attached to the key. Required on create. An update replaces all current values, and an empty list removes the key.</p>
 </div>
 <div class="ref-param" id="prop-mode">
@@ -118,7 +118,7 @@ yield* BetterStack.Incidents.Metadata("settlement-policy", {
 <p class="ref-param__desc">Name of the team that owns the object this metadata is attached to.</p>
 </div>
 <div class="ref-param" id="attr-values">
-<p class="ref-param__head"><code class="ref-param__name">values</code> <code class="ref-param__type">CreateHeartbeatRequestMetadataValueItem[]</code></p>
+<p class="ref-param__head"><code class="ref-param__name">values</code> <code class="ref-param__type">IncidentMetadataValueCase1ItemCase1[]</code></p>
 <p class="ref-param__desc">Values attached to the key.</p>
 </div>
 </div>

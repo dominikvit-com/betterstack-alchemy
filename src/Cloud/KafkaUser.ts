@@ -3,7 +3,7 @@ import type * as Redacted from "effect/Redacted";
 import { type RotateCredentialsProp, withCredentials } from "../internal/connection.ts";
 import { crud } from "../internal/crud.ts";
 import { filtered, parentsOf } from "../internal/managedService.ts";
-import { listWithParent, withParent } from "../internal/ops.ts";
+import { listWithParent, parentIdOf, withParent } from "../internal/ops.ts";
 import type { ZoneAttribute, ZoneProp } from "../internal/scope.ts";
 import type { Providers } from "../Providers.ts";
 import * as Cloud from "../sdk/services/cloud.ts";
@@ -84,7 +84,8 @@ export type KafkaUser = Resource<
  *
  * `privileges` change in place: up to 25 entries, each a topic name or a
  * prefix ending in `*` (`*` alone is every topic) and a `permission` of
- * `consume`, `produce` or `produce_consume`; an empty list allows nothing.
+ * `consume`, `produce` or `produce_consume`; an empty list allows nothing,
+ * and so does removing `privileges` from the config.
  * `username`, `kafkaId` and `availabilityZone` replace the user. A user is
  * gone with its cluster.
  *
@@ -147,7 +148,7 @@ export const KafkaUserProvider = () =>
     fetch: ({ kafkaId, id, availabilityZone }) =>
       Cloud.credentialsKafkaUser({ kafkaId, id, availabilityZone }),
     rotate: ({ kafkaId, id, availabilityZone }) =>
-      Cloud.resetPasswordKafkaUser({ kafkaId, id, availabilityZone }),
+      Cloud.resetKafkaUserPassword({ kafkaId, id, availabilityZone }),
     keys: KAFKA_CREDENTIAL_KEYS,
     toAttributes: kafkaCredentials,
   });
@@ -176,9 +177,10 @@ const kafkaUserProvider = () =>
     toAttributes: (user, props) => ({
       ...user,
       id: String(user.id),
-      kafkaId: ("kafkaId" in user ? String(user.kafkaId) : undefined) ?? props?.kafkaId,
+      kafkaId: parentIdOf("kafkaId", user, props),
     }),
     physicalName: { prop: "username", lowercase: true },
+    nullOnRemove: ["privileges"],
     list: { parents: parentsOf(Cloud.listKafka, "kafkaId") },
     lookup: { key: ({ kafkaId, id }) => ({ kafkaId, id }) },
     stables: ["id", "kafkaId", "username", "availabilityZone", "createdAt"],

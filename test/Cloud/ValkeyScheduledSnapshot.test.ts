@@ -141,7 +141,7 @@ run(
     Effect.gen(function* () {
       yield* stack.destroy();
       const error = yield* Effect.flip(stack.deploy(stackOf("bad", "yearly" as "daily")));
-      expect(error._tag).toEqual("UnprocessableEntity");
+      expect(error._tag).toEqual("ValidationFailed");
       yield* stack.destroy();
     }),
   options,

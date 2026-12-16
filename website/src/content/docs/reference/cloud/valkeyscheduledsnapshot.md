@@ -67,7 +67,7 @@ const existing = BetterStack.Cloud.ValkeyScheduledSnapshot.lookup({ valkeyId: "4
 </div>
 <div class="ref-param" id="prop-valkeyid">
 <p class="ref-param__head"><code class="ref-param__name">valkeyId</code> <code class="ref-param__type">string</code> <span class="ref-param__flag">required</span></p>
-<p class="ref-param__desc">The ID of the Valkey instance.</p>
+<p class="ref-param__desc">The ID of the Valkey instance. Get it via <a href="https://betterstack.com/docs/cloud/api/valkeys/list-valkeys/">List Valkey instances</a>.</p>
 </div>
 <div class="ref-param" id="prop-availabilityzone">
 <p class="ref-param__head"><code class="ref-param__name">availabilityZone</code> <code class="ref-param__type">string</code></p>
@@ -104,7 +104,7 @@ const existing = BetterStack.Cloud.ValkeyScheduledSnapshot.lookup({ valkeyId: "4
 </div>
 <div class="ref-param" id="attr-serverid">
 <p class="ref-param__head"><code class="ref-param__name">serverId</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The ID of the server behind the instance's current primary, which changes to the new primary's server after a failover.</p>
+<p class="ref-param__desc">The ID of the server the schedule's snapshots are taken from.</p>
 </div>
 <div class="ref-param" id="attr-updatedat">
 <p class="ref-param__head"><code class="ref-param__name">updatedAt</code> <code class="ref-param__type">string</code></p>

@@ -155,6 +155,10 @@ const install = {
 <p class="ref-param__head"><code class="ref-param__name">id</code> <code class="ref-param__type">string</code> <span class="ref-param__flag">always set</span></p>
 <p class="ref-param__desc">The collector's id.</p>
 </div>
+<div class="ref-param" id="attr-annotations">
+<p class="ref-param__head"><code class="ref-param__name">annotations</code> <code class="ref-param__type">CollectorAnnotations | null</code></p>
+<p class="ref-param__desc">Log sampling and trace collection that Kubernetes annotations set. The collector uses these values instead of <code>configuration.services_options</code> and <code>configuration.namespaces_options</code>. Is <code>null</code> when no annotation sets either.</p>
+</div>
 <div class="ref-param" id="attr-blockedmetrics">
 <p class="ref-param__head"><code class="ref-param__name">blockedMetrics</code> <code class="ref-param__type">string[]</code></p>
 <p class="ref-param__desc">Metric names marked as spam, which are dropped when they're ingested. Read more about <a href="https://betterstack.com/docs/logs/using-logtail/transforming-ingested-data/mark-metrics-as-spam/">marking metrics as spam</a>.</p>
@@ -257,7 +261,7 @@ const install = {
 </div>
 <div class="ref-param" id="attr-status">
 <p class="ref-param__head"><code class="ref-param__name">status</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The collector's status, worked out from its hosts, one of <code>pending</code>, <code>up</code>, <code>degraded</code>, <code>unknown</code>, <code>partially_up</code>, <code>unsupported_version</code> or <code>down</code>.</p>
+<p class="ref-param__desc">The collector's status, one of <code>pending</code>, <code>up</code>, <code>degraded</code>, <code>unknown</code>, <code>partially_up</code>, <code>unsupported_version</code> or <code>down</code>.</p>
 </div>
 <div class="ref-param" id="attr-teamid">
 <p class="ref-param__head"><code class="ref-param__name">teamId</code> <code class="ref-param__type">string</code></p>

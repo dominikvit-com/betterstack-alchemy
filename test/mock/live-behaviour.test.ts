@@ -24,7 +24,7 @@ it.live(
       tenant.setPolls({ create_postgres: 1 });
       const pg = yield* run(Cloud.createPostgres({ name: "db", type: "PG1", teamId: "t1" }));
       expect(pg.status).toEqual("provisioning");
-      const [busy] = yield* failureOf(run(Cloud.rotateCredentialsPostgres({ id: String(pg.id) })));
+      const [busy] = yield* failureOf(run(Cloud.rotatePostgresCredentials({ id: String(pg.id) })));
       expect([busy._tag, busy.body.error.code]).toEqual(["Conflict", "postgres_busy"]);
       yield* run(Cloud.getPostgres({ id: String(pg.id) }));
       yield* run(Cloud.getPostgres({ id: String(pg.id) }));
@@ -34,7 +34,7 @@ it.live(
       expect(a.user).toEqual("admin");
       expect(secret(a.uri)).toContain(`admin:${secret(a.password)}@`);
       expect(secret(a.uri)).toMatch(/^postgresql:\/\//);
-      const rotated = yield* run(Cloud.rotateCredentialsPostgres({ id: String(pg.id) }));
+      const rotated = yield* run(Cloud.rotatePostgresCredentials({ id: String(pg.id) }));
       expect(secret(rotated.password)).not.toEqual(secret(a.password));
       expect(
         secret((yield* run(Cloud.credentialsPostgres({ id: String(pg.id) }))).password),
@@ -80,7 +80,13 @@ it.live(
       const { run, tenant } = freshTenant("power");
       tenant.setPolls(0);
       const created = yield* run(
-        Cloud.createServer({ name: "s", image: "u", serverType: "AM1", sshKeys: [], teamId: "t1" }),
+        Cloud.createServer({
+          name: "s",
+          image: "u",
+          serverType: "AM1",
+          sshKeys: ["k0"],
+          teamId: "t1",
+        }),
       );
       const id = String(created.id);
       const server = yield* run(Cloud.getServer({ id }));
@@ -90,12 +96,12 @@ it.live(
       expect(running.body.error.code).toEqual("server_not_startable");
       expect((yield* run(Cloud.stopServer({ id }))).status).toEqual("stopped");
       expect((yield* run(Cloud.startServer({ id }))).status).toEqual("running");
-      const rescue = yield* run(Cloud.enterRescueServer({ id }));
+      const rescue = yield* run(Cloud.enterServerRescue({ id }));
       expect(Redacted.isRedacted(rescue.rescuePassword)).toEqual(true);
       expect((yield* run(Cloud.getServer({ id }))).rescueState).toEqual("active");
-      const [twice] = yield* failureOf(run(Cloud.enterRescueServer({ id })));
+      const [twice] = yield* failureOf(run(Cloud.enterServerRescue({ id })));
       expect(twice.body.error.code).toEqual("already_in_rescue");
-      yield* run(Cloud.exitRescueServer({ id }));
+      yield* run(Cloud.exitServerRescue({ id }));
       expect((yield* run(Cloud.getServer({ id }))).rescueState).toEqual(null);
     }),
   options,
@@ -163,7 +169,13 @@ it.live(
       expect(blank.message).toEqual("Name can't be blank");
       const other = yield* run(Cloud.createFirewall({ name: "other", teamId: "t1" }));
       const server = yield* run(
-        Cloud.createServer({ name: "s", image: "u", serverType: "AM1", sshKeys: [], teamId: "t1" }),
+        Cloud.createServer({
+          name: "s",
+          image: "u",
+          serverType: "AM1",
+          sshKeys: ["k0"],
+          teamId: "t1",
+        }),
       );
       yield* run(Cloud.attachFirewall({ id: String(fw.id), serverId: String(server.id) }));
       const [limit] = yield* failureOf(
@@ -257,16 +269,16 @@ it.live(
       const { run } = freshTenant("releases");
       const app = yield* run(Errors.createApplication({ name: "a", platform: "bun_errors" }));
       const created = yield* run(
-        Errors.createRelease({ version: "v1", applications: [Number(app.id)] }),
+        Errors.createRelease({ version: "v1", applications: [String(app.id)] }),
       );
-      expect(created.releases?.map((r) => r.applicationId)).toEqual([Number(app.id)]);
+      expect(created.releases?.map((r) => r.applicationId)).toEqual([String(app.id)]);
       const id = String(created.releases?.[0]?.id);
-      expect((yield* run(Errors.getRelease({ id }))).applicationId).toEqual(Number(app.id));
+      expect((yield* run(Errors.getRelease({ id }))).applicationId).toEqual(String(app.id));
       const listed = yield* run(Errors.listRelease({ applicationId: Number(app.id) } as any));
       expect(listed.data.map((r) => r.id)).toEqual([id]);
       expect((yield* run(Errors.listRelease({ applicationId: 424242 } as any))).data).toEqual([]);
       const [unknown] = yield* failureOf(
-        run(Errors.createRelease({ version: "v1", applications: [424242] })),
+        run(Errors.createRelease({ version: "v1", applications: ["424242"] })),
       );
       expect(unknown._tag).toEqual("UnprocessableEntity");
     }),
@@ -355,7 +367,13 @@ it.live(
       const { run, tenant } = freshTenant("async-delete");
       tenant.setPolls({ create_volume: 0, create_server: 0, delete_volume: 2, detach_volume: 0 });
       const server = yield* run(
-        Cloud.createServer({ name: "s", image: "u", serverType: "AM1", sshKeys: [], teamId: "t1" }),
+        Cloud.createServer({
+          name: "s",
+          image: "u",
+          serverType: "AM1",
+          sshKeys: ["k0"],
+          teamId: "t1",
+        }),
       );
       const volume = yield* run(
         Cloud.createVolume({ name: "v", serverId: String(server.id), sizeGb: 1 }),
@@ -391,7 +409,7 @@ it.live(
             name: "s1",
             image: "u",
             serverType: "AM1",
-            sshKeys: [],
+            sshKeys: ["k0"],
             teamId: "t1",
           }),
         )).id,
@@ -402,7 +420,7 @@ it.live(
             name: "s2",
             image: "u",
             serverType: "AM1",
-            sshKeys: [],
+            sshKeys: ["k0"],
             teamId: "t1",
           }),
         )).id,
@@ -413,16 +431,16 @@ it.live(
         queued: [s1],
         skipped: [{ serverId: s2, reason: "server_not_running" }],
       });
-      expect((yield* run(Cloud.getServer({ id: s1 }))).sshKeys).toEqual(["k"]);
+      expect((yield* run(Cloud.getServer({ id: s1 }))).sshKeys).toEqual(["k0", "k"]);
       const detached = yield* run(Cloud.detachSshKey({ slug: "k", all: true } as any));
       expect((detached as any).servers.queued).toEqual([s1]);
-      expect((yield* run(Cloud.getServer({ id: s1 }))).sshKeys).toEqual([]);
+      expect((yield* run(Cloud.getServer({ id: s1 }))).sshKeys).toEqual(["k0"]);
 
       // Destroyed while holding the key: detach 404s, delete is ssh_key_in_use until purged.
       yield* run(Cloud.attachSshKey({ slug: "k", serverIds: [s1] }));
       yield* run(Cloud.deleteServer({ id: s1 }));
       tenant.settle();
-      expect((yield* run(Cloud.getServer({ id: s1 }))).sshKeys).toEqual(["k"]);
+      expect((yield* run(Cloud.getServer({ id: s1 }))).sshKeys).toEqual(["k0", "k"]);
       const [gone] = yield* failureOf(run(Cloud.detachSshKey({ slug: "k", serverIds: [s1] })));
       expect(gone._tag).toEqual("NotFound");
       const [inUse] = yield* failureOf(run(Cloud.deleteSshKey({ slug: "k" })));

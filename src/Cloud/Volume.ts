@@ -28,7 +28,10 @@ const TYPE = "BetterStack.Cloud.Volume";
 
 /** Props of {@link Volume}. */
 export interface VolumeProps
-  extends Omit<Cloud.CreateVolumeRequest, "availabilityZone" | "name" | "serverId">, ZoneProp {
+  // A volume is always in its server's team: `teamId` is read from the server.
+  extends
+    Omit<Cloud.CreateVolumeRequest, "teamId" | "availabilityZone" | "name" | "serverId">,
+    ZoneProp {
   /**
    * The volume's name, unique among the organization's volumes. Defaults to
    * a unique name generated from the stack, stage and logical id. Changes
@@ -85,7 +88,7 @@ export type Volume = Resource<
  * anything changes. `serverId` moves or (`null`) detaches it in place.
  * `format`, `autoMount`, `volumeType` and `availabilityZone` replace the
  * volume; `name` and `metadata` change in place. Deleting detaches it
- * first and waits until it is gone.
+ * first and waits until it is gone. A volume belongs to its server's team.
  *
  * With `format` and `autoMount: true` the server mounts the volume under
  * `/mnt` (see `mountPath`); `devicePath` is the stable device for
@@ -292,7 +295,7 @@ export const VolumeProvider = () =>
           yield* detach(id, scope).pipe(Effect.catchTag("WaitFailed", () => Effect.void));
         }
         yield* Cloud.deleteVolume({ id, availabilityZone: scope.availabilityZone }).pipe(
-          Effect.catchTag(["NotFound", "VolumeDestroyed"], () => Effect.void),
+          Effect.catchTag("NotFound", () => Effect.void),
         );
         const window = budget("delete", DEFAULTS.delete);
         yield* waitFor(
@@ -392,7 +395,13 @@ export const VolumeProvider = () =>
                 message: `${TYPE} '${id}': set serverId: the Cloud API creates a volume attached to a server`,
               });
             }
+            // A global API token must name the team, and only the server's is accepted.
+            const server = yield* Cloud.getServer({
+              id: props.serverId,
+              availabilityZone: az,
+            }).pipe(Effect.catchTag("NotFound", () => Effect.succeed(undefined)));
             const created = yield* Cloud.createVolume({
+              teamId: server?.teamId ?? scope.teamId,
               availabilityZone: az,
               name,
               serverId: props.serverId,

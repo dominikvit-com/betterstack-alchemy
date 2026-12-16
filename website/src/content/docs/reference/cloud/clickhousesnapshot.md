@@ -74,7 +74,7 @@ const existing = BetterStack.Cloud.ClickHouseSnapshot.lookup({
 <div class="ref-params">
 <div class="ref-param" id="prop-clickhouseid">
 <p class="ref-param__head"><code class="ref-param__name">clickhouseId</code> <code class="ref-param__type">string</code> <span class="ref-param__flag">required</span></p>
-<p class="ref-param__desc">The ID of the ClickHouse instance to create a snapshot of.</p>
+<p class="ref-param__desc">The ID of the ClickHouse instance. Get it via <a href="https://betterstack.com/docs/cloud/api/clickhouses/list-clickhouses/">List ClickHouse instances</a>.</p>
 </div>
 <div class="ref-param" id="prop-availabilityzone">
 <p class="ref-param__head"><code class="ref-param__name">availabilityZone</code> <code class="ref-param__type">string</code></p>
@@ -86,7 +86,7 @@ const existing = BetterStack.Cloud.ClickHouseSnapshot.lookup({
 </div>
 <div class="ref-param" id="prop-name">
 <p class="ref-param__head"><code class="ref-param__name">name</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The snapshot's name. Defaults to the instance's name and the date, such as <code>analytics-2026-11-24</code>.</p>
+<p class="ref-param__desc">The snapshot's name. Defaults to the instance's name followed by the date, such as <code>analytics-2026-11-24</code>.</p>
 </div>
 </div>
 
@@ -107,19 +107,23 @@ const existing = BetterStack.Cloud.ClickHouseSnapshot.lookup({
 </div>
 <div class="ref-param" id="attr-createdat">
 <p class="ref-param__head"><code class="ref-param__name">createdAt</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">When the snapshot was created. In ISO 8601 format, such as <code>2026-07-01T12:00:00Z</code>.</p>
+<p class="ref-param__desc">When the snapshot was created.</p>
 </div>
 <div class="ref-param" id="attr-failurereason">
 <p class="ref-param__head"><code class="ref-param__name">failureReason</code> <code class="ref-param__type">string | null</code></p>
 <p class="ref-param__desc">Why creating the snapshot failed, or <code>null</code> unless the snapshot is <code>failed</code>.</p>
 </div>
+<div class="ref-param" id="attr-instancemetadata">
+<p class="ref-param__head"><code class="ref-param__name">instanceMetadata</code> <code class="ref-param__type">ClickHouseSnapshotInstanceMetadataMap</code></p>
+<p class="ref-param__desc">The tags the instance had when the snapshot was taken. An instance restored from the snapshot gets these tags.</p>
+</div>
 <div class="ref-param" id="attr-lock">
-<p class="ref-param__head"><code class="ref-param__name">lock</code> <code class="ref-param__type">ClickhouseSnapshotLock | null</code></p>
+<p class="ref-param__head"><code class="ref-param__name">lock</code> <code class="ref-param__type">ClickHouseSnapshotLock | null</code></p>
 <p class="ref-param__desc">Our lock on the snapshot, or <code>null</code> when it isn't locked. You can still delete and restore a locked snapshot.</p>
 </div>
 <div class="ref-param" id="attr-metadata">
-<p class="ref-param__head"><code class="ref-param__name">metadata</code> <code class="ref-param__type">unknown</code></p>
-<p class="ref-param__desc">Your own tags as string pairs.</p>
+<p class="ref-param__head"><code class="ref-param__name">metadata</code> <code class="ref-param__type">ClickHouseSnapshotMetadataMap</code></p>
+<p class="ref-param__desc">Your own tags, as string keys and values. At most 10.</p>
 </div>
 <div class="ref-param" id="attr-name">
 <p class="ref-param__head"><code class="ref-param__name">name</code> <code class="ref-param__type">string</code></p>
@@ -127,23 +131,23 @@ const existing = BetterStack.Cloud.ClickHouseSnapshot.lookup({
 </div>
 <div class="ref-param" id="attr-serverid">
 <p class="ref-param__head"><code class="ref-param__name">serverId</code> <code class="ref-param__type">string | null</code></p>
-<p class="ref-param__desc">The ID of the server that runs the instance. The server is hidden from your list of servers. Can become <code>null</code> after the instance is deleted.</p>
+<p class="ref-param__desc">The ID of the server the snapshot was taken from. <code>null</code> once that server is removed.</p>
 </div>
 <div class="ref-param" id="attr-sizebytes">
 <p class="ref-param__head"><code class="ref-param__name">sizeBytes</code> <code class="ref-param__type">number | null</code></p>
 <p class="ref-param__desc">The size of the instance's disk when the snapshot was taken, in bytes. We bill by this size. Stays <code>null</code> until the snapshot is ready.</p>
 </div>
 <div class="ref-param" id="attr-snapshottype">
-<p class="ref-param__head"><code class="ref-param__name">snapshotType</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">How the snapshot was created.&lt;br/&gt;Valid values:&lt;br/&gt;<code>manual</code>: Created by a request.&lt;br/&gt;<code>scheduled</code>: Created by a snapshot schedule.</p>
+<p class="ref-param__head"><code class="ref-param__name">snapshotType</code> <code class="ref-param__type">&quot;manual&quot; | &quot;scheduled&quot;</code></p>
+<p class="ref-param__desc">How the snapshot was created.</p>
 </div>
 <div class="ref-param" id="attr-status">
-<p class="ref-param__head"><code class="ref-param__name">status</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">The snapshot's state.&lt;br/&gt;Valid values:&lt;br/&gt;<code>pending</code>: We're creating the snapshot. The snapshot then becomes <code>available</code>, or <code>failed</code> with a <code>failure_reason</code>.&lt;br/&gt;<code>available</code>: The snapshot is ready to restore.&lt;br/&gt;<code>failed</code>: We couldn't create the snapshot. <code>failure_reason</code> says why.&lt;br/&gt;<code>deleting</code>: We're deleting the snapshot's data. The snapshot is gone once we're done.</p>
+<p class="ref-param__head"><code class="ref-param__name">status</code> <code class="ref-param__type">&quot;pending&quot; | &quot;failed&quot; | &quot;available&quot; | &quot;deleting&quot;</code></p>
+<p class="ref-param__desc">The snapshot's state.</p>
 </div>
 <div class="ref-param" id="attr-updatedat">
 <p class="ref-param__head"><code class="ref-param__name">updatedAt</code> <code class="ref-param__type">string</code></p>
-<p class="ref-param__desc">When the snapshot was last updated. In ISO 8601 format, such as <code>2026-07-01T12:00:00Z</code>.</p>
+<p class="ref-param__desc">When the snapshot was last updated.</p>
 </div>
 </div>
 

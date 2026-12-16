@@ -182,8 +182,8 @@ run(
       if (mode === "live") {
         expect(afterAttach?.networkIds).not.toContain(networkA);
       } else {
-        expect(calls("add_clickhouse_network", created.id)).toEqual(1);
-        expect(calls("add_clickhouse_firewall", created.id)).toEqual(1);
+        expect(calls("attach_clickhouse_network", created.id)).toEqual(1);
+        expect(calls("attach_clickhouse_firewall", created.id)).toEqual(1);
         // The detach of network a, addressed by its id in the path. (The mock answers it
         // but does not apply it: its `applyChange` reads the item of an Items change from
         // the body even for the DELETE endpoint whose item is the `{network_id}` path var.)
@@ -192,7 +192,7 @@ run(
             .requests()
             .filter(
               (r) =>
-                r.operationId === "remove_clickhouse_network" &&
+                r.operationId === "detach_clickhouse_network" &&
                 r.path === `/v1/clickhouse/${created.id}/networks/${networkA}`,
             ).length,
         ).toEqual(1);
@@ -428,50 +428,60 @@ waitTimeout.test.provider.skipIf(mode !== "offline")(
   unit,
 );
 
-rescaleFails.test.provider.skipIf(mode !== "offline")(
-  "a rescale that comes back on the old plan is a typed WaitFailed",
-  (stack) =>
-    Effect.gen(function* () {
-      yield* stack.destroy();
-      const chName = name("clickhouse-rescale-fails");
-      const created = yield* stack.deploy(
-        BetterStack.Cloud.ClickHouse("Ch", { teamId: "t1", name: chName, type: "CH1" }),
-      );
-      rescaleFails.mock.setPolls({ rescale_clickhouse: 100_000 });
-      const fiber = yield* Effect.forkChild(
-        Effect.flip(
-          stack.deploy(
-            BetterStack.Cloud.ClickHouse("Ch", { teamId: "t1", name: chName, type: "CH3" }),
+for (const [label, settled] of [
+  ["on the old plan", { type: "CH1", status_message: "not enough capacity for CH3" }],
+  [
+    "on the new plan, saying it did not complete",
+    {
+      type: "CH3",
+      status_message:
+        "the rescale did not complete; the member may still be resizing — contact support if this persists",
+    },
+  ],
+] as const)
+  rescaleFails.test.provider.skipIf(mode !== "offline")(
+    `a rescale that comes back ${label} is a typed WaitFailed`,
+    (stack) =>
+      Effect.gen(function* () {
+        yield* stack.destroy();
+        const chName = name(`clickhouse-rescale-fails-${settled.type.toLowerCase()}`);
+        const created = yield* stack.deploy(
+          BetterStack.Cloud.ClickHouse("Ch", { teamId: "t1", name: chName, type: "CH1" }),
+        );
+        rescaleFails.mock.setPolls({ rescale_clickhouse: 100_000 });
+        const fiber = yield* Effect.forkChild(
+          Effect.flip(
+            stack.deploy(
+              BetterStack.Cloud.ClickHouse("Ch", { teamId: "t1", name: chName, type: "CH3" }),
+            ),
           ),
-        ),
-      );
-      // Once the rescale started, the API gives up: running on the old plan, with a reason.
-      yield* Effect.gen(function* () {
-        for (
-          let i = 0;
-          i < 200 && calls("rescale_clickhouse", created.id, rescaleFails.mock.requests()) === 0;
-          i++
-        ) {
-          yield* Effect.sleep("5 millis");
-        }
-      });
-      expect(calls("rescale_clickhouse", created.id, rescaleFails.mock.requests())).toEqual(1);
-      rescaleFails.mock.update("cloud", "clickhouse", created.id, {
-        status: "running",
-        type: "CH1",
-        status_message: "not enough capacity for CH3",
-      });
-      const error = yield* Fiber.join(fiber);
-      expect(error._tag).toEqual("WaitFailed");
-      expect((error as { phase?: string }).phase).toEqual("type");
-      rescaleFails.mock.setPolls({});
-      yield* stack.destroy();
-      expect((yield* rescaleFails.sdk(Cloud.getClickhouse({ id: created.id }))).status).toEqual(
-        "destroyed",
-      );
-    }),
-  unit,
-);
+        );
+        // Once the rescale started, the API gives up: running, with a reason.
+        yield* Effect.gen(function* () {
+          for (
+            let i = 0;
+            i < 200 && calls("rescale_clickhouse", created.id, rescaleFails.mock.requests()) === 0;
+            i++
+          ) {
+            yield* Effect.sleep("5 millis");
+          }
+        });
+        expect(calls("rescale_clickhouse", created.id, rescaleFails.mock.requests())).toEqual(1);
+        rescaleFails.mock.update("cloud", "clickhouse", created.id, {
+          status: "running",
+          ...settled,
+        });
+        const error = yield* Fiber.join(fiber);
+        expect(error._tag).toEqual("WaitFailed");
+        expect((error as { phase?: string }).phase).toEqual("type");
+        rescaleFails.mock.setPolls({});
+        yield* stack.destroy();
+        expect((yield* rescaleFails.sdk(Cloud.getClickhouse({ id: created.id }))).status).toEqual(
+          "destroyed",
+        );
+      }),
+    unit,
+  );
 
 offline(
   "swapping the one firewall detaches the old one before attaching the new one",
@@ -638,7 +648,7 @@ run(
       const created = yield* stack.deploy(credsStack("elsewhere"));
       const before = credsReveal(credsSecrets(created, {})[0]![1]);
       // Rotated in the console / CLI: the props didn't change.
-      yield* sdk(Cloud.rotateCredentialsClickhouse({ id: created.id }));
+      yield* sdk(Cloud.rotateClickhouseCredentials({ id: created.id }));
       const plan = yield* stack.plan(credsStack("elsewhere"));
       expect((plan.resources as Record<string, { action?: string }>).Creds?.action).toEqual(
         "update",
@@ -677,7 +687,7 @@ run(
       const path = `/v1/clickhouse/${created.id}`;
       const rotations = () =>
         mode === "offline"
-          ? credsCalls({ mock }, path, mark).filter((op) => op === "rotate_credentials_clickhouse")
+          ? credsCalls({ mock }, path, mark).filter((op) => op === "rotate_clickhouse_credentials")
               .length
           : undefined;
       if (mode === "offline") expect(rotations()).toEqual(0);
@@ -793,7 +803,7 @@ offline(
         return { net, ch };
       });
       const { net, ch } = yield* stack.deploy(program);
-      yield* sdk(Cloud.removeClickhouseNetwork({ id: ch.id, networkId: net.id }));
+      yield* sdk(Cloud.detachClickhouseNetwork({ id: ch.id, networkId: net.id }));
       // An unchanged deploy plans a no-op: nothing reads the instance.
       yield* stack.deploy(program);
       expect((yield* getClickHouse(ch.id))?.networkIds ?? []).toEqual([]);
@@ -836,7 +846,7 @@ offline(
       const detaches = (since: number) =>
         mock
           .requests({ since, writes: true })
-          .filter((r) => /^remove_clickhouse_(network|firewall)$/.test(r.operationId ?? ""))
+          .filter((r) => /^detach_clickhouse_(network|firewall)$/.test(r.operationId ?? ""))
           .map((r) => r.path);
 
       // Both props removed (and an unrelated change, so the deploy reconciles): nothing detached.

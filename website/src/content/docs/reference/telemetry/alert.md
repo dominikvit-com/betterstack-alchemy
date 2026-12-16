@@ -84,7 +84,7 @@ yield* BetterStack.Telemetry.Alert("rate", {
 </div>
 <div class="ref-param" id="prop-aggregationinterval">
 <p class="ref-param__head"><code class="ref-param__name">aggregationInterval</code> <code class="ref-param__type">number | null</code></p>
-<p class="ref-param__desc">The size of the buckets the data is aggregated into before each bucket is evaluated, in seconds. Defaults to <code>query_period</code>, then <code>check_period</code>, then 60.</p>
+<p class="ref-param__desc">The size of the buckets the data is aggregated into before each bucket is evaluated, in seconds. Defaults to <code>query_period</code>, then <code>check_period</code>, then 60. Can't be longer than <code>query_period</code>. Tail and table charts and <code>anomaly_rrcf</code> alerts accept any <code>aggregation_interval</code>. An update that sends only <code>aggregation_interval</code> raises a shorter <code>query_period</code> to match.</p>
 </div>
 <div class="ref-param" id="prop-anomalysensitivity">
 <p class="ref-param__head"><code class="ref-param__name">anomalySensitivity</code> <code class="ref-param__type">number</code></p>
@@ -108,7 +108,7 @@ yield* BetterStack.Telemetry.Alert("rate", {
 </div>
 <div class="ref-param" id="prop-checkperiod">
 <p class="ref-param__head"><code class="ref-param__name">checkPeriod</code> <code class="ref-param__type">number | null</code></p>
-<p class="ref-param__desc">How often the alert is checked, in seconds. Not returned for <code>anomaly_rrcf</code> alerts. An update that sends <code>check_period</code> without <code>query_period</code> or <code>aggregation_interval</code> sets both of them to the same value. Required when creating a threshold or relative alert.</p>
+<p class="ref-param__desc">How often the alert is checked, in seconds. Not returned for <code>anomaly_rrcf</code> alerts. A create that leaves it out checks every <code>aggregation_interval</code>, or on a tail chart at an interval that grows with <code>query_period</code>.</p>
 </div>
 <div class="ref-param" id="prop-confirmationperiod">
 <p class="ref-param__head"><code class="ref-param__name">confirmationPeriod</code> <code class="ref-param__type">number</code></p>
@@ -148,7 +148,7 @@ yield* BetterStack.Telemetry.Alert("rate", {
 </div>
 <div class="ref-param" id="prop-metadata">
 <p class="ref-param__head"><code class="ref-param__name">metadata</code> <code class="ref-param__type">CreateAlertRequestMetadataMap | null</code></p>
-<p class="ref-param__desc">Custom incident metadata, where each key you choose holds a list of strings. A single string is accepted too and saved as a one-item list. The metadata is added to the alert's incidents. An update replaces all the metadata. An empty object clears the metadata, which then reads back as <code>null</code>.</p>
+<p class="ref-param__desc">Custom incident metadata, where each key you choose holds a list of strings. The metadata is added to the alert's incidents. An update replaces all the metadata. An empty object clears the metadata, which then reads back as <code>null</code>.</p>
 </div>
 <div class="ref-param" id="prop-name">
 <p class="ref-param__head"><code class="ref-param__name">name</code> <code class="ref-param__type">string</code></p>
@@ -172,7 +172,7 @@ yield* BetterStack.Telemetry.Alert("rate", {
 </div>
 <div class="ref-param" id="prop-queryperiod">
 <p class="ref-param__head"><code class="ref-param__name">queryPeriod</code> <code class="ref-param__type">number | null</code></p>
-<p class="ref-param__desc">The time window of data each check looks at, in seconds. Defaults to <code>aggregation_interval</code>, then <code>check_period</code>, then 60.</p>
+<p class="ref-param__desc">The time window of data each check looks at, in seconds. Defaults to <code>aggregation_interval</code>, then <code>check_period</code>, then 60. An update that sends only <code>query_period</code> lowers a longer <code>aggregation_interval</code> to match.</p>
 </div>
 <div class="ref-param" id="prop-recoveryperiod">
 <p class="ref-param__head"><code class="ref-param__name">recoveryPeriod</code> <code class="ref-param__type">number | null</code></p>
@@ -204,7 +204,7 @@ yield* BetterStack.Telemetry.Alert("rate", {
 </div>
 <div class="ref-param" id="prop-sourcevariable">
 <p class="ref-param__head"><code class="ref-param__name">sourceVariable</code> <code class="ref-param__type">string | null</code></p>
-<p class="ref-param__desc">The sources the alert runs on, as <code>source:</code> followed by comma-separated source table names, or <code>null</code> when none is set. With the <code>source_variable</code> and <code>platforms_single_source</code> modes, the value must start with <code>source:</code>.</p>
+<p class="ref-param__desc">The sources the alert runs on, as <code>source:</code> followed by comma-separated source IDs from <a href="https://betterstack.com/docs/logs/api/list-all-existing-sources/">List sources</a>, each with the data it reads, such as <code>source:123:logs</code> or <code>source:123:spans</code>, or <code>null</code> when none is set. The answer always names the type. Put services in parentheses after the entry, such as <code>source:123:logs(api)</code>. An entry whose source was removed is returned as it was saved. With the <code>source_variable</code> and <code>platforms_single_source</code> modes, the value must start with <code>source:</code>. - On a dashboard chart: An ID sent without a type reads the source's metrics, or on a <code>tail_chart</code> its events. - On an exploration: An ID sent without a type reads the source's events.</p>
 </div>
 <div class="ref-param" id="prop-stringvalue">
 <p class="ref-param__head"><code class="ref-param__name">stringValue</code> <code class="ref-param__type">string | null</code></p>
@@ -265,7 +265,7 @@ yield* BetterStack.Telemetry.Alert("rate", {
 </div>
 <div class="ref-param" id="attr-checkperiod">
 <p class="ref-param__head"><code class="ref-param__name">checkPeriod</code> <code class="ref-param__type">number | null</code></p>
-<p class="ref-param__desc">How often the alert is checked, in seconds. Not returned for <code>anomaly_rrcf</code> alerts. An update that sends <code>check_period</code> without <code>query_period</code> or <code>aggregation_interval</code> sets both of them to the same value.</p>
+<p class="ref-param__desc">How often the alert is checked, in seconds. Not returned for <code>anomaly_rrcf</code> alerts.</p>
 </div>
 <div class="ref-param" id="attr-confirmationperiod">
 <p class="ref-param__head"><code class="ref-param__name">confirmationPeriod</code> <code class="ref-param__type">number</code></p>
@@ -309,7 +309,7 @@ yield* BetterStack.Telemetry.Alert("rate", {
 </div>
 <div class="ref-param" id="attr-metadata">
 <p class="ref-param__head"><code class="ref-param__name">metadata</code> <code class="ref-param__type">AlertMetadataMap | null</code></p>
-<p class="ref-param__desc">Custom incident metadata, where each key you choose holds a list of strings. A single string is accepted too and saved as a one-item list. The metadata is added to the alert's incidents. An update replaces all the metadata.</p>
+<p class="ref-param__desc">Custom incident metadata, where each key you choose holds a list of strings. The metadata is added to the alert's incidents. An update replaces all the metadata.</p>
 </div>
 <div class="ref-param" id="attr-name">
 <p class="ref-param__head"><code class="ref-param__name">name</code> <code class="ref-param__type">string</code></p>
@@ -369,7 +369,7 @@ yield* BetterStack.Telemetry.Alert("rate", {
 </div>
 <div class="ref-param" id="attr-sourcevariable">
 <p class="ref-param__head"><code class="ref-param__name">sourceVariable</code> <code class="ref-param__type">string | null</code></p>
-<p class="ref-param__desc">The sources the alert runs on, as <code>source:</code> followed by comma-separated source table names, or <code>null</code> when none is set. With the <code>source_variable</code> and <code>platforms_single_source</code> modes, the value must start with <code>source:</code>.</p>
+<p class="ref-param__desc">The sources the alert runs on, as <code>source:</code> followed by comma-separated source IDs from <a href="https://betterstack.com/docs/logs/api/list-all-existing-sources/">List sources</a>, each with the data it reads, such as <code>source:123:logs</code> or <code>source:123:spans</code>, or <code>null</code> when none is set. The answer always names the type. Put services in parentheses after the entry, such as <code>source:123:logs(api)</code>. An entry whose source was removed is returned as it was saved. With the <code>source_variable</code> and <code>platforms_single_source</code> modes, the value must start with <code>source:</code>. - On a dashboard chart: An ID sent without a type reads the source's metrics, or on a <code>tail_chart</code> its events. - On an exploration: An ID sent without a type reads the source's events.</p>
 </div>
 <div class="ref-param" id="attr-stringvalue">
 <p class="ref-param__head"><code class="ref-param__name">stringValue</code> <code class="ref-param__type">string | null</code></p>

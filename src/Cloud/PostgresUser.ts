@@ -3,7 +3,7 @@ import type * as Redacted from "effect/Redacted";
 import { type RotateCredentialsProp, withCredentials } from "../internal/connection.ts";
 import { crud } from "../internal/crud.ts";
 import { instancesOf } from "../internal/managedDatabase.ts";
-import { listWithParent } from "../internal/ops.ts";
+import { listWithParent, parentIdOf } from "../internal/ops.ts";
 import type { ZoneAttribute, ZoneProp } from "../internal/scope.ts";
 import { unpaged } from "../internal/unpaged.ts";
 import type { Providers } from "../Providers.ts";
@@ -144,7 +144,7 @@ export const PostgresUserProvider = () =>
     fetch: ({ postgresId, id, availabilityZone }) =>
       Cloud.credentialsPostgresUser({ postgresId, id, availabilityZone }),
     rotate: ({ postgresId, id, availabilityZone }) =>
-      Cloud.resetPasswordPostgresUser({ postgresId, id, availabilityZone }),
+      Cloud.resetPostgresUserPassword({ postgresId, id, availabilityZone }),
     keys: POSTGRES_CREDENTIAL_KEYS,
     toAttributes: postgresCredentials,
   });
@@ -162,7 +162,7 @@ const postgresUserProvider = () =>
     toAttributes: (user, props) => ({
       ...user,
       id: String(user.id),
-      postgresId: user.postgresId ?? props?.postgresId,
+      postgresId: parentIdOf("postgresId", user, props),
     }),
     // No get: read = the instance's users, found by id. A gone instance answers 404: gone.
     readViaList: {

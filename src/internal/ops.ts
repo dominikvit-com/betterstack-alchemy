@@ -81,6 +81,19 @@ export const listWithParent = <O extends object, E extends Tagged, K extends str
     Stream.map(list.items(input), (item) => ({ ...item, ...parentOf(input, keys) })),
 });
 
+/**
+ * The parent's id for `toAttributes`: what `withParent` / `listWithParent` stamped on the
+ * response (reads and lists), else the props (create and update answer the bare child).
+ */
+export const parentIdOf = <K extends string>(
+  key: K,
+  response: object,
+  props: { readonly [P in K]?: string } | undefined,
+): string | undefined => {
+  const stamped = (response as Partial<Record<K, unknown>>)[key];
+  return stamped === undefined || stamped === null ? props?.[key] : String(stamped);
+};
+
 /** `item` without its `null` members (a reference's `name: null` on a plain `String` value). */
 export const withoutNulls = <T extends object>(item: T): T =>
   Object.fromEntries(Object.entries(item).filter(([, value]) => value !== null)) as T;

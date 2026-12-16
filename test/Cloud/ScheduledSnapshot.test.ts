@@ -100,7 +100,7 @@ run(
           BetterStack.Cloud.ScheduledSnapshot("bad", { serverId: server, frequency: "yearly" }),
         ),
       );
-      expect(error._tag).toEqual("UnprocessableEntity");
+      expect(error._tag).toEqual("ValidationFailed");
       yield* stack.destroy();
     }),
   options,

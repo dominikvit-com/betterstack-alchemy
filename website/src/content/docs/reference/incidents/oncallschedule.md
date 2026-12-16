@@ -115,6 +115,10 @@ const primary = BetterStack.Incidents.OnCallSchedule.lookup({ name: "Primary on-
 <p class="ref-param__head"><code class="ref-param__name">useExistingSlackGroup</code> <code class="ref-param__type">boolean</code></p>
 <p class="ref-param__desc">Whether <code>slack_group_handle</code> names a user group that already exists in your connected Slack workspace, instead of a new group we create. An existing group keeps its other members. A handle that one of your Slack user groups already uses is refused unless this is <code>true</code>, and a handle no group uses is refused when it's <code>true</code>. Sent without <code>slack_group_handle</code>, the setting applies to the current handle.</p>
 </div>
+<div class="ref-param" id="attr-weburl">
+<p class="ref-param__head"><code class="ref-param__name">webUrl</code> <code class="ref-param__type">string</code></p>
+<p class="ref-param__desc">Link to this schedule's page in the Better Stack web app.</p>
+</div>
 </div>
 
 ## Lookup
