@@ -1,4 +1,5 @@
 import { Resource } from "alchemy/Resource";
+import { syncConnectedSources } from "../internal/connectedSources.ts";
 import { crud } from "../internal/crud.ts";
 import { matchesPrevious } from "../internal/fields.ts";
 import type { TeamProp } from "../internal/scope.ts";
@@ -55,7 +56,7 @@ export type Collector = Resource<
  * `teamId` replace the collector when changed. `connectedSourceIds` and
  * `serviceFields` can only be set by an update, so they are applied right
  * after create. `connectedSourceIds` is compared against the previous
- * deploy, and a change sends the whole list (see {@link Source}). Removing
+ * deploy, and dropping an id disconnects it (see {@link Source}). Removing
  * `note`, a transformation, `sourceGroupId` or `userVectorConfig` from the
  * config clears it. `configuration` changes only the components you send.
  * `customBucket` is set on create; afterwards only its key pair can be
@@ -130,12 +131,14 @@ export const CollectorProvider = () =>
       connectedSourceIds: {
         onCreate: true,
         matches: matchesPrevious,
-        set: (collector, connectedSourceIds) =>
-          Telemetry.updateCollector({
-            id: collector.id,
-            teamId: collector.teamId,
-            connectedSourceIds,
-          }),
+        set: (collector, desired, previous) =>
+          syncConnectedSources(desired, previous, (connectedSourceIds) =>
+            Telemetry.updateCollector({
+              id: collector.id,
+              teamId: collector.teamId,
+              connectedSourceIds: [...connectedSourceIds],
+            }),
+          ),
       },
       customBucket: customBucketInPlace("BetterStack.Telemetry.Collector", (collector, keys) =>
         Telemetry.updateCollector({

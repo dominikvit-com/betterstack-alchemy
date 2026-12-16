@@ -2029,6 +2029,14 @@ export class Tenant {
     this.writeRules(api, model, op, attrs, rec, zone);
     this.uniqueCheck(api, model, attrs, rec.scope, zone, rec.teamId, rec);
     const before = structuredClone(rec.attrs);
+    // "An update removes no existing connection, and `[]` disconnects the source."
+    const connect = attrs.connected_source_ids;
+    if (Array.isArray(connect) && connect.length > 0) {
+      const current = Array.isArray(rec.attrs.connected_source_ids)
+        ? rec.attrs.connected_source_ids
+        : [];
+      attrs.connected_source_ids = [...new Set([...current, ...connect].map(String))];
+    }
     Object.assign(rec.attrs, attrs);
     for (const field of factsFor(op).pathFields ?? []) {
       if (vars[field] !== undefined) rec.attrs[field] = vars[field];

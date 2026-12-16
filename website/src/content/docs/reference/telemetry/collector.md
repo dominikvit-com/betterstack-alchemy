@@ -19,7 +19,7 @@ following `installationGuideUrl`; add scrape targets with
 `teamId` replace the collector when changed. `connectedSourceIds` and
 `serviceFields` can only be set by an update, so they are applied right
 after create. `connectedSourceIds` is compared against the previous
-deploy, and a change sends the whole list (see [`Source`](/reference/telemetry/source/)). Removing
+deploy, and dropping an id disconnects it (see [`Source`](/reference/telemetry/source/)). Removing
 `note`, a transformation, `sourceGroupId` or `userVectorConfig` from the
 config clears it. `configuration` changes only the components you send.
 `customBucket` is set on create; afterwards only its key pair can be

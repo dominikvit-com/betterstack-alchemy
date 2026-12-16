@@ -36,8 +36,9 @@ Lifecycle:
   replaces the source, which deletes its data and issues a new token.
 - `connectedSourceIds` is compared against the previous deploy, not the
   live list (the API also lists sources connected from the other side).
-  A change sends the whole list: an id you drop is disconnected, and so
-  is a connection only the other source declared. Leave it out to leave
+  The API only adds connections, or removes all of them with `[]`: when
+  you drop an id, the deploy disconnects every source (also one that only
+  the other side declared) and connects the listed ones again. Leave it out to leave
   the connections alone; `[]` disconnects every one. A connection needs
   an OpenTelemetry source (`platform: "open_telemetry"`) on at least one
   side: connecting it with an `http`, `vector` or another OpenTelemetry

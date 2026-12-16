@@ -6,6 +6,8 @@ All notable changes to `betterstack-alchemy` are recorded here. The format follo
 
 ## Unreleased
 
+## 0.1.0-beta.2 — 2026-12-16
+
 The SDK is now generated from Better Stack's own OpenAPI documents for Cloud and Account too
 (version 3.1.5), instead of descriptions written by this project.
 
@@ -50,6 +52,8 @@ The SDK is now generated from Better Stack's own OpenAPI documents for Cloud and
 
 ### Fixed
 
+- `Telemetry.Source` and `Telemetry.Collector`: dropping one id from `connectedSourceIds` disconnects
+  it. It used to stay connected.
 - `Cloud.KafkaUser`: removing `privileges` from the config takes them from the user. They used to
   stay.
 - `Cloud.Volume`: a create names the server's team, which the API requires with a global API token.

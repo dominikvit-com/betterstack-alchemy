@@ -450,7 +450,7 @@ run(
   (stack) =>
     Effect.gen(function* () {
       yield* stack.destroy();
-      const program = (connect: "one" | "both") =>
+      const program = (connect: "one" | "both" | "other") =>
         Effect.gen(function* () {
           const a = yield* BetterStack.Telemetry.Source("A", {
             name: name("source-connect-a"),
@@ -464,7 +464,7 @@ run(
           const hub = yield* BetterStack.Telemetry.Source("Hub", {
             name: name("source-connect-hub"),
             platform: "open_telemetry",
-            connectedSourceIds: connect === "one" ? [a.id] : [a.id, b.id],
+            connectedSourceIds: { one: [a.id], both: [a.id, b.id], other: [b.id] }[connect],
           });
           return { a, b, hub };
         });
@@ -478,6 +478,9 @@ run(
       expect([...((yield* getSource(first.hub.id))?.connectedSourceIds ?? [])].sort()).toEqual(
         [first.a.id, first.b.id].sort(),
       );
+      // The API only adds to the list, so dropping one takes a disconnect first.
+      yield* stack.deploy(program("other"));
+      expect((yield* getSource(first.hub.id))?.connectedSourceIds).toEqual([first.b.id]);
       yield* stack.destroy();
     }),
   options,
